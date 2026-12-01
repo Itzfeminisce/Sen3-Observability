@@ -224,6 +224,7 @@ fn otlp_envelope_carries_one_span_v2_item() {
     assert_eq!(lines.next(), Some("{}"));
     let header: Value = serde_json::from_str(lines.next().unwrap()).unwrap();
     assert_eq!(header["type"], "span");
+    assert_eq!(header["item_count"], 1);
     assert_eq!(
         header["content_type"],
         "application/vnd.sentry.items.span.v2+json"

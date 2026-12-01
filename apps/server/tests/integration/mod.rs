@@ -39,6 +39,7 @@ mod oauth_test;
 mod openapi_contract_test;
 mod org_releases_api_test;
 mod otlp_ingest_test;
+mod otlp_logs_ingest_test;
 mod payload_storage_test;
 #[cfg(feature = "postgres")]
 mod pg_schema_test;

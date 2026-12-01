@@ -256,3 +256,77 @@ async fn otlp_rejected_spans_are_a_partial_success() {
     assert_eq!(body["partialSuccess"]["rejectedSpans"], "1");
     assert!(body["partialSuccess"]["errorMessage"].is_string());
 }
+
+/// An LLM call's prompt and reply, 64 KB a field and several fields, are
+/// stored whole: nothing on the way cuts a gen_ai attribute.
+#[actix_web::test]
+async fn otlp_gen_ai_fields_of_64_kb_are_stored_intact() {
+    let db = TestDb::new().await;
+    let token = create_test_token(&db.pool).await;
+    let (project_id, key) = create_ingest_project(&db.pool, "OTLP").await;
+    let auth = format!("Sentry sentry_key={key}");
+
+    let field = |fill: char| {
+        let text: String = std::iter::repeat_n(fill, 64 * 1024 - 32).collect();
+        json!([{ "role": "user", "parts": [{ "type": "text", "content": text }] }]).to_string()
+    };
+    let fields = [
+        ("gen_ai.input.messages", field('a')),
+        ("gen_ai.output.messages", field('b')),
+        ("gen_ai.system_instructions", field('c')),
+        ("gen_ai.tool.definitions", field('d')),
+    ];
+    let mut agent = span(AGENT, Some(ROOT), "chat fake-model-1", 3, 50, 400);
+    let mut attributes = vec![
+        kv("gen_ai.operation.name", json!({ "stringValue": "chat" })),
+        kv(
+            "gen_ai.request.model",
+            json!({ "stringValue": "fake-model-1" }),
+        ),
+    ];
+    for (name, value) in &fields {
+        assert!(
+            value.len() >= 64 * 1024 - 16,
+            "{name} is {} bytes",
+            value.len()
+        );
+        attributes.push(kv(name, json!({ "stringValue": value })));
+    }
+    agent["attributes"] = json!(attributes);
+    let root = span(ROOT, None, "POST /runs", 2, 0, 500);
+
+    let (status, body) = post(
+        &db.pool,
+        project_id,
+        &auth,
+        "application/json",
+        export(vec![agent, root]),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body, json!({}));
+
+    let listed = get(
+        &db.pool,
+        &token,
+        format!("/api/projects/{project_id}/transactions"),
+    )
+    .await;
+    let id = listed["items"][0]["id"].as_str().unwrap();
+    let detail = get(
+        &db.pool,
+        &token,
+        format!("/api/projects/{project_id}/transactions/{id}"),
+    )
+    .await;
+    let spans = detail["data"]["spans"].as_array().unwrap();
+    let stored = spans.iter().find(|s| s["span_id"] == AGENT).unwrap();
+    for (name, value) in &fields {
+        assert_eq!(
+            stored["data"][name].as_str().map(str::len),
+            Some(value.len()),
+            "{name}"
+        );
+        assert_eq!(stored["data"][name], json!(value), "{name}");
+    }
+}
