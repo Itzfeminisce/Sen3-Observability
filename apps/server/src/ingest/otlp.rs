@@ -12,6 +12,7 @@ use bytes::Bytes;
 use chrono::{DateTime, SecondsFormat, Utc};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
+use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 
 pub mod logs;
@@ -25,6 +26,20 @@ pub const CONTAINER_BYTES: usize = 8 * 1024 * 1024;
 
 /// `SPAN_FLAGS_CONTEXT_HAS_IS_REMOTE_MASK | SPAN_FLAGS_CONTEXT_IS_REMOTE_MASK`.
 const REMOTE_PARENT: u32 = 0x300;
+
+/// Bytes kept of a failed span's exception message.
+pub const ERROR_VALUE_BYTES: usize = 8 * 1024;
+
+/// Bytes kept of a failed span's raw stack trace.
+pub const ERROR_STACKTRACE_BYTES: usize = 64 * 1024;
+
+/// Span attributes a failed span's error event carries as tags.
+const ERROR_TAGS: [&str; 4] = [
+    "gen_ai.agent.name",
+    "gen_ai.request.model",
+    "gen_ai.provider.name",
+    "gen_ai.system",
+];
 
 #[derive(Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
@@ -113,6 +128,7 @@ pub struct OtlpSpan {
     /// started it.
     linked: bool,
     entry: Value,
+    error_event: Option<Value>,
 }
 
 impl OtlpSpan {
@@ -125,6 +141,12 @@ impl OtlpSpan {
                 .map(|attrs| attrs.insert("sentry.segment.id".into(), typed_str(segment)));
         }
         entry
+    }
+
+    /// The Sentry error event a failed span also becomes, so it groups into
+    /// an issue.
+    pub fn error_event(&self) -> Option<&Value> {
+        self.error_event.as_ref()
     }
 }
 
@@ -253,6 +275,18 @@ pub fn envelope(spans: &[OtlpSpan]) -> Bytes {
     )
 }
 
+/// A one-event envelope of `event`, as `OtlpSpan::error_event` builds it.
+pub fn error_envelope(event: &Value) -> Bytes {
+    let body = event.to_string();
+    let mut out = json!({ "event_id": event["event_id"] }).to_string();
+    out.push('\n');
+    out.push_str(&json!({ "type": "event", "length": body.len() }).to_string());
+    out.push('\n');
+    out.push_str(&body);
+    out.push('\n');
+    Bytes::from(out)
+}
+
 /// Item containers of `entries`, split by count and by size, each header
 /// counting its entries: the parser holds a container to a per-entry average.
 /// `open` starts a container's body up to its first entry.
@@ -341,6 +375,11 @@ fn convert_span(
         attrs.insert("sentry.kind".into(), typed_str(kind));
     }
     attrs.extend(attributes(&span.attributes));
+    let exception = span
+        .events
+        .iter()
+        .find(|e| e.name == "exception")
+        .map(|e| attributes(&e.attributes));
     for event in &span.events {
         if event.name == "exception" {
             for (key, value) in attributes(&event.attributes) {
@@ -354,12 +393,12 @@ fn convert_span(
         .as_ref()
         .and_then(|s| s.code.as_ref())
         .is_some_and(|code| code == 2 || code == "STATUS_CODE_ERROR");
-    if let Some(message) = span
+    let status_message = span
         .status
         .and_then(|s| s.message)
-        .filter(|m| !m.is_empty())
-    {
-        attrs.insert("sentry.status.message".into(), typed_str(&message));
+        .filter(|m| !m.is_empty());
+    if let Some(message) = &status_message {
+        attrs.insert("sentry.status.message".into(), typed_str(message));
     }
 
     // Servers that name a span before routing (Effect: the bare method) set
@@ -384,6 +423,14 @@ fn convert_span(
         "end_timestamp": at(end),
         "attributes": attrs,
     });
+    let error_event = (error || exception.is_some()).then(|| {
+        error_event(
+            &entry,
+            exception.as_ref(),
+            status_message.as_deref(),
+            span.name.as_deref(),
+        )
+    });
     Ok(OtlpSpan {
         segment_id: is_segment.then(|| span_id.clone()),
         trace_id,
@@ -393,7 +440,73 @@ fn convert_span(
         missing_parent: None,
         linked,
         entry,
+        error_event,
     })
+}
+
+/// A Sentry error event for a failed span `entry`: the type from its first
+/// `exception` event, else `error.type`, else the span's name.
+fn error_event(
+    entry: &Value,
+    exception: Option<&Map<String, Value>>,
+    status_message: Option<&str>,
+    span_name: Option<&str>,
+) -> Value {
+    let attrs = &entry["attributes"];
+    let attr = |key: &str| attrs[key]["value"].as_str().filter(|v| !v.is_empty());
+    let raised =
+        |key: &str| exception.and_then(|e| e.get(key)?["value"].as_str().filter(|v| !v.is_empty()));
+    let kind = raised("exception.type")
+        .or_else(|| attr("error.type"))
+        .or(span_name.filter(|n| !n.is_empty()))
+        .unwrap_or("Error");
+    let mut value = json!({ "type": clip(kind, ERROR_VALUE_BYTES) });
+    if let Some(message) = raised("exception.message").or(status_message) {
+        value["value"] = json!(clip(message, ERROR_VALUE_BYTES));
+    }
+    let trace_id = entry["trace_id"].as_str().unwrap_or_default();
+    let span_id = entry["span_id"].as_str().unwrap_or_default();
+    let digest = Sha256::digest(format!("otlp-error:{trace_id}:{span_id}"));
+    let event_id: String = digest[..16].iter().map(|b| format!("{b:02x}")).collect();
+    let tags: Map<String, Value> = ERROR_TAGS
+        .iter()
+        .filter_map(|key| Some(((*key).to_string(), json!(attr(key)?))))
+        .collect();
+    let mut event = json!({
+        "event_id": event_id,
+        "timestamp": entry["end_timestamp"],
+        "level": "error",
+        "platform": attr("sentry.platform").unwrap_or("other"),
+        "transaction": entry["name"],
+        "exception": { "values": [value] },
+        "contexts": { "trace": {
+            "trace_id": trace_id,
+            "span_id": span_id,
+            "parent_span_id": entry["parent_span_id"],
+            "status": "internal_error",
+        } },
+        "tags": tags,
+    });
+    for (field, key) in [
+        ("release", "sentry.release"),
+        ("environment", "sentry.environment"),
+    ] {
+        if let Some(text) = attr(key) {
+            event[field] = json!(text);
+        }
+    }
+    if let Some(name) = attr("sentry.sdk.name") {
+        event["sdk"] = json!({ "name": name, "version": attr("sentry.sdk.version").unwrap_or("") });
+    }
+    if let Some(stack) = raised("exception.stacktrace") {
+        event["extra"] = json!({ "exception.stacktrace": clip(stack, ERROR_STACKTRACE_BYTES) });
+    }
+    event
+}
+
+/// `text` cut to at most `max` bytes on a character boundary.
+fn clip(text: &str, max: usize) -> &str {
+    &text[..text.floor_char_boundary(max)]
 }
 
 /// Walks each span up its parents in the batch to its root.

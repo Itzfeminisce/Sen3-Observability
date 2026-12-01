@@ -178,6 +178,13 @@ pub async fn export_traces(
         for trace_id in traces {
             claim_orphans(pool, auth.project.id, trace_id, &batch.spans).await?;
         }
+        // A failed span is also an error event, so it groups into an issue.
+        for event in batch.spans.iter().filter_map(OtlpSpan::error_event) {
+            let envelope = otlp::error_envelope(event);
+            if ingest(&req, pool, &auth, &processors, envelope, None).await? {
+                return Ok(turned_away());
+            }
+        }
     }
 
     let partial_success = (batch.rejected > 0).then(|| PartialSuccess {
