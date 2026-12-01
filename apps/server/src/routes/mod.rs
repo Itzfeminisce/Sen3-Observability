@@ -14,6 +14,7 @@ pub mod members;
 pub mod metrics;
 pub mod monitors;
 pub mod oauth;
+pub mod otlp;
 pub mod period;
 pub mod plugins;
 pub mod projects;
@@ -62,6 +63,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
         .configure(storage::configure)
         .configure(telemetry::configure)
         .configure(ingest::configure)
+        .configure(otlp::configure)
         .configure(plugins::configure)
         .service(
             web::scope("/api/projects/{project_id}")

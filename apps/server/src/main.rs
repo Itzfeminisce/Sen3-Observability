@@ -60,6 +60,8 @@ async fn serve(
     config: config::Config,
     bootstrap_file: Option<BootstrapFile>,
 ) -> std::io::Result<()> {
+    // Held for the life of the server: dropping it flushes pending reports.
+    let _self_report = rustrak::self_report::init(&config);
     log::info!("Starting Rustrak server on {}:{}", config.host, config.port);
     rustrak::services::notification::allow_private_destinations(
         config.alerts_allow_private_networks,
@@ -152,7 +154,7 @@ async fn serve(
                 .await
                 .unwrap_or_else(|_| "unknown".to_string());
             log::info!(
-                "Anonymous telemetry is on (instance {instance}). RUSTRAK_TELEMETRY=off disables it. \
+                "Anonymous telemetry is on (instance {instance}). Unset RUSTRAK_TELEMETRY to disable it. \
                  https://rustrak.dev/configuration/telemetry"
             );
         }

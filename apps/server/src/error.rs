@@ -382,7 +382,7 @@ impl AppError {
 
     /// The `error.type` literal this error serialises as. An annotated error
     /// delegates, so it can never report a type its inner error would not.
-    fn error_type(&self) -> &'static str {
+    pub(crate) fn error_type(&self) -> &'static str {
         match self {
             AppError::NotFound(_) => "NotFound",
             AppError::Validation(_) => "ValidationError",
@@ -445,6 +445,7 @@ impl ResponseError for AppError {
         let message = match &incident_id {
             Some(id) => {
                 log::error!("{}", incident_log_line(id, self));
+                crate::self_report::capture_server_error(id, self);
                 if let Some(code) = self.db_code() {
                     crate::telemetry::Counters::global().db_error(&code);
                 }

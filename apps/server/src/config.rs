@@ -72,6 +72,10 @@ pub struct Config {
     /// `RUSTRAK_CONFIG`: the path of `rustrak.toml`, the declarative bootstrap
     /// file. None when unset or blank.
     pub config_file: Option<std::path::PathBuf>,
+    /// `SEN3_SELF_DSN`: report this server's own failures to a project on it.
+    pub self_dsn: Option<Secret>,
+    /// `SEN3_SELF_ENVIRONMENT`, the environment tag on those reports.
+    pub self_environment: Option<String>,
     /// GitHub's REST API, or a GitHub Enterprise Server's.
     pub github_api_url: String,
 }
@@ -314,6 +318,8 @@ impl Default for Config {
             bootstrap_token: None,
             create_superuser: None,
             config_file: None,
+            self_dsn: None,
+            self_environment: None,
             github_api_url: "https://api.github.com".to_string(),
         }
     }
@@ -400,6 +406,8 @@ impl Config {
             bootstrap_token: env::var("RUSTRAK_BOOTSTRAP_TOKEN").ok().map(Secret),
             create_superuser: env::var("CREATE_SUPERUSER").ok().map(Secret),
             config_file: non_empty("RUSTRAK_CONFIG").map(std::path::PathBuf::from),
+            self_dsn: non_empty("SEN3_SELF_DSN").map(Secret),
+            self_environment: non_empty("SEN3_SELF_ENVIRONMENT"),
             github_api_url: non_empty("GITHUB_API_URL").unwrap_or(defaults.github_api_url),
         })
     }
@@ -450,7 +458,7 @@ pub fn log_timezone() -> Result<Option<Tz>, String> {
 impl TelemetryConfig {
     pub fn from_env() -> Result<Self, ConfigError> {
         Ok(Self {
-            enabled: env_bool("RUSTRAK_TELEMETRY", true)?,
+            enabled: env_bool("RUSTRAK_TELEMETRY", false)?,
             // The convention is "set means opt out": a spelling we do not know
             // still opts out rather than stopping the server.
             do_not_track: env_bool("DO_NOT_TRACK", false).unwrap_or(true),

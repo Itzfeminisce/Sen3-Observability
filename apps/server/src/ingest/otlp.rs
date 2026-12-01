@@ -1,0 +1,464 @@
+//! OTLP/HTTP JSON traces (`ExportTraceServiceRequest`, the OTel spec's JSON
+//! mapping) as Spans Protocol v2 entries, the format Rustrak already stores
+//! standalone spans in. Pure: the route resolves what a batch cannot.
+//!
+//! A span with no parent (or a remote one) is a segment root, which the v2
+//! processor stores as a transaction; the others carry `sentry.segment.id`
+//! when their parent chain reaches a root in the same batch.
+
+use crate::error::{AppError, AppResult};
+use crate::ingest::envelope::SPAN_V2_CONTENT_TYPE;
+use bytes::Bytes;
+use chrono::{DateTime, SecondsFormat, Utc};
+use serde::Deserialize;
+use serde_json::{json, Map, Value};
+use std::collections::HashMap;
+
+/// Spans per v2 container, the most one container may hold.
+const CONTAINER_SPANS: usize = 1024;
+
+/// `SPAN_FLAGS_CONTEXT_HAS_IS_REMOTE_MASK | SPAN_FLAGS_CONTEXT_IS_REMOTE_MASK`.
+const REMOTE_PARENT: u32 = 0x300;
+
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+struct ExportRequest {
+    resource_spans: Vec<ResourceSpans>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+struct ResourceSpans {
+    resource: Resource,
+    scope_spans: Vec<ScopeSpans>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Resource {
+    attributes: Vec<KeyValue>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct ScopeSpans {
+    scope: Scope,
+    spans: Vec<Span>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Scope {
+    name: Option<String>,
+    version: Option<String>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+struct Span {
+    trace_id: String,
+    span_id: String,
+    parent_span_id: Option<String>,
+    flags: Option<u32>,
+    name: Option<String>,
+    kind: Option<Value>,
+    start_time_unix_nano: Option<Value>,
+    end_time_unix_nano: Option<Value>,
+    attributes: Vec<KeyValue>,
+    events: Vec<Event>,
+    status: Option<Status>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Event {
+    name: String,
+    attributes: Vec<KeyValue>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Status {
+    code: Option<Value>,
+    message: Option<String>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct KeyValue {
+    key: String,
+    value: Option<Value>,
+}
+
+/// One converted span, and what is known about its segment.
+#[derive(Debug, Clone)]
+pub struct OtlpSpan {
+    pub trace_id: String,
+    pub span_id: String,
+    pub parent_span_id: Option<String>,
+    pub is_segment: bool,
+    /// The root it belongs to, when the batch says.
+    pub segment_id: Option<String>,
+    /// The first ancestor missing from the batch, when the chain leaves it.
+    pub missing_parent: Option<String>,
+    entry: Value,
+}
+
+impl OtlpSpan {
+    /// The Spans Protocol v2 entry, with `sentry.segment.id` once known.
+    pub fn entry(&self) -> Value {
+        let mut entry = self.entry.clone();
+        if let Some(segment) = &self.segment_id {
+            entry["attributes"]
+                .as_object_mut()
+                .map(|attrs| attrs.insert("sentry.segment.id".into(), typed_str(segment)));
+        }
+        entry
+    }
+}
+
+/// What a request converts to.
+#[derive(Debug, Default)]
+pub struct Conversion {
+    pub spans: Vec<OtlpSpan>,
+    pub rejected: u64,
+    pub error_message: Option<String>,
+}
+
+/// Converts an OTLP JSON body. A malformed span is counted in `rejected`
+/// and the rest are kept; a body that is not an export request is an error.
+pub fn convert(body: &[u8]) -> AppResult<Conversion> {
+    let request: ExportRequest = serde_json::from_slice(body)
+        .map_err(|e| AppError::Validation(format!("Invalid OTLP JSON: {e}")))?;
+    let mut out = Conversion::default();
+    for resource_spans in request.resource_spans {
+        let resource = attributes(&resource_spans.resource.attributes);
+        let derived = resource_derived(&resource);
+        for scope_spans in resource_spans.scope_spans {
+            for span in scope_spans.spans {
+                match convert_span(span, &resource, &derived, &scope_spans.scope) {
+                    Ok(span) => out.spans.push(span),
+                    Err(reason) => {
+                        out.rejected += 1;
+                        out.error_message.get_or_insert(reason);
+                    }
+                }
+            }
+        }
+    }
+    resolve_segments(&mut out.spans);
+    Ok(out)
+}
+
+/// The roots of traces with exactly one root in the batch: their spans that
+/// arrived earlier, with no segment, are theirs.
+pub fn roots(spans: &[OtlpSpan]) -> Vec<(&str, &str)> {
+    let mut per_trace: HashMap<&str, Vec<&str>> = HashMap::new();
+    for span in spans.iter().filter(|s| s.is_segment) {
+        per_trace
+            .entry(&span.trace_id)
+            .or_default()
+            .push(&span.span_id);
+    }
+    let mut roots: Vec<_> = per_trace
+        .into_iter()
+        .filter(|(_, roots)| roots.len() == 1)
+        .map(|(trace, roots)| (trace, roots[0]))
+        .collect();
+    roots.sort_unstable();
+    roots
+}
+
+/// An envelope of v2 span containers, which the envelope pipeline ingests.
+pub fn envelope(spans: &[OtlpSpan]) -> Bytes {
+    let mut out = b"{}\n".to_vec();
+    for chunk in spans.chunks(CONTAINER_SPANS) {
+        let items: Vec<Value> = chunk.iter().map(OtlpSpan::entry).collect();
+        let body = json!({ "version": 2, "items": items }).to_string();
+        out.extend_from_slice(
+            json!({ "type": "span", "content_type": SPAN_V2_CONTENT_TYPE, "length": body.len() })
+                .to_string()
+                .as_bytes(),
+        );
+        out.push(b'\n');
+        out.extend_from_slice(body.as_bytes());
+        out.push(b'\n');
+    }
+    Bytes::from(out)
+}
+
+fn is_hex_id(id: &str, len: usize) -> bool {
+    id.len() == len && id.bytes().all(|b| b.is_ascii_hexdigit()) && id.bytes().any(|b| b != b'0')
+}
+
+fn convert_span(
+    span: Span,
+    resource: &Map<String, Value>,
+    derived: &Map<String, Value>,
+    scope: &Scope,
+) -> Result<OtlpSpan, String> {
+    let trace_id = span.trace_id.to_ascii_lowercase();
+    let span_id = span.span_id.to_ascii_lowercase();
+    if !is_hex_id(&trace_id, 32) || !is_hex_id(&span_id, 16) {
+        return Err(format!(
+            "span {:?}: traceId or spanId is not hex",
+            span.span_id
+        ));
+    }
+    let parent_span_id = span
+        .parent_span_id
+        .map(|p| p.to_ascii_lowercase())
+        .filter(|p| !p.is_empty());
+    let (Some(start), Some(end)) = (
+        span.start_time_unix_nano.as_ref().and_then(nanos),
+        span.end_time_unix_nano.as_ref().and_then(nanos),
+    ) else {
+        return Err(format!("span {span_id}: missing start or end time"));
+    };
+    if start > end {
+        return Err(format!("span {span_id}: ends before it starts"));
+    }
+    let is_segment = parent_span_id.is_none()
+        || span
+            .flags
+            .is_some_and(|f| f & REMOTE_PARENT == REMOTE_PARENT);
+
+    // Resource first, then what it implies, then the span's own: the most
+    // specific wins.
+    let mut attrs = resource.clone();
+    for (key, value) in derived {
+        attrs.insert(key.clone(), value.clone());
+    }
+    if let Some(name) = &scope.name {
+        attrs.insert("otel.scope.name".into(), typed_str(name));
+    }
+    if let Some(version) = &scope.version {
+        attrs.insert("otel.scope.version".into(), typed_str(version));
+    }
+    if let Some(kind) = span.kind.as_ref().and_then(kind_name) {
+        attrs.insert("sentry.kind".into(), typed_str(kind));
+    }
+    attrs.extend(attributes(&span.attributes));
+    for event in &span.events {
+        if event.name == "exception" {
+            for (key, value) in attributes(&event.attributes) {
+                attrs.entry(key).or_insert(value);
+            }
+        }
+    }
+    let error = span
+        .status
+        .as_ref()
+        .and_then(|s| s.code.as_ref())
+        .is_some_and(|code| code == 2 || code == "STATUS_CODE_ERROR");
+    if let Some(message) = span
+        .status
+        .and_then(|s| s.message)
+        .filter(|m| !m.is_empty())
+    {
+        attrs.insert("sentry.status.message".into(), typed_str(&message));
+    }
+
+    let at = |t: DateTime<Utc>| t.to_rfc3339_opts(SecondsFormat::Nanos, true);
+    let entry = json!({
+        "trace_id": trace_id,
+        "span_id": span_id,
+        "parent_span_id": parent_span_id,
+        "name": span.name,
+        "status": if error { "error" } else { "ok" },
+        "is_segment": is_segment,
+        "start_timestamp": at(start),
+        "end_timestamp": at(end),
+        "attributes": attrs,
+    });
+    Ok(OtlpSpan {
+        segment_id: is_segment.then(|| span_id.clone()),
+        trace_id,
+        span_id,
+        parent_span_id,
+        is_segment,
+        missing_parent: None,
+        entry,
+    })
+}
+
+/// Walks each span up its parents in the batch to its root.
+fn resolve_segments(spans: &mut [OtlpSpan]) {
+    let index: HashMap<(String, String), usize> = spans
+        .iter()
+        .enumerate()
+        .map(|(i, s)| ((s.trace_id.clone(), s.span_id.clone()), i))
+        .collect();
+    for i in 0..spans.len() {
+        if spans[i].is_segment {
+            continue;
+        }
+        let mut current = i;
+        // A cycle cannot outlast one step per span.
+        for _ in 0..=spans.len() {
+            let span = &spans[current];
+            if span.is_segment {
+                spans[i].segment_id = Some(span.span_id.clone());
+                break;
+            }
+            let Some(parent) = span.parent_span_id.clone() else {
+                break;
+            };
+            match index.get(&(span.trace_id.clone(), parent.clone())) {
+                Some(&next) => current = next,
+                None => {
+                    spans[i].missing_parent = Some(parent);
+                    break;
+                }
+            }
+        }
+    }
+}
+
+/// `service.*` and `deployment.environment*` as what Sentry calls them.
+fn resource_derived(resource: &Map<String, Value>) -> Map<String, Value> {
+    let text = |key: &str| resource.get(key).and_then(|v| v["value"].as_str());
+    let mut derived = Map::new();
+    let release = match (text("service.name"), text("service.version")) {
+        (Some(name), Some(version)) => Some(format!("{name}@{version}")),
+        (name, version) => name.or(version).map(str::to_string),
+    };
+    if let Some(release) = release {
+        derived.insert("sentry.release".into(), typed_str(&release));
+    }
+    if let Some(env) = text("deployment.environment.name").or(text("deployment.environment")) {
+        derived.insert("sentry.environment".into(), typed_str(env));
+    }
+    if let Some(sdk) = text("telemetry.sdk.name") {
+        derived.insert("sentry.sdk.name".into(), typed_str(sdk));
+    }
+    if let Some(version) = text("telemetry.sdk.version") {
+        derived.insert("sentry.sdk.version".into(), typed_str(version));
+    }
+    let platform = match text("telemetry.sdk.language") {
+        Some("nodejs") => "node",
+        Some("webjs" | "js") => "javascript",
+        Some(other) => other,
+        None => "other",
+    };
+    derived.insert("sentry.platform".into(), typed_str(platform));
+    derived
+}
+
+fn kind_name(kind: &Value) -> Option<&'static str> {
+    let number = kind.as_u64().or_else(|| {
+        let name = kind.as_str()?;
+        [
+            "SPAN_KIND_UNSPECIFIED",
+            "SPAN_KIND_INTERNAL",
+            "SPAN_KIND_SERVER",
+            "SPAN_KIND_CLIENT",
+            "SPAN_KIND_PRODUCER",
+            "SPAN_KIND_CONSUMER",
+        ]
+        .iter()
+        .position(|k| *k == name)
+        .map(|n| n as u64)
+    })?;
+    match number {
+        1 => Some("internal"),
+        2 => Some("server"),
+        3 => Some("client"),
+        4 => Some("producer"),
+        5 => Some("consumer"),
+        _ => None,
+    }
+}
+
+/// Unix nanoseconds, sent as a string (int64 in proto3 JSON) or a number.
+fn nanos(raw: &Value) -> Option<DateTime<Utc>> {
+    let nanos: u64 = match raw {
+        Value::String(s) => s.parse().ok()?,
+        other => other.as_u64()?,
+    };
+    let at = DateTime::from_timestamp(
+        (nanos / 1_000_000_000) as i64,
+        (nanos % 1_000_000_000) as u32,
+    )?;
+    (at > DateTime::UNIX_EPOCH).then_some(at)
+}
+
+fn typed_str(value: &str) -> Value {
+    json!({ "type": "string", "value": value })
+}
+
+/// OTLP `KeyValue`s as v2's typed attributes. Nested values become JSON text,
+/// since a v2 attribute holds no object.
+fn attributes(pairs: &[KeyValue]) -> Map<String, Value> {
+    pairs
+        .iter()
+        .filter(|kv| !kv.key.is_empty())
+        .filter_map(|kv| Some((kv.key.clone(), typed(kv.value.as_ref()?)?)))
+        .collect()
+}
+
+fn typed(any: &Value) -> Option<Value> {
+    let (ty, value) = if let Some(s) = any.get("stringValue") {
+        ("string", s.clone())
+    } else if let Some(b) = any.get("boolValue") {
+        ("boolean", Value::Bool(b.as_bool()?))
+    } else if let Some(i) = any.get("intValue") {
+        let n: i64 = match i {
+            Value::String(s) => s.parse().ok()?,
+            other => other.as_i64()?,
+        };
+        ("integer", json!(n))
+    } else if let Some(d) = any.get("doubleValue") {
+        let n = match d {
+            Value::String(s) => s.parse().ok()?,
+            other => other.as_f64()?,
+        };
+        if !n.is_finite() {
+            return None;
+        }
+        ("double", json!(n))
+    } else if let Some(array) = any.get("arrayValue") {
+        let values = array["values"]
+            .as_array()
+            .map(Vec::as_slice)
+            .unwrap_or_default();
+        (
+            "array",
+            Value::Array(values.iter().filter_map(plain).collect()),
+        )
+    } else if any.get("kvlistValue").is_some() {
+        ("string", Value::String(plain(any)?.to_string()))
+    } else {
+        ("string", any.get("bytesValue")?.clone())
+    };
+    if !value.is_string() && ty == "string" {
+        return None;
+    }
+    Some(json!({ "type": ty, "value": value }))
+}
+
+/// An `AnyValue` as plain JSON.
+fn plain(any: &Value) -> Option<Value> {
+    if let Some(list) = any.get("kvlistValue") {
+        let values = list["values"]
+            .as_array()
+            .map(Vec::as_slice)
+            .unwrap_or_default();
+        let object: Map<String, Value> = values
+            .iter()
+            .filter_map(|kv| Some((kv["key"].as_str()?.to_string(), plain(&kv["value"])?)))
+            .collect();
+        return Some(Value::Object(object));
+    }
+    if let Some(bytes) = any.get("bytesValue") {
+        return Some(bytes.clone());
+    }
+    if let Some(array) = any.get("arrayValue") {
+        let values = array["values"]
+            .as_array()
+            .map(Vec::as_slice)
+            .unwrap_or_default();
+        return Some(Value::Array(values.iter().filter_map(plain).collect()));
+    }
+    typed(any).map(|t| t["value"].clone())
+}

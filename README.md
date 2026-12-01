@@ -173,6 +173,12 @@ needs attention is the one that looks wrong.
 
 Open a transaction for its span waterfall and its measurements.
 
+**OpenTelemetry (OTLP/HTTP JSON).** An OTel exporter can send traces straight to
+`POST /api/<project_id>/otlp/v1/traces` (base URL `https://<host>/api/<project_id>/otlp`)
+with `Content-Type: application/json` and `X-Sentry-Auth: Sentry sentry_key=<key>`.
+Root spans become transactions, and `gen_ai.*` spans show on the AI agents page.
+Protobuf is not accepted.
+
 <img width="2000" height="800" alt="Rustrak performance view" src="https://github.com/user-attachments/assets/6aa077b2-c7dd-490d-a864-78703da8b96a" />
 
 ### Logs
@@ -286,19 +292,25 @@ The OpenAPI spec is browsable in the [API reference](https://rustrak.dev/api-ref
 
 ## Telemetry
 
-The server sends one anonymous report every six hours: version, platform,
+In Sen3 this is **off by default** and a build without `RUSTRAK_TELEMETRY_KEY`
+can never send it. Set `RUSTRAK_TELEMETRY=on` to opt in. When on, the server
+sends one anonymous report every six hours: version, platform,
 memory, and counters such as "how many ingests were rejected" or "which
 routes returned 500". Never IPs, names, URLs, events or messages. It is what
 lets a memory regression or a new panic show up across installations after
 a release, and it costs one atomic increment per request.
 
 ```bash
-RUSTRAK_TELEMETRY=off   # or DO_NOT_TRACK=1; either one is enough
+RUSTRAK_TELEMETRY=on    # opt in; DO_NOT_TRACK=1 still wins
 ```
 
 Every field is listed in the
 [telemetry page](https://rustrak.dev/configuration/telemetry),
 and `GET /api/telemetry/preview` shows the exact document before it leaves.
+
+Self-reporting is separate and off unless you set `SEN3_SELF_DSN`. It sends this
+server's own panics and 5xx errors (no request data, headers or IPs) to that DSN
+only, never to a third party.
 
 ## Documentation
 

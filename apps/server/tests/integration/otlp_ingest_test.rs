@@ -1,0 +1,258 @@
+//! OTLP/HTTP JSON traces, as Effect's `OtlpTracer` sends them, through
+//! `POST /api/{project_id}/otlp/v1/traces` to Performance and the Agents page.
+
+use crate::common::{create_ingest_project, create_test_token, TestDb};
+use actix_web::test;
+use rustrak::db::DbPool;
+use serde_json::{json, Value};
+
+const TRACE: &str = "4bf92f3577b34da6a3ce929d0e0e4736";
+const ROOT: &str = "00f067aa0ba902b7";
+const LOAD: &str = "a3ce929d0e0e4736";
+const AGENT: &str = "b7ad6b7169203331";
+const TOOL: &str = "53995c3f42cd8ad8";
+
+fn kv(key: &str, value: Value) -> Value {
+    json!({ "key": key, "value": value })
+}
+
+fn span(id: &str, parent: Option<&str>, name: &str, kind: u8, start_ms: u64, end_ms: u64) -> Value {
+    // A minute ago: listings default to a recent period.
+    let base = (chrono::Utc::now().timestamp_millis() - 60_000) as u64;
+    let mut span = json!({
+        "traceId": TRACE,
+        "spanId": id,
+        "name": name,
+        "kind": kind,
+        "startTimeUnixNano": ((base + start_ms) * 1_000_000).to_string(),
+        "endTimeUnixNano": ((base + end_ms) * 1_000_000).to_string(),
+        "attributes": [],
+        "droppedAttributesCount": 0,
+        "events": [],
+        "droppedEventsCount": 0,
+        "status": { "code": 1 },
+        "links": [],
+        "droppedLinksCount": 0
+    });
+    if let Some(parent) = parent {
+        span["parentSpanId"] = json!(parent);
+    }
+    span
+}
+
+fn export(spans: Vec<Value>) -> Vec<u8> {
+    serde_json::to_vec(&json!({
+        "resourceSpans": [{
+            "resource": {
+                "attributes": [
+                    kv("service.name", json!({ "stringValue": "kosmos-test" })),
+                    kv("service.version", json!({ "stringValue": "0.0.1" })),
+                    kv("deployment.environment.name", json!({ "stringValue": "test" }))
+                ],
+                "droppedAttributesCount": 0
+            },
+            "scopeSpans": [{ "scope": { "name": "kosmos-test" }, "spans": spans }]
+        }]
+    }))
+    .unwrap()
+}
+
+/// The children end first, so Effect exports them in an earlier batch than
+/// the root: the AI run, the tool call that failed in it, and a plain span.
+fn children() -> Vec<u8> {
+    let mut load = span(LOAD, Some(ROOT), "loadProject", 1, 5, 40);
+    load["attributes"] = json!([kv("project.slug", json!({ "stringValue": "fake" }))]);
+    let mut agent = span(AGENT, Some(ROOT), "invoke_agent planner", 3, 50, 400);
+    agent["attributes"] = json!([
+        kv(
+            "gen_ai.operation.name",
+            json!({ "stringValue": "invoke_agent" })
+        ),
+        kv("gen_ai.agent.name", json!({ "stringValue": "planner" })),
+        kv(
+            "gen_ai.request.model",
+            json!({ "stringValue": "fake-model-1" })
+        ),
+        kv("gen_ai.usage.input_tokens", json!({ "intValue": "120" })),
+        kv("gen_ai.usage.output_tokens", json!({ "intValue": 30 }))
+    ]);
+    let mut tool = span(TOOL, Some(AGENT), "execute_tool search", 1, 100, 200);
+    tool["attributes"] = json!([
+        kv(
+            "gen_ai.operation.name",
+            json!({ "stringValue": "execute_tool" })
+        ),
+        kv("gen_ai.tool.name", json!({ "stringValue": "search" }))
+    ]);
+    tool["status"] = json!({ "code": 2, "message": "fake failure" });
+    tool["events"] = json!([{
+        "name": "exception",
+        "timeUnixNano": "1",
+        "attributes": [
+            kv("exception.type", json!({ "stringValue": "FakeError" })),
+            kv("exception.message", json!({ "stringValue": "fake failure" }))
+        ]
+    }]);
+    export(vec![load, tool, agent])
+}
+
+fn root() -> Vec<u8> {
+    let mut root = span(ROOT, None, "POST /runs", 2, 0, 500);
+    root["attributes"] = json!([
+        kv("http.request.method", json!({ "stringValue": "POST" })),
+        kv("http.response.status_code", json!({ "intValue": 200 }))
+    ]);
+    export(vec![root])
+}
+
+async fn post(
+    pool: &DbPool,
+    project_id: i32,
+    auth: &str,
+    content_type: &str,
+    body: Vec<u8>,
+) -> (u16, Value) {
+    let app = crate::common::app(pool).await;
+    let req = test::TestRequest::post()
+        .uri(&format!("/api/{project_id}/otlp/v1/traces"))
+        .insert_header(("X-Sentry-Auth", auth.to_string()))
+        .insert_header(("Content-Type", content_type))
+        .set_payload(body)
+        .to_request();
+    let resp = test::call_service(&app, req).await;
+    let status = resp.status().as_u16();
+    let body = test::read_body(resp).await;
+    (status, serde_json::from_slice(&body).unwrap_or(Value::Null))
+}
+
+async fn get(pool: &DbPool, token: &str, uri: String) -> Value {
+    let app = crate::common::app(pool).await;
+    let req = test::TestRequest::get()
+        .uri(&uri)
+        .insert_header(("Authorization", format!("Bearer {token}")))
+        .to_request();
+    let resp = test::call_service(&app, req).await;
+    assert_eq!(resp.status(), 200, "{uri}");
+    test::read_body_json(resp).await
+}
+
+#[actix_web::test]
+async fn otlp_trace_shows_as_a_transaction_with_its_spans_and_an_agent_run() {
+    let db = TestDb::new().await;
+    let token = create_test_token(&db.pool).await;
+    let (project_id, key) = create_ingest_project(&db.pool, "OTLP").await;
+    let auth = format!("Sentry sentry_key={key}");
+
+    let (status, body) = post(&db.pool, project_id, &auth, "application/json", children()).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body, json!({}));
+    let (status, body) = post(&db.pool, project_id, &auth, "application/json", root()).await;
+    assert_eq!(status, 200, "{body}");
+
+    let listed = get(
+        &db.pool,
+        &token,
+        format!("/api/projects/{project_id}/transactions"),
+    )
+    .await;
+    let items = listed["items"].as_array().unwrap();
+    assert_eq!(items.len(), 1, "{listed}");
+    let txn = &items[0];
+    assert_eq!(txn["transaction_name"], "POST /runs");
+    assert_eq!(txn["status"], "ok");
+    assert_eq!(txn["release"], "kosmos-test@0.0.1");
+    assert_eq!(txn["environment"], "test");
+    assert_eq!(txn["duration_ms"], 500.0);
+
+    let id = txn["id"].as_str().unwrap();
+    let detail = get(
+        &db.pool,
+        &token,
+        format!("/api/projects/{project_id}/transactions/{id}"),
+    )
+    .await;
+    assert_eq!(detail["data"]["contexts"]["trace"]["op"], "http.server");
+    let spans = detail["data"]["spans"].as_array().unwrap();
+    let mut ids: Vec<&str> = spans
+        .iter()
+        .map(|s| s["span_id"].as_str().unwrap())
+        .collect();
+    ids.sort_unstable();
+    let mut expected = [TOOL, LOAD, AGENT];
+    expected.sort_unstable();
+    assert_eq!(ids, expected);
+    let tool = spans.iter().find(|s| s["span_id"] == TOOL).unwrap();
+    assert_eq!(tool["status"], "error");
+    assert_eq!(tool["parent_span_id"], AGENT);
+    assert_eq!(tool["data"]["exception.type"], "FakeError");
+    let load = spans.iter().find(|s| s["span_id"] == LOAD).unwrap();
+    assert_eq!(load["data"]["project.slug"], "fake");
+
+    let traces = get(
+        &db.pool,
+        &token,
+        format!("/api/projects/{project_id}/agents/traces"),
+    )
+    .await;
+    assert_eq!(traces["total_count"], 1, "{traces}");
+    let run = &traces["items"][0];
+    assert_eq!(run["trace_id"], TRACE);
+    assert_eq!(run["agent_names"], json!(["planner"]));
+    assert_eq!(run["tool_call_count"], 1);
+}
+
+#[actix_web::test]
+async fn otlp_wrong_key_is_refused_like_the_envelope_endpoint() {
+    let db = TestDb::new().await;
+    let (project_id, _) = create_ingest_project(&db.pool, "OTLP").await;
+    let wrong = "Sentry sentry_key=00000000-0000-4000-8000-000000000000";
+    let (status, _) = post(&db.pool, project_id, wrong, "application/json", root()).await;
+    assert_eq!(status, 401);
+    let app = crate::common::app(&db.pool).await;
+    let req = test::TestRequest::post()
+        .uri(&format!("/api/{project_id}/otlp/v1/traces"))
+        .insert_header(("Content-Type", "application/json"))
+        .set_payload(root())
+        .to_request();
+    assert_eq!(test::call_service(&app, req).await.status(), 401);
+}
+
+#[actix_web::test]
+async fn otlp_protobuf_is_unsupported_media_type() {
+    let db = TestDb::new().await;
+    let (project_id, key) = create_ingest_project(&db.pool, "OTLP").await;
+    let auth = format!("Sentry sentry_key={key}");
+    let (status, body) = post(
+        &db.pool,
+        project_id,
+        &auth,
+        "application/x-protobuf",
+        vec![0x0a, 0x00],
+    )
+    .await;
+    assert_eq!(status, 415);
+    assert!(
+        body["error"]["message"].as_str().unwrap().contains("JSON"),
+        "{body}"
+    );
+}
+
+#[actix_web::test]
+async fn otlp_rejected_spans_are_a_partial_success() {
+    let db = TestDb::new().await;
+    let (project_id, key) = create_ingest_project(&db.pool, "OTLP").await;
+    let auth = format!("Sentry sentry_key={key}");
+    let mut bad = span(ROOT, None, "bad", 1, 0, 10);
+    bad["spanId"] = json!("not-hex");
+    let (status, body) = post(
+        &db.pool,
+        project_id,
+        &auth,
+        "application/json",
+        export(vec![bad]),
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert_eq!(body["partialSuccess"]["rejectedSpans"], "1");
+    assert!(body["partialSuccess"]["errorMessage"].is_string());
+}
