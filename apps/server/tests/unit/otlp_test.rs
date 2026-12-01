@@ -257,3 +257,23 @@ fn otlp_platform_prefers_the_runtime_over_the_sdk_language() {
         "other"
     );
 }
+
+#[test]
+fn otlp_a_server_span_named_by_method_takes_its_route() {
+    let batch = otlp::convert(&request(vec![span(
+        ROOT,
+        None,
+        "POST",
+        json!({ "kind": 2, "attributes": [
+            { "key": "http.route", "value": { "stringValue": "/api/v1/projects/:id/chat" } }
+        ] }),
+    )]))
+    .unwrap();
+    assert_eq!(
+        by_id(&batch.spans, ROOT).entry()["name"],
+        "POST /api/v1/projects/:id/chat"
+    );
+
+    let batch = otlp::convert(&request(vec![span(ROOT, None, "job.export", json!({}))])).unwrap();
+    assert_eq!(by_id(&batch.spans, ROOT).entry()["name"], "job.export");
+}

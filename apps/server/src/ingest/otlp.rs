@@ -259,12 +259,22 @@ fn convert_span(
         attrs.insert("sentry.status.message".into(), typed_str(&message));
     }
 
+    // Servers that name a span before routing (Effect: the bare method) set
+    // `http.route` later; "POST /api/x/:id" is the name people search for.
+    let route = attrs.get("http.route").and_then(|v| v["value"].as_str());
+    let name = match (span.name.as_deref(), route) {
+        (Some(method), Some(route)) if !method.contains(' ') && !route.is_empty() => {
+            Some(format!("{method} {route}"))
+        }
+        (name, _) => name.map(str::to_owned),
+    };
+
     let at = |t: DateTime<Utc>| t.to_rfc3339_opts(SecondsFormat::Nanos, true);
     let entry = json!({
         "trace_id": trace_id,
         "span_id": span_id,
         "parent_span_id": parent_span_id,
-        "name": span.name,
+        "name": name,
         "status": if error { "error" } else { "ok" },
         "is_segment": is_segment,
         "start_timestamp": at(start),
