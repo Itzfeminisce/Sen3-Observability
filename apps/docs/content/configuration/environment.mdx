@@ -16,6 +16,8 @@ dashboard and listen on `8080`.
 | `PORT` | `8080` | Server port, for the API and the dashboard |
 | `RUST_LOG` | `info` | Log level (trace, debug, info, warn, error) |
 | `RUSTRAK_LOG_TIMEZONE` | `UTC` | IANA timezone name for log timestamp display (e.g. `Asia/Shanghai`) |
+| `SEN3_SELF_DSN` | unset | DSN of a project on this or another Sen3 server. When set, this server reports its own panics and 5xx responses there; no request data, headers or IPs are sent. Unset sends nothing |
+| `SEN3_SELF_ENVIRONMENT` | unset | Environment tag on those self-reports (e.g. `production`) |
 | `PUBLIC_URL` | *(none)* | Public-facing URL used in DSN strings and alert links |
 
 ### HOST

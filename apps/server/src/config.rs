@@ -60,6 +60,10 @@ pub struct Config {
     pub bootstrap_token: bool,
     /// `CREATE_SUPERUSER`, `email:password`.
     pub create_superuser: Option<String>,
+    /// `SEN3_SELF_DSN`: report this server's own failures to a project on it.
+    pub self_dsn: Option<String>,
+    /// `SEN3_SELF_ENVIRONMENT`, the environment tag on those reports.
+    pub self_environment: Option<String>,
     /// GitHub's REST API, or a GitHub Enterprise Server's.
     pub github_api_url: String,
 }
@@ -272,6 +276,8 @@ impl Default for Config {
             oidc: None,
             bootstrap_token: false,
             create_superuser: None,
+            self_dsn: None,
+            self_environment: None,
             github_api_url: "https://api.github.com".to_string(),
         }
     }
@@ -335,6 +341,8 @@ impl Config {
             oidc: OidcConfig::from_env()?,
             bootstrap_token: env::var("RUSTRAK_BOOTSTRAP_TOKEN").is_ok(),
             create_superuser: env::var("CREATE_SUPERUSER").ok(),
+            self_dsn: non_empty("SEN3_SELF_DSN"),
+            self_environment: non_empty("SEN3_SELF_ENVIRONMENT"),
             github_api_url: non_empty("GITHUB_API_URL").unwrap_or(defaults.github_api_url),
         })
     }

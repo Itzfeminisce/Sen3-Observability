@@ -25,6 +25,7 @@ mod otlp_test;
 mod payload_test;
 mod rbac_test;
 mod schedule_test;
+mod self_report_test;
 mod sourcemap_store_test;
 mod sourcemap_test;
 mod span_op_test;

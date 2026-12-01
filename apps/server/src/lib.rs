@@ -48,6 +48,7 @@ pub mod pagination;
 pub mod protocol;
 pub mod routes;
 pub mod scheduler;
+pub mod self_report;
 pub mod services;
 pub mod telemetry;
 pub mod workers;

@@ -294,6 +294,10 @@ Every field is listed in the
 [telemetry page](https://rustrak.dev/configuration/telemetry),
 and `GET /api/telemetry/preview` shows the exact document before it leaves.
 
+Self-reporting is separate and off unless you set `SEN3_SELF_DSN`. It sends this
+server's own panics and 5xx errors (no request data, headers or IPs) to that DSN
+only, never to a third party.
+
 ## Documentation
 
 | | |
