@@ -35,6 +35,7 @@ mod monitors_api_test;
 mod monitors_service_test;
 mod oauth_test;
 mod openapi_contract_test;
+mod otlp_ingest_test;
 mod payload_storage_test;
 mod products_test;
 mod project_delete_test;

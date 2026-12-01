@@ -173,6 +173,12 @@ needs attention is the one that looks wrong.
 
 Open a transaction for its span waterfall and its measurements.
 
+**OpenTelemetry (OTLP/HTTP JSON).** An OTel exporter can send traces straight to
+`POST /api/<project_id>/otlp/v1/traces` (base URL `https://<host>/api/<project_id>/otlp`)
+with `Content-Type: application/json` and `X-Sentry-Auth: Sentry sentry_key=<key>`.
+Root spans become transactions, and `gen_ai.*` spans show on the AI agents page.
+Protobuf is not accepted.
+
 <img width="2000" height="800" alt="Rustrak performance view" src="https://github.com/user-attachments/assets/6aa077b2-c7dd-490d-a864-78703da8b96a" />
 
 ### Logs

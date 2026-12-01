@@ -32,6 +32,23 @@ Two things differ from a transaction the SDK sends whole:
 - **Status** is `ok` or `error`. The SDK sends the specific one (`not_found`, `internal_error`) as the `sentry.status.message` attribute of the root.
 - **Platform** is the SDK's language (`javascript` for `sentry.javascript.nextjs`), because a streamed span carries none.
 
+### OpenTelemetry (OTLP/HTTP JSON)
+
+An OpenTelemetry exporter can send traces without a Sentry SDK. Point it at the project's OTLP endpoint with the DSN's key:
+
+```
+POST https://<host>/api/<project_id>/otlp/v1/traces
+Content-Type: application/json
+X-Sentry-Auth: Sentry sentry_key=<sentry_key>
+```
+
+Most exporters take the base URL `https://<host>/api/<project_id>/otlp` and add `/v1/traces` themselves. Only the JSON encoding is accepted; protobuf is refused with `415`. `gzip` bodies are fine. `?sentry_key=<sentry_key>` works in place of the header.
+
+- A span with no parent is a transaction, and the spans under it are its waterfall, in whatever batches they arrive.
+- Status code `2` (error) is the `error` status; other attributes are kept as span data.
+- `gen_ai.*` attributes (`gen_ai.operation.name`, `gen_ai.agent.name`, `gen_ai.request.model`, `gen_ai.usage.*`, `gen_ai.tool.name`) put the trace on the [AI agents](/usage/agents) page.
+- `service.name` and `service.version` are the release (`name@version`), `deployment.environment.name` the environment.
+
 ## The endpoint list
 
 **Performance** groups transactions by name and operation (`http.server`, `pageload`) into endpoints:
