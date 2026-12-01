@@ -1,10 +1,20 @@
 use actix_web::web;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::CallToolResult;
+use rmcp::schemars::{self, JsonSchema};
 use rmcp::{tool, tool_router};
+use serde::Deserialize;
 
-use super::{reply, InProject, RustrakMcp};
+use super::{reply, uuid, InProject, RustrakMcp};
 use crate::routes::spans;
+
+#[derive(Deserialize, JsonSchema)]
+pub struct SpanArgs {
+    /// Project ID
+    project_id: i32,
+    /// The span's row id (the `id` list_spans gives, a UUID), not its hex span_id
+    id: String,
+}
 
 #[tool_router(router = span_tools, vis = "pub(super)")]
 impl RustrakMcp {
@@ -24,6 +34,18 @@ impl RustrakMcp {
                 self.actor(),
             )
             .await
+        })
+        .await
+    }
+
+    #[tool(
+        description = "Get one span with its attributes: for an AI span the gen_ai.* payload (prompts, reply, tool arguments and tool result) and any error text. Take the id from list_spans.",
+        annotations(read_only_hint = true)
+    )]
+    async fn get_span(&self, Parameters(a): Parameters<SpanArgs>) -> CallToolResult {
+        reply(async {
+            let path = web::Path::from((a.project_id, uuid("id", &a.id)?));
+            spans::get_span(self.pool(), path, self.actor()).await
         })
         .await
     }
