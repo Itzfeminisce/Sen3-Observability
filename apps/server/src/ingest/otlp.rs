@@ -335,8 +335,8 @@ fn resource_derived(resource: &Map<String, Value>) -> Map<String, Value> {
     if let Some(version) = text("telemetry.sdk.version") {
         derived.insert("sentry.sdk.version".into(), typed_str(version));
     }
-    let platform = match text("telemetry.sdk.language") {
-        Some("nodejs") => "node",
+    let platform = match text("process.runtime.name").or(text("telemetry.sdk.language")) {
+        Some("nodejs" | "node") => "node",
         Some("webjs" | "js") => "javascript",
         Some(other) => other,
         None => "other",
