@@ -162,15 +162,21 @@ pub async fn export_traces(
 
     let mut batch = otlp::convert(&body)?;
     let pool = pool.get_ref();
-    adopt_stored_segments(pool, auth.project.id, &mut batch.spans).await?;
+    let stored = stored_segments(pool, auth.project.id, &batch.spans).await?;
+    otlp::settle(&mut batch.spans, &stored);
 
     if !batch.spans.is_empty() {
         let envelope = otlp::envelope(&batch.spans);
         if ingest(&req, pool, &auth, &processors, envelope, large_body).await? {
             return Ok(turned_away());
         }
-        for (trace_id, root) in otlp::roots(&batch.spans) {
-            claim_orphans(pool, auth.project.id, trace_id, root).await?;
+        let mut traces: Vec<&str> = otlp::roots(&batch.spans)
+            .into_iter()
+            .map(|(trace, _)| trace)
+            .collect();
+        traces.dedup();
+        for trace_id in traces {
+            claim_orphans(pool, auth.project.id, trace_id, &batch.spans).await?;
         }
     }
 
@@ -208,60 +214,79 @@ pub async fn export_logs(
     Ok(HttpResponse::Ok().json(ExportLogsResponse { partial_success }))
 }
 
-/// A span whose parent was exported in an earlier request takes the
-/// segment that parent was stored with.
-async fn adopt_stored_segments(
+/// For each parent the batch is missing that an earlier request stored, the
+/// segment it was stored with.
+async fn stored_segments(
     pool: &DbPool,
     project_id: i32,
-    spans: &mut [OtlpSpan],
-) -> AppResult<()> {
-    let mut found: HashMap<(String, String), Option<String>> = HashMap::new();
-    for span in spans.iter_mut().filter(|s| s.segment_id.is_none()) {
+    spans: &[OtlpSpan],
+) -> AppResult<HashMap<(String, String), Option<String>>> {
+    let mut found = HashMap::new();
+    for span in spans {
         let Some(parent) = span.missing_parent.clone() else {
             continue;
         };
         let key = (span.trace_id.clone(), parent);
-        if !found.contains_key(&key) {
-            let row: Option<(Option<String>, Option<i64>)> = sqlx::query_as(
-                "SELECT segment_id, segment_id_int FROM spans \
-                 WHERE project_id = $1 AND trace_id = $2 AND span_id = $3 LIMIT 1",
-            )
-            .bind(project_id)
-            .bind(&key.0)
-            .bind(&key.1)
-            .fetch_optional(pool)
-            .await?;
-            let segment = row.and_then(|(text, int)| {
-                text.or_else(|| int.map(|id| format!("{:016x}", id as u64)))
-            });
-            found.insert(key.clone(), segment);
+        if found.contains_key(&key) {
+            continue;
         }
-        span.segment_id = found.get(&key).cloned().flatten();
+        let row: Option<(Option<String>, Option<i64>)> = sqlx::query_as(
+            "SELECT segment_id, segment_id_int FROM spans \
+             WHERE project_id = $1 AND trace_id = $2 AND span_id = $3 LIMIT 1",
+        )
+        .bind(project_id)
+        .bind(&key.0)
+        .bind(&key.1)
+        .fetch_optional(pool)
+        .await?;
+        if let Some((text, int)) = row {
+            let segment = text.or_else(|| int.map(|id| format!("{:016x}", id as u64)));
+            found.insert(key, segment);
+        }
     }
-    Ok(())
+    Ok(found)
 }
 
 /// Spans of the trace stored before their root arrived, with no segment, are
-/// the root's: Effect exports a span when it ends, children first.
+/// the root's when their parents lead to it: Effect exports a span when it
+/// ends, children first, and one trace can hold many roots.
 async fn claim_orphans(
     pool: &DbPool,
     project_id: i32,
     trace_id: &str,
-    root: &str,
+    spans: &[OtlpSpan],
 ) -> AppResult<()> {
-    let int = hex_id(root);
-    sqlx::query(
-        "UPDATE spans SET segment_id = $4, segment_id_int = $5 \
-         WHERE project_id = $1 AND trace_id = $2 AND span_id <> $3 \
+    let rows: Vec<(String, Option<String>, Option<i64>)> = sqlx::query_as(
+        "SELECT span_id, parent_span_id, parent_span_id_int FROM spans \
+         WHERE project_id = $1 AND trace_id = $2 AND span_id IS NOT NULL \
          AND transaction_id IS NULL AND segment_id IS NULL AND segment_id_int IS NULL",
     )
     .bind(project_id)
     .bind(trace_id)
-    .bind(root)
-    .bind(int.is_none().then_some(root))
-    .bind(int)
-    .execute(pool)
+    .fetch_all(pool)
     .await?;
+    let orphans: Vec<(String, Option<String>)> = rows
+        .into_iter()
+        .map(|(id, text, int)| {
+            let parent = text.or_else(|| int.map(|p| format!("{:016x}", p as u64)));
+            (id, parent)
+        })
+        .collect();
+    for (span_id, segment) in otlp::claims(trace_id, &orphans, spans) {
+        let int = hex_id(&segment);
+        sqlx::query(
+            "UPDATE spans SET segment_id = $4, segment_id_int = $5 \
+             WHERE project_id = $1 AND trace_id = $2 AND span_id = $3 \
+             AND transaction_id IS NULL AND segment_id IS NULL AND segment_id_int IS NULL",
+        )
+        .bind(project_id)
+        .bind(trace_id)
+        .bind(&span_id)
+        .bind(int.is_none().then_some(segment.as_str()))
+        .bind(int)
+        .execute(pool)
+        .await?;
+    }
     Ok(())
 }
 

@@ -73,6 +73,7 @@ struct Span {
     attributes: Vec<KeyValue>,
     events: Vec<Event>,
     status: Option<Status>,
+    links: Vec<Value>,
 }
 
 #[derive(Deserialize, Default)]
@@ -107,6 +108,10 @@ pub struct OtlpSpan {
     pub segment_id: Option<String>,
     /// The first ancestor missing from the batch, when the chain leaves it.
     pub missing_parent: Option<String>,
+    /// Carries a span link, as a unit of work started under a parent that is
+    /// never exported does: Kosmos links each AI turn to the request that
+    /// started it.
+    linked: bool,
     entry: Value,
 }
 
@@ -156,23 +161,87 @@ pub fn convert(body: &[u8]) -> AppResult<Conversion> {
     Ok(out)
 }
 
-/// The roots of traces with exactly one root in the batch: their spans that
-/// arrived earlier, with no segment, are theirs.
+/// The segment roots in the batch, by trace.
 pub fn roots(spans: &[OtlpSpan]) -> Vec<(&str, &str)> {
-    let mut per_trace: HashMap<&str, Vec<&str>> = HashMap::new();
-    for span in spans.iter().filter(|s| s.is_segment) {
-        per_trace
-            .entry(&span.trace_id)
-            .or_default()
-            .push(&span.span_id);
-    }
-    let mut roots: Vec<_> = per_trace
-        .into_iter()
-        .filter(|(_, roots)| roots.len() == 1)
-        .map(|(trace, roots)| (trace, roots[0]))
+    let mut roots: Vec<_> = spans
+        .iter()
+        .filter(|s| s.is_segment)
+        .map(|s| (s.trace_id.as_str(), s.span_id.as_str()))
         .collect();
     roots.sort_unstable();
     roots
+}
+
+/// Settles the spans whose chain leaves the batch, given `stored`: for each
+/// missing parent found in storage, the segment it was stored with.
+///
+/// A linked span whose parent is in neither roots its own segment, and its
+/// descendants in the batch join it: the parent is one no exporter sends,
+/// shared by every turn of a chat. The rest take their stored parent's
+/// segment.
+pub fn settle(spans: &mut [OtlpSpan], stored: &HashMap<(String, String), Option<String>>) {
+    let mut promoted = false;
+    for span in spans.iter_mut().filter(|s| !s.is_segment && s.linked) {
+        let Some(parent) = span.missing_parent.clone() else {
+            continue;
+        };
+        if span.parent_span_id.as_ref() == Some(&parent)
+            && !stored.contains_key(&(span.trace_id.clone(), parent))
+        {
+            span.is_segment = true;
+            span.segment_id = Some(span.span_id.clone());
+            span.missing_parent = None;
+            span.entry["is_segment"] = Value::Bool(true);
+            promoted = true;
+        }
+    }
+    if promoted {
+        resolve_segments(spans);
+    }
+    for span in spans.iter_mut().filter(|s| s.segment_id.is_none()) {
+        if let Some(parent) = &span.missing_parent {
+            span.segment_id = stored
+                .get(&(span.trace_id.clone(), parent.clone()))
+                .cloned()
+                .flatten();
+        }
+    }
+}
+
+/// Which of `orphans` (stored span id and parent, with no segment) the batch
+/// settles: those whose parent chain, through other orphans, reaches a span
+/// of the batch that has a segment, take that segment. Each turn of a trace
+/// claims its own spans and no other turn's.
+pub fn claims(
+    trace_id: &str,
+    orphans: &[(String, Option<String>)],
+    spans: &[OtlpSpan],
+) -> Vec<(String, String)> {
+    let parents: HashMap<&str, Option<&str>> = orphans
+        .iter()
+        .map(|(id, parent)| (id.as_str(), parent.as_deref()))
+        .collect();
+    let segments: HashMap<&str, &str> = spans
+        .iter()
+        .filter(|s| s.trace_id == trace_id)
+        .filter_map(|s| Some((s.span_id.as_str(), s.segment_id.as_deref()?)))
+        .collect();
+    let mut out = Vec::new();
+    for (id, _) in orphans {
+        let mut current = id.as_str();
+        // A cycle cannot outlast one step per orphan.
+        for _ in 0..=orphans.len() {
+            let Some(parent) = parents.get(current).copied().flatten() else {
+                break;
+            };
+            if let Some(segment) = segments.get(parent) {
+                out.push((id.clone(), (*segment).to_owned()));
+                break;
+            }
+            current = parent;
+        }
+    }
+    out
 }
 
 /// An envelope of v2 span containers, which the envelope pipeline ingests.
@@ -279,6 +348,7 @@ fn convert_span(
             }
         }
     }
+    let linked = !span.links.is_empty();
     let error = span
         .status
         .as_ref()
@@ -321,6 +391,7 @@ fn convert_span(
         parent_span_id,
         is_segment,
         missing_parent: None,
+        linked,
         entry,
     })
 }
@@ -336,6 +407,8 @@ fn resolve_segments(spans: &mut [OtlpSpan]) {
         if spans[i].is_segment {
             continue;
         }
+        spans[i].segment_id = None;
+        spans[i].missing_parent = None;
         let mut current = i;
         // A cycle cannot outlast one step per span.
         for _ in 0..=spans.len() {

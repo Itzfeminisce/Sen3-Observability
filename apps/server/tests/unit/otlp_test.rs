@@ -278,3 +278,102 @@ fn otlp_a_server_span_named_by_method_takes_its_route() {
     let batch = otlp::convert(&request(vec![span(ROOT, None, "job.export", json!({}))])).unwrap();
     assert_eq!(by_id(&batch.spans, ROOT).entry()["name"], "job.export");
 }
+
+const EXTERNAL: &str = "1111111111111111";
+const TURN_A: &str = "aaaaaaaaaaaaaaa1";
+const TURN_B: &str = "bbbbbbbbbbbbbbb1";
+const STEP_A: &str = "aaaaaaaaaaaaaaa2";
+const STEP_B: &str = "bbbbbbbbbbbbbbb2";
+
+fn link() -> Value {
+    json!({ "links": [{ "traceId": TRACE, "spanId": "2222222222222222" }] })
+}
+
+fn settled(spans: Vec<Value>, stored: &[(&str, Option<&str>)]) -> Vec<OtlpSpan> {
+    let mut batch = otlp::convert(&request(spans)).unwrap();
+    let stored = stored
+        .iter()
+        .map(|(id, seg)| ((TRACE.to_owned(), id.to_string()), seg.map(str::to_owned)))
+        .collect();
+    otlp::settle(&mut batch.spans, &stored);
+    batch.spans
+}
+
+#[test]
+fn otlp_linked_turns_under_an_unexported_parent_are_each_a_segment() {
+    let spans = settled(
+        vec![
+            span(STEP_A, Some(TURN_A), "llm.call", json!({})),
+            span(TURN_A, Some(EXTERNAL), "ai.reply", link()),
+            span(STEP_B, Some(TURN_B), "build.step", json!({})),
+            span(TURN_B, Some(EXTERNAL), "ai.run", link()),
+        ],
+        &[],
+    );
+    for (turn, step) in [(TURN_A, STEP_A), (TURN_B, STEP_B)] {
+        let root = by_id(&spans, turn);
+        assert!(root.is_segment);
+        assert_eq!(root.segment_id.as_deref(), Some(turn));
+        assert_eq!(root.entry()["is_segment"], true);
+        let child = by_id(&spans, step);
+        assert!(!child.is_segment);
+        assert_eq!(child.segment_id.as_deref(), Some(turn));
+        assert_eq!(child.missing_parent, None);
+    }
+    assert_eq!(otlp::roots(&spans), vec![(TRACE, TURN_A), (TRACE, TURN_B)]);
+}
+
+#[test]
+fn otlp_a_remote_parent_flag_still_makes_a_segment() {
+    let spans = settled(
+        vec![span(
+            TURN_A,
+            Some(EXTERNAL),
+            "ai.reply",
+            json!({ "flags": 0x300 }),
+        )],
+        &[],
+    );
+    assert!(by_id(&spans, TURN_A).is_segment);
+}
+
+#[test]
+fn otlp_a_plain_orphan_stays_without_a_segment() {
+    let spans = settled(vec![span(STEP_A, Some(TURN_A), "llm.call", json!({}))], &[]);
+    let orphan = by_id(&spans, STEP_A);
+    assert!(!orphan.is_segment);
+    assert_eq!(orphan.segment_id, None);
+    assert_eq!(orphan.missing_parent.as_deref(), Some(TURN_A));
+    assert!(otlp::roots(&spans).is_empty());
+}
+
+#[test]
+fn otlp_a_linked_span_with_a_stored_parent_joins_its_segment() {
+    let spans = settled(
+        vec![span(TURN_A, Some(EXTERNAL), "ai.reply", link())],
+        &[(EXTERNAL, Some(ROOT))],
+    );
+    let span = by_id(&spans, TURN_A);
+    assert!(!span.is_segment);
+    assert_eq!(span.segment_id.as_deref(), Some(ROOT));
+}
+
+#[test]
+fn otlp_orphans_are_claimed_only_by_the_root_their_parents_reach() {
+    let spans = settled(vec![span(TURN_A, Some(EXTERNAL), "ai.reply", link())], &[]);
+    let orphans = vec![
+        (GRANDCHILD.to_owned(), Some(STEP_A.to_owned())),
+        (STEP_A.to_owned(), Some(TURN_A.to_owned())),
+        (STEP_B.to_owned(), Some(TURN_B.to_owned())),
+        (CHILD.to_owned(), Some(EXTERNAL.to_owned())),
+    ];
+    let mut claims = otlp::claims(TRACE, &orphans, &spans);
+    claims.sort_unstable();
+    assert_eq!(
+        claims,
+        vec![
+            (GRANDCHILD.to_owned(), TURN_A.to_owned()),
+            (STEP_A.to_owned(), TURN_A.to_owned()),
+        ]
+    );
+}
