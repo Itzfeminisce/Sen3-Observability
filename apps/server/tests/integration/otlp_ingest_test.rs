@@ -330,3 +330,72 @@ async fn otlp_gen_ai_fields_of_64_kb_are_stored_intact() {
         assert_eq!(stored["data"][name], json!(value), "{name}");
     }
 }
+
+const CHAT: &str = "1111111111111111";
+const TURN_A: &str = "aaaaaaaaaaaaaaa1";
+const STEP_A: &str = "aaaaaaaaaaaaaaa2";
+const LATE_A: &str = "aaaaaaaaaaaaaaa3";
+const TURN_B: &str = "bbbbbbbbbbbbbbb1";
+const STEP_B: &str = "bbbbbbbbbbbbbbb2";
+const STRAY: &str = "ccccccccccccccc2";
+
+/// An AI turn as Kosmos sends it: a child of the chat's span, which is never
+/// exported, linked to the request that started it.
+fn turn(id: &str, name: &str, start_ms: u64) -> Value {
+    let mut turn = span(id, Some(CHAT), name, 1, start_ms, start_ms + 300);
+    turn["links"] = json!([{ "traceId": TRACE, "spanId": "2222222222222222" }]);
+    turn
+}
+
+#[actix_web::test]
+async fn otlp_each_linked_ai_turn_of_one_trace_is_its_own_transaction() {
+    let db = TestDb::new().await;
+    let token = create_test_token(&db.pool).await;
+    let (project_id, key) = create_ingest_project(&db.pool, "OTLP turns").await;
+    let auth = format!("Sentry sentry_key={key}");
+
+    let batches = [
+        export(vec![
+            span(STEP_A, Some(TURN_A), "llm.call", 1, 10, 50),
+            span(STEP_B, Some(TURN_B), "build.step", 1, 1010, 1050),
+            span(STRAY, Some("ccccccccccccccc1"), "stray", 1, 0, 5),
+        ]),
+        export(vec![turn(TURN_A, "ai.reply", 0)]),
+        export(vec![turn(TURN_B, "ai.run", 1000)]),
+        export(vec![span(LATE_A, Some(TURN_A), "llm.late", 1, 60, 90)]),
+    ];
+    for body in batches {
+        let (status, body) = post(&db.pool, project_id, &auth, "application/json", body).await;
+        assert_eq!(status, 200, "{body}");
+    }
+
+    let listed = get(
+        &db.pool,
+        &token,
+        format!("/api/projects/{project_id}/transactions"),
+    )
+    .await;
+    let items = listed["items"].as_array().unwrap();
+    assert_eq!(items.len(), 2, "{listed}");
+    for (name, expected) in [("ai.reply", vec![STEP_A, LATE_A]), ("ai.run", vec![STEP_B])] {
+        let txn = items
+            .iter()
+            .find(|t| t["transaction_name"] == name)
+            .unwrap_or_else(|| panic!("no {name} in {listed}"));
+        let id = txn["id"].as_str().unwrap();
+        let detail = get(
+            &db.pool,
+            &token,
+            format!("/api/projects/{project_id}/transactions/{id}"),
+        )
+        .await;
+        let mut ids: Vec<&str> = detail["data"]["spans"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| s["span_id"].as_str().unwrap())
+            .collect();
+        ids.sort_unstable();
+        assert_eq!(ids, expected, "{name}");
+    }
+}
