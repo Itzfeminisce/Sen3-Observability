@@ -377,3 +377,153 @@ fn otlp_orphans_are_claimed_only_by_the_root_their_parents_reach() {
         ]
     );
 }
+
+fn kv(key: &str, value: &str) -> Value {
+    json!({ "key": key, "value": { "stringValue": value } })
+}
+
+#[test]
+fn otlp_error_span_maps_to_one_sentry_error_event() {
+    let batch = otlp::convert(&request(vec![span(
+        CHILD,
+        Some(ROOT),
+        "chat fake-model",
+        json!({
+            "attributes": [
+                kv("gen_ai.agent.name", "planner"),
+                kv("gen_ai.request.model", "fake-model-1"),
+                kv("gen_ai.provider.name", "fakeai"),
+                kv("error.type", "ShadowedType")
+            ],
+            "status": { "code": 2, "message": "status says 400" },
+            "events": [
+                { "name": "exception", "attributes": [
+                    kv("exception.type", "AI_APICallError"),
+                    kv("exception.message", "Bad Request: fake"),
+                    kv("exception.stacktrace", "AI_APICallError: Bad Request\n    at call (fake.js:1:1)")
+                ] },
+                { "name": "exception", "attributes": [kv("exception.type", "Second")] }
+            ]
+        }),
+    )]))
+    .unwrap();
+    let failed = by_id(&batch.spans, CHILD);
+    let event = failed
+        .error_event()
+        .expect("an error span maps to an event");
+    assert_eq!(event["level"], "error");
+    assert_eq!(event["exception"]["values"].as_array().unwrap().len(), 1);
+    assert_eq!(event["exception"]["values"][0]["type"], "AI_APICallError");
+    assert_eq!(
+        event["exception"]["values"][0]["value"],
+        "Bad Request: fake"
+    );
+    assert_eq!(
+        event["extra"]["exception.stacktrace"],
+        "AI_APICallError: Bad Request\n    at call (fake.js:1:1)"
+    );
+    assert_eq!(event["contexts"]["trace"]["trace_id"], TRACE);
+    assert_eq!(event["contexts"]["trace"]["span_id"], CHILD);
+    assert_eq!(event["contexts"]["trace"]["parent_span_id"], ROOT);
+    assert_eq!(event["release"], "kosmos@1.2.3");
+    assert_eq!(event["environment"], "staging");
+    assert_eq!(event["platform"], "other");
+    assert_eq!(event["transaction"], "chat fake-model");
+    assert_eq!(event["tags"]["gen_ai.agent.name"], "planner");
+    assert_eq!(event["tags"]["gen_ai.request.model"], "fake-model-1");
+    assert_eq!(event["tags"]["gen_ai.provider.name"], "fakeai");
+    assert_eq!(event["timestamp"], "2023-11-14T22:13:20.250000000Z");
+    let id = event["event_id"].as_str().unwrap();
+    assert_eq!(id.len(), 32);
+    // Deterministic, so a retried export does not double the event.
+    let again = otlp::convert(&request(vec![span(
+        CHILD,
+        Some(ROOT),
+        "x",
+        json!({ "status": { "code": 2 } }),
+    )]))
+    .unwrap();
+    assert_eq!(
+        by_id(&again.spans, CHILD).error_event().unwrap()["event_id"],
+        id
+    );
+}
+
+#[test]
+fn otlp_error_event_falls_back_to_error_type_then_span_name() {
+    let batch = otlp::convert(&request(vec![
+        span(
+            CHILD,
+            Some(ROOT),
+            "call provider",
+            json!({
+                "attributes": [kv("error.type", "HttpError")],
+                "status": { "code": "STATUS_CODE_ERROR", "message": "400 Bad Request" }
+            }),
+        ),
+        span(
+            GRANDCHILD,
+            Some(ROOT),
+            "call provider",
+            json!({ "status": { "code": 2 } }),
+        ),
+    ]))
+    .unwrap();
+    let typed = by_id(&batch.spans, CHILD).error_event().unwrap();
+    assert_eq!(typed["exception"]["values"][0]["type"], "HttpError");
+    assert_eq!(typed["exception"]["values"][0]["value"], "400 Bad Request");
+    assert!(typed.get("extra").is_none());
+    let named = by_id(&batch.spans, GRANDCHILD).error_event().unwrap();
+    assert_eq!(named["exception"]["values"][0]["type"], "call provider");
+    assert!(named["exception"]["values"][0].get("value").is_none());
+}
+
+#[test]
+fn otlp_exception_event_on_an_ok_span_still_maps_and_ok_spans_do_not() {
+    let batch = otlp::convert(&request(vec![
+        span(
+            CHILD,
+            Some(ROOT),
+            "work",
+            json!({ "events": [{ "name": "exception", "attributes": [kv("exception.type", "Boom")] }] }),
+        ),
+        span(GRANDCHILD, Some(ROOT), "fine", json!({})),
+        span(ROOT, None, "unset", json!({ "status": {} })),
+    ]))
+    .unwrap();
+    let event = by_id(&batch.spans, CHILD).error_event().unwrap();
+    assert_eq!(event["exception"]["values"][0]["type"], "Boom");
+    assert!(by_id(&batch.spans, GRANDCHILD).error_event().is_none());
+    assert!(by_id(&batch.spans, ROOT).error_event().is_none());
+}
+
+#[test]
+fn otlp_error_event_text_is_clipped_and_wrapped_in_an_event_envelope() {
+    let long = "é".repeat(200_000);
+    let batch = otlp::convert(&request(vec![span(
+        CHILD,
+        Some(ROOT),
+        "work",
+        json!({
+            "status": { "code": 2, "message": long },
+            "events": [{ "name": "exception", "attributes": [kv("exception.stacktrace", &long)] }]
+        }),
+    )]))
+    .unwrap();
+    let event = by_id(&batch.spans, CHILD).error_event().unwrap();
+    let value = event["exception"]["values"][0]["value"].as_str().unwrap();
+    assert!(value.len() <= otlp::ERROR_VALUE_BYTES);
+    let stack = event["extra"]["exception.stacktrace"].as_str().unwrap();
+    assert!(stack.len() <= otlp::ERROR_STACKTRACE_BYTES);
+
+    let envelope = otlp::error_envelope(event);
+    let text = std::str::from_utf8(&envelope).unwrap();
+    let mut lines = text.lines();
+    let header: Value = serde_json::from_str(lines.next().unwrap()).unwrap();
+    assert_eq!(header["event_id"], event["event_id"]);
+    let item: Value = serde_json::from_str(lines.next().unwrap()).unwrap();
+    assert_eq!(item["type"], "event");
+    let body = lines.next().unwrap();
+    assert_eq!(item["length"], body.len());
+    assert_eq!(serde_json::from_str::<Value>(body).unwrap(), *event);
+}

@@ -399,3 +399,77 @@ async fn otlp_each_linked_ai_turn_of_one_trace_is_its_own_transaction() {
         assert_eq!(ids, expected, "{name}");
     }
 }
+
+/// A provider call that failed with a 400, under an OK root.
+fn failed_call() -> Vec<u8> {
+    let root = span(ROOT, None, "POST /runs", 2, 0, 500);
+    let mut call = span(AGENT, Some(ROOT), "chat fake-model-1", 3, 50, 400);
+    call["attributes"] = json!([
+        kv("gen_ai.agent.name", json!({ "stringValue": "planner" })),
+        kv(
+            "gen_ai.request.model",
+            json!({ "stringValue": "fake-model-1" })
+        ),
+        kv("gen_ai.provider.name", json!({ "stringValue": "fakeai" }))
+    ]);
+    call["status"] = json!({ "code": 2, "message": "Bad Request" });
+    call["events"] = json!([{
+        "name": "exception",
+        "timeUnixNano": "1",
+        "attributes": [
+            kv("exception.type", json!({ "stringValue": "AI_APICallError" })),
+            kv("exception.message", json!({ "stringValue": "Bad Request: fake" }))
+        ]
+    }]);
+    export(vec![root, call])
+}
+
+#[actix_web::test]
+async fn otlp_error_span_becomes_one_issue_linked_to_its_trace() {
+    let db = TestDb::new().await;
+    let (project_id, key) = create_ingest_project(&db.pool, "OTLP").await;
+    let dir = tempfile::TempDir::new().unwrap();
+    let app =
+        crate::common::app_with_config(&db.pool, crate::common::config_with_ingest_dir(dir.path()))
+            .await;
+    for body in [root(), failed_call()] {
+        let req = test::TestRequest::post()
+            .uri(&format!("/api/{project_id}/otlp/v1/traces"))
+            .insert_header(("X-Sentry-Auth", format!("Sentry sentry_key={key}")))
+            .insert_header(("Content-Type", "application/json"))
+            .set_payload(body)
+            .to_request();
+        assert_eq!(test::call_service(&app, req).await.status(), 200);
+    }
+
+    let issues: Vec<(String, String)> = crate::common::eventually(|| async {
+        let rows: Vec<(String, String)> = sqlx::query_as(
+            "SELECT calculated_type, calculated_value FROM issues WHERE project_id = $1",
+        )
+        .bind(project_id)
+        .fetch_all(&db.pool)
+        .await
+        .unwrap();
+        (!rows.is_empty() && !crate::common::has_files(dir.path())).then_some(rows)
+    })
+    .await;
+    assert_eq!(
+        issues,
+        vec![(
+            "AI_APICallError".to_string(),
+            "Bad Request: fake".to_string()
+        )]
+    );
+    let ids: Vec<uuid::Uuid> = sqlx::query_scalar("SELECT id FROM events WHERE project_id = $1")
+        .bind(project_id)
+        .fetch_all(&db.pool)
+        .await
+        .unwrap();
+    assert_eq!(ids.len(), 1, "OK spans make no event");
+    let event = crate::common::stored_json(&db.pool, "events", ids[0]).await;
+    assert_eq!(event["contexts"]["trace"]["trace_id"], TRACE);
+    assert_eq!(event["contexts"]["trace"]["span_id"], AGENT);
+    assert_eq!(event["release"], "kosmos-test@0.0.1");
+    assert_eq!(event["environment"], "test");
+    assert_eq!(event["tags"]["gen_ai.request.model"], "fake-model-1");
+}
