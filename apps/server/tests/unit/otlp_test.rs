@@ -231,3 +231,29 @@ fn otlp_envelope_carries_one_span_v2_item() {
     let body: Value = serde_json::from_str(lines.next().unwrap()).unwrap();
     assert_eq!(body["items"].as_array().unwrap().len(), 1);
 }
+
+#[test]
+fn otlp_platform_prefers_the_runtime_over_the_sdk_language() {
+    let body = serde_json::to_vec(&json!({
+        "resourceSpans": [{
+            "resource": { "attributes": [
+                { "key": "service.name", "value": { "stringValue": "kosmos" } },
+                { "key": "telemetry.sdk.language", "value": { "stringValue": "nodejs" } },
+                { "key": "process.runtime.name", "value": { "stringValue": "bun" } }
+            ] },
+            "scopeSpans": [{ "scope": { "name": "effect" }, "spans": [span(ROOT, None, "job.export", json!({}))] }]
+        }]
+    }))
+    .unwrap();
+    let batch = otlp::convert(&body).unwrap();
+    assert_eq!(
+        attr(&by_id(&batch.spans, ROOT).entry(), "sentry.platform"),
+        "bun"
+    );
+
+    let batch = otlp::convert(&request(vec![span(ROOT, None, "job.export", json!({}))])).unwrap();
+    assert_eq!(
+        attr(&by_id(&batch.spans, ROOT).entry(), "sentry.platform"),
+        "other"
+    );
+}
