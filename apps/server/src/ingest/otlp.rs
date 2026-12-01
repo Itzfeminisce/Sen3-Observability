@@ -14,8 +14,14 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 
-/// Spans per v2 container, the most one container may hold.
-const CONTAINER_SPANS: usize = 1024;
+pub mod logs;
+
+/// Entries per container, the most one container may hold.
+const CONTAINER_ENTRIES: usize = crate::models::MAX_CONTAINER_ITEMS;
+
+/// Bytes per container, under Relay's 12 MiB `max_container_size` that the
+/// envelope parser holds each item to.
+pub const CONTAINER_BYTES: usize = 8 * 1024 * 1024;
 
 /// `SPAN_FLAGS_CONTEXT_HAS_IS_REMOTE_MASK | SPAN_FLAGS_CONTEXT_IS_REMOTE_MASK`.
 const REMOTE_PARENT: u32 = 0x300;
@@ -171,19 +177,46 @@ pub fn roots(spans: &[OtlpSpan]) -> Vec<(&str, &str)> {
 
 /// An envelope of v2 span containers, which the envelope pipeline ingests.
 pub fn envelope(spans: &[OtlpSpan]) -> Bytes {
+    containers(
+        spans.iter().map(OtlpSpan::entry),
+        r#"{"version":2,"items":["#,
+        json!({ "type": "span", "content_type": SPAN_V2_CONTENT_TYPE }),
+    )
+}
+
+/// Item containers of `entries`, split by count and by size, each header
+/// counting its entries: the parser holds a container to a per-entry average.
+/// `open` starts a container's body up to its first entry.
+fn containers(entries: impl Iterator<Item = Value>, open: &str, header: Value) -> Bytes {
     let mut out = b"{}\n".to_vec();
-    for chunk in spans.chunks(CONTAINER_SPANS) {
-        let items: Vec<Value> = chunk.iter().map(OtlpSpan::entry).collect();
-        let body = json!({ "version": 2, "items": items }).to_string();
-        out.extend_from_slice(
-            json!({ "type": "span", "content_type": SPAN_V2_CONTENT_TYPE, "length": body.len() })
-                .to_string()
-                .as_bytes(),
-        );
+    let flush = |chunk: &mut Vec<String>, out: &mut Vec<u8>| {
+        if chunk.is_empty() {
+            return;
+        }
+        let body = format!("{open}{}]}}", chunk.join(","));
+        let mut header = header.clone();
+        header["item_count"] = json!(chunk.len());
+        header["length"] = json!(body.len());
+        out.extend_from_slice(header.to_string().as_bytes());
         out.push(b'\n');
         out.extend_from_slice(body.as_bytes());
         out.push(b'\n');
+        chunk.clear();
+    };
+    let mut chunk: Vec<String> = Vec::new();
+    let mut size = 0;
+    for entry in entries {
+        let entry = entry.to_string();
+        if chunk.len() == CONTAINER_ENTRIES
+            || (!chunk.is_empty() && size + entry.len() > CONTAINER_BYTES)
+        {
+            flush(&mut chunk, &mut out);
+            size = 0;
+        }
+        size += entry.len() + 1;
+        chunk.push(entry);
     }
+    flush(&mut chunk, &mut out);
     Bytes::from(out)
 }
 
@@ -259,12 +292,22 @@ fn convert_span(
         attrs.insert("sentry.status.message".into(), typed_str(&message));
     }
 
+    // Servers that name a span before routing (Effect: the bare method) set
+    // `http.route` later; "POST /api/x/:id" is the name people search for.
+    let route = attrs.get("http.route").and_then(|v| v["value"].as_str());
+    let name = match (span.name.as_deref(), route) {
+        (Some(method), Some(route)) if !method.contains(' ') && !route.is_empty() => {
+            Some(format!("{method} {route}"))
+        }
+        (name, _) => name.map(str::to_owned),
+    };
+
     let at = |t: DateTime<Utc>| t.to_rfc3339_opts(SecondsFormat::Nanos, true);
     let entry = json!({
         "trace_id": trace_id,
         "span_id": span_id,
         "parent_span_id": parent_span_id,
-        "name": span.name,
+        "name": name,
         "status": if error { "error" } else { "ok" },
         "is_segment": is_segment,
         "start_timestamp": at(start),

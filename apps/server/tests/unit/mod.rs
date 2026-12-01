@@ -22,6 +22,7 @@ mod monitor_schedule_test;
 mod native_function_name_test;
 mod native_test;
 mod notification_test;
+mod otlp_logs_test;
 mod otlp_test;
 mod payload_test;
 mod plugin_manifest_test;

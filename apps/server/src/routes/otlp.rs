@@ -1,6 +1,7 @@
-//! OTLP/HTTP JSON trace export: `POST /api/{project_id}/otlp/v1/traces`.
-//! Authenticated with the DSN's key like the envelope endpoint; the spans go
-//! through the same pipeline as Spans Protocol v2 (`ingest::otlp`).
+//! OTLP/HTTP JSON export: `POST /api/{project_id}/otlp/v1/traces` and
+//! `/otlp/v1/logs`. Authenticated with the DSN's key like the envelope
+//! endpoint; spans go through the same pipeline as Spans Protocol v2 and logs
+//! as Sentry log items (`ingest::otlp`).
 
 use actix_web::{http::header, web, HttpRequest, HttpResponse};
 use chrono::Utc;
@@ -11,10 +12,12 @@ use crate::config::Config;
 use crate::db::DbPool;
 use crate::digest::processors::Processors;
 use crate::error::{AppResult, ErrorDetail, ErrorResponse};
+use crate::ingest::decompression::LargeBodySlot;
 use crate::ingest::otlp::{self, OtlpSpan};
 use crate::ingest::{decompression, pipeline, read_body};
 use crate::services::span_description::hex_id;
 use crate::services::{CleanupJob, RateLimitService};
+use bytes::Bytes;
 
 /// `ExportTraceServiceResponse`: `{}`, or the spans that were not kept.
 #[derive(serde::Serialize, Default)]
@@ -32,6 +35,22 @@ struct PartialSuccess {
     error_message: String,
 }
 
+/// `ExportLogsServiceResponse`: `{}`, or the records that were not kept.
+#[derive(serde::Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct ExportLogsResponse {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    partial_success: Option<LogsPartialSuccess>,
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LogsPartialSuccess {
+    /// int64, which proto3 JSON writes as a string.
+    rejected_log_records: String,
+    error_message: String,
+}
+
 fn unsupported(message: &str) -> HttpResponse {
     HttpResponse::UnsupportedMediaType().json(ErrorResponse {
         error: ErrorDetail {
@@ -43,14 +62,15 @@ fn unsupported(message: &str) -> HttpResponse {
     })
 }
 
-pub async fn export_traces(
-    pool: web::Data<DbPool>,
-    config: web::Data<Config>,
-    req: HttpRequest,
-    auth: SentryAuth,
+/// The body of an export the project may send now, or the response that
+/// turns it away: a media type other than JSON, an encoding, a quota.
+async fn receive(
+    config: &Config,
+    req: &HttpRequest,
+    auth: &SentryAuth,
     payload: web::Payload,
-    processors: web::Data<Processors>,
-) -> AppResult<HttpResponse> {
+    processors: &Processors,
+) -> AppResult<Result<(Bytes, LargeBodySlot), HttpResponse>> {
     let content_type = req
         .headers()
         .get(header::CONTENT_TYPE)
@@ -58,15 +78,15 @@ pub async fn export_traces(
         .unwrap_or_default()
         .to_ascii_lowercase();
     if !content_type.starts_with("application/json") {
-        return Ok(unsupported(
+        return Ok(Err(unsupported(
             "Only OTLP/HTTP JSON is accepted: send Content-Type application/json \
              (for Effect, OtlpSerialization.layerJson), not application/x-protobuf",
-        ));
+        )));
     }
-    if !decompression::is_supported(decompression::content_encoding(&req)?.as_deref()) {
-        return Ok(HttpResponse::UnsupportedMediaType()
+    if !decompression::is_supported(decompression::content_encoding(req)?.as_deref()) {
+        return Ok(Err(HttpResponse::UnsupportedMediaType()
             .insert_header((header::ACCEPT_ENCODING, decompression::ACCEPT_ENCODING))
-            .finish());
+            .finish()));
     }
     processors.admit(
         processors
@@ -75,7 +95,7 @@ pub async fn export_traces(
             .counts(auth.project.id)
             .installation,
     )?;
-    let (body, large_body) = read_body(auth.project.id, &req, payload).await?;
+    let body = read_body(auth.project.id, req, payload).await?;
     let pending = processors.errors.pending().counts(auth.project.id);
     if let Some(exceeded) = RateLimitService::check_quota(
         &auth.installation_quota,
@@ -83,39 +103,71 @@ pub async fn export_traces(
         &config.rate_limit,
         pending,
     ) {
-        return Ok(HttpResponse::TooManyRequests()
+        return Ok(Err(HttpResponse::TooManyRequests()
             .insert_header(("Retry-After", exceeded.retry_after.to_string()))
-            .finish());
+            .finish()));
     }
+    Ok(Ok(body))
+}
+
+/// Runs `envelope` through the ingest pipeline; true when it was turned away.
+async fn ingest(
+    req: &HttpRequest,
+    pool: &DbPool,
+    auth: &SentryAuth,
+    processors: &std::sync::Arc<Processors>,
+    envelope: Bytes,
+    large_body: LargeBodySlot,
+) -> AppResult<bool> {
+    let remote_addr = req
+        .connection_info()
+        .realip_remote_addr()
+        .map(str::to_string);
+    let shed = req
+        .app_data::<web::Data<CleanupJob>>()
+        .and_then(|job| job.rewriting())
+        .map_or(&[][..], |table| pipeline::shed_by(&table));
+    let (_, turned_away) = pipeline::process_envelope(
+        processors,
+        pool,
+        &auth.project,
+        envelope,
+        remote_addr,
+        Utc::now(),
+        large_body,
+        shed,
+    )
+    .await?;
+    Ok(turned_away)
+}
+
+fn turned_away() -> HttpResponse {
+    HttpResponse::TooManyRequests()
+        .insert_header(("Retry-After", crate::error::RETRY_AFTER_SECS.to_string()))
+        .finish()
+}
+
+pub async fn export_traces(
+    pool: web::Data<DbPool>,
+    config: web::Data<Config>,
+    req: HttpRequest,
+    auth: SentryAuth,
+    payload: web::Payload,
+    processors: web::Data<Processors>,
+) -> AppResult<HttpResponse> {
+    let (body, large_body) = match receive(&config, &req, &auth, payload, &processors).await? {
+        Ok(body) => body,
+        Err(response) => return Ok(response),
+    };
 
     let mut batch = otlp::convert(&body)?;
     let pool = pool.get_ref();
     adopt_stored_segments(pool, auth.project.id, &mut batch.spans).await?;
 
     if !batch.spans.is_empty() {
-        let remote_addr = req
-            .connection_info()
-            .realip_remote_addr()
-            .map(str::to_string);
-        let shed = req
-            .app_data::<web::Data<CleanupJob>>()
-            .and_then(|job| job.rewriting())
-            .map_or(&[][..], |table| pipeline::shed_by(&table));
-        let (_, turned_away) = pipeline::process_envelope(
-            &processors,
-            pool,
-            &auth.project,
-            otlp::envelope(&batch.spans),
-            remote_addr,
-            Utc::now(),
-            large_body,
-            shed,
-        )
-        .await?;
-        if turned_away {
-            return Ok(HttpResponse::TooManyRequests()
-                .insert_header(("Retry-After", crate::error::RETRY_AFTER_SECS.to_string()))
-                .finish());
+        let envelope = otlp::envelope(&batch.spans);
+        if ingest(&req, pool, &auth, &processors, envelope, large_body).await? {
+            return Ok(turned_away());
         }
         for (trace_id, root) in otlp::roots(&batch.spans) {
             claim_orphans(pool, auth.project.id, trace_id, root).await?;
@@ -127,6 +179,33 @@ pub async fn export_traces(
         error_message: batch.error_message.unwrap_or_default(),
     });
     Ok(HttpResponse::Ok().json(ExportResponse { partial_success }))
+}
+
+/// OTLP logs, stored as Sentry log items.
+pub async fn export_logs(
+    pool: web::Data<DbPool>,
+    config: web::Data<Config>,
+    req: HttpRequest,
+    auth: SentryAuth,
+    payload: web::Payload,
+    processors: web::Data<Processors>,
+) -> AppResult<HttpResponse> {
+    let (body, large_body) = match receive(&config, &req, &auth, payload, &processors).await? {
+        Ok(body) => body,
+        Err(response) => return Ok(response),
+    };
+    let batch = otlp::logs::convert(&body)?;
+    if !batch.logs.is_empty() {
+        let envelope = otlp::logs::envelope(&batch.logs);
+        if ingest(&req, &pool, &auth, &processors, envelope, large_body).await? {
+            return Ok(turned_away());
+        }
+    }
+    let partial_success = (batch.rejected > 0).then(|| LogsPartialSuccess {
+        rejected_log_records: batch.rejected.to_string(),
+        error_message: batch.error_message.unwrap_or_default(),
+    });
+    Ok(HttpResponse::Ok().json(ExportLogsResponse { partial_success }))
 }
 
 /// A span whose parent was exported in an earlier request takes the
@@ -195,6 +274,11 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::resource("/api/{project_id}/otlp/v1/traces")
             .route(web::post().to(export_traces))
+            .route(web::method(actix_web::http::Method::OPTIONS).to(options)),
+    )
+    .service(
+        web::resource("/api/{project_id}/otlp/v1/logs")
+            .route(web::post().to(export_logs))
             .route(web::method(actix_web::http::Method::OPTIONS).to(options)),
     );
 }

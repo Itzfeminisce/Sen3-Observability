@@ -224,6 +224,7 @@ fn otlp_envelope_carries_one_span_v2_item() {
     assert_eq!(lines.next(), Some("{}"));
     let header: Value = serde_json::from_str(lines.next().unwrap()).unwrap();
     assert_eq!(header["type"], "span");
+    assert_eq!(header["item_count"], 1);
     assert_eq!(
         header["content_type"],
         "application/vnd.sentry.items.span.v2+json"
@@ -256,4 +257,24 @@ fn otlp_platform_prefers_the_runtime_over_the_sdk_language() {
         attr(&by_id(&batch.spans, ROOT).entry(), "sentry.platform"),
         "other"
     );
+}
+
+#[test]
+fn otlp_a_server_span_named_by_method_takes_its_route() {
+    let batch = otlp::convert(&request(vec![span(
+        ROOT,
+        None,
+        "POST",
+        json!({ "kind": 2, "attributes": [
+            { "key": "http.route", "value": { "stringValue": "/api/v1/projects/:id/chat" } }
+        ] }),
+    )]))
+    .unwrap();
+    assert_eq!(
+        by_id(&batch.spans, ROOT).entry()["name"],
+        "POST /api/v1/projects/:id/chat"
+    );
+
+    let batch = otlp::convert(&request(vec![span(ROOT, None, "job.export", json!({}))])).unwrap();
+    assert_eq!(by_id(&batch.spans, ROOT).entry()["name"], "job.export");
 }
