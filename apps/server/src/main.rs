@@ -136,7 +136,7 @@ async fn serve(config: config::Config) -> std::io::Result<()> {
                 .await
                 .unwrap_or_else(|_| "unknown".to_string());
             log::info!(
-                "Anonymous telemetry is on (instance {instance}). RUSTRAK_TELEMETRY=off disables it. \
+                "Anonymous telemetry is on (instance {instance}). Unset RUSTRAK_TELEMETRY to disable it. \
                  https://rustrak.dev/configuration/telemetry"
             );
         }

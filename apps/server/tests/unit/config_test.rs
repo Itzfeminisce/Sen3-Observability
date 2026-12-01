@@ -366,10 +366,10 @@ fn with_telemetry_env<T>(
 }
 
 #[test]
-fn telemetry_is_enabled_unless_switched_off() {
+fn telemetry_is_off_unless_switched_on() {
     with_telemetry_env(None, None, || {
         let config = Config::from_env().expect("Config::from_env() should succeed");
-        assert!(config.telemetry.enabled);
+        assert!(!config.telemetry.enabled);
         assert!(!config.telemetry.do_not_track);
     });
 }

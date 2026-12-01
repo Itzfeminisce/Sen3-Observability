@@ -272,14 +272,16 @@ The OpenAPI spec is browsable in the [API reference](https://rustrak.dev/api-ref
 
 ## Telemetry
 
-The server sends one anonymous report every six hours: version, platform,
+In Sen3 this is **off by default** and a build without `RUSTRAK_TELEMETRY_KEY`
+can never send it. Set `RUSTRAK_TELEMETRY=on` to opt in. When on, the server
+sends one anonymous report every six hours: version, platform,
 memory, and counters such as "how many ingests were rejected" or "which
 routes returned 500". Never IPs, names, URLs, events or messages. It is what
 lets a memory regression or a new panic show up across installations after
 a release, and it costs one atomic increment per request.
 
 ```bash
-RUSTRAK_TELEMETRY=off   # or DO_NOT_TRACK=1; either one is enough
+RUSTRAK_TELEMETRY=on    # opt in; DO_NOT_TRACK=1 still wins
 ```
 
 Every field is listed in the

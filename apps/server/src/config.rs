@@ -385,7 +385,7 @@ pub fn log_timezone() -> Result<Option<Tz>, String> {
 impl TelemetryConfig {
     pub fn from_env() -> Result<Self, ConfigError> {
         Ok(Self {
-            enabled: env_bool("RUSTRAK_TELEMETRY", true)?,
+            enabled: env_bool("RUSTRAK_TELEMETRY", false)?,
             // The convention is "set means opt out": a spelling we do not know
             // still opts out rather than stopping the server.
             do_not_track: env_bool("DO_NOT_TRACK", false).unwrap_or(true),
