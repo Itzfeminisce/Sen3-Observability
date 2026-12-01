@@ -215,6 +215,13 @@
     "description": "Get the Rustrak server version.",
     "required": []
   },
+  "get_span": {
+    "description": "Get one span with its attributes: for an AI span the gen_ai.* payload (prompts, reply, tool arguments and tool result) and any error text. Take the id from list_spans.",
+    "required": [
+      "id",
+      "project_id"
+    ]
+  },
   "get_storage_by_project": {
     "description": "Get the per-project Rustrak storage breakdown (needs storage:read): event/transaction/span/source-map counts and estimated bytes for every project. Use this to find which project is accumulating the most data.",
     "required": []
