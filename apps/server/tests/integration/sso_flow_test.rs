@@ -18,7 +18,7 @@ use openidconnect::{
     JsonWebKeyId, JsonWebKeySetUrl, Nonce, PrivateSigningKey, ResponseTypes, StandardClaims,
     StandardTokenResponse, SubjectIdentifier, TokenUrl,
 };
-use rustrak::auth::{OidcService, SsoClaims};
+use rustrak::auth::{OidcService, OidcState, SsoClaims};
 use rustrak::config::OidcConfig;
 use rustrak::services::UsersService;
 use serde_json::Value;
@@ -86,7 +86,15 @@ fn ed25519_key(kid: &str) -> CoreEdDsaPrivateSigningKey {
 
 impl FakeProvider {
     async fn start(user: ProviderUser) -> Self {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        Self::start_on("127.0.0.1:0".parse().unwrap(), user).await
+    }
+
+    /// The same provider on a chosen address. A test that needs the provider
+    /// to appear late binds the port, drops it, and starts this on it: the
+    /// server's discovery has to fail first and succeed later against one
+    /// configured issuer URL.
+    async fn start_on(addr: std::net::SocketAddr, user: ProviderUser) -> Self {
+        let listener = TcpListener::bind(addr).unwrap();
         let issuer = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
         let state = Arc::new(Mutex::new(ProviderState {
             issuer: issuer.clone(),
@@ -327,12 +335,35 @@ fn person_in_groups(subject: &str, email: &str, groups: &[&str]) -> ProviderUser
     }
 }
 
+/// An instance that already has its owner, as one with SSO configured
+/// normally does: SSO never provisions the first owner on its own (#358).
+async fn db_with_owner() -> TestDb {
+    let db = TestDb::new().await;
+    rustrak::services::UsersService::create_user(
+        &db.pool,
+        &rustrak::models::CreateUserRequest {
+            email: "admin@example.com".to_string(),
+            password: "owner-password".to_string(),
+        },
+        rustrak::models::UserRole::Admin,
+    )
+    .await
+    .expect("the owner");
+    db
+}
+
 async fn rustrak_app(
     pool: &rustrak::db::DbPool,
     oidc: Option<OidcService>,
 ) -> impl Service<actix_http::Request, Response = ServiceResponse, Error = actix_web::Error> {
     let mut state = crate::common::state(pool, crate::common::config()).await;
-    state.oidc = web::Data::new(oidc);
+    // What a settled discovery leaves behind: the settings the service was
+    // discovered with, plus the provider. Tests of the retry path build the
+    // undiscovered state themselves.
+    state.oidc = web::Data::new(match oidc {
+        Some(service) => OidcState::configured(service.config().clone()).discovered(service),
+        None => OidcState::disabled(),
+    });
     crate::common::app_with(&state).await
 }
 
@@ -465,9 +496,212 @@ async fn test_sso_config_reports_the_provider_only_when_configured() {
     assert_eq!(start.status(), 404);
 }
 
+/// The state the server now starts with when the provider is unreachable:
+/// the settings are known, the provider is not, and everything else serves.
+fn undiscovered_settings(issuer_url: &str) -> OidcConfig {
+    OidcConfig {
+        issuer_url: issuer_url.to_string(),
+        client_id: CLIENT_ID.to_string(),
+        client_secret: CLIENT_SECRET.to_string(),
+        redirect_url: REDIRECT_URL.to_string(),
+        provider_name: "Pocket ID".to_string(),
+        scopes: vec!["openid".into(), "email".into(), "profile".into()],
+        allowed_domains: Vec::new(),
+        auto_provision: true,
+        require_email_verified: true,
+        link_existing_accounts: false,
+        groups_claim: "groups".to_string(),
+        admin_groups: Vec::new(),
+        group_roles: Vec::new(),
+        additional_trusted_audiences: Vec::new(),
+        disable_password_login: false,
+    }
+}
+
+#[actix_web::test]
+async fn test_startup_survives_a_provider_that_cannot_be_reached() {
+    // Every other test's provider is up before its state is built. This is
+    // the case from #360: a provider that is down at boot must not stop
+    // ingest, password login, or the dashboard. `AppState::build` is the
+    // function that used to return the error, so it is the one under test.
+    let db = TestDb::new().await;
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let unreachable = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
+    drop(listener);
+
+    let mut config = crate::common::config();
+    config.oidc = Some(undiscovered_settings(&unreachable));
+    // The assertion is that this returns rather than erroring on the
+    // unreachable provider.
+    let state = rustrak::app::AppState::build(config, db.pool.clone())
+        .await
+        .expect("a configured but unreachable provider must not fail startup");
+    // What main does next: start discovery, which is failing here, and carry
+    // on serving.
+    state.spawn_oidc_discovery();
+    let app = crate::common::app_with(&state).await;
+
+    // The API answers, not a 5xx, on a route with no auth to complicate.
+    let health =
+        test::call_service(&app, test::TestRequest::get().uri("/health").to_request()).await;
+    assert_eq!(health.status(), 200);
+
+    // SSO reports itself unavailable, and its endpoints refuse rather than
+    // pretend a login can be started.
+    let body: Value = test::call_and_read_body_json(
+        &app,
+        test::TestRequest::get()
+            .uri("/auth/sso/config")
+            .to_request(),
+    )
+    .await;
+    assert_eq!(body["enabled"], false);
+    // The label survives, so the page can name the provider it waits for.
+    assert_eq!(body["provider_name"], "Pocket ID");
+    // From the settings: the operator's choice does not flip during an outage.
+    assert_eq!(body["password_login_enabled"], true);
+
+    let start = test::call_service(
+        &app,
+        test::TestRequest::post()
+            .uri("/auth/sso/start")
+            .to_request(),
+    )
+    .await;
+    assert_eq!(start.status(), 404);
+}
+
+#[actix_web::test]
+async fn test_a_discovery_failure_no_retry_can_fix_gives_up() {
+    // A cleartext issuer on something other than localhost is a settings
+    // mistake, not an outage: retrying it would log the same line forever.
+    let db = TestDb::new().await;
+    let state = OidcState::configured(undiscovered_settings("http://idp.example.com"));
+    // Returns instead of looping, which is the observable difference.
+    rustrak::auth::discover_with_retry(state.clone()).await;
+    let mut built = crate::common::state(&db.pool, crate::common::config()).await;
+    built.oidc = web::Data::new(state);
+    let app = crate::common::app_with(&built).await;
+
+    let body: Value = test::call_and_read_body_json(
+        &app,
+        test::TestRequest::get()
+            .uri("/auth/sso/config")
+            .to_request(),
+    )
+    .await;
+    assert_eq!(body["enabled"], false);
+    // The password path stays as the operator left it.
+    assert_eq!(body["password_login_enabled"], true);
+}
+
+#[actix_web::test]
+async fn test_a_late_provider_enables_sso_without_a_restart() {
+    // The other half of #360: the provider is down when the server starts and
+    // comes up after. One state, one retry loop, one running app: the handler
+    // must report the outage first and the recovered provider later, with no
+    // rebuild in between.
+    let db = db_with_owner().await;
+    // Hold the port, learn it, release it, so the issuer URL is known before
+    // the provider exists.
+    let reserved = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = reserved.local_addr().unwrap();
+    drop(reserved);
+
+    let state = OidcState::configured(undiscovered_settings(&format!(
+        "http://127.0.0.1:{}",
+        addr.port()
+    )));
+    let mut built = crate::common::state(&db.pool, crate::common::config()).await;
+    built.oidc = web::Data::new(state.clone());
+    let app_state = crate::common::app_with(&built).await;
+
+    // Before anything is listening: SSO is off and its endpoints refuse.
+    let body: Value = test::call_and_read_body_json(
+        &app_state,
+        test::TestRequest::get()
+            .uri("/auth/sso/config")
+            .to_request(),
+    )
+    .await;
+    assert_eq!(body["enabled"], false);
+    let start = test::call_service(
+        &app_state,
+        test::TestRequest::post()
+            .uri("/auth/sso/start")
+            .to_request(),
+    )
+    .await;
+    assert_eq!(start.status(), 404);
+
+    // Discovery starts against a provider that is down, as `main` does at
+    // boot, so its first attempt fails and only the retry can install the
+    // service. The port is held by a listener that hangs up on the first
+    // connection: that accept is the proof the failed attempt happened, so the
+    // provider below can only be reached by a retry. The backoff is shortened
+    // so the test does not wait out production's 30s.
+    let down = TcpListener::bind(addr).unwrap();
+    let (attempted, first_attempt) = tokio::sync::oneshot::channel();
+    std::thread::spawn(move || {
+        let _ = down.accept();
+        drop(down);
+        let _ = attempted.send(());
+    });
+    let discovery = actix_web::rt::spawn(rustrak::auth::discover_with_policy(
+        state.clone(),
+        std::time::Duration::from_millis(200),
+        std::time::Duration::from_secs(10),
+    ));
+    actix_web::rt::time::timeout(std::time::Duration::from_secs(5), first_attempt)
+        .await
+        .expect("discovery must try the provider while it is down")
+        .unwrap();
+    assert!(
+        state.service().is_none(),
+        "the first attempt must fail while the provider is down"
+    );
+    let provider = FakeProvider::start_on(addr, person("sub-1", "owner@example.com")).await;
+
+    // The handler built before recovery sees the provider once the retry
+    // lands, with no rebuild. Bounded, so a broken retry fails instead of
+    // hanging.
+    let mut enabled = false;
+    for _ in 0..100 {
+        let body: Value = test::call_and_read_body_json(
+            &app_state,
+            test::TestRequest::get()
+                .uri("/auth/sso/config")
+                .to_request(),
+        )
+        .await;
+        if body["enabled"] == true {
+            enabled = true;
+            break;
+        }
+        actix_web::rt::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    assert!(
+        enabled,
+        "the retry must install the provider that came back"
+    );
+    discovery.await.expect("discovery returns once it succeeds");
+
+    // And the login actually works through the state the handlers hold: the
+    // browser callback redirects home with a session, after provisioning.
+    let login = start_login(&app_state).await;
+    let resp = browser_callback(&app_state, login.cookie, &login.callback_query).await;
+    assert_eq!(location(&resp), "/");
+    assert_eq!(
+        UsersService::user_count(&db.pool).await.unwrap(),
+        2,
+        "the owner and the account SSO provisioned"
+    );
+    drop(provider);
+}
+
 #[actix_web::test]
 async fn test_sso_round_trip_provisions_the_account_and_signs_it_in() {
-    let db = TestDb::new().await;
+    let db = db_with_owner().await;
     let provider = FakeProvider::start(person("sub-1", "owner@example.com")).await;
     let service = OidcService::discover(provider.config()).await.unwrap();
     let app = rustrak_app(&db.pool, Some(service)).await;
@@ -483,14 +717,14 @@ async fn test_sso_round_trip_provisions_the_account_and_signs_it_in() {
         .expect("the new session is authenticated");
     assert_eq!(me["email"], "owner@example.com");
     assert_eq!(
-        me["is_admin"], true,
-        "the first account bootstraps as admin"
+        me["is_admin"], false,
+        "an account SSO provisions joins as a member"
     );
 }
 
 #[actix_web::test]
 async fn test_sso_callback_answers_json_to_a_non_browser_client() {
-    let db = TestDb::new().await;
+    let db = db_with_owner().await;
     let provider = FakeProvider::start(person("sub-1", "owner@example.com")).await;
     let service = OidcService::discover(provider.config()).await.unwrap();
     let app = rustrak_app(&db.pool, Some(service)).await;
@@ -513,7 +747,7 @@ async fn test_sso_callback_answers_json_to_a_non_browser_client() {
 
 #[actix_web::test]
 async fn test_sso_callback_rejects_a_state_it_did_not_issue() {
-    let db = TestDb::new().await;
+    let db = db_with_owner().await;
     let provider = FakeProvider::start(person("sub-1", "owner@example.com")).await;
     let service = OidcService::discover(provider.config()).await.unwrap();
     let app = rustrak_app(&db.pool, Some(service)).await;
@@ -526,12 +760,16 @@ async fn test_sso_callback_rejects_a_state_it_did_not_issue() {
     assert_eq!(location(&resp), "/login?error=sso");
     let cookie = session_cookie(&resp).expect("the one-time values are cleared");
     assert!(current_user(&app, cookie).await.is_none());
-    assert_eq!(UsersService::user_count(&db.pool).await.unwrap(), 0);
+    assert_eq!(
+        UsersService::user_count(&db.pool).await.unwrap(),
+        1,
+        "only the owner: the rejected login provisioned nobody"
+    );
 }
 
 #[actix_web::test]
 async fn test_sso_callback_cannot_be_replayed() {
-    let db = TestDb::new().await;
+    let db = db_with_owner().await;
     let provider = FakeProvider::start(person("sub-1", "owner@example.com")).await;
     let service = OidcService::discover(provider.config()).await.unwrap();
     let app = rustrak_app(&db.pool, Some(service)).await;
@@ -547,7 +785,7 @@ async fn test_sso_callback_cannot_be_replayed() {
 
 #[actix_web::test]
 async fn test_sso_rejects_an_id_token_signed_for_another_login() {
-    let db = TestDb::new().await;
+    let db = db_with_owner().await;
     let provider = FakeProvider::start(person("sub-1", "owner@example.com")).await;
     let service = OidcService::discover(provider.config()).await.unwrap();
     let app = rustrak_app(&db.pool, Some(service)).await;
@@ -557,7 +795,11 @@ async fn test_sso_rejects_an_id_token_signed_for_another_login() {
     let resp = browser_callback(&app, login.cookie, &login.callback_query).await;
 
     assert_eq!(location(&resp), "/login?error=sso");
-    assert_eq!(UsersService::user_count(&db.pool).await.unwrap(), 0);
+    assert_eq!(
+        UsersService::user_count(&db.pool).await.unwrap(),
+        1,
+        "only the owner: the rejected login provisioned nobody"
+    );
 }
 
 async fn create_password_account(pool: &rustrak::db::DbPool, email: &str) -> rustrak::models::User {
@@ -676,7 +918,7 @@ async fn test_sso_links_an_existing_account_directly_when_the_operator_allows_it
 
 #[actix_web::test]
 async fn test_sso_keeps_working_after_the_provider_rotates_its_keys() {
-    let db = TestDb::new().await;
+    let db = db_with_owner().await;
     let provider = FakeProvider::start(person("sub-1", "owner@example.com")).await;
     let service = OidcService::discover(provider.config()).await.unwrap();
     let app = rustrak_app(&db.pool, Some(service)).await;
@@ -696,7 +938,7 @@ async fn test_sso_keeps_working_after_the_provider_rotates_its_keys() {
 
 #[actix_web::test]
 async fn test_sso_turns_away_an_email_outside_the_allowed_domains() {
-    let db = TestDb::new().await;
+    let db = db_with_owner().await;
     let provider = FakeProvider::start(person("sub-1", "someone@elsewhere.org")).await;
     let mut config = provider.config();
     config.allowed_domains = vec!["example.com".to_string()];
@@ -714,7 +956,7 @@ async fn test_sso_turns_away_an_email_outside_the_allowed_domains() {
 
 #[actix_web::test]
 async fn test_sso_turns_away_an_unverified_email_when_verification_is_required() {
-    let db = TestDb::new().await;
+    let db = db_with_owner().await;
     let provider = FakeProvider::start(ProviderUser {
         email_verified: false,
         ..person("sub-1", "owner@example.com")
@@ -727,12 +969,16 @@ async fn test_sso_turns_away_an_unverified_email_when_verification_is_required()
     let resp = browser_callback(&app, login.cookie, &login.callback_query).await;
 
     assert_eq!(location(&resp), "/login?error=sso");
-    assert_eq!(UsersService::user_count(&db.pool).await.unwrap(), 0);
+    assert_eq!(
+        UsersService::user_count(&db.pool).await.unwrap(),
+        1,
+        "only the owner: the rejected login provisioned nobody"
+    );
 }
 
 #[actix_web::test]
 async fn test_sso_callback_handles_the_provider_refusing_the_login() {
-    let db = TestDb::new().await;
+    let db = db_with_owner().await;
     let provider = FakeProvider::start(person("sub-1", "owner@example.com")).await;
     let service = OidcService::discover(provider.config()).await.unwrap();
     let app = rustrak_app(&db.pool, Some(service)).await;
@@ -750,17 +996,24 @@ async fn test_sso_callback_handles_the_provider_refusing_the_login() {
 
 #[actix_web::test]
 async fn test_sso_does_not_sign_in_a_disabled_account() {
-    let db = TestDb::new().await;
+    let db = db_with_owner().await;
     let provider = FakeProvider::start(person("sub-1", "owner@example.com")).await;
     let service = OidcService::discover(provider.config()).await.unwrap();
     let app = rustrak_app(&db.pool, Some(service)).await;
 
     let login = start_login(&app).await;
-    browser_callback(&app, login.cookie, &login.callback_query).await;
-    sqlx::query("UPDATE users SET is_active = FALSE")
-        .execute(&db.pool)
-        .await
-        .unwrap();
+    let first = browser_callback(&app, login.cookie, &login.callback_query).await;
+    assert_eq!(
+        location(&first),
+        "/",
+        "the account signs in while it is active"
+    );
+    let disabled =
+        sqlx::query("UPDATE users SET is_active = FALSE WHERE email = 'owner@example.com'")
+            .execute(&db.pool)
+            .await
+            .unwrap();
+    assert_eq!(disabled.rows_affected(), 1);
 
     let login = start_login(&app).await;
     let resp = browser_callback(&app, login.cookie, &login.callback_query).await;
@@ -1085,7 +1338,7 @@ async fn test_sso_config_says_password_login_is_available_by_default() {
 
 #[actix_web::test]
 async fn test_sso_rejects_an_id_token_with_an_audience_it_does_not_trust() {
-    let db = TestDb::new().await;
+    let db = db_with_owner().await;
     let provider = FakeProvider::start(person("sub-1", "owner@example.com")).await;
     provider.add_audience("trusted-audience");
     let service = OidcService::discover(provider.config()).await.unwrap();
@@ -1095,12 +1348,16 @@ async fn test_sso_rejects_an_id_token_with_an_audience_it_does_not_trust() {
     let resp = browser_callback(&app, login.cookie, &login.callback_query).await;
 
     assert_eq!(location(&resp), "/login?error=sso");
-    assert_eq!(UsersService::user_count(&db.pool).await.unwrap(), 0);
+    assert_eq!(
+        UsersService::user_count(&db.pool).await.unwrap(),
+        1,
+        "only the owner: the rejected login provisioned nobody"
+    );
 }
 
 #[actix_web::test]
 async fn test_sso_accepts_an_additional_audience_it_is_told_to_trust() {
-    let db = TestDb::new().await;
+    let db = db_with_owner().await;
     let provider = FakeProvider::start(person("sub-1", "owner@example.com")).await;
     provider.add_audience("trusted-audience");
     let mut config = provider.config();
@@ -1121,7 +1378,7 @@ async fn test_sso_accepts_an_additional_audience_it_is_told_to_trust() {
 
 #[actix_web::test]
 async fn test_sso_trusting_one_audience_does_not_trust_another() {
-    let db = TestDb::new().await;
+    let db = db_with_owner().await;
     let provider = FakeProvider::start(person("sub-1", "owner@example.com")).await;
     provider.add_audience("trusted-audience");
     provider.add_audience("untrusted-audience");
@@ -1134,12 +1391,16 @@ async fn test_sso_trusting_one_audience_does_not_trust_another() {
     let resp = browser_callback(&app, login.cookie, &login.callback_query).await;
 
     assert_eq!(location(&resp), "/login?error=sso");
-    assert_eq!(UsersService::user_count(&db.pool).await.unwrap(), 0);
+    assert_eq!(
+        UsersService::user_count(&db.pool).await.unwrap(),
+        1,
+        "only the owner: the rejected login provisioned nobody"
+    );
 }
 
 #[actix_web::test]
 async fn test_sso_rejects_a_trusted_audience_without_the_client_id() {
-    let db = TestDb::new().await;
+    let db = db_with_owner().await;
     let provider = FakeProvider::start(person("sub-1", "owner@example.com")).await;
     provider.omit_client_audience();
     provider.add_audience("trusted-audience");
@@ -1152,12 +1413,16 @@ async fn test_sso_rejects_a_trusted_audience_without_the_client_id() {
     let resp = browser_callback(&app, login.cookie, &login.callback_query).await;
 
     assert_eq!(location(&resp), "/login?error=sso");
-    assert_eq!(UsersService::user_count(&db.pool).await.unwrap(), 0);
+    assert_eq!(
+        UsersService::user_count(&db.pool).await.unwrap(),
+        1,
+        "only the owner: the rejected login provisioned nobody"
+    );
 }
 
 #[actix_web::test]
 async fn test_sso_rejects_several_audiences_without_an_authorized_party() {
-    let db = TestDb::new().await;
+    let db = db_with_owner().await;
     let provider = FakeProvider::start(person("sub-1", "owner@example.com")).await;
     provider.add_audience("trusted-audience");
     provider.forge_authorized_party(None);
@@ -1170,12 +1435,16 @@ async fn test_sso_rejects_several_audiences_without_an_authorized_party() {
     let resp = browser_callback(&app, login.cookie, &login.callback_query).await;
 
     assert_eq!(location(&resp), "/login?error=sso");
-    assert_eq!(UsersService::user_count(&db.pool).await.unwrap(), 0);
+    assert_eq!(
+        UsersService::user_count(&db.pool).await.unwrap(),
+        1,
+        "only the owner: the rejected login provisioned nobody"
+    );
 }
 
 #[actix_web::test]
 async fn test_sso_rejects_an_authorized_party_other_than_the_client() {
-    let db = TestDb::new().await;
+    let db = db_with_owner().await;
     let provider = FakeProvider::start(person("sub-1", "owner@example.com")).await;
     provider.add_audience("trusted-audience");
     provider.forge_authorized_party(Some("trusted-audience"));
@@ -1188,12 +1457,16 @@ async fn test_sso_rejects_an_authorized_party_other_than_the_client() {
     let resp = browser_callback(&app, login.cookie, &login.callback_query).await;
 
     assert_eq!(location(&resp), "/login?error=sso");
-    assert_eq!(UsersService::user_count(&db.pool).await.unwrap(), 0);
+    assert_eq!(
+        UsersService::user_count(&db.pool).await.unwrap(),
+        1,
+        "only the owner: the rejected login provisioned nobody"
+    );
 }
 
 #[actix_web::test]
 async fn test_sso_leaves_azp_alone_when_the_client_is_the_only_audience() {
-    let db = TestDb::new().await;
+    let db = db_with_owner().await;
     let provider = FakeProvider::start(person("sub-1", "owner@example.com")).await;
     provider.forge_authorized_party(Some("another-client"));
     let service = OidcService::discover(provider.config()).await.unwrap();
@@ -1203,4 +1476,82 @@ async fn test_sso_leaves_azp_alone_when_the_client_is_the_only_audience() {
     let resp = browser_callback(&app, login.cookie, &login.callback_query).await;
 
     assert_eq!(location(&resp), "/");
+}
+
+/// An account provisioned from an unverified email never proved it owns that
+/// address, so a later verified identity for it is not linked on the
+/// provider's word: the attacker who claimed the address first stays a member
+/// and the victim's identity lands nowhere.
+#[actix_web::test]
+async fn test_sso_does_not_auto_link_into_an_account_provisioned_unverified() {
+    let db = TestDb::new().await;
+    create_password_account(&db.pool, "owner@example.com").await;
+    let provider = FakeProvider::start(ProviderUser {
+        subject: "att".to_string(),
+        email: "v@example.com".to_string(),
+        email_verified: false,
+        groups: Vec::new(),
+    })
+    .await;
+    let mut config = provider.config_with_admin_group("admins");
+    config.auto_provision = true;
+    config.link_existing_accounts = true;
+    config.require_email_verified = false;
+    let service = OidcService::discover(config).await.unwrap();
+    let app = rustrak_app(&db.pool, Some(service)).await;
+
+    let login = start_login(&app).await;
+    let resp = browser_callback(&app, login.cookie, &login.callback_query).await;
+    let attacker = session_cookie(&resp).expect("attacker signed in");
+
+    provider.set_user(person_in_groups("vic", "v@example.com", &["admins"]));
+    let login = start_login(&app).await;
+    let resp = browser_callback(&app, login.cookie, &login.callback_query).await;
+    assert_eq!(location(&resp), "/link-account");
+
+    let me = current_user(&app, attacker)
+        .await
+        .expect("attacker session");
+    assert_eq!(me["role"], "member");
+    let linked: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM oidc_identities WHERE subject = 'vic'")
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+    assert_eq!(linked, 0, "the victim's identity must not be linked");
+}
+
+/// `/auth/sso/start` renews whatever session the cookie names. The renewed
+/// session must not carry the signed-in identity: a renewal still in flight
+/// when the user changes their password would otherwise save it again under
+/// a fresh id, outliving the revocation.
+#[actix_web::test]
+async fn test_sso_start_renews_into_a_signed_out_session() {
+    let provider = FakeProvider::start(person("sub-1", "idp@example.com")).await;
+    let service = OidcService::discover(provider.config()).await.unwrap();
+    let db = TestDb::new().await;
+    let app = rustrak_app(&db.pool, Some(service)).await;
+    crate::common::seed_user(
+        &db.pool,
+        "victim@example.com",
+        rustrak::models::UserRole::Member,
+    )
+    .await;
+    let signed_in = crate::common::login(&app, "victim@example.com").await;
+
+    let resp = test::call_service(
+        &app,
+        test::TestRequest::post()
+            .uri("/auth/sso/start")
+            .cookie(signed_in)
+            .to_request(),
+    )
+    .await;
+    assert_eq!(resp.status(), 200);
+
+    let renewed = session_cookie(&resp).expect("renewed cookie");
+    assert!(
+        current_user(&app, renewed).await.is_none(),
+        "the renewed session must not be signed in"
+    );
 }

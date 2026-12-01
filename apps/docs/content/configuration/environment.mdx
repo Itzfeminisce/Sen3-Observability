@@ -82,6 +82,8 @@ RUSTRAK_DASHBOARD=off
 
 The issue links in alert notifications follow `PUBLIC_URL`, because the server serves the dashboard itself. Set `DASHBOARD_URL` only when people open the dashboard on a different host than `PUBLIC_URL`: a separate ingestion hostname, or a `rustrak-ui` container. With neither set, the links use the server's bind address.
 
+The [MCP server](/sdks/mcp) and its sign-in use the same address: `DASHBOARD_URL` when it is set, `PUBLIC_URL` otherwise.
+
 ### RUSTRAK_DASHBOARD_DIR
 
 The image already puts the dashboard at `/app/static`, which is what the default resolves to, so you do not normally set this. The dashboard is mounted when the directory holds an `index.html` and skipped when it does not.
@@ -158,7 +160,7 @@ and troubleshooting.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `DATABASE_URL` | `sqlite:///data/rustrak.db` | Database connection string. Required only for PostgreSQL |
-| `DATABASE_MAX_CONNECTIONS` | `10` | Maximum pool connections |
+| `DATABASE_MAX_CONNECTIONS` | `4` (SQLite), `10` (PostgreSQL) | Maximum pool connections |
 | `DATABASE_MIN_CONNECTIONS` | `1` | Minimum pool connections |
 | `DATABASE_ACQUIRE_TIMEOUT_SECS` | `5` | How long a request waits for a free connection before failing |
 | `DATABASE_IDLE_TIMEOUT_SECS` | `600` | How long an unused connection stays open |
@@ -270,7 +272,7 @@ With `docker run`, the same is `--stop-timeout 30`; in Kubernetes,
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `INGEST_DIR` | `/tmp/rustrak/ingest` | Temporary event storage |
+| `INGEST_DIR` | `/tmp/rustrak/ingest`; `/data/ingest` in the Docker image | Events accepted but not yet digested. Keep it on a persistent volume: the next start digests what is left there |
 | `SOURCEMAP_STORAGE_PATH` | `/data/sourcemaps` | Directory for source map chunk storage |
 | `SOURCEMAP_CACHE_MB` | `64` | Memory kept for parsed source maps across events |
 | `MAX_CHUNK_SIZE_BYTES` | `10485760` (10 MiB) | Largest single chunk a source map or debug file upload may send |
@@ -335,7 +337,8 @@ Global SMTP settings for email notifications and team invitations. Alert channel
 | Variable | Description |
 |----------|-------------|
 | `CREATE_SUPERUSER` | Create admin user on startup (`email:password`) |
-| `RUSTRAK_BOOTSTRAP_TOKEN` | Set to anything to create an API token on startup |
+| `RUSTRAK_BOOTSTRAP_TOKEN` | The first API token: 40 lowercase hex characters (`openssl rand -hex 20`) |
+| `RUSTRAK_CONFIG` | Path of `rustrak.toml`, which declares the first owner, projects with fixed DSNs and API tokens. See [Bootstrap file](/configuration/bootstrap-file) |
 
 ```bash
 CREATE_SUPERUSER="admin@example.com:secure-password"
@@ -343,7 +346,7 @@ CREATE_SUPERUSER="admin@example.com:secure-password"
 
 Only creates the user if the database has no users yet. After that it is ignored.
 
-`RUSTRAK_BOOTSTRAP_TOKEN` creates one API token when the instance has none, for automation that needs the API before anyone signs in. The token is printed once to the server's standard error, not to the log, so copy it from the first start's output.
+`RUSTRAK_BOOTSTRAP_TOKEN` holds the API token itself, for automation that needs the API before anyone signs in. Generate it with `openssl rand -hex 20` and give the same value to the server and to whatever calls the API. It is stored, hashed, only when the instance has no token yet, and never printed. Any other value creates nothing and logs a warning. To keep the token out of the environment, or to declare more than one, use `token_file` in the [bootstrap file](/configuration/bootstrap-file).
 
 ## Prometheus metrics
 
@@ -375,6 +378,16 @@ If your chat server or automation tool runs on your own network, for example an 
 ```bash
 RUSTRAK_ALERTS_ALLOW_PRIVATE_NETWORKS=on
 ```
+
+## Plugins
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `RUSTRAK_PLUGINS_DIR` | `./plugin-data` (`/data/plugins` in the Docker image) | Installed plugin packages, their compiled code and their databases |
+| `RUSTRAK_PLUGIN_REGISTRY` | The official index | URL of a plugin registry's `index.json`. `off` hides the registry |
+| `RUSTRAK_PLUGIN_REGISTRY_KEYS` | *(none)* | Comma-separated minisign public keys trusted besides the official one |
+
+Back up `RUSTRAK_PLUGINS_DIR` with the database. See [Install and manage plugins](/plugins/install#server-settings). Plugins are in beta.
 
 ## Telemetry
 

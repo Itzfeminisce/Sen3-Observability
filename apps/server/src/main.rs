@@ -1,10 +1,9 @@
 use actix_web::HttpServer;
 
 use rustrak::app::{app, AppState};
-use rustrak::bootstrap;
+use rustrak::bootstrap::{self, file::BootstrapFile};
 use rustrak::config;
 use rustrak::db;
-use rustrak::models;
 use rustrak::services::AuthTokenService;
 use rustrak::telemetry::TelemetryStatus;
 
@@ -41,6 +40,7 @@ fn main() -> std::io::Result<()> {
         log::error!("Configuration error: {}", e);
         std::io::Error::new(std::io::ErrorKind::InvalidInput, e.to_string())
     })?;
+    let bootstrap_file = load_bootstrap_file(&config)?;
 
     // Capped so Tokio does not start a thread whenever none is idle, each
     // holding an allocator heap. Room for the live digest's and recovery's
@@ -53,10 +53,13 @@ fn main() -> std::io::Result<()> {
             .build()
             .expect("cannot start the main runtime")
     })
-    .block_on(serve(config))
+    .block_on(serve(config, bootstrap_file))
 }
 
-async fn serve(config: config::Config) -> std::io::Result<()> {
+async fn serve(
+    config: config::Config,
+    bootstrap_file: Option<BootstrapFile>,
+) -> std::io::Result<()> {
     // Held for the life of the server: dropping it flushes pending reports.
     let _self_report = rustrak::self_report::init(&config);
     log::info!("Starting Rustrak server on {}:{}", config.host, config.port);
@@ -103,11 +106,24 @@ async fn serve(config: config::Config) -> std::io::Result<()> {
         Ok(n) => log::info!("Hashed {n} API token(s) stored before tokens were hashed"),
         Err(e) => log::error!("Failed to hash stored API tokens: {e}"),
     }
-    if config.bootstrap_token {
-        bootstrap_token(&db_pool).await;
+    // Before anything else creates a project or a token, so the file's ids
+    // and names are the ones it gets.
+    if let Some(file) = &bootstrap_file {
+        bootstrap::apply(&db_pool, file).await.map_err(|e| {
+            log::error!("rustrak.toml: {e}");
+            std::io::Error::new(std::io::ErrorKind::InvalidData, e.to_string())
+        })?;
     }
-    if let Err(e) =
-        bootstrap::create_superuser_if_needed(&db_pool, config.create_superuser.as_deref()).await
+    if let Some(value) = &config.bootstrap_token {
+        if let Err(e) = bootstrap::bootstrap_token(&db_pool, value.expose()).await {
+            log::error!("Failed to create the bootstrap token: {e}");
+        }
+    }
+    if let Err(e) = bootstrap::create_superuser_if_needed(
+        &db_pool,
+        config.create_superuser.as_ref().map(config::Secret::expose),
+    )
+    .await
     {
         log::error!("Failed to create superuser: {}", e);
     }
@@ -147,6 +163,14 @@ async fn serve(config: config::Config) -> std::io::Result<()> {
     if metrics_enabled {
         log::info!("Prometheus metrics enabled at /metrics");
     }
+
+    // A plugin that fails to load is logged and skipped; only the database
+    // being unreachable stops the boot here.
+    state
+        .plugins
+        .boot(&db_pool)
+        .await
+        .map_err(|e| std::io::Error::other(format!("Loading plugins: {e}")))?;
 
     state.spawn_workers();
 
@@ -226,37 +250,29 @@ async fn stop_signal() -> i32 {
     }
 }
 
-/// Creates a first API token when none exists.
-async fn bootstrap_token(pool: &db::DbPool) {
-    match AuthTokenService::has_any_token(pool).await {
-        Ok(true) => {
-            log::info!("Auth tokens already exist, skipping bootstrap");
-        }
-        Ok(false) => {
-            let input = models::CreateAuthToken {
-                description: Some("Bootstrap token (created automatically)".to_string()),
-                ..Default::default()
-            };
-
-            match AuthTokenService::create(pool, input).await {
-                Ok(token) => {
-                    // To stderr, not the log: log aggregators must never see it.
-                    eprintln!();
-                    eprintln!("==============================================");
-                    eprintln!("BOOTSTRAP TOKEN CREATED - SAVE THIS NOW!");
-                    eprintln!("Token: {}", token.token);
-                    eprintln!("This token will NOT be shown again.");
-                    eprintln!("==============================================");
-                    eprintln!();
-                    log::info!("Bootstrap token created successfully");
-                }
-                Err(e) => {
-                    log::error!("Failed to create bootstrap token: {}", e);
-                }
-            }
-        }
-        Err(e) => {
-            log::error!("Failed to check for existing tokens: {}", e);
-        }
+/// Reads `rustrak.toml` when `RUSTRAK_CONFIG` names one, before the database
+/// is opened: a mistake in it stops the server before anything is written.
+fn load_bootstrap_file(config: &config::Config) -> std::io::Result<Option<BootstrapFile>> {
+    let Some(path) = &config.config_file else {
+        return Ok(None);
+    };
+    let refuse = |message: String| {
+        log::error!("{message}");
+        std::io::Error::new(std::io::ErrorKind::InvalidInput, message)
+    };
+    let file = BootstrapFile::load(path).map_err(|e| refuse(e.to_string()))?;
+    // Two first owners, and nothing says which one was meant.
+    if file.superuser.is_some()
+        && config
+            .create_superuser
+            .as_ref()
+            .is_some_and(|s| !s.expose().is_empty())
+    {
+        return Err(refuse(format!(
+            "{}: [bootstrap.superuser] and CREATE_SUPERUSER are both set; keep one",
+            path.display()
+        )));
     }
+    log::info!("Read {}", path.display());
+    Ok(Some(file))
 }

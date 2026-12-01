@@ -35,6 +35,7 @@ import {
   Eye,
   EyeOff,
   Folder,
+  Gauge,
   GitBranch,
   GitCommitHorizontal,
   GitMerge,
@@ -46,6 +47,8 @@ import {
   Inbox,
   KeyRound,
   LayoutDashboard,
+  LayoutGrid,
+  LayoutList,
   Link,
   ListFilter,
   LoaderCircle,
@@ -64,6 +67,7 @@ import {
   Play,
   Plug,
   Plus,
+  Puzzle,
   RefreshCw,
   Rocket,
   ScrollText,
@@ -109,10 +113,14 @@ import type { IconComponent } from './icon';
 export const OverviewIcon = fromHugeicons('OverviewIcon', House);
 /** Every project at once: the workspace, above any one of them. */
 export const ProjectsIcon = fromHugeicons('ProjectsIcon', LayoutDashboard);
+/** The same records as cards in columns, or as one row each. */
+export const CardsViewIcon = fromHugeicons('CardsViewIcon', LayoutGrid);
+export const ListViewIcon = fromHugeicons('ListViewIcon', LayoutList);
 export const IssuesIcon = fromHugeicons('IssuesIcon', CircleAlert);
 export const ReleasesIcon = fromHugeicons('ReleasesIcon', Rocket);
 export const PerformanceIcon = fromHugeicons('PerformanceIcon', Zap);
 export const AgentsIcon = fromHugeicons('AgentsIcon', Bot);
+export const WebVitalsIcon = fromHugeicons('WebVitalsIcon', Gauge);
 export const LogsIcon = fromHugeicons('LogsIcon', ScrollText);
 export const CronsIcon = fromHugeicons('CronsIcon', CalendarClock);
 export const FeedbackIcon = fromHugeicons('FeedbackIcon', MessageSquare);
@@ -221,6 +229,8 @@ export const EnvironmentIcon = fromHugeicons('EnvironmentIcon', Server);
 export const MemberIcon = fromHugeicons('MemberIcon', User);
 export const TeamIcon = fromHugeicons('TeamIcon', Users);
 export const IntegrationsIcon = fromHugeicons('IntegrationsIcon', Plug);
+/** A plugin: what extends Rustrak from inside, where an integration connects out. */
+export const PluginsIcon = fromHugeicons('PluginsIcon', Puzzle);
 export const StorageIcon = fromHugeicons('StorageIcon', HardDrive);
 /** An API token: what lets something other than a person in. */
 export const TokensIcon = fromHugeicons('TokensIcon', KeyRound);
@@ -320,6 +330,7 @@ export const icons = {
   member: MemberIcon,
   team: TeamIcon,
   integrations: IntegrationsIcon,
+  plugins: PluginsIcon,
   storage: StorageIcon,
   tokens: TokensIcon,
   payload: PayloadIcon,

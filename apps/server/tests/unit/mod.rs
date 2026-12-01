@@ -3,6 +3,7 @@
 //! Contains tests for individual components in isolation.
 
 mod auth_test;
+mod bootstrap_file_test;
 mod config_test;
 mod decompression_test;
 mod envelope_parser_test;
@@ -23,7 +24,13 @@ mod native_test;
 mod notification_test;
 mod otlp_test;
 mod payload_test;
+mod plugin_manifest_test;
+mod plugin_package_test;
+mod plugin_settings_test;
+mod plugin_store_test;
+mod query_shape_test;
 mod rbac_test;
+mod release_resolution_test;
 mod schedule_test;
 mod self_report_test;
 mod sourcemap_store_test;
@@ -34,3 +41,4 @@ mod span_v2_test;
 mod storage_test;
 mod telemetry_test;
 mod transaction_processor_test;
+mod web_vitals_test;

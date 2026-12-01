@@ -15,17 +15,20 @@ import {
   NotificationIcon,
   OverviewIcon,
   PerformanceIcon,
+  PluginsIcon,
   ReleasesIcon,
   SecurityIcon,
   SettingsIcon,
   StorageIcon,
   TeamIcon,
   TokensIcon,
+  WebVitalsIcon,
 } from '@rustrak/ui';
 import {
   keepsProduct,
   orderedProducts,
 } from '@/features/project/model/products';
+import { reportsWebVitals } from '@/features/web-vital/model/web-vitals';
 import type { Permissions } from '@/shared/lib/permissions';
 
 /**
@@ -50,10 +53,42 @@ export interface NavPage {
   reads?: Resource;
   /** The product a project page shows, when a project can turn it off. */
   product?: Product;
+  /** Project pages: only for a project on a platform this page is about. */
+  platforms?: (platform: string | null) => boolean;
   command: {
     descriptionKey: string;
     keywords?: string[];
   };
+  /** Where a workspace settings page is listed: see `workspaceGroups`. */
+  group?: WorkspaceGroup;
+  /** Still in beta: the sidebar says so beside its name. */
+  beta?: boolean;
+}
+
+type WorkspaceGroup = 'access' | 'connections' | 'system';
+
+const GROUPS: { group: WorkspaceGroup; label: string }[] = [
+  // Who gets in and what they may do.
+  { group: 'access', label: 'groupAccess' },
+  // What connects to Rustrak or extends it.
+  { group: 'connections', label: 'groupConnections' },
+  // The instance itself.
+  { group: 'system', label: 'groupSystem' },
+];
+
+/**
+ * The workspace settings the reader may open, by group, leaving out a group
+ * with none: the sidebar and the phone's sheet both list these.
+ */
+export function workspaceGroups(
+  permissions: Permissions,
+): { label: string; pages: NavPage[] }[] {
+  return GROUPS.map(({ group, label }) => ({
+    label,
+    pages: WORKSPACE_SETTINGS.filter(
+      (page) => page.group === group && allowed(page, permissions),
+    ),
+  })).filter((g) => g.pages.length > 0);
 }
 
 export const canSeeTeam = (p: Permissions) =>
@@ -83,6 +118,7 @@ export const ACCOUNT_SETTINGS: NavPage[] = [
 export const WORKSPACE_SETTINGS: NavPage[] = [
   {
     key: 'team',
+    group: 'access',
     icon: TeamIcon,
     href: '/settings/team',
     visible: canSeeTeam,
@@ -93,6 +129,7 @@ export const WORKSPACE_SETTINGS: NavPage[] = [
   },
   {
     key: 'roles',
+    group: 'access',
     icon: SecurityIcon,
     href: '/settings/roles',
     visible: (p) => p.can('roles', 'read'),
@@ -102,7 +139,18 @@ export const WORKSPACE_SETTINGS: NavPage[] = [
     },
   },
   {
+    key: 'apiTokens',
+    group: 'access',
+    icon: TokensIcon,
+    href: '/settings/tokens',
+    command: {
+      descriptionKey: 'commands.apiTokensDescription',
+      keywords: ['auth', 'bearer', 'secret'],
+    },
+  },
+  {
     key: 'integrations',
+    group: 'connections',
     icon: IntegrationsIcon,
     href: '/settings/integrations',
     visible: (p) => p.can('integrations', 'read'),
@@ -112,16 +160,20 @@ export const WORKSPACE_SETTINGS: NavPage[] = [
     },
   },
   {
-    key: 'apiTokens',
-    icon: TokensIcon,
-    href: '/settings/tokens',
+    key: 'plugins',
+    group: 'connections',
+    beta: true,
+    icon: PluginsIcon,
+    href: '/settings/plugins',
+    visible: (p) => p.isOwner,
     command: {
-      descriptionKey: 'commands.apiTokensDescription',
-      keywords: ['auth', 'bearer', 'secret'],
+      descriptionKey: 'commands.pluginsDescription',
+      keywords: ['plugins', 'extensions', 'install', 'analytics'],
     },
   },
   {
     key: 'mcp',
+    group: 'connections',
     icon: AgentsIcon,
     href: '/settings/mcp',
     command: {
@@ -131,6 +183,7 @@ export const WORKSPACE_SETTINGS: NavPage[] = [
   },
   {
     key: 'storage',
+    group: 'system',
     icon: StorageIcon,
     href: '/settings/storage',
     visible: (p) => p.can('storage', 'read'),
@@ -141,6 +194,7 @@ export const WORKSPACE_SETTINGS: NavPage[] = [
   },
   {
     key: 'instance',
+    group: 'system',
     icon: InfoIcon,
     href: '/settings/instance',
     command: {
@@ -280,6 +334,27 @@ export const PROJECT_GROUPS: {
         },
       },
       {
+        key: 'webVitals',
+        icon: WebVitalsIcon,
+        href: '/web-vitals',
+        reads: 'performance',
+        product: 'performance',
+        // Only a browser measures them: a backend's or a phone's would be
+        // an empty page.
+        platforms: reportsWebVitals,
+        command: {
+          descriptionKey: 'commands.webVitalsDescription',
+          keywords: [
+            'web vitals',
+            'lcp',
+            'inp',
+            'cls',
+            'core web vitals',
+            'frontend',
+          ],
+        },
+      },
+      {
         key: 'logs',
         icon: LogsIcon,
         href: '/logs',
@@ -372,11 +447,16 @@ export function allowed(
 export function shownInProject(
   page: NavPage,
   permissions: Permissions,
-  project: { id: number; disabled_products: readonly Product[] },
+  project: {
+    id: number;
+    disabled_products: readonly Product[];
+    platform: string | null;
+  },
 ): boolean {
   return (
     allowed(page, permissions, project.id) &&
-    (!page.product || keepsProduct(project.disabled_products, page.product))
+    (!page.product || keepsProduct(project.disabled_products, page.product)) &&
+    (page.platforms?.(project.platform) ?? true)
   );
 }
 

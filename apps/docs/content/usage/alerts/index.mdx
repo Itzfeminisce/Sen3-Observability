@@ -52,7 +52,7 @@ Rustrak POSTs a JSON payload to your URL. The URL is optional on the channel: le
 }
 ```
 
-`alert_type` is `new_issue`, `regression`, `unmute` or `new_feedback`. `issue.level` can be absent.
+`alert_type` is `new_issue`, `regression` or `new_feedback`. `issue.level` can be absent.
 
 Every request carries these headers:
 
@@ -82,7 +82,7 @@ Reject requests whose timestamp is too old. That bounds how long a captured requ
 
 ### Custom webhook
 
-POSTs a JSON body you write yourself, for an endpoint that expects its own shape: a chat bot, a ticketing system. Write the body under **Message body**: **Start from** loads a known shape (Slack and compatible, Discord, Teams, WeCom, DingTalk, Feishu), **Insert field** adds an alert value at the cursor, and the preview below shows what will be sent.
+POSTs a JSON body you write yourself, for an endpoint that expects its own shape: a chat bot, a ticketing system. Write the body under **Message body**: **Start from** loads a known shape (Slack-compatible, Mattermost, Discord, Teams, WeCom, DingTalk, Feishu), **Insert field** adds an alert value at the cursor, and the preview below shows what will be sent.
 
 ```json
 {
@@ -94,6 +94,18 @@ Values are escaped for wherever you put them, and the body must render to valid 
 
 A delivery counts as sent when the endpoint answers 2xx with a readable body; the body is never read for meaning. A 2xx whose body is over 64 KiB, cut off or not UTF-8 counts as failed. Some services answer `200` while refusing the message, so press **Test** after setting one up: it shows exactly what the endpoint answered. A WeCom or DingTalk bot with a custom keyword refuses any message without that keyword, so put the keyword in the body's fixed text.
 
+### Mattermost
+
+Mattermost takes alerts through a custom webhook:
+
+1. In Mattermost, open **Integrations → Incoming Webhooks → Add Incoming Webhook**, choose the channel and copy the URL.
+2. In Rustrak, add a **Custom webhook** with that URL and **Start from** *Mattermost*, then save it.
+3. Press **Test** in its **⋯** menu and check the message arrives.
+
+To post somewhere other than the webhook's channel, add `"channel": "town-square"` (the channel's name, not its display name) to the body. This only works when the webhook is not locked to its channel, and only for public channels or private ones the webhook's creator belongs to. Mattermost also honours `"username"` and `"icon_url"` when its admin allows integrations to override them. Mattermost does not render Slack Block Kit, so a body copied from a Slack app needs `text` or `attachments` instead.
+
+A Mattermost server on your own network is a private address, which alerts refuse by default: set [`RUSTRAK_ALERTS_ALLOW_PRIVATE_NETWORKS=on`](/configuration/environment).
+
 ### Extra headers
 
 Webhook and custom webhook channels can send extra headers, such as an `Authorization` your endpoint asks for. Up to 20; each name once, whatever its case. `Content-Type`, `Content-Length`, `Host`, `Transfer-Encoding` and anything starting with `X-Rustrak-` are reserved.
@@ -104,7 +116,7 @@ Open a project, go to **Alerts** and click **New alert**:
 
 | Field | What it does |
 |---|---|
-| **When** | **New issue**, **Regression** (a resolved issue comes back), **Reactivated** or **New feedback** |
+| **When** | **New issue**, **Regression** (a resolved issue comes back) or **New feedback** |
 | **Environments** | Only events from these. **All** by default |
 | **Level** | Only events at this level or higher. An event with no level counts as `error` |
 | **After this many events** | New issues only: wait until the issue has this many events, then alert once |
@@ -114,8 +126,6 @@ Open a project, go to **Alerts** and click **New alert**:
 The summary on the right reads the alert back in a sentence before you save. **Send a test** sends a sample through the chosen channels.
 
 <InteractiveDemo src="/demos/alerts.openshowcase" />
-
-**Reactivated** is meant for an archived issue that starts happening again, but Rustrak never takes an issue out of the archive on its own yet, so this alert does not fire today.
 
 After this many events: `10` together with **production** keeps a one-off error on someone's laptop from paging anyone.
 

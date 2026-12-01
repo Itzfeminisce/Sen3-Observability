@@ -45,9 +45,11 @@ pub mod models;
 #[cfg(feature = "openapi")]
 pub mod openapi;
 pub mod pagination;
+pub mod plugins;
 pub mod protocol;
 pub mod routes;
 pub mod scheduler;
+pub(crate) mod search;
 pub mod self_report;
 pub mod services;
 pub mod telemetry;

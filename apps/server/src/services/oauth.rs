@@ -37,6 +37,10 @@ pub struct ClientMetadata {
     pub redirect_uris: Vec<String>,
     #[serde(default)]
     pub token_endpoint_auth_method: Option<String>,
+    /// Every method the client can use (MCP SEP-3149). When present it wins
+    /// over the singular field, which is then only a preference.
+    #[serde(default)]
+    pub token_endpoint_auth_methods_supported: Option<Vec<String>>,
 }
 
 /// Where a client's metadata document comes from. Production fetches it over
@@ -73,11 +77,14 @@ pub async fn verify_client(
         ));
     }
     // Public clients only: there is no secret a metadata document could hold.
-    if client
-        .token_endpoint_auth_method
-        .as_deref()
-        .is_some_and(|m| m != "none")
-    {
+    let public = match &client.token_endpoint_auth_methods_supported {
+        Some(methods) => methods.iter().any(|m| m == "none"),
+        None => client
+            .token_endpoint_auth_method
+            .as_deref()
+            .is_none_or(|m| m == "none"),
+    };
+    if !public {
         return Err(AppError::Validation(
             "Only public clients (token_endpoint_auth_method \"none\") are supported".into(),
         ));
@@ -183,6 +190,9 @@ async fn fetch_metadata(client_id: &str) -> AppResult<ClientMetadata> {
     let client = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .resolve(host, addr)
+        // A proxy would resolve the host again, out of `is_public`'s reach,
+        // and reqwest reads HTTP(S)_PROXY / ALL_PROXY by default.
+        .no_proxy()
         .build()
         .map_err(|e| AppError::Internal(format!("HTTP client: {e}")))?;
     let mut response = client
@@ -477,11 +487,11 @@ impl OAuthService {
     }
 
     /// The user an access token acts for, if it is current and was issued for
-    /// `resource`.
+    /// one of `resources`.
     pub async fn authenticate(
         pool: &DbPool,
         access_token: &str,
-        resource: &str,
+        resources: &[String],
     ) -> AppResult<Option<i32>> {
         let grant = sqlx::query_as::<_, GrantRow>(
             "SELECT id, user_id, client_id, resource, access_expires_at, refresh_expires_at \
@@ -491,7 +501,10 @@ impl OAuthService {
         .fetch_optional(pool)
         .await?;
         Ok(grant
-            .filter(|g| g.access_expires_at > Utc::now() && same_resource(&g.resource, resource))
+            .filter(|g| {
+                g.access_expires_at > Utc::now()
+                    && resources.iter().any(|r| same_resource(&g.resource, r))
+            })
             .map(|g| g.user_id))
     }
 

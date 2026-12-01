@@ -42,6 +42,8 @@ watching that test, and only that test, go red.
 | **Triage** | | |
 | An issue shows the exception and the frame that threw | `issues` | A frame without its line |
 | Resolve moves it from Open to Resolved, after a reload | `issues` | Resolve sending the wrong status |
+| Resolved in the current release, an older build keeps it resolved and that release reopens it | `issues` | "Current release" sent as a plain resolve |
+| Resolving in a release picked from the list, only it or a later one reopens it | `issues` | The picker resolving in another release than the one chosen |
 | Resolving the selected issues leaves the rest open | `issues` | A bulk action that drops part of the selection |
 | A deleted issue is gone, not hidden (the API answers 404) | `issues` | Delete aimed at the wrong issue |
 | Assign to yourself shows "Me" in the list | `issues` | An assignment that sends nobody |
@@ -52,7 +54,15 @@ watching that test, and only that test, go red.
 | **Everything else an SDK sends** | | |
 | A release lists the issues first seen in it | `telemetry` | The release page reading another release |
 | A transaction shows its duration and opens its spans | `telemetry` | Samples filtered away |
+| Jobs narrows the performance figures and endpoints, after a reload too | `telemetry` | The kind not sent to one of the two reads |
+| The Queries tab groups a query run with other values, keeps the tab after a reload and opens where it runs | `telemetry` | The tab not read back from the URL, or a row opening the wrong query |
+| The overview lists the queries that take the most time, and one opens its page | `telemetry` | The panel reading nothing, or a row opening the wrong query |
+| The overview shows its four figures whole | `telemetry` | The queries panel under them taking their height, the values cut off |
+| The Queries tab ranks by the slowest run when the address asks for it | `telemetry` | The sort dropped before it reaches the API |
 | Logs can be searched by message | `telemetry` | The search ignored |
+| Logs narrowed to one environment stay narrowed after a reload, and a line opens in place with its attributes | `telemetry` | The environment not sent to the API |
+| A long log attribute opens in full from its row, line breaks kept | `telemetry` | A stack trace cut to one line with an ellipsis (#649) |
+| Opening another log line keeps it where it was clicked, with one open above it | `telemetry` | The router's scroll restoration moving the list on `?selected=` |
 | Resolved feedback leaves the inbox | `telemetry` | Feedback muted instead of resolved |
 | A failed check-in through the page's URL marks the monitor failing | `crons` | A failed run reported as OK |
 | A new-issue alert POSTs to its webhook | `alerts` | An alert saved without its channel |
@@ -63,8 +73,11 @@ watching that test, and only that test, go red.
 | An API token works until revoked | `settings` | A revoke that never reaches the server |
 | A changed password replaces the old one | `settings` | The old password kept |
 | The chosen language is kept on the account | `settings` | The language not saved |
+| The logo reopens a page on its default view, a different order picked on the page stays | `saved-views` | The default skipped on a second visit, or forced over the reader's pick |
 | An invited member sets a password and is signed in | `team` | Accepting that does not sign in |
 | On a phone, the tab bar reaches an issue | `mobile` | The tab pointing elsewhere |
+| On a phone, a settings header keeps its title whole | `mobile` | Actions crushing the title to an ellipsis (#579) |
+| On a phone, a scope filter shows its whole name | `mobile` | Filters in equal shares, cutting "Environment" beside "14d" |
 
 Not here, on purpose: validation messages, formatting, a component's states,
 every filter and every column. Those are Vitest's (`src/**/*.test.ts`) or the

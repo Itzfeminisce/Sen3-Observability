@@ -5,6 +5,7 @@
     "fr": "Français",
     "es": "Español",
     "ro": "Română",
+    "ja": "日本語",
     "label": "Limbă",
     "storedOnAccount": "Salvat în contul tău.",
     "saveFailed": "Nu s-a putut salva limba.",
@@ -148,6 +149,7 @@
     "issuesDescription": "Erori și excepții, grupate după fingerprint.",
     "releasesDescription": "Implementările și starea fiecărei versiuni.",
     "performanceDescription": "Duratele tranzacțiilor și cascadele de span-uri.",
+    "webVitalsDescription": "Cât de repede se încarcă și răspunde fiecare pagină pentru utilizatori reali.",
     "agentsDescription": "Trace-urile agenților AI și span-urile din interiorul lor.",
     "logsDescription": "Fluxul brut de jurnale, exact cum sosesc.",
     "generalDescription": "Numele, slug-ul, platforma și zona de risc.",
@@ -187,7 +189,8 @@
     "rolesDescription": "Definește ce poate face fiecare rol",
     "mcpDescription": "Conectează asistenți AI prin MCP",
     "dataDescription": "Limite de evenimente și ce stochează proiectul",
-    "githubDescription": "Leagă un depozit GitHub"
+    "githubDescription": "Leagă un depozit GitHub",
+    "pluginsDescription": "Instalează pluginuri și alege unde rulează"
   },
   "charts": {
     "errors": "Erori",
@@ -259,7 +262,6 @@
     "pageOf": "Pagina {page} din {total}",
     "newer": "Jurnale mai noi",
     "older": "Jurnale mai vechi",
-    "back": "Înapoi la jurnale",
     "close": "Închide",
     "time": "Ora",
     "severity": "Severitate",
@@ -267,7 +269,12 @@
     "span": "Span",
     "sameTrace": "Jurnalele acestui trace",
     "level": "Nivel",
-    "search": "Caută în mesaje sau filtrează după level: sau trace:",
+    "search": "Caută în mesaje sau filtrează după level:, trace: sau atribut:valoare",
+    "attributeTypes": {
+      "string": "Text",
+      "number": "Număr",
+      "boolean": "Boolean"
+    },
     "volume": "Jurnale în timp, pe niveluri",
     "count": "{count, plural, one {# jurnal} few {# jurnale} other {# de jurnale}}",
     "levels": {
@@ -277,7 +284,12 @@
       "warn": "Avertisment",
       "error": "Eroare",
       "fatal": "Fatal"
-    }
+    },
+    "environment": "Mediu",
+    "sameEnvironment": "Logurile din acest mediu",
+    "copyJson": "Copiază JSON",
+    "message": "Mesaj",
+    "ownAttributes": "proprii"
   },
   "issues": {
     "columns": {
@@ -309,7 +321,9 @@
       "unsubscribe": "Dezabonează-te",
       "deleteIssue": "Șterge problema",
       "markSpam": "Marchează ca spam",
-      "moveToInbox": "Mută în inbox"
+      "moveToInbox": "Mută în inbox",
+      "resolveInCurrentRelease": "Rezolvă în versiunea curentă",
+      "resolveInAnotherRelease": "Rezolvă în altă versiune…"
     },
     "toasts": {
       "updateFailed": "Actualizarea problemelor a eșuat",
@@ -364,7 +378,14 @@
       "reopenedOnGitHub": "a redeschis issue-ul legat pe GitHub",
       "githubCreated": "a creat {ref} pe GitHub",
       "githubLinked": "a legat {ref}",
-      "githubUnlinked": "a dezlegat {ref}"
+      "githubUnlinked": "a dezlegat {ref}",
+      "resolvedInNextRelease": "a marcat această problemă ca rezolvată în versiunea următoare",
+      "resolvedInRelease": "a marcat această problemă ca rezolvată în {version}",
+      "resolvedAfterRelease": "a marcat această problemă ca rezolvată în versiunile mai mari decât {version}",
+      "regressionInRelease": "a detectat o regresie în {version}",
+      "resolvedByAge": "a rezolvat această problemă din cauza inactivității",
+      "resolvedByAgeHours": "a rezolvat această problemă după {count, plural, one {# oră} few {# ore} other {# de ore}} de inactivitate",
+      "resolvedByAgeDays": "a rezolvat această problemă după {count, plural, one {# zi} few {# zile} other {# de zile}} de inactivitate"
     },
     "issueStatus": {
       "new": "Nouă",
@@ -437,7 +458,22 @@
       "properties": "Proprietăți",
       "tags": "Tag-uri",
       "code": "Cod",
-      "activity": "Activitate"
+      "activity": "Activitate",
+      "resolvedInNextRelease": "În următoarea versiune",
+      "resolvedInRelease": "În {version}"
+    },
+    "resolveInRelease": {
+      "title": "Rezolvă într-o versiune",
+      "description": "Evenimentele din această versiune sau dintr-una ulterioară vor redeschide problema. Cele din versiuni anterioare, nu.",
+      "label": "Versiune",
+      "placeholder": "Alege o versiune",
+      "empty": "Acest proiect nu are încă versiuni.",
+      "confirm": "Rezolvă",
+      "cancel": "Anulează",
+      "search": "Caută",
+      "searchPlaceholder": "Filtrează după versiune",
+      "loadFailed": "Versiunile nu au putut fi încărcate",
+      "noMatch": "Nicio versiune nu se potrivește."
     }
   },
   "roles": {
@@ -634,7 +670,8 @@
     "empty": {
       "title": "Încă nu există proiecte",
       "hint": "Creează primul proiect pentru a începe urmărirea erorilor",
-      "noAccessHint": "Contactează un proprietar pentru a solicita acces la un proiect."
+      "noAccessHint": "Contactează un proprietar pentru a solicita acces la un proiect.",
+      "noMatches": "Niciun proiect nu se potrivește căutării"
     },
     "newProject": "Proiect nou",
     "delete": "Șterge",
@@ -663,6 +700,7 @@
       "issues": "Probleme",
       "releases": "Lansări",
       "performance": "Performanță",
+      "webVitals": "Web Vitals",
       "agents": "Agenți",
       "logs": "Jurnale",
       "settings": "Setări",
@@ -672,7 +710,8 @@
       "groupMonitor": "Monitorizare",
       "alerts": "Alerte",
       "docs": "Documentație",
-      "jumpTo": "Salt la"
+      "jumpTo": "Salt la",
+      "plugins": "Pluginuri"
     },
     "collapse": {
       "expand": "Extinde",
@@ -733,6 +772,31 @@
     "summary": {
       "withFatal": "{count, plural, one {# cu erori fatale} few {# cu erori fatale} other {# cu erori fatale}}",
       "events24h": "{count, plural, one {{display} eveniment în 24 h} few {{display} evenimente în 24 h} other {{display} de evenimente în 24 h}}"
+    },
+    "sidebar": {
+      "title": "Bară laterală",
+      "options": "Opțiunile barei laterale",
+      "sortBy": "Sortează după",
+      "sort": {
+        "manual": "Manual",
+        "name": "Nume",
+        "activity": "Activitate"
+      },
+      "projects": "Proiecte",
+      "shown": "{shown} din {total} afișate",
+      "show": "Afișează {name} în bara laterală",
+      "drag": "Trage {name}",
+      "saveFailed": "Bara laterală nu a putut fi salvată"
+    },
+    "autoResolve": {
+      "title": "Rezolvare automată",
+      "label": "Timp fără evenimente",
+      "description": "Rezolvă problemele care trec atâta timp fără evenimente. Dacă revin, se redeschid ca regresie.",
+      "off": "Dezactivat",
+      "hours": "{count, plural, one {# oră} few {# ore} other {# de ore}}",
+      "days": "{count, plural, one {# zi} few {# zile} other {# de zile}}",
+      "saved": "Rezolvarea automată a fost salvată",
+      "saveFailed": "Rezolvarea automată nu a putut fi salvată"
     }
   },
   "alerts": {
@@ -891,6 +955,7 @@
       "presets": {
         "minimal": "O linie de text și un link",
         "slack": "Webhook-uri de intrare Slack, Mattermost sau Rocket.Chat",
+        "mattermost": "Un card Mattermost: titlu, link și culoare",
         "discord": "Un webhook de canal Discord",
         "teams": "Un Adaptive Card pentru un flux Teams",
         "wecom": "Bot de grup WeCom, text simplu",
@@ -1034,10 +1099,6 @@
         "name": "Regresie",
         "description": "O problemă rezolvată revine."
       },
-      "unmute": {
-        "name": "Reactivare",
-        "description": "O problemă arhivată reapare."
-      },
       "new_feedback": {
         "name": "Feedback nou",
         "description": "Un utilizator trimite feedback din aplicație."
@@ -1047,7 +1108,6 @@
       "when": {
         "new_issue": "Când apare <strong>o problemă nouă</strong>",
         "regression": "Când <strong>revine o problemă rezolvată</strong>",
-        "unmute": "Când <strong>se reactivează o problemă arhivată</strong>",
         "new_feedback": "Când <strong>un utilizator trimite feedback</strong>"
       },
       "inEnvironments": " în <strong>{envs}</strong>",
@@ -1157,7 +1217,6 @@
     "starters": {
       "new_issue": "Să aflu de probleme noi",
       "regression": "Să aflu de regresii",
-      "unmute": "Să aflu de probleme reactivate",
       "new_feedback": "Să aflu de feedback-ul utilizatorilor"
     },
     "table": {
@@ -1680,7 +1739,8 @@
       "spans": "{count, plural, =1 {# span} other {# spanuri}}",
       "logs": "{count, plural, =1 {# log} other {# loguri}}",
       "emptyIssues": "{count, plural, =1 {# issue gol} other {# issues goale}}",
-      "sourceMaps": "{count, plural, =1 {# source map nefolosit} other {# source maps nefolosite}}"
+      "sourceMaps": "{count, plural, =1 {# source map nefolosit} other {# source maps nefolosite}}",
+      "pluginRows": "{count, plural, =1 {# rând de plugin} few {# rânduri de pluginuri} other {# de rânduri de pluginuri}}"
     },
     "deleteAction": "Șterge date acum",
     "kindHint": {
@@ -1701,7 +1761,8 @@
       "action": "Șterge ≈ {size}",
       "actionIdle": "Șterge",
       "sourceMaps": "Source maps nefolosite",
-      "sourceMapsHint": "Fișiere pe care niciun upload nu le mai referă; cele referite nu sunt atinse niciodată"
+      "sourceMapsHint": "Fișiere pe care niciun upload nu le mai referă; cele referite nu sunt atinse niciodată",
+      "plugin": "Istoricul {plugin}"
     },
     "compaction": {
       "title": "Această bază de date a fost creată de o versiune anterioară Rustrak",
@@ -1725,6 +1786,16 @@
       "disk": "Are nevoie de aproximativ {required} liberi pe discul serverului PostgreSQL cât rulează, dimensiunea celui mai mare tabel, și cam tot atât pentru WAL dacă se află pe același disc. Rustrak nu vede acel disc: verifică-l înainte.",
       "lock": "Fiecare tabel este blocat cât este rescris, câteva secunde pentru fiecare GB păstrat. Erorile sunt acceptate în continuare și sunt salvate după ce tabelul lor este gata. Tranzacțiile, span-urile și logurile trimise cât tabelul lor este rescris sunt refuzate și se pierd (SDK-urile nu le mai trimit timp de 10 secunde), iar paginile care afișează acel tabel dau eroare până se termină.",
       "duration": "Cel mai mare tabel durează cel mai mult. Rulează-l într-un moment liniștit sau folosește pg_repack, care blochează fiecare tabel doar scurt, la început și la sfârșit."
+    },
+    "plugins": {
+      "title": "Pluginuri",
+      "description": "Datele proprii ale fiecărui plugin. Istoricul lui, tabelele cu created_at, este șters de aceeași curățare ca al Rustrak.",
+      "none": "Niciun plugin instalat",
+      "size": "{used} din {quota}",
+      "history": "{rows} rânduri de istoric în {tables}",
+      "noHistory": "Nimic din ce păstrează nu expiră",
+      "historyHint": "Istoricul lui: {tables}",
+      "loadFailed": "Stocarea pluginurilor nu a putut fi citită"
     }
   },
   "errors": {
@@ -1848,7 +1919,19 @@
       },
       "title": "Proiecte",
       "subtitle": "Administrează proiectele tale de urmărire a erorilor",
-      "newProject": "Proiect nou"
+      "newProject": "Proiect nou",
+      "search": "Caută proiecte",
+      "sort": {
+        "newest": "Cele mai noi",
+        "recent": "Activitate recentă",
+        "oldest": "Cele mai vechi",
+        "name": "Nume"
+      },
+      "layout": {
+        "label": "Afișare",
+        "cards": "Carduri",
+        "list": "Listă"
+      }
     },
     "newProject": {
       "meta": {
@@ -2066,12 +2149,16 @@
       "github": "Depozit",
       "products": "Produse",
       "groupAccount": "Cont",
-      "groupWorkspace": "Spațiu de lucru",
       "profile": "Profil",
       "preferences": "Preferințe",
       "instance": "Instanță",
       "data": "Date",
-      "roles": "Roluri"
+      "roles": "Roluri",
+      "plugins": "Pluginuri",
+      "groupAccess": "Acces",
+      "groupConnections": "Conexiuni",
+      "groupSystem": "Sistem",
+      "beta": "Beta"
     },
     "loadProjectFailed": "Proiectul nu a putut fi încărcat",
     "loadProjectsFailed": "Proiectele nu au putut fi încărcate",
@@ -2158,7 +2245,7 @@
         "step2": "Adaugă-l în asistent ca server MCP sau conector personalizat.",
         "step3": "Autentifică-te în Rustrak când ți se cere și aprobă accesul.",
         "note": "Acționează cu permisiunile tale. Îl poți deconecta oricând din Asistenți conectați.",
-        "needsPublicUrl": "Autentificarea este dezactivată: setează PUBLIC_URL pe server la adresa la care îl accesează asistenții (de ex. https://rustrak.example.com) și repornește-l. Până atunci, folosește un token API."
+        "needsPublicUrl": "Autentificarea este dezactivată: setează DASHBOARD_URL sau PUBLIC_URL pe server la adresa la care îl accesează asistenții (de ex. https://rustrak.example.com) și repornește-l. Până atunci, folosește un token API."
       },
       "token": {
         "title": "Token API",
@@ -2199,7 +2286,7 @@
         "enable": "Pornește",
         "connect": "Conectează un asistent",
         "webHint": "Adaugă un conector personalizat și lipește URL-ul de mai sus. Te autentifici în Rustrak și aprobi.",
-        "tokenHint": "Acest server nu are PUBLIC_URL, așa că asistenții se conectează cu un token API.",
+        "tokenHint": "Acest server nu are nici DASHBOARD_URL, nici PUBLIC_URL, așa că asistenții se conectează cu un token API.",
         "help": "Cum funcționează",
         "helpTitle": "Două moduri de conectare",
         "helpIntro": "Ambele funcționează în același timp: folosește-l pe cel acceptat de asistentul tău.",
@@ -2211,7 +2298,7 @@
         "token1": "Scripturi, CI, clienți fără autentificare",
         "token2": "Lipești un token în client",
         "token3": "Revocarea tokenului îl deconectează",
-        "publicUrl": "Autentificarea necesită PUBLIC_URL: adresa la care se ajunge la acest server.",
+        "publicUrl": "Autentificarea necesită DASHBOARD_URL sau PUBLIC_URL: adresa la care se ajunge la acest server.",
         "tokenSetup": "Configurează cu un token"
       }
     },
@@ -2325,7 +2412,121 @@
       "subtitle": "Ce păstrează acest proiect și cât acceptă."
     },
     "projectNotAuthorizedDescription": "Accesul tău nu include această secțiune a proiectului. Contactează un proprietar pentru a-l solicita.",
-    "workspaceNotAuthorizedDescription": "Accesul tău nu include această secțiune. Contactează un proprietar pentru a-l solicita."
+    "workspaceNotAuthorizedDescription": "Accesul tău nu include această secțiune. Contactează un proprietar pentru a-l solicita.",
+    "plugins": {
+      "meta": {
+        "title": "Pluginuri | Rustrak"
+      },
+      "title": "Pluginuri",
+      "subtitle": "Fă Rustrak pe măsura ta. Instalează ce îți trebuie dintr-un clic.",
+      "install": "Instalează din fișier",
+      "installing": "Se instalează…",
+      "installed": "{name} {version} a fost instalat",
+      "installFailed": "Pluginul nu a putut fi instalat",
+      "configureFailed": "Pluginul nu a putut fi actualizat",
+      "empty": "Niciun plugin instalat",
+      "emptyHint": "Instalează unul dintr-un fișier .rtp pentru a adăuga pagini, widgeturi și funcții în Rustrak.",
+      "active": "Activ",
+      "inactive": "Inactiv",
+      "versionBy": "{version} · de {author}",
+      "failed": "Pluginul {plugin} nu a putut afișa această parte.",
+      "pageMissing": "Această pagină a pluginului nu există",
+      "listFailed": "Pluginurile nu au putut fi încărcate",
+      "pageMissingHint": "Pluginul nu este instalat, nu este activ în acest proiect sau nu are o pagină aici.",
+      "detail": {
+        "projects": "Proiecte",
+        "projectsHint": "Activează-l în fiecare proiect și deschide unul ca să-l configurezi acolo: instalarea și valorile proprii.",
+        "allProjects": "Toate proiectele",
+        "allProjectsHint": "Toate proiectele, inclusiv cele create ulterior.",
+        "runIn": "Rulează în {project}",
+        "configuration": "Configurare",
+        "nothingToConfigure": "Acest plugin nu are nimic de configurat",
+        "access": "Acces",
+        "accessHint": "Ce poate face pluginul pe acest server.",
+        "database": "Propria bază de date",
+        "permissions": "Permisiuni adăugate",
+        "none": "Niciuna",
+        "yes": "Da",
+        "about": "Despre",
+        "danger": "Zonă periculoasă",
+        "uninstall": "Dezinstalează",
+        "uninstallPurge": "Dezinstalează și șterge datele",
+        "uninstallHint": "La eliminare datele se păstrează pentru o reinstalare, dacă nu le ștergi și pe ele.",
+        "uninstallTitle": "Dezinstalezi {name}?",
+        "keepConfirm": "Paginile și rutele lui se opresc imediat. Datele se păstrează și revin la reinstalare.",
+        "purgeConfirm": "Paginile, rutele și toate datele lui sunt șterse. Acțiunea nu poate fi anulată.",
+        "cancel": "Anulează",
+        "uninstalled": "{name} a fost dezinstalat",
+        "uninstallFailed": "Pluginul nu a putut fi dezinstalat",
+        "runs": "Activ",
+        "off": "Dezactivat",
+        "defaults": "Valori implicite",
+        "defaultsHint": "Pentru întreaga instanță. Setările fiecărui proiect, de mai sus, au prioritate.",
+        "project": "Proiect",
+        "status": "Stare",
+        "active": "Activ",
+        "details": "Detalii",
+        "version": "Versiune",
+        "author": "Autor",
+        "source": "Sursă",
+        "verified": "Verificat",
+        "unverified": "Neverificat",
+        "runsIn": "Rulează în",
+        "everyProject": "Toate proiectele",
+        "someProjects": "{count} din {total} proiecte",
+        "pages": "Pagini",
+        "widgets": "Widgeturi",
+        "repository": "Depozit",
+        "openSetup": "Instalare și setări"
+      },
+      "form": {
+        "save": "Salvează",
+        "saved": "Setările au fost salvate",
+        "saveFailed": "Setările nu au putut fi salvate",
+        "secretSet": "Setat. Scrie pentru a-l înlocui",
+        "secretNotSet": "Nesetat",
+        "missing": "Setează {fields} ca pluginul să poată rula.",
+        "reset": "Resetează",
+        "loadFailed": "Setările pluginului nu au putut fi citite"
+      },
+      "verified": "✓ Verificat de registru",
+      "notVerified": "Neverificat: încărcat manual",
+      "registryUnavailable": "Registrul de pluginuri nu este disponibil",
+      "update": "{from} → {to}",
+      "updateButton": "Actualizează",
+      "installButton": "Instalează",
+      "setup": {
+        "title": "{plugin} în {project}",
+        "where": "În acest proiect",
+        "runs": "Activ aici",
+        "runsHint": "Paginile, widgeturile și rutele sale există doar în proiectele în care rulează.",
+        "everywhere": "Activ în toate proiectele: schimbă asta în setările pluginului.",
+        "install": "Instalare",
+        "installHint": "Ce are nevoie acest proiect ca pluginul să funcționeze.",
+        "settings": "Setările proiectului",
+        "settingsHint": "Valorile proprii ale acestui proiect: au prioritate față de cele ale instanței.",
+        "offHint": "Activează-l în acest proiect ca să-l configurezi."
+      },
+      "registryLoadFailed": "Registrul de pluginuri nu a putut fi citit",
+      "search": "Caută pluginuri",
+      "noMatch": "Niciun plugin nu se potrivește",
+      "notInstalled": "Neinstalat",
+      "updateAvailable": "Actualizare disponibilă",
+      "readmeFailed": "README-ul acestui plugin nu a putut fi citit",
+      "openSettings": "Setări",
+      "filter": {
+        "label": "Afișează",
+        "all": "Toate",
+        "installed": "Instalate",
+        "available": "Disponibile",
+        "updates": "Actualizări"
+      },
+      "local": {
+        "title": "Instalezi un plugin dintr-un fișier?",
+        "description": "Un plugin instalat dintr-un fișier nu este verificat: Rustrak nu poate verifica cine l-a creat sau dacă a fost modificat. Codul său de server rulează izolat, dar instalează doar pluginuri în care ai încredere.",
+        "confirm": "Alege fișierul"
+      }
+    }
   },
   "github": {
     "section": {
@@ -2762,7 +2963,20 @@
       "duration": "Durată",
       "release": "Versiune",
       "status": "Stare",
-      "when": "Când"
+      "when": "Când",
+      "breakdown": {
+        "title": "Unde se duce timpul",
+        "hint": "Un apel mediu, după ce fac span-urile lui",
+        "empty": "Niciun apel în această perioadă",
+        "sampled": "Din {count, plural, one {ultimul apel} few {ultimele # apeluri} other {ultimele # de apeluri}} din perioadă",
+        "parts": {
+          "db": "Bază de date",
+          "http": "HTTP extern",
+          "cache": "Cache",
+          "template": "Șabloane",
+          "app": "Codul aplicației"
+        }
+      }
     },
     "transaction": {
       "unnamed": "(fără nume)",
@@ -2783,6 +2997,63 @@
       "status": "Stare",
       "spanId": "Id span",
       "missingInstrumentation": "instrumentare lipsă"
+    },
+    "overview": {
+      "title": "Prezentare generală",
+      "kind": "Tranzacții",
+      "kinds": {
+        "all": "Toate",
+        "web": "Web",
+        "jobs": "Joburi"
+      },
+      "callsPerMinute": "Apeluri pe minut",
+      "failures": "Eșecuri",
+      "vsPrevious": "{change} față de perioada anterioară",
+      "points": "{change} pp",
+      "noPrevious": "Nimic de comparat încă",
+      "latencyHint": "p50 și p95 pentru toate apelurile",
+      "callsHint": "De câte ori au rulat și de câte ori au eșuat",
+      "ranking": {
+        "all": "Endpointuri și joburi",
+        "web": "Endpointuri",
+        "jobs": "Joburi"
+      },
+      "topQueries": {
+        "title": "Interogări după timp",
+        "hint": "Interogările de bază de date ale tuturor tranzacțiilor, după partea lor din timpul petrecut în baza de date",
+        "viewAll": "Toate interogările",
+        "empty": "Nicio interogare de bază de date în această perioadă"
+      }
+    },
+    "tabs": {
+      "overview": "Prezentare generală",
+      "queries": "Interogări"
+    },
+    "queries": {
+      "count": "{count, plural, one {# interogare} few {# interogări} other {# de interogări}}",
+      "title": "Interogare",
+      "search": "Caută interogări…",
+      "environment": "Mediu",
+      "emptyWindow": "Nicio interogare",
+      "columns": {
+        "query": "Interogare",
+        "timeSpent": "Timp petrecut",
+        "runs": "Rulări",
+        "avg": "Medie",
+        "max": "Cea mai lentă",
+        "total": "Timp total"
+      },
+      "perMinute": "{rate} pe minut",
+      "p95": "p95 {time}",
+      "endpoint": "Endpoint",
+      "noEndpoints": "Nu a rulat într-o tranzacție",
+      "standalone": "Trimisă separat",
+      "latencyHint": "p50 și p95 pentru toate rulările",
+      "runsTitle": "Rulări",
+      "runsHint": "De câte ori a rulat și de câte ori a eșuat",
+      "endpointsTitle": "Unde rulează",
+      "endpointsHint": "Endpointurile și joburile în care rulează, cele cu cel mai mult timp primele",
+      "slowestHint": "Deschide una pentru a o vedea în trace"
     }
   },
   "access": {
@@ -2978,5 +3249,139 @@
     "installStep1": "Atinge Partajează <share></share> în bara Safari",
     "installStep2": "Alege Adaugă pe ecranul principal",
     "installStep3": "Atinge Adaugă"
+  },
+  "webVitals": {
+    "title": "Web Vitals",
+    "meta": {
+      "title": "Web Vitals · {project}",
+      "pageTitle": "Web Vitals · {page}",
+      "metricTitle": "{vital} · Web Vitals"
+    },
+    "pages": "{count, plural, =1 {# pagină} few {# pagini} other {# de pagini}}",
+    "score": "Scor de performanță",
+    "bands": {
+      "good": "Bun",
+      "meh": "De îmbunătățit",
+      "poor": "Slab"
+    },
+    "noData": "Fără date",
+    "trend": "Evoluție",
+    "trendHint": "Ce parte din încărcări a fost bună, de îmbunătățit și slabă, perioadă cu perioadă.",
+    "browser": "Browser",
+    "allBrowsers": "Toate browserele",
+    "noBrowsers": "Încă niciun browser",
+    "columns": {
+      "page": "Pagină",
+      "opportunity": "Oportunitate",
+      "score": "Scor",
+      "pageloads": "Încărcări"
+    },
+    "emptyWindow": "Niciun web vital în această perioadă",
+    "pageloadsLink": "Încărcări",
+    "empty": {
+      "title": "Încă niciun web vital",
+      "description": "Adaugă <code>browserTracingIntegration()</code> în SDK-ul de browser ca să măsori cum se încarcă fiecare pagină pentru utilizatori reali."
+    },
+    "pageSpeedLink": "PageSpeed Insights",
+    "ratings": {
+      "good": "Bun",
+      "meh": "De îmbunătățit",
+      "poor": "Slab"
+    },
+    "assessment": {
+      "label": "Evaluarea Core Web Vitals",
+      "passed": "Promovată",
+      "failed": "Picată",
+      "passedHint": "LCP, INP și CLS sunt bune la percentila 75.",
+      "failedHint": "{count, plural, =1 {{vitals} nu este bun} other {{vitals} nu sunt bune}} la percentila 75."
+    },
+    "devices": {
+      "device": "Dispozitiv",
+      "all": "Toate dispozitivele",
+      "mobile": "Mobil",
+      "desktop": "Desktop",
+      "title": "Pe dispozitiv",
+      "hint": "Telefoanele și calculatoarele spun povești diferite.",
+      "unknown": "Necunoscut"
+    },
+    "detail": {
+      "causes": "Ce îl cauzează",
+      "causesHint": "Elementele pe care a fost măsurat, întâi cel care pierde cel mai mult scor.",
+      "pages": "Unde e cel mai rău",
+      "pagesHint": "Paginile care pierd cel mai mult scor la el.",
+      "samples": "Cele mai slabe măsurători",
+      "samplesHint": "Fiecare deschide trace-ul încărcării sale.",
+      "noTargets": "SDK-ul nu a raportat niciun element în această perioadă.",
+      "noTargetsForVital": "FCP și TTFB nu sunt cauzate de un element: verifică răspunsul serverului și resursele care blochează randarea.",
+      "noPages": "Nicio pagină nu îl are în această perioadă.",
+      "noSamples": "Nicio măsurătoare în această perioadă.",
+      "times": "{count, plural, =1 {o dată} few {de # ori} other {de # de ori}}",
+      "device": {
+        "mobile": "mobil",
+        "desktop": "desktop"
+      },
+      "reading": "Cum se citește",
+      "readingHint": "Percentila 75 contează pentru Core Web Vitals; celelalte arată dispersia.",
+      "measured": "{count, plural, =1 {o măsurătoare} few {# măsurători} other {# de măsurători}} în această perioadă.",
+      "howToFix": "Cum îl îmbunătățești",
+      "howToFixHint": "Ce îl rezolvă de obicei, după web.dev.",
+      "browsers": "Pe browser",
+      "browsersHint": "Fiecare browser are propria curbă de scor."
+    },
+    "vitals": {
+      "lcp": "Largest Contentful Paint: când s-a terminat de afișat cea mai mare imagine sau bloc de text. De obicei o imagine grea, un server lent sau CSS și JavaScript care blochează randarea.",
+      "inp": "Interaction to Next Paint: cât a durat până când pagina a răspuns la un clic, o atingere sau o tastă. De obicei sarcini JavaScript lungi pe firul principal.",
+      "cls": "Cumulative Layout Shift: cât s-a mișcat conținutul în timpul încărcării. De obicei imagini fără dimensiuni, reclame sau conținut inserat târziu.",
+      "fcp": "First Contentful Paint: când a apărut primul text sau prima imagine. Depinde mai ales de timpul de răspuns al serverului și de resursele care blochează randarea.",
+      "ttfb": "Time to First Byte: cât a durat până când serverul a început să răspundă. De obicei backend-ul, redirecționări sau lipsa cache-ului."
+    },
+    "coreTitle": "Core Web Vitals",
+    "otherTitle": "Alți indicatori",
+    "pagesTitle": "Pagini",
+    "noDataFor": "Nicio măsurătoare în această perioadă.",
+    "scoreHint": "Scor de performanță: {band}. Cântărește toți indicatorii, nu doar cele trei Core Web Vitals.",
+    "trendOf": "Evoluția {vital}",
+    "atP75": "la p75",
+    "analyse": "Analizează {vital}",
+    "allPages": "Toate paginile",
+    "firstFix": {
+      "label": "De unde să începi",
+      "sentence": "{vital} pe <mono>{page}</mono> este <value></value> la percentila 75, pagina care costă cel mai mult scor.",
+      "cause": " Cauzat mai ales de <mono>{cause}</mono>.",
+      "none": "Nimic urgent: {count, plural, =1 {pagina care costă cel mai mult scor are} other {cele # pagini care costă cel mai mult scor au}} toți indicatorii buni."
+    },
+    "guide": {
+      "more": "Citește ghidul complet pe web.dev",
+      "lcp": [
+        "Servește cea mai mare imagine într-un format modern (AVIF, WebP) și la dimensiunea afișată.",
+        "Preîncarc-o sau dă-i fetchpriority=\"high\"; nu o încărca niciodată leneș.",
+        "Redu timpul de răspuns al serverului și redirecționările dinaintea paginii.",
+        "Include CSS-ul critic în pagină și amână scripturile care blochează randarea."
+      ],
+      "inp": [
+        "Împarte sarcinile JavaScript lungi în unele mai mici care eliberează firul principal.",
+        "Amână sau elimină scripturile terțe care rulează în timpul interacțiunilor.",
+        "Fă mai puțin în handlerele de evenimente: actualizează întâi ecranul.",
+        "Evită re-randările mari și layout-urile forțate la fiecare interacțiune."
+      ],
+      "cls": [
+        "Dă imaginilor, videoclipurilor și iframe-urilor lățime și înălțime, sau un aspect-ratio.",
+        "Rezervă spațiu pentru reclame, embed-uri și bannere înainte să se încarce.",
+        "Nu insera conținut deasupra a ceea ce se citește, decât la cerere.",
+        "Încarcă fonturile web cu font-display și un font de rezervă asemănător."
+      ],
+      "fcp": [
+        "Redu timpul de răspuns al serverului (TTFB).",
+        "Include CSS-ul critic în pagină și amână restul.",
+        "Încarcă JavaScript-ul necritic cu defer sau async.",
+        "Folosește preconnect către originile resurselor critice, precum fonturile."
+      ],
+      "ttfb": [
+        "Pune răspunsurile în cache pe un CDN aproape de utilizatori.",
+        "Evită lanțurile de redirecționări dinaintea paginii.",
+        "Accelerează munca backend-ului și interogările bazei de date din spatele paginii.",
+        "Trimite HTML-ul în streaming sau servește-l static când poți."
+      ]
+    }
   }
 }

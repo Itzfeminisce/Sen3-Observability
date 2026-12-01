@@ -26,11 +26,16 @@ who never installs Node.
 |---|---|
 | `apps/server` | Rust API server. The product. |
 | `apps/dashboard` | `@rustrak/dashboard`, the SPA the server serves |
-| `apps/docs` | Public documentation site (Nextra) |
+| `apps/docs` | Public website: landing, docs, blog, changelog (Astro) |
 | `packages/ui` | `@rustrak/ui`, the design system. Storybook only for now |
 | `packages/client` | `@rustrak/client`, the TypeScript API client |
 | `packages/test-sentry` | CLI to send test events to a DSN |
 | `packages/benchmarks` | Load and throughput benchmarks |
+
+The official plugins (Web Traffic and the rest) and their signed registry live
+in their own public repo, https://github.com/rustrak/plugins. This repo keeps
+the plugin host, the authors' CLI (`packages/plugin`, `packages/rustrak-plugin`)
+and the `hello` fixture the server's tests build.
 
 Each app and package has its own `CLAUDE.md` with its architecture and rules.
 Read that one before working inside it.
@@ -99,8 +104,11 @@ CREATE_SUPERUSER="admin@example.com:password" cargo run
 
 ## Versioning
 
-`@rustrak/server`, `@rustrak/dashboard` and `@rustrak/client` are a `fixed`
-group in `.changeset/config.json`. They always share one number, even
+`@rustrak/server`, `@rustrak/dashboard`, `@rustrak/client`, `@rustrak/ui` and
+`@rustrak/plugin` are a `fixed` group in `.changeset/config.json`, and the
+`rustrak-plugin` crates follow it through `scripts/sync-version.sh`. Every
+release publishes client, ui and plugin to npm and the crates to crates.io
+(`docker-publish.yml`). They always share one number, even
 when a package has no changes, because that number identifies the **Rustrak
 release** rather than the semver of any single artifact. It is what lets someone
 answer "which version am I running?" and makes `@rustrak/client@X.Y.Z`

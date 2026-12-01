@@ -1,5 +1,11 @@
 import type { ProjectResponse, ReleasesListResponse } from '@rustrak/client';
-import { type FilterVariants, Page, PageHeader, Skeleton } from '@rustrak/ui';
+import {
+  EmptyState,
+  type FilterVariants,
+  Page,
+  PageHeader,
+  Skeleton,
+} from '@rustrak/ui';
 import { noop, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Navigate } from '@tanstack/react-router';
 import { useDeferredValue } from 'react';
@@ -19,12 +25,11 @@ import {
 } from '@/shared/lib/period';
 import { searchOneOf } from '@/shared/lib/search-params';
 import {
-  filterValue,
+  filterList,
   pageBeyondEnd,
   type TableSearch,
   tableSearch,
 } from '@/shared/lib/table-search';
-import { EmptyState } from '@/shared/ui/components/empty-state';
 import { PageLoading } from '@/shared/ui/components/page-loading';
 import { PeriodFilter } from '@/shared/ui/components/period-filter';
 
@@ -49,7 +54,7 @@ function releasesList(projectId: number, search: ReleasesSearch) {
   const query = table.read(search);
   const period = search.period ?? DEFAULT_PERIOD;
   return releaseQueries.list(projectId, {
-    environment: filterValue(query, 'environment'),
+    environment: filterList(query, 'environment'),
     query: query.search || undefined,
     period: apiPeriod(period),
     page: query.pagination.pageIndex + 1,
@@ -220,7 +225,7 @@ function ReleasesScreen({
               })
             }
             scope={{
-              environment: filterValue(query, 'environment'),
+              environment: filterList(query, 'environment'),
               period: search.period,
             }}
             period={

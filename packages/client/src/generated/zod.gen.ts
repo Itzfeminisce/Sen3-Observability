@@ -170,7 +170,6 @@ export const zAlertHistory = z.object({
 export const zAlertType = z.enum([
     'new_issue',
     'regression',
-    'unmute',
     'new_feedback'
 ]);
 
@@ -267,6 +266,11 @@ export const zBookmarkResponse = z.object({
     is_bookmarked: z.boolean()
 });
 
+/**
+ * The dimensions a vital breaks down by.
+ */
+export const zBreakdown = z.enum(['device', 'browser']);
+
 export const zBulkDeleteResponse = z.object({
     deleted: z.int()
 });
@@ -302,7 +306,7 @@ export const zCheckInResponse = z.object({
     duration_ms: z.nullable(z.int()),
     environment: z.string(),
     expected_time: z.nullable(z.iso.datetime({ offset: true })),
-    id: z.uuid(),
+    id: z.string(),
     status: zCheckInStatus
 });
 
@@ -339,6 +343,7 @@ export const zCleanupCounts = z.object({
     events: z.int(),
     issues_removed: z.int(),
     logs: z.int(),
+    plugin_rows: z.int(),
     source_maps: z.int(),
     spans: z.int(),
     transactions: z.int()
@@ -367,6 +372,7 @@ export const zCleanupRequest = z.object({
     include_logs: z.optional(z.boolean()),
     include_transactions: z.optional(z.boolean()),
     older_than_days: z.int().check(z.gte(1)),
+    plugins: z.optional(z.array(z.string())),
     project_id: z.nullish(z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })))
 });
 
@@ -396,6 +402,38 @@ export const zCommentRequest = z.object({
 });
 
 /**
+ * A commit's author, as Sentry serializes it.
+ */
+export const zCommitAuthor = z.object({
+    email: z.nullable(z.string()),
+    name: z.nullable(z.string())
+});
+
+/**
+ * One commit, Sentry's `CommitSerializer`. `patch_set` is accepted and not
+ * kept.
+ */
+export const zCommitInput = z.object({
+    author_email: z.nullish(z.string()),
+    author_name: z.nullish(z.string()),
+    id: z.string(),
+    message: z.nullish(z.string()),
+    repository: z.nullish(z.string()),
+    timestamp: z.nullish(z.iso.datetime({ offset: true }))
+});
+
+/**
+ * A release's commit, as Sentry's `CommitSerializer` answers it.
+ */
+export const zCommitResponse = z.object({
+    author: zCommitAuthor,
+    dateCreated: z.nullable(z.iso.datetime({ offset: true })),
+    id: z.string(),
+    message: z.nullable(z.string()),
+    repository: z.nullable(z.string())
+});
+
+/**
  * One table a Postgres compaction rewrote. Sizes are heap, TOAST and
  * indexes together (`pg_total_relation_size`).
  */
@@ -419,6 +457,11 @@ export const zCleanupStatus = z.object({
     removed: zCleanupCounts,
     started_at: z.nullable(z.iso.datetime({ offset: true })),
     state: zCleanupState
+});
+
+export const zConfigurePlugin = z.object({
+    allProjects: z.boolean(),
+    projects: z.optional(z.array(z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))))
 });
 
 export const zConfirmSsoLinkRequest = z.object({
@@ -510,6 +553,25 @@ export const zDebugFileResponse = z.object({
  * Whose default a [`SetDefaultView`] sets.
  */
 export const zDefaultScope = z.enum(['user', 'project']);
+
+/**
+ * A deploy as Sentry serializes it (`api/serializers/models/deploy.py`).
+ */
+export const zDeployResponse = z.object({
+    dateFinished: z.iso.datetime({ offset: true }),
+    dateStarted: z.nullable(z.iso.datetime({ offset: true })),
+    environment: z.string(),
+    id: z.string(),
+    name: z.nullable(z.string()),
+    url: z.nullable(z.string())
+});
+
+/**
+ * Sentry's 400 that explains a refusal in one sentence.
+ */
+export const zDetail = z.object({
+    detail: z.string()
+});
 
 /**
  * One file of a debug information file assemble request.
@@ -643,6 +705,12 @@ export const zErrorResponse = z.object({
 });
 
 /**
+ * Sentry's 400 for invalid fields: each field with its messages, such as
+ * `{"projects": ["Invalid project ids or slugs"]}`.
+ */
+export const zFieldErrors = z.record(z.string(), z.array(z.string()));
+
+/**
  * One row of a "top N by X" breakdown (model or tool name).
  */
 export const zGenAiBreakdownRow = z.object({
@@ -705,6 +773,15 @@ export const zGrouping = z.object({
     id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
     issue_id: z.uuid(),
     project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
+});
+
+/**
+ * One history table of a plugin and how much of it is past the window.
+ */
+export const zHistoryTable = z.object({
+    expired: z.int(),
+    rows: z.int(),
+    table: z.string()
 });
 
 export const zIntervalUnit = z.enum([
@@ -813,40 +890,6 @@ export const zFeedbackResponse = z.object({
 });
 
 /**
- * Response for API
- */
-export const zIssueResponse = z.object({
-    assigned_to: z.nullable(z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))),
-    assignee_type: z.nullable(z.string()),
-    culprit: z.string(),
-    event_count: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
-    first_release: z.string(),
-    first_seen: z.iso.datetime({ offset: true }),
-    has_seen: z.nullish(z.boolean()),
-    id: z.uuid(),
-    is_bookmarked: z.nullish(z.boolean()),
-    is_subscribed: z.nullish(z.boolean()),
-    issue_category: z.string(),
-    issue_type: z.string(),
-    last_release: z.string(),
-    last_seen: z.iso.datetime({ offset: true }),
-    level: z.nullable(z.string()),
-    logger: z.string(),
-    platform: z.nullable(z.string()),
-    priority: z.nullable(zIssuePriority),
-    project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
-    short_id: z.string(),
-    status: zIssueStatus,
-    status_details: z.record(z.string(), z.unknown()),
-    substatus: z.nullable(z.string()),
-    title: z.string(),
-    trend: z.nullish(z.array(z.int())),
-    user_count: z.nullish(z.int()),
-    user_report_count: z.nullish(z.int()),
-    value: z.string()
-});
-
-/**
  * The status an update may set: an [`IssueStatus`], or `resolvedInNextRelease`
  * to resolve until the next release ships.
  */
@@ -856,15 +899,6 @@ export const zIssueStatusUpdate = z.enum([
     'ignored',
     'resolvedInNextRelease'
 ]);
-
-/**
- * Bulk mutate request: apply a status (and/or priority) to many issues.
- */
-export const zBulkUpdateIssues = z.object({
-    ids: z.array(z.uuid()),
-    priority: z.nullish(zIssuePriority),
-    status: z.nullish(zIssueStatusUpdate)
-});
 
 /**
  * A single tag value's usage within an issue — the shape `GET
@@ -903,15 +937,6 @@ export const zGitHubStatus = z.object({
 });
 
 /**
- * Body of an issue update: the fields of `GroupValidator`
- * (`api/helpers/group_index/validators/group.py`) Rustrak acts on.
- */
-export const zIssueUpdate = z.object({
-    status: z.nullish(z.string()),
-    substatus: z.nullish(z.string())
-});
-
-/**
  * How long ago a kind of data arrived: rows per age bucket, and the oldest.
  */
 export const zKindAge = z.object({
@@ -928,11 +953,30 @@ export const zLivenessResponse = z.object({
 });
 
 /**
+ * An attribute's type as Sentry's search groups them: `integer` and
+ * `double` are both `number`.
+ */
+export const zLogAttributeType = z.enum([
+    'string',
+    'number',
+    'boolean'
+]);
+
+/**
+ * One attribute key a project's logs carry, and its type.
+ */
+export const zLogAttribute = z.object({
+    key: z.string(),
+    type: zLogAttributeType
+});
+
+/**
  * Response model for a single stored log in the list view.
  */
 export const zLogResponse = z.object({
     attributes: z.record(z.string(), z.unknown()),
     body: z.string(),
+    environment: z.nullable(z.string()),
     id: z.uuid(),
     ingested_at: z.iso.datetime({ offset: true }),
     level: z.string(),
@@ -1086,6 +1130,62 @@ export const zOrgDetails = z.object({
 });
 
 /**
+ * A window's figures for the whole project, or for its web requests or
+ * jobs only.
+ */
+export const zOverviewFigures = z.object({
+    count: z.int(),
+    failure_rate: z.number(),
+    p50_ms: z.number(),
+    p95_ms: z.number()
+});
+
+/**
+ * A vital's value at one percentile.
+ */
+export const zPercentileValue = z.object({
+    percentile: z.int().check(z.gte(0), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
+    value: z.number()
+});
+
+/**
+ * One grant of a plugin's permission: `hello:hits`, as its manifest
+ * declares it. Kept apart from `Permission`, whose resource is Rustrak's own.
+ */
+export const zPluginGrant = z.object({
+    action: zAction,
+    resource: z.string()
+});
+
+/**
+ * A `.rtp` file's bytes. Opaque in the spec, like an attachment: the client
+ * validates bodies with zod, which has no type for a binary one.
+ */
+export const zPluginPackage = z.unknown();
+
+/**
+ * One plugin's settings at one level, for the form Rustrak draws.
+ */
+export const zPluginSettingsView = z.object({
+    missing: z.array(z.string()),
+    resolved: z.record(z.string(), z.unknown()),
+    secrets: z.record(z.string(), z.boolean()),
+    values: z.record(z.string(), z.unknown())
+});
+
+/**
+ * One plugin's data, in the Storage page.
+ */
+export const zPluginStorage = z.object({
+    bytes: z.int().check(z.gte(0)),
+    history: z.array(zHistoryTable),
+    id: z.string(),
+    name: z.string(),
+    quota_bytes: z.int().check(z.gte(0)),
+    retention_days: z.nullable(z.int().check(z.gte(0), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })))
+});
+
+/**
  * Body of a template preview request.
  */
 export const zPreviewTemplateBody = z.object({
@@ -1150,6 +1250,54 @@ export const zProjectMember = z.object({
     user_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
 });
 
+export const zProjectPluginPermissions = z.object({
+    permissions: z.array(zPluginGrant),
+    project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
+});
+
+/**
+ * Plugins' permissions the caller holds: everywhere, and per project.
+ */
+export const zMyPluginAccess = z.object({
+    everywhere: z.array(zPluginGrant),
+    projects: z.array(zProjectPluginPermissions)
+});
+
+/**
+ * A project named the way sentry-cli sends it: an all-digit value as a JSON
+ * number, anything else as a string (`api/serialization.rs`).
+ */
+export const zProjectRef = z.union([
+    z.int(),
+    z.string()
+]);
+
+/**
+ * DTO for `POST .../releases/{version}/deploys/`, Sentry's
+ * `DeploySerializer`. `environment` is required.
+ */
+export const zCreateDeploy = z.object({
+    dateFinished: z.nullish(z.iso.datetime({ offset: true })),
+    dateStarted: z.nullish(z.iso.datetime({ offset: true })),
+    environment: z.string(),
+    name: z.nullish(z.string()),
+    projects: z.nullish(z.array(zProjectRef)),
+    url: z.nullish(z.string())
+});
+
+/**
+ * DTO for `POST /api/0/organizations/{org}/releases/`, Sentry's
+ * `ReleaseWithVersionSerializer` plus `projects`. Fields Sentry ignores,
+ * such as sentry-cli's `dateStarted`, are ignored here too.
+ */
+export const zCreateOrgRelease = z.object({
+    dateReleased: z.nullish(z.iso.datetime({ offset: true })),
+    projects: z.array(zProjectRef),
+    ref: z.nullish(z.string()),
+    url: z.nullish(z.string()),
+    version: z.string()
+});
+
 export const zProjectRepository = z.object({
     auto_create_conditions: z.record(z.string(), z.unknown()),
     auto_create_issues: z.boolean(),
@@ -1179,6 +1327,7 @@ export const zProjectResponse = z.object({
     rate_limit_per_hour: z.nullable(z.int()),
     rate_limit_per_minute: z.nullable(z.int()),
     rate_limited_event_count: z.int(),
+    resolve_age: z.nullable(z.int()),
     sentry_key: z.nullable(z.string()),
     slug: z.string(),
     stats: z.nullish(zProjectListStats),
@@ -1196,6 +1345,15 @@ export const zProjectRetention = z.object({
     project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
     transactions_days: z.nullable(z.int())
 });
+
+/**
+ * Sort mode for the projects list
+ */
+export const zProjectSort = z.enum([
+    'created',
+    'last_seen',
+    'name'
+]);
 
 /**
  * Project-wide counters for the overview page, each with its previous-period
@@ -1269,11 +1427,57 @@ export const zCreateAlertIntegration = z.object({
 });
 
 /**
+ * One run of a query: the query as it ran, how long it took, and the
+ * transaction it ran in (none for a span sent on its own).
+ */
+export const zQueryCall = z.object({
+    description: z.string(),
+    duration_ms: z.number(),
+    span_id: z.uuid(),
+    timestamp: z.iso.datetime({ offset: true }),
+    transaction_id: z.nullable(z.uuid()),
+    transaction_name: z.nullable(z.string())
+});
+
+/**
+ * One query shape's figures over a window: the database spans whose query
+ * reduces to it.
+ */
+export const zQueryStatsResponse = z.object({
+    avg_ms: z.number(),
+    count: z.int(),
+    group: z.string(),
+    max_ms: z.number(),
+    shape: z.string(),
+    time_share: z.number(),
+    total_ms: z.number()
+});
+
+/**
+ * An endpoint or job a query runs in, and what the query costs there.
+ */
+export const zQueryTransaction = z.object({
+    count: z.int(),
+    op: z.nullable(z.string()),
+    total_ms: z.number(),
+    transaction_name: z.string()
+});
+
+/**
  * The server's per-project event limits (`MAX_EVENTS_PER_PROJECT_*`).
  */
 export const zRateLimitsResponse = z.object({
     project_per_hour: z.int(),
     project_per_minute: z.int()
+});
+
+/**
+ * How many measurements web.dev rates good, needing improvement and poor.
+ */
+export const zRatingCounts = z.object({
+    good: z.int(),
+    meh: z.int(),
+    poor: z.int()
 });
 
 export const zReadinessChecks = z.object({
@@ -1284,6 +1488,38 @@ export const zReadinessChecks = z.object({
 export const zReadinessResponse = z.object({
     checks: zReadinessChecks,
     status: z.string()
+});
+
+/**
+ * A ref to a repository's commit range, Sentry's `ReleaseHeadCommitSerializer`.
+ */
+export const zRefInput = z.object({
+    commit: z.nullish(z.string()),
+    previousCommit: z.nullish(z.string()),
+    repository: z.string()
+});
+
+/**
+ * One published plugin, as the catalog lists it.
+ */
+export const zRegistryPlugin = z.object({
+    author: z.nullable(z.string()),
+    description: z.nullable(z.string()),
+    icon: z.nullable(z.string()),
+    id: z.string(),
+    installed_version: z.nullable(z.string()),
+    logo: z.nullable(z.string()),
+    name: z.string(),
+    version: z.string()
+});
+
+/**
+ * The registry's plugins, or why there are none.
+ */
+export const zRegistryListing = z.object({
+    available: z.boolean(),
+    error: z.nullable(z.string()),
+    plugins: z.array(zRegistryPlugin)
 });
 
 /**
@@ -1299,6 +1535,31 @@ export const zReleaseHealthRow = z.object({
     healthy: z.int(),
     release: z.string(),
     total: z.int()
+});
+
+/**
+ * One of a release's projects, as sentry-cli reads it.
+ */
+export const zReleaseProject = z.object({
+    id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
+    name: z.string(),
+    slug: z.string()
+});
+
+/**
+ * A release across the projects that have it: Sentry's organization-level
+ * release, which sentry-cli's `ReleaseInfo` reads (`version` and
+ * `dateCreated` are required).
+ */
+export const zOrgReleaseResponse = z.object({
+    commitCount: z.int(),
+    dateCreated: z.iso.datetime({ offset: true }),
+    dateReleased: z.nullable(z.iso.datetime({ offset: true })),
+    lastCommit: z.nullable(zCommitResponse),
+    projects: z.array(zReleaseProject),
+    ref: z.nullable(z.string()),
+    url: z.nullable(z.string()),
+    version: z.string()
 });
 
 /**
@@ -1333,6 +1594,7 @@ export const zReleaseSummary = z.object({
     last_event: z.nullable(z.iso.datetime({ offset: true })),
     new_issues: z.int(),
     ref: z.nullable(z.string()),
+    registered: z.boolean(),
     sessions: z.int(),
     url: z.nullable(z.string()),
     version: z.string()
@@ -1402,6 +1664,7 @@ export const zAuthTokenCreatedResponse = z.object({
     expires_at: z.nullable(z.iso.datetime({ offset: true })),
     id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
     permissions: z.nullable(z.array(zPermission)),
+    plugin_permissions: z.array(zPluginGrant),
     project_ids: z.nullable(z.array(z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })))),
     token: z.string()
 });
@@ -1416,6 +1679,7 @@ export const zAuthTokenResponse = z.object({
     id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
     last_used_at: z.nullable(z.iso.datetime({ offset: true })),
     permissions: z.nullable(z.array(zPermission)),
+    plugin_permissions: z.array(zPluginGrant),
     project_ids: z.nullable(z.array(z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })))),
     token_prefix: z.string(),
     user_id: z.nullable(z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })))
@@ -1428,6 +1692,7 @@ export const zCreateAuthToken = z.object({
     description: z.nullish(z.string()),
     expires_at: z.nullish(z.iso.datetime({ offset: true })),
     permissions: z.nullish(z.array(zPermission)),
+    plugin_permissions: z.optional(z.array(zPluginGrant)),
     project_ids: z.nullish(z.array(z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))))
 });
 
@@ -1436,6 +1701,7 @@ export const zCreateAuthToken = z.object({
  */
 export const zPersonalAccess = z.object({
     permissions: z.array(zPermission),
+    plugin_permissions: z.nullish(z.array(zPluginGrant)),
     project_ids: z.nullish(z.array(z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))))
 });
 
@@ -1451,6 +1717,7 @@ export const zMyAccess = z.object({
     all_projects: z.array(zPermission),
     instance: z.array(zPermission),
     is_owner: z.boolean(),
+    plugins: zMyPluginAccess,
     projects: z.array(zProjectPermissions)
 });
 
@@ -1489,6 +1756,7 @@ export const zRetentionSettings = z.object({
     frequency: z._default(zCleanupFrequency, 'daily'),
     hour: z._default(z.int().check(z.gte(0), z.lte(23)), 3),
     overrides: z._default(z.array(zProjectRetention), []),
+    plugins: z._default(z.record(z.string(), z.int().check(z.gte(0), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))), {}),
     weekday: z._default(z.int().check(z.gte(0), z.lte(6)), 0)
 });
 
@@ -1507,7 +1775,8 @@ export const zRole = z.object({
     description: z.string(),
     id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
     name: z.string(),
-    permissions: z.array(zPermission)
+    permissions: z.array(zPermission),
+    plugin_permissions: z.array(zPluginGrant)
 });
 
 /**
@@ -1527,7 +1796,8 @@ export const zRoleAssignment = z.object({
 export const zRoleInput = z.object({
     description: z.optional(z.string()),
     name: z.string(),
-    permissions: z.array(zPermission)
+    permissions: z.array(zPermission),
+    plugin_permissions: z.nullish(z.array(zPluginGrant))
 });
 
 export const zRoleRef = z.object({
@@ -1619,6 +1889,19 @@ export const zSchedulePreview = z.object({
  */
 export const zScope = z.enum(['instance', 'project']);
 
+/**
+ * One permission a plugin adds, in the catalog Roles is built from.
+ */
+export const zCatalogPluginPermission = z.object({
+    actions: z.array(zAction),
+    description: z.record(z.string(), z.string()),
+    key: z.string(),
+    label: z.record(z.string(), z.string()),
+    plugin: z.string(),
+    plugin_name: z.string(),
+    scope: zScope
+});
+
 export const zCatalogResource = z.object({
     actions: z.array(zAction),
     key: z.string(),
@@ -1627,7 +1910,14 @@ export const zCatalogResource = z.object({
 });
 
 export const zCatalog = z.object({
+    plugins: z.array(zCatalogPluginPermission),
     resources: z.array(zCatalogResource)
+});
+
+export const zPermissionSpec = z.object({
+    actions: z.array(zAction),
+    resource: z.string(),
+    scope: zScope
 });
 
 export const zSeenResponse = z.object({
@@ -1645,36 +1935,6 @@ export const zSentryGroupProject = z.object({
 });
 
 /**
- * Subset of `GroupSerializer` plus its seen stats
- * (`api/serializers/models/group.py`), and `stats` when the caller asked
- * for a series (`StreamGroupSerializer`, `group_stream.py`).
- */
-export const zSentryIssue = z.object({
-    annotations: z.array(z.record(z.string(), z.unknown())),
-    count: z.string(),
-    culprit: z.string(),
-    firstSeen: z.iso.datetime({ offset: true }),
-    id: z.string(),
-    issueCategory: z.string(),
-    issueType: z.string(),
-    lastSeen: z.iso.datetime({ offset: true }),
-    level: z.string(),
-    logger: z.nullable(z.string()),
-    metadata: z.record(z.string(), z.unknown()),
-    platform: z.nullable(z.string()),
-    priority: z.nullable(z.string()),
-    project: zSentryGroupProject,
-    shortId: z.string(),
-    stats: z.nullish(z.record(z.string(), z.unknown())),
-    status: z.string(),
-    statusDetails: z.record(z.string(), z.unknown()),
-    substatus: z.nullable(z.string()),
-    title: z.string(),
-    type: z.string(),
-    userCount: z.int()
-});
-
-/**
  * A release as `serialize_releases` (`api/helpers/group_index/index.py`)
  * falls back to it, with the serializer's `shortVersion`, which is the
  * version itself (`api/serializers/models/release.py`).
@@ -1683,16 +1943,6 @@ export const zSentryRelease = z.object({
     shortVersion: z.string(),
     version: z.string()
 });
-
-/**
- * Subset of `GroupDetailsEndpoint`'s response
- * (`issues/endpoints/group_details.py`).
- */
-export const zSentryIssueDetails = z.intersection(zSentryIssue, z.object({
-    firstRelease: z.nullable(zSentryRelease),
-    lastRelease: z.nullable(zSentryRelease),
-    userReportCount: z.int()
-}));
 
 /**
  * `{"id", "name"}` of a status, as Sentry nests it in an organization.
@@ -1822,6 +2072,60 @@ export const zSetProjectMember = z.object({
     user_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
 });
 
+export const zSettingType = z.enum([
+    'text',
+    'url',
+    'secret',
+    'number',
+    'boolean',
+    'select'
+]);
+
+export const zSettingSpec = z.object({
+    default: z.optional(z.unknown()),
+    integer: z.nullish(z.boolean()),
+    key: z.string(),
+    max: z.nullish(z.number()),
+    min: z.nullish(z.number()),
+    options: z.nullish(z.array(z.string())),
+    required: z.optional(z.boolean()),
+    scope: z.optional(zScope),
+    type: zSettingType
+});
+
+/**
+ * Values for a plugin's settings: a value sets, `null` clears, a key left
+ * out stays as it is.
+ */
+export const zSettingsPatch = z.record(z.string(), z.unknown());
+
+export const zSidebar = z.object({
+    icon: z.nullish(z.string()),
+    label: z.string(),
+    rank: z.nullish(z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })))
+});
+
+/**
+ * What the sidebar sorts the projects by.
+ */
+export const zSidebarSort = z.enum([
+    'manual',
+    'name',
+    'activity'
+]);
+
+/**
+ * How one reader's sidebar lists the projects.
+ *
+ * Ids are kept as given: a project deleted later stays in the lists and is
+ * skipped by whoever reads them, as it is no longer in the project list.
+ */
+export const zSidebarProjects = z.object({
+    hidden: z.array(z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))),
+    order: z.array(z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))),
+    sort: zSidebarSort
+});
+
 /**
  * Sort order direction
  */
@@ -1926,6 +2230,120 @@ export const zSsoLinkResponse = z.object({
 
 export const zSsoStartResponse = z.object({
     authorization_url: z.string()
+});
+
+/**
+ * Which release a resolved issue was resolved in, as Sentry's group
+ * serializer reports it: `inNextRelease` until the next release is known,
+ * then `inRelease`. Empty for any other status.
+ */
+export const zStatusDetails = z.object({
+    inNextRelease: z.nullish(z.boolean()),
+    inRelease: z.nullish(z.string())
+});
+
+/**
+ * Response for API
+ */
+export const zIssueResponse = z.object({
+    assigned_to: z.nullable(z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))),
+    assignee_type: z.nullable(z.string()),
+    culprit: z.string(),
+    event_count: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
+    first_release: z.string(),
+    first_seen: z.iso.datetime({ offset: true }),
+    has_seen: z.nullish(z.boolean()),
+    id: z.uuid(),
+    is_bookmarked: z.nullish(z.boolean()),
+    is_subscribed: z.nullish(z.boolean()),
+    issue_category: z.string(),
+    issue_type: z.string(),
+    last_release: z.string(),
+    last_seen: z.iso.datetime({ offset: true }),
+    level: z.nullable(z.string()),
+    logger: z.string(),
+    platform: z.nullable(z.string()),
+    priority: z.nullable(zIssuePriority),
+    project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
+    short_id: z.string(),
+    status: zIssueStatus,
+    status_details: zStatusDetails,
+    substatus: z.nullable(z.string()),
+    title: z.string(),
+    trend: z.nullish(z.array(z.int())),
+    user_count: z.nullish(z.int()),
+    user_report_count: z.nullish(z.int()),
+    value: z.string()
+});
+
+/**
+ * Subset of `GroupSerializer` plus its seen stats
+ * (`api/serializers/models/group.py`), and `stats` when the caller asked
+ * for a series (`StreamGroupSerializer`, `group_stream.py`).
+ */
+export const zSentryIssue = z.object({
+    annotations: z.array(z.record(z.string(), z.unknown())),
+    count: z.string(),
+    culprit: z.string(),
+    firstSeen: z.iso.datetime({ offset: true }),
+    id: z.string(),
+    issueCategory: z.string(),
+    issueType: z.string(),
+    lastSeen: z.iso.datetime({ offset: true }),
+    level: z.string(),
+    logger: z.nullable(z.string()),
+    metadata: z.record(z.string(), z.unknown()),
+    platform: z.nullable(z.string()),
+    priority: z.nullable(z.string()),
+    project: zSentryGroupProject,
+    shortId: z.string(),
+    stats: z.nullish(z.record(z.string(), z.unknown())),
+    status: z.string(),
+    statusDetails: zStatusDetails,
+    substatus: z.nullable(z.string()),
+    title: z.string(),
+    type: z.string(),
+    userCount: z.int()
+});
+
+/**
+ * Subset of `GroupDetailsEndpoint`'s response
+ * (`issues/endpoints/group_details.py`).
+ */
+export const zSentryIssueDetails = z.intersection(zSentryIssue, z.object({
+    firstRelease: z.nullable(zSentryRelease),
+    lastRelease: z.nullable(zSentryRelease),
+    userReportCount: z.int()
+}));
+
+/**
+ * The release fields of Sentry's `StatusDetailsValidator`
+ * (`api/helpers/group_index/validators/status_details.py`): read with a
+ * `resolved` (or `resolvedInNextRelease`) status, ignored with any other.
+ */
+export const zStatusDetailsUpdate = z.object({
+    inNextRelease: z.nullish(z.boolean()),
+    inRelease: z.nullish(z.string())
+});
+
+/**
+ * Bulk mutate request: apply a status (and/or priority) to many issues.
+ */
+export const zBulkUpdateIssues = z.object({
+    ids: z.array(z.uuid()),
+    priority: z.nullish(zIssuePriority),
+    status: z.nullish(zIssueStatusUpdate),
+    statusDetails: z.nullish(zStatusDetailsUpdate)
+});
+
+/**
+ * Body of an issue update: the fields of `GroupValidator`
+ * (`api/helpers/group_index/validators/group.py`) Rustrak acts on.
+ */
+export const zIssueUpdate = z.object({
+    status: z.nullish(z.string()),
+    statusDetails: z.nullish(zStatusDetailsUpdate),
+    substatus: z.nullish(z.string())
 });
 
 /**
@@ -2038,6 +2456,21 @@ export const zTestIntegrationBody = z.object({
 });
 
 /**
+ * Where one endpoint's time goes, averaged per call over its latest calls
+ * in a window: each category is the time its spans cover, overlaps counted
+ * once, and the app's own code is the rest of the call.
+ */
+export const zTimeBreakdownResponse = z.object({
+    app_ms: z.number(),
+    avg_ms: z.number(),
+    cache_ms: z.number(),
+    db_ms: z.number(),
+    http_ms: z.number(),
+    sampled: z.int(),
+    template_ms: z.number()
+});
+
+/**
  * Body for toggling a per-user flag (bookmark/subscription).
  */
 export const zToggleRequest = z.object({
@@ -2116,6 +2549,74 @@ export const zTransactionTimeseriesPoint = z.object({
 });
 
 /**
+ * One query shape over a window: its figures, its trend, where it runs and
+ * its slowest calls.
+ */
+export const zQueryDetailResponse = z.object({
+    avg_ms: z.number(),
+    count: z.int(),
+    group: z.string(),
+    p95_ms: z.number(),
+    series: z.array(zTransactionTimeseriesPoint),
+    shape: z.string(),
+    slowest: z.array(zQueryCall),
+    total_ms: z.number(),
+    transactions: z.array(zQueryTransaction)
+});
+
+/**
+ * The performance overview: a window's figures, the same figures for the
+ * window of the same length just before it, and the window's trend.
+ */
+export const zTransactionOverviewResponse = z.object({
+    current: zOverviewFigures,
+    previous: zOverviewFigures,
+    series: z.array(zTransactionTimeseriesPoint)
+});
+
+export const zUiPage = z.object({
+    path: z.string(),
+    requires: z.nullish(z.string()),
+    scope: zScope,
+    sidebar: z.nullish(zSidebar)
+});
+
+export const zUiWidget = z.object({
+    zone: z.string()
+});
+
+export const zPluginUi = z.object({
+    entry: z.string(),
+    pages: z.array(zUiPage),
+    styles: z.nullable(z.string()),
+    widgets: z.array(zUiWidget)
+});
+
+/**
+ * What the dashboard needs to know about one installed plugin.
+ */
+export const zPluginSummary = z.object({
+    allProjects: z.boolean(),
+    author: z.nullable(z.string()),
+    database: z.boolean(),
+    description: z.nullable(z.string()),
+    icon: z.nullable(z.string()),
+    id: z.string(),
+    logo: z.nullable(z.string()),
+    messages: z.record(z.string(), z.unknown()),
+    name: z.string(),
+    permissions: z.array(zPermissionSpec),
+    projects: z.array(z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))),
+    publicUrl: z.string(),
+    readme: z.record(z.string(), z.string()),
+    repository: z.nullable(z.string()),
+    settings: z.array(zSettingSpec),
+    ui: z.nullable(zPluginUi),
+    verified: z.boolean(),
+    version: z.string()
+});
+
+/**
  * DTO for updating an alert integration
  */
 export const zUpdateAlertIntegration = z.object({
@@ -2146,6 +2647,7 @@ export const zUpdateIssueState = z.object({
     assignee_type: z.nullish(z.string()),
     priority: z.nullish(zIssuePriority),
     status: z.nullish(zIssueStatusUpdate),
+    statusDetails: z.nullish(zStatusDetailsUpdate),
     substatus: z.nullish(z.string())
 });
 
@@ -2157,6 +2659,19 @@ export const zUpdateMonitor = z.object({
     config: z.nullish(zMonitorConfigInput),
     is_muted: z.nullish(z.boolean()),
     name: z.nullish(z.string())
+});
+
+/**
+ * DTO for `PUT /api/0/organizations/{org}/releases/{version}/`. Sentry
+ * applies `ref`, `url` and `dateReleased`; the `projects` sentry-cli sends
+ * are ignored, as Sentry's serializer has no such field.
+ */
+export const zUpdateOrgRelease = z.object({
+    commits: z.nullish(z.array(zCommitInput)),
+    dateReleased: z.nullish(z.iso.datetime({ offset: true })),
+    ref: z.nullish(z.string()),
+    refs: z.nullish(z.array(zRefInput)),
+    url: z.nullish(z.string())
 });
 
 /**
@@ -2183,6 +2698,7 @@ export const zUpdateProject = z.object({
     product_order: z.nullish(z.array(zProduct)),
     rate_limit_per_hour: z.nullish(z.int()),
     rate_limit_per_minute: z.nullish(z.int()),
+    resolve_age: z.nullish(z.int()),
     slug: z.nullish(z.string())
 });
 
@@ -2212,7 +2728,8 @@ export const zUpdateRelease = z.object({
  */
 export const zUserAccess = z.object({
     assignments: z.array(zRoleAssignment),
-    personal_permissions: z.array(zPermission)
+    personal_permissions: z.array(zPermission),
+    personal_plugin_permissions: z.array(zPluginGrant)
 });
 
 /**
@@ -2363,6 +2880,97 @@ export const zUpdateSavedView = z.object({
     visibility: z.nullish(zViewVisibility)
 });
 
+/**
+ * The vitals a performance score is made of.
+ */
+export const zVital = z.enum([
+    'fcp',
+    'lcp',
+    'cls',
+    'ttfb',
+    'inp'
+]);
+
+/**
+ * One vital over a window: its 75th percentile, the spread around it, its
+ * average score and how its measurements rate.
+ */
+export const zVitalStats = z.object({
+    count: z.int(),
+    distribution: zRatingCounts,
+    percentiles: z.array(zPercentileValue),
+    score: z.number(),
+    value: z.number(),
+    vital: zVital
+});
+
+/**
+ * One measurement of a vital, and where it happened.
+ */
+export const zWebVitalSample = z.object({
+    browser: z.nullable(z.string()),
+    connection: z.nullable(z.string()),
+    device: z.nullable(z.string()),
+    page: z.string(),
+    release: z.nullable(z.string()),
+    resource: z.nullable(z.string()),
+    score: z.number(),
+    target: z.nullable(z.string()),
+    timestamp: z.iso.datetime({ offset: true }),
+    transaction_id: z.nullable(z.uuid()),
+    url: z.nullable(z.string()),
+    value: z.number()
+});
+
+/**
+ * One element a vital was about (an LCP's image, an INP's button), and how
+ * it did.
+ */
+export const zWebVitalTarget = z.object({
+    count: z.int(),
+    distribution: zRatingCounts,
+    resource: z.nullable(z.string()),
+    score: z.number(),
+    target: z.string(),
+    value: z.number()
+});
+
+/**
+ * One vital on one device or one browser.
+ */
+export const zWebVitalsBreakdownRow = z.object({
+    key: z.nullable(z.string()),
+    stats: zVitalStats
+});
+
+/**
+ * One page's web vitals, and how much of the project's score it costs.
+ */
+export const zWebVitalsPage = z.object({
+    opportunity: z.number(),
+    page: z.string(),
+    pageloads: z.int(),
+    score: z.nullable(z.number()),
+    vitals: z.array(zVitalStats)
+});
+
+/**
+ * One bucket of the trend: how its measurements rate.
+ */
+export const zWebVitalsPoint = z.object({
+    bucket: z.iso.datetime({ offset: true }),
+    distribution: zRatingCounts
+});
+
+/**
+ * A project's, or one page's, web vitals over a window.
+ */
+export const zWebVitalsSummary = z.object({
+    browsers: z.array(z.string()),
+    score: z.nullable(z.number()),
+    vitals: z.array(zVitalStats)
+});
+
 export const zSentryGetIssuePath = z.object({
     issue_id: z.string().check(z.regex(/^[0-9]+$/))
 });
@@ -2454,6 +3062,100 @@ export const zSentryListOrganizationIssuesQuery = z.object({
  */
 export const zSentryListOrganizationIssuesResponse = z.array(zSentryIssue);
 
+export const zReleasesListInOrganizationPath = z.object({
+    org_slug: z.string()
+});
+
+/**
+ * Releases, newest first
+ */
+export const zReleasesListInOrganizationResponse = z.array(zOrgReleaseResponse);
+
+export const zReleasesCreateInOrganizationBody = zCreateOrgRelease;
+
+export const zReleasesCreateInOrganizationPath = z.object({
+    org_slug: z.string()
+});
+
+/**
+ * Release created in at least one project
+ */
+export const zReleasesCreateInOrganizationResponse = zOrgReleaseResponse;
+
+export const zReleasesDeleteInOrganizationPath = z.object({
+    org_slug: z.string(),
+    version: z.string()
+});
+
+/**
+ * Release deleted
+ */
+export const zReleasesDeleteInOrganizationResponse = z.void();
+
+export const zReleasesGetInOrganizationPath = z.object({
+    org_slug: z.string(),
+    version: z.string()
+});
+
+/**
+ * The release
+ */
+export const zReleasesGetInOrganizationResponse = zOrgReleaseResponse;
+
+export const zReleasesUpdateInOrganizationBody = zUpdateOrgRelease;
+
+export const zReleasesUpdateInOrganizationPath = z.object({
+    org_slug: z.string(),
+    version: z.string()
+});
+
+/**
+ * Release updated
+ */
+export const zReleasesUpdateInOrganizationResponse = zOrgReleaseResponse;
+
+export const zReleasesListCommitsPath = z.object({
+    org_slug: z.string(),
+    version: z.string()
+});
+
+/**
+ * The release's commits, newest first
+ */
+export const zReleasesListCommitsResponse = z.array(zCommitResponse);
+
+export const zReleasesListDeploysPath = z.object({
+    org_slug: z.string(),
+    version: z.string()
+});
+
+/**
+ * The latest deploy per project and environment
+ */
+export const zReleasesListDeploysResponse = z.array(zDeployResponse);
+
+export const zReleasesCreateDeployBody = zCreateDeploy;
+
+export const zReleasesCreateDeployPath = z.object({
+    org_slug: z.string(),
+    version: z.string()
+});
+
+/**
+ * Deploy recorded
+ */
+export const zReleasesCreateDeployResponse = zDeployResponse;
+
+export const zReleasesPreviousWithCommitsPath = z.object({
+    org_slug: z.string(),
+    version: z.string()
+});
+
+/**
+ * The previous release with commits, or `{}`
+ */
+export const zReleasesPreviousWithCommitsResponse = z.record(z.string(), z.unknown());
+
 export const zSentryListReposPath = z.object({
     org_slug: z.string()
 });
@@ -2528,6 +3230,16 @@ export const zSentryListIssuesQuery = z.object({
  * Issues; paginated by the `Link` header
  */
 export const zSentryListIssuesResponse = z.array(zSentryIssue);
+
+export const zReleasesListInProjectPath = z.object({
+    org_slug: z.string(),
+    project_slug: z.string()
+});
+
+/**
+ * The project's releases, newest first
+ */
+export const zReleasesListInProjectResponse = z.array(zOrgReleaseResponse);
 
 export const zReleasesCreateBody = zCreateRelease;
 
@@ -2809,7 +3521,7 @@ export const zIssuesListAllResponse = z.object({
         project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
         short_id: z.string(),
         status: zIssueStatus,
-        status_details: z.record(z.string(), z.unknown()),
+        status_details: zStatusDetails,
         substatus: z.nullable(z.string()),
         title: z.string(),
         trend: z.nullish(z.array(z.int())),
@@ -2859,10 +3571,17 @@ export const zOauthRevokeGrantPath = z.object({
  */
 export const zOauthRevokeGrantResponse = z.void();
 
+/**
+ * Installed plugins
+ */
+export const zPluginsListResponse = z.array(zPluginSummary);
+
 export const zProjectsListQuery = z.object({
     page: z.optional(z.int().check(z.gte(1))),
     per_page: z.optional(z.int().check(z.gte(1), z.lte(100))),
+    sort: z.optional(zProjectSort),
     order: z.optional(zSortOrder),
+    query: z.nullish(z.string()),
     stats_period: z.nullish(z.string())
 });
 
@@ -2882,6 +3601,7 @@ export const zProjectsListResponse = z.object({
         rate_limit_per_hour: z.nullable(z.int()),
         rate_limit_per_minute: z.nullable(z.int()),
         rate_limited_event_count: z.int(),
+        resolve_age: z.nullable(z.int()),
         sentry_key: z.nullable(z.string()),
         slug: z.string(),
         stats: z.nullish(zProjectListStats),
@@ -3396,7 +4116,7 @@ export const zIssuesListResponse = z.object({
         project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
         short_id: z.string(),
         status: zIssueStatus,
-        status_details: z.record(z.string(), z.unknown()),
+        status_details: zStatusDetails,
         substatus: z.nullable(z.string()),
         title: z.string(),
         trend: z.nullish(z.array(z.int())),
@@ -3713,6 +4433,7 @@ export const zLogsListQuery = z.object({
     per_page: z.optional(z.int().check(z.gte(1), z.lte(100))),
     level: z.nullish(z.string()),
     trace_id: z.nullish(z.string()),
+    environment: z.nullish(z.string()),
     query: z.nullish(z.string()),
     period: z.nullish(z.string())
 });
@@ -3724,6 +4445,7 @@ export const zLogsListResponse = z.object({
     items: z.array(z.object({
         attributes: z.record(z.string(), z.unknown()),
         body: z.string(),
+        environment: z.nullable(z.string()),
         id: z.uuid(),
         ingested_at: z.iso.datetime({ offset: true }),
         level: z.string(),
@@ -3738,6 +4460,25 @@ export const zLogsListResponse = z.object({
     total_pages: z.int()
 });
 
+export const zLogsAttributesPath = z.object({
+    project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
+});
+
+/**
+ * Attribute keys with their types, sorted by key
+ */
+export const zLogsAttributesResponse = z.array(zLogAttribute);
+
+export const zLogsAttributeValuesPath = z.object({
+    project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
+    key: z.string()
+});
+
+/**
+ * The attribute's values, most common first
+ */
+export const zLogsAttributeValuesResponse = z.array(z.string());
+
 export const zLogsVolumePath = z.object({
     project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
 });
@@ -3745,6 +4486,7 @@ export const zLogsVolumePath = z.object({
 export const zLogsVolumeQuery = z.object({
     level: z.nullish(z.string()),
     trace_id: z.nullish(z.string()),
+    environment: z.nullish(z.string()),
     query: z.nullish(z.string()),
     period: z.nullish(z.string())
 });
@@ -3890,7 +4632,7 @@ export const zMonitorsListCheckinsResponse = z.object({
         duration_ms: z.nullable(z.int()),
         environment: z.string(),
         expected_time: z.nullable(z.iso.datetime({ offset: true })),
-        id: z.uuid(),
+        id: z.string(),
         status: zCheckInStatus
     })),
     page: z.int(),
@@ -3898,6 +4640,28 @@ export const zMonitorsListCheckinsResponse = z.object({
     total_count: z.int(),
     total_pages: z.int()
 });
+
+export const zPluginsProjectSettingsPath = z.object({
+    project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
+    plugin: z.string()
+});
+
+/**
+ * Its settings in this project
+ */
+export const zPluginsProjectSettingsResponse = zPluginSettingsView;
+
+export const zPluginsSetProjectSettingsBody = zSettingsPatch;
+
+export const zPluginsSetProjectSettingsPath = z.object({
+    project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
+    plugin: z.string()
+});
+
+/**
+ * Saved
+ */
+export const zPluginsSetProjectSettingsResponse = zPluginSettingsView;
 
 export const zReleasesListPath = z.object({
     project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
@@ -3928,6 +4692,7 @@ export const zReleasesListResponse = z.object({
         last_event: z.nullable(z.iso.datetime({ offset: true })),
         new_issues: z.int(),
         ref: z.nullable(z.string()),
+        registered: z.boolean(),
         sessions: z.int(),
         url: z.nullable(z.string()),
         version: z.string()
@@ -4153,6 +4918,77 @@ export const zTransactionsListResponse = z.object({
     total_pages: z.int()
 });
 
+export const zTransactionsGetOverviewPath = z.object({
+    project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
+});
+
+export const zTransactionsGetOverviewQuery = z.object({
+    environment: z.nullish(z.string()),
+    period: z.nullish(z.string()),
+    kind: z.optional(z.enum([
+        'all',
+        'web',
+        'jobs'
+    ]))
+});
+
+/**
+ * The window's figures, the previous window's and the trend
+ */
+export const zTransactionsGetOverviewResponse = zTransactionOverviewResponse;
+
+export const zTransactionsListQueriesPath = z.object({
+    project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
+});
+
+export const zTransactionsListQueriesQuery = z.object({
+    page: z.optional(z.int().check(z.gte(1))),
+    per_page: z.optional(z.int().check(z.gte(1), z.lte(100))),
+    environment: z.nullish(z.string()),
+    period: z.nullish(z.string()),
+    query: z.nullish(z.string()),
+    sort: z.optional(z.enum([
+        'time_spent',
+        'count',
+        'avg',
+        'max'
+    ]))
+});
+
+/**
+ * Offset-based paginated response wrapper
+ */
+export const zTransactionsListQueriesResponse = z.object({
+    items: z.array(z.object({
+        avg_ms: z.number(),
+        count: z.int(),
+        group: z.string(),
+        max_ms: z.number(),
+        shape: z.string(),
+        time_share: z.number(),
+        total_ms: z.number()
+    })),
+    page: z.int(),
+    per_page: z.int(),
+    total_count: z.int(),
+    total_pages: z.int()
+});
+
+export const zTransactionsGetQueryPath = z.object({
+    project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
+    group: z.string()
+});
+
+export const zTransactionsGetQueryQuery = z.object({
+    environment: z.nullish(z.string()),
+    period: z.nullish(z.string())
+});
+
+/**
+ * The query's figures, trend, endpoints and slowest calls
+ */
+export const zTransactionsGetQueryResponse = zQueryDetailResponse;
+
 export const zTransactionsGetStatsPath = z.object({
     project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
 });
@@ -4168,6 +5004,11 @@ export const zTransactionsGetStatsQuery = z.object({
         'count',
         'avg',
         'failure_rate'
+    ])),
+    kind: z.optional(z.enum([
+        'all',
+        'web',
+        'jobs'
     ]))
 });
 
@@ -4209,6 +5050,22 @@ export const zTransactionsGetStatGroupQuery = z.object({
  * Aggregate stats for one (transaction, op) group
  */
 export const zTransactionsGetStatGroupResponse = zTransactionStatsResponse;
+
+export const zTransactionsGetStatGroupBreakdownPath = z.object({
+    project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
+});
+
+export const zTransactionsGetStatGroupBreakdownQuery = z.object({
+    name: z.string(),
+    op: z.nullish(z.string()),
+    environment: z.nullish(z.string()),
+    period: z.nullish(z.string())
+});
+
+/**
+ * Where the endpoint's time goes, per call
+ */
+export const zTransactionsGetStatGroupBreakdownResponse = zTimeBreakdownResponse;
 
 export const zTransactionsGetStatGroupTimeseriesPath = z.object({
     project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
@@ -4330,6 +5187,128 @@ export const zSavedViewsUpdatePath = z.object({
  */
 export const zSavedViewsUpdateResponse = zSavedView;
 
+export const zWebVitalsGetSummaryPath = z.object({
+    project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
+});
+
+export const zWebVitalsGetSummaryQuery = z.object({
+    environment: z.nullish(z.string()),
+    browser: z.nullish(z.string()),
+    device: z.nullish(z.string()),
+    page: z.nullish(z.string()),
+    vital: z.nullish(zVital),
+    period: z.nullish(z.string())
+});
+
+/**
+ * The performance score and each vital's value, score and ratings
+ */
+export const zWebVitalsGetSummaryResponse = zWebVitalsSummary;
+
+export const zWebVitalsGetBreakdownPath = z.object({
+    project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
+});
+
+export const zWebVitalsGetBreakdownQuery = z.object({
+    vital: zVital,
+    by: zBreakdown,
+    environment: z.nullish(z.string()),
+    browser: z.nullish(z.string()),
+    device: z.nullish(z.string()),
+    page: z.nullish(z.string()),
+    period: z.nullish(z.string())
+});
+
+/**
+ * The vital on each device or browser, the most measured first
+ */
+export const zWebVitalsGetBreakdownResponse = z.array(zWebVitalsBreakdownRow);
+
+export const zWebVitalsListPagesPath = z.object({
+    project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
+});
+
+export const zWebVitalsListPagesQuery = z.object({
+    page: z.optional(z.int().check(z.gte(1))),
+    per_page: z.optional(z.int().check(z.gte(1), z.lte(100))),
+    environment: z.nullish(z.string()),
+    browser: z.nullish(z.string()),
+    device: z.nullish(z.string()),
+    vital: z.nullish(zVital),
+    period: z.nullish(z.string())
+});
+
+/**
+ * Offset-based paginated response wrapper
+ */
+export const zWebVitalsListPagesResponse = z.object({
+    items: z.array(z.object({
+        opportunity: z.number(),
+        page: z.string(),
+        pageloads: z.int(),
+        score: z.nullable(z.number()),
+        vitals: z.array(zVitalStats)
+    })),
+    page: z.int(),
+    per_page: z.int(),
+    total_count: z.int(),
+    total_pages: z.int()
+});
+
+export const zWebVitalsListSamplesPath = z.object({
+    project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
+});
+
+export const zWebVitalsListSamplesQuery = z.object({
+    environment: z.nullish(z.string()),
+    browser: z.nullish(z.string()),
+    device: z.nullish(z.string()),
+    page: z.nullish(z.string()),
+    vital: z.nullish(zVital),
+    period: z.nullish(z.string())
+});
+
+/**
+ * The worst measurements, the highest first
+ */
+export const zWebVitalsListSamplesResponse = z.array(zWebVitalSample);
+
+export const zWebVitalsListTargetsPath = z.object({
+    project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
+});
+
+export const zWebVitalsListTargetsQuery = z.object({
+    environment: z.nullish(z.string()),
+    browser: z.nullish(z.string()),
+    device: z.nullish(z.string()),
+    page: z.nullish(z.string()),
+    vital: z.nullish(zVital),
+    period: z.nullish(z.string())
+});
+
+/**
+ * The elements the vitals were about, the one losing the most score first
+ */
+export const zWebVitalsListTargetsResponse = z.array(zWebVitalTarget);
+
+export const zWebVitalsGetTimeseriesPath = z.object({
+    project_id: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
+});
+
+export const zWebVitalsGetTimeseriesQuery = z.object({
+    environment: z.nullish(z.string()),
+    browser: z.nullish(z.string()),
+    device: z.nullish(z.string()),
+    page: z.nullish(z.string()),
+    vital: z.nullish(zVital),
+    period: z.nullish(z.string())
+});
+
+/**
+ * How the measurements rate per bucket, oldest first
+ */
+export const zWebVitalsGetTimeseriesResponse = z.array(zWebVitalsPoint);
+
 /**
  * The server's per-project limits
  */
@@ -4387,6 +5366,95 @@ export const zSettingsUpdateMcpBody = zMcpSettings;
 export const zSettingsUpdateMcpResponse = zMcpStatus;
 
 /**
+ * The plugin package, a .rtp file
+ */
+export const zPluginsInstallBody = zPluginPackage;
+
+/**
+ * Installed
+ */
+export const zPluginsInstallResponse = zPluginSummary;
+
+/**
+ * The published plugins this Rustrak runs, or why there are none
+ */
+export const zPluginsRegistryResponse = zRegistryListing;
+
+export const zPluginsInstallFromRegistryPath = z.object({
+    plugin: z.string()
+});
+
+/**
+ * Installed, verified
+ */
+export const zPluginsInstallFromRegistryResponse = zPluginSummary;
+
+export const zPluginsRegistryReadmePath = z.object({
+    plugin: z.string()
+});
+
+/**
+ * Its README, Markdown, by language: English always
+ */
+export const zPluginsRegistryReadmeResponse = z.record(z.string(), z.string());
+
+export const zPluginsUninstallPath = z.object({
+    plugin: z.string()
+});
+
+export const zPluginsUninstallQuery = z.object({
+    purge: z.optional(z.boolean())
+});
+
+/**
+ * Uninstalled
+ */
+export const zPluginsUninstallResponse = z.void();
+
+export const zPluginsConfigureBody = zConfigurePlugin;
+
+export const zPluginsConfigurePath = z.object({
+    plugin: z.string()
+});
+
+/**
+ * Updated
+ */
+export const zPluginsConfigureResponse = zPluginSummary;
+
+export const zPluginsSettingsPath = z.object({
+    plugin: z.string()
+});
+
+/**
+ * Its settings for the whole instance
+ */
+export const zPluginsSettingsResponse = zPluginSettingsView;
+
+export const zPluginsSetSettingsBody = zSettingsPatch;
+
+export const zPluginsSetSettingsPath = z.object({
+    plugin: z.string()
+});
+
+/**
+ * Saved
+ */
+export const zPluginsSetSettingsResponse = zPluginSettingsView;
+
+/**
+ * How the reader's sidebar lists the projects
+ */
+export const zSidebarGetProjectsResponse = zSidebarProjects;
+
+export const zSidebarUpdateProjectsBody = zSidebarProjects;
+
+/**
+ * Saved
+ */
+export const zSidebarUpdateProjectsResponse = zSidebarProjects;
+
+/**
  * How long ago each project's data arrived, per kind
  */
 export const zStorageGetAgeResponse = zStorageAge;
@@ -4419,6 +5487,11 @@ export const zStorageGetCompactionResponse = zCompaction;
  * Compaction started in the background; poll the cleanup status
  */
 export const zStorageCompactResponse = zCleanupStatus;
+
+/**
+ * Each installed plugin's file, quota and history against its retention
+ */
+export const zStorageGetPluginsResponse = z.array(zPluginStorage);
 
 /**
  * Per-project storage breakdown

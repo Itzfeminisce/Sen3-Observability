@@ -12,6 +12,8 @@
 
 use std::collections::HashMap;
 
+use crate::search::search_tokens;
+
 use actix_web::{web, HttpRequest, HttpResponse};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -23,7 +25,7 @@ use crate::db::DbPool;
 use crate::error::{AppError, AppResult};
 use crate::models::rbac::{Action, ProjectScope, Resource};
 use crate::models::{Event, Issue, Project, UpdateIssueState};
-use crate::pagination::{IssueCategory, IssueFilter, SortOrder};
+use crate::pagination::{IssueCategory, IssueFilter, ProjectSort, SortOrder};
 use crate::services::grouping::exception_values;
 use crate::services::scope::Scope;
 
@@ -136,22 +138,20 @@ pub async fn list_projects(
 ) -> AppResult<HttpResponse> {
     let limit = crate::pagination::per_page(query.per_page.unwrap_or(MAX_PER_PAGE))?;
     let page = Page::from_cursor(query.cursor.as_deref(), limit)?;
-    let (projects, total) = match actor.visible_projects() {
-        ProjectScope::All => {
-            ProjectService::list_offset(pool.get_ref(), SortOrder::Desc, page.number + 1, page.size)
-                .await?
-        }
-        ProjectScope::Only(ids) => {
-            ProjectService::list_offset_for_ids(
-                pool.get_ref(),
-                &ids,
-                SortOrder::Desc,
-                page.number + 1,
-                page.size,
-            )
-            .await?
-        }
+    let ids = match actor.visible_projects() {
+        ProjectScope::All => None,
+        ProjectScope::Only(ids) => Some(ids),
     };
+    let (projects, total) = ProjectService::list_offset(
+        pool.get_ref(),
+        ids.as_deref(),
+        ProjectSort::Created,
+        SortOrder::Desc,
+        None,
+        page.number + 1,
+        page.size,
+    )
+    .await?;
 
     let body: Vec<SentryProject> = projects.iter().map(SentryProject::from).collect();
     let has_more = page.start + (projects.len() as i64) < total;
@@ -187,7 +187,7 @@ pub struct SentryIssue {
     pub logger: Option<String>,
     pub level: String,
     pub status: String,
-    #[cfg_attr(feature = "openapi", schema(value_type = Object))]
+    #[cfg_attr(feature = "openapi", schema(value_type = crate::models::issue::StatusDetails))]
     pub status_details: serde_json::Value,
     #[cfg_attr(feature = "openapi", schema(required))]
     pub substatus: Option<String>,
@@ -338,53 +338,6 @@ struct Search {
     category: IssueCategory,
     environment: Option<String>,
     text: Option<String>,
-}
-
-/// Splits a search on whitespace, keeping a double-quoted value whole, as
-/// Sentry's search grammar reads `environment:"Acme Corp"`.
-///
-/// As in that grammar (`quoted_value`, `free_text_unquoted` in
-/// `api/event_search.py`), a quote starts a value only where a term or a
-/// filter value begins, and only when it is closed; `\"` does not close it.
-/// Any other quote is a literal character, so a stray one in error text
-/// cannot swallow the filters after it.
-fn search_tokens(query: &str) -> Vec<&str> {
-    let mut tokens = Vec::new();
-    let mut start = None;
-    let mut chars = query.char_indices().peekable();
-    while let Some((i, c)) = chars.next() {
-        if c.is_whitespace() {
-            if let Some(s) = start.take() {
-                tokens.push(&query[s..i]);
-            }
-            continue;
-        }
-        let token_start = *start.get_or_insert(i);
-        let opens_value = token_start == i || query[..i].ends_with(':');
-        if c == '"' && opens_value {
-            if let Some(close) = closing_quote(&query[i + 1..]).map(|end| i + 1 + end) {
-                while chars.next_if(|&(j, _)| j <= close).is_some() {}
-            }
-        }
-    }
-    if let Some(s) = start {
-        tokens.push(&query[s..]);
-    }
-    tokens
-}
-
-/// Byte offset of the quote that closes a quoted value, skipping `\"`.
-fn closing_quote(rest: &str) -> Option<usize> {
-    let mut escaped = false;
-    for (i, c) in rest.char_indices() {
-        match c {
-            _ if escaped => escaped = false,
-            '\\' => escaped = true,
-            '"' => return Some(i),
-            _ => {}
-        }
-    }
-    None
 }
 
 /// Splits a search query into a status filter, an environment and free
@@ -880,14 +833,23 @@ fn frame_context(frame: &serde_json::Value) -> serde_json::Value {
         .collect()
 }
 
+/// Frames one event renders at most. Relay caps each stack trace at 250
+/// frames but not the exceptions of an event, and every rendered frame is a
+/// 15-key object, so the response is bounded here.
+// ponytail: frames past the budget are left out silently; Sentry has no such
+// limit, so raise it if a real event ever reaches it.
+const MAX_RENDERED_FRAMES: usize = 5_000;
+
 /// `Stacktrace.get_api_context` (`interfaces/stacktrace.py`), frames in
-/// camelCase and oldest first as stored.
-fn stacktrace_entry(stacktrace: &serde_json::Value) -> serde_json::Value {
+/// camelCase and oldest first as stored. Renders at most `budget` frames and
+/// takes them off it.
+fn stacktrace_entry(stacktrace: &serde_json::Value, budget: &mut usize) -> serde_json::Value {
     let frames: Vec<serde_json::Value> = stacktrace
         .get("frames")
         .and_then(|f| f.as_array())
         .into_iter()
         .flatten()
+        .take(*budget)
         .map(|f| {
             let get = |key: &str| f.get(key).cloned().unwrap_or(serde_json::Value::Null);
             serde_json::json!({
@@ -909,6 +871,7 @@ fn stacktrace_entry(stacktrace: &serde_json::Value) -> serde_json::Value {
             })
         })
         .collect();
+    *budget -= frames.len();
     let has_system_frames = frames.iter().any(|f| f["inApp"] == true);
     serde_json::json!({
         "frames": frames,
@@ -943,6 +906,7 @@ fn entries(data: &serde_json::Value) -> Vec<serde_json::Value> {
     }
 
     if let Some(values) = exception_values(data).filter(|v| !v.is_empty()) {
+        let mut budget = MAX_RENDERED_FRAMES;
         let values: Vec<serde_json::Value> = values
             .iter()
             .map(|v| {
@@ -953,8 +917,8 @@ fn entries(data: &serde_json::Value) -> Vec<serde_json::Value> {
                     "mechanism": v.get("mechanism"),
                     "threadId": v.get("thread_id"),
                     "module": v.get("module"),
-                    "stacktrace": stacktrace.map(stacktrace_entry),
-                    "rawStacktrace": v.get("raw_stacktrace").filter(|s| s.is_object()).map(stacktrace_entry),
+                    "stacktrace": stacktrace.map(|s| stacktrace_entry(s, &mut budget)),
+                    "rawStacktrace": v.get("raw_stacktrace").filter(|s| s.is_object()).map(|s| stacktrace_entry(s, &mut budget)),
                 })
             })
             .collect();
@@ -1091,6 +1055,9 @@ pub struct IssueUpdate {
     /// `resolved`, `unresolved`, `ignored`, `resolvedInNextRelease` or `muted`.
     pub status: Option<String>,
     pub substatus: Option<String>,
+    /// With `resolved`: `inNextRelease` or `inRelease`.
+    #[serde(default, rename = "statusDetails")]
+    pub status_details: Option<crate::models::StatusDetailsUpdate>,
 }
 
 #[cfg_attr(feature = "openapi", utoipa::path(
@@ -1128,7 +1095,11 @@ pub async fn update_issue(
         Action::Update,
     )
     .await?;
-    let IssueUpdate { status, substatus } = body.into_inner();
+    let IssueUpdate {
+        status,
+        substatus,
+        status_details,
+    } = body.into_inner();
     let update = UpdateIssueState {
         // "muted" is Sentry's legacy name for "ignored" (`STATUS_UPDATE_CHOICES`).
         status: status.map(|s| {
@@ -1139,6 +1110,7 @@ pub async fn update_issue(
             }
         }),
         substatus,
+        status_details,
         ..Default::default()
     };
     crate::routes::issues::update_issue(

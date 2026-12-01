@@ -15,7 +15,7 @@ fn self_dsn_unset_is_off() {
     env.remove("SEN3_SELF_DSN");
     env.remove("SEN3_SELF_ENVIRONMENT");
     let config = Config::from_env().unwrap();
-    assert_eq!(config.self_dsn, None);
+    assert!(config.self_dsn.is_none());
     assert_eq!(config.self_environment, None);
     assert!(self_report::init(&config).is_none());
 }
@@ -27,7 +27,7 @@ fn self_dsn_is_read_from_the_environment() {
     env.set("SEN3_SELF_ENVIRONMENT", "production");
     let config = Config::from_env().unwrap();
     assert_eq!(
-        config.self_dsn.as_deref(),
+        config.self_dsn.as_ref().map(|s| s.expose()),
         Some("https://key@example.com/1")
     );
     assert_eq!(config.self_environment.as_deref(), Some("production"));

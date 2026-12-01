@@ -10,7 +10,7 @@
       "name": "AGPL-3.0-only",
       "identifier": "AGPL-3.0-only"
     },
-    "version": "0.30.1"
+    "version": "0.36.1"
   },
   "paths": {
     "/api/0/issues/{issue_id}/": {
@@ -623,6 +623,706 @@
         ]
       }
     },
+    "/api/0/organizations/{org_slug}/releases/": {
+      "get": {
+        "tags": [
+          "Releases"
+        ],
+        "summary": "The releases of every project the caller can read, newest first:\n`sentry-cli releases list` without a project.",
+        "operationId": "releases.listInOrganization",
+        "parameters": [
+          {
+            "name": "org_slug",
+            "in": "path",
+            "description": "Organization slug (synthetic: accepted and ignored)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Releases, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrgReleaseResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Releases"
+        ],
+        "summary": "Creates a release in each listed project, as `sentry-cli releases new`\ndoes. `url` and `dateReleased` apply only where the release is created.",
+        "operationId": "releases.createInOrganization",
+        "parameters": [
+          {
+            "name": "org_slug",
+            "in": "path",
+            "description": "Organization slug (synthetic: accepted and ignored)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrgRelease"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Release created in at least one project",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgReleaseResponse"
+                }
+              }
+            }
+          },
+          "208": {
+            "description": "Release already existed in every project",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgReleaseResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid projects, or an invalid version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldErrors"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/0/organizations/{org_slug}/releases/{version}/": {
+      "get": {
+        "tags": [
+          "Releases"
+        ],
+        "summary": "A release across the projects the caller can read, as `sentry-cli\nreleases info` reads it.",
+        "operationId": "releases.getInOrganization",
+        "parameters": [
+          {
+            "name": "org_slug",
+            "in": "path",
+            "description": "Organization slug (synthetic: accepted and ignored)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "description": "Release version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The release",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgReleaseResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Can see the project but lacks the releases permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Release not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Releases"
+        ],
+        "summary": "Updates a release in every project that has it: `ref`, `url` and\n`dateReleased`, which is what `sentry-cli releases finalize` sends.",
+        "operationId": "releases.updateInOrganization",
+        "parameters": [
+          {
+            "name": "org_slug",
+            "in": "path",
+            "description": "Organization slug (synthetic: accepted and ignored)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "description": "Release version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrgRelease"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Release updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgReleaseResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid commits, or refs to a repository Rustrak does not have",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldErrors"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Can see the project but lacks the releases permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Release not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Releases"
+        ],
+        "summary": "Deletes a release from every project that has it, unless an issue\nstarted in it or it has health data, as Sentry refuses to.",
+        "operationId": "releases.deleteInOrganization",
+        "parameters": [
+          {
+            "name": "org_slug",
+            "in": "path",
+            "description": "Organization slug (synthetic: accepted and ignored)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "description": "Release version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Release deleted"
+          },
+          "400": {
+            "description": "An issue started in the release, or it has health data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Detail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Can see the project but lacks the releases permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Release not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/0/organizations/{org_slug}/releases/{version}/commits/": {
+      "get": {
+        "tags": [
+          "Releases"
+        ],
+        "summary": "A release's commits in the order they were set: `sentry-cli releases\ninfo --show-commits`.",
+        "operationId": "releases.listCommits",
+        "parameters": [
+          {
+            "name": "org_slug",
+            "in": "path",
+            "description": "Organization slug (synthetic: accepted and ignored)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "description": "Release version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The release's commits, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CommitResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Can see the project but lacks the releases permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Release not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/0/organizations/{org_slug}/releases/{version}/deploys/": {
+      "get": {
+        "tags": [
+          "Releases"
+        ],
+        "summary": "A release's deploys, the latest per project and environment:\n`sentry-cli releases deploys list`.",
+        "operationId": "releases.listDeploys",
+        "parameters": [
+          {
+            "name": "org_slug",
+            "in": "path",
+            "description": "Organization slug (synthetic: accepted and ignored)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "description": "Release version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The latest deploy per project and environment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeployResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Can see the project but lacks the releases permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Release not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Releases"
+        ],
+        "summary": "Records that a release went out to an environment, in each of its\nprojects or the listed ones: `sentry-cli releases deploys new`.",
+        "operationId": "releases.createDeploy",
+        "parameters": [
+          {
+            "name": "org_slug",
+            "in": "path",
+            "description": "Organization slug (synthetic: accepted and ignored)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "description": "Release version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDeploy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Deploy recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeployResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid environment or name, or a project the release is not in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldErrors"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Can see the project but lacks the releases permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Release not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/0/organizations/{org_slug}/releases/{version}/previous-with-commits/": {
+      "get": {
+        "tags": [
+          "Releases"
+        ],
+        "summary": "The release before this one that has commits, or `{}`: where `sentry-cli\nreleases set-commits` starts reading git.",
+        "operationId": "releases.previousWithCommits",
+        "parameters": [
+          {
+            "name": "org_slug",
+            "in": "path",
+            "description": "Organization slug (synthetic: accepted and ignored)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "description": "Release version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The previous release with commits, or `{}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Can see the project but lacks the releases permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Release not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
     "/api/0/organizations/{org_slug}/repos/": {
       "get": {
         "tags": [
@@ -1157,11 +1857,78 @@
       }
     },
     "/api/0/projects/{org_slug}/{project_slug}/releases/": {
+      "get": {
+        "tags": [
+          "Releases"
+        ],
+        "summary": "One project's releases, newest first: `sentry-cli releases list` with\na project.",
+        "operationId": "releases.listInProject",
+        "parameters": [
+          {
+            "name": "org_slug",
+            "in": "path",
+            "description": "Organization slug (synthetic: accepted and ignored)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "project_slug",
+            "in": "path",
+            "description": "Project slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The project's releases, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrgReleaseResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Project not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
       "post": {
         "tags": [
           "Releases"
         ],
-        "summary": "Sentry-compatible release creation. Idempotent: repeating the same\n`(project, version)` returns 208 rather than erroring — sentry-cli and JS\nbundler plugins call this on every build. Triggers date-based regression\nclearing (see [`crate::services::issue::IssueService::finalize_release`])\non every call, not just the new-row branch: `finalize_release`'s own\n`UPDATE ... WHERE` is idempotent (a repeat run affects 0 rows once nothing\nis left to clear), so this also self-heals a prior call that created the\nrow but failed before clearing ran — a plain `if created` gate would\notherwise skip clearing forever once a retry lands on the 208 branch.",
+        "summary": "Sentry-compatible release creation. Idempotent: repeating the same\n`(project, version)` returns 208 rather than erroring — sentry-cli and JS\nbundler plugins call this on every build. A new release resolves the\nissues waiting on \"resolved in next release\" (see\n[`crate::services::resolution::ResolutionService::clear_expired`]).",
         "operationId": "releases.create",
         "parameters": [
           {
@@ -2251,7 +3018,7 @@
           "Alert Channels"
         ],
         "summary": "Lists the channels alerts can go through.",
-        "description": "`integrations:read` sees their credentials masked, `integrations:update` in\nfull. Holding an alert-rules permission on any project is enough for the\nrest, without them: choosing where a rule notifies takes a channel's name,\nnot its secrets.",
+        "description": "`integrations:read` sees their credentials masked, `integrations:update`\neverything but the secrets (passwords, tokens, signing secrets, header\nvalues), which no response returns. Holding an alert-rules permission on any project is enough for the\nrest, without them: choosing where a rule notifies takes a channel's name,\nnot its secrets.",
         "operationId": "alertChannels.list",
         "responses": {
           "200": {
@@ -3043,7 +3810,7 @@
           {
             "name": "environment",
             "in": "query",
-            "description": "Only issues seen in this environment, with that environment's first\nand last seen, event count, users and trend.",
+            "description": "Only issues seen in one of these environments, comma-separated, with\ntheir first and last seen, event count, users and trend there (added\nup across them).",
             "required": false,
             "schema": {
               "type": [
@@ -3055,7 +3822,7 @@
           {
             "name": "release",
             "in": "query",
-            "description": "Only issues that had an event in this release.",
+            "description": "Only issues that had an event in one of these releases,\ncomma-separated.",
             "required": false,
             "schema": {
               "type": [
@@ -3295,7 +4062,7 @@
                             "$ref": "#/components/schemas/IssueStatus"
                           },
                           "status_details": {
-                            "type": "object"
+                            "$ref": "#/components/schemas/StatusDetails"
                           },
                           "substatus": {
                             "type": [
@@ -3612,6 +4379,45 @@
         }
       }
     },
+    "/api/plugins": {
+      "get": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "Lists the installed plugins and what each adds to the dashboard.",
+        "operationId": "plugins.list",
+        "responses": {
+          "200": {
+            "description": "Installed plugins",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PluginSummary"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
     "/api/projects": {
       "get": {
         "tags": [
@@ -3645,12 +4451,33 @@
             }
           },
           {
+            "name": "sort",
+            "in": "query",
+            "description": "What the list is sorted by (default: created)",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectSort"
+            }
+          },
+          {
             "name": "order",
             "in": "query",
             "description": "Sort order direction (default: desc = newest first)",
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/SortOrder"
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "description": "Matches the name or slug, case-insensitively",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           {
@@ -3702,7 +4529,8 @@
                           "updated_at",
                           "platform",
                           "disabled_products",
-                          "product_order"
+                          "product_order",
+                          "resolve_age"
                         ],
                         "properties": {
                           "created_at": {
@@ -3765,6 +4593,14 @@
                             "type": "integer",
                             "format": "int64",
                             "description": "Events the quota dropped after ingest had accepted them."
+                          },
+                          "resolve_age": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "format": "int64",
+                            "description": "Hours without events after which an unresolved issue is resolved, or\n`null` when auto resolve is off."
                           },
                           "sentry_key": {
                             "type": [
@@ -5247,7 +6083,7 @@
           {
             "name": "model",
             "in": "query",
-            "description": "Only the traces that called this model (response model, else request).",
+            "description": "Only the traces that called one of these models (response model,\nelse request), comma-separated.",
             "required": false,
             "schema": {
               "type": [
@@ -5259,7 +6095,7 @@
           {
             "name": "tool",
             "in": "query",
-            "description": "Only the traces that used this tool.",
+            "description": "Only the traces that used one of these tools, comma-separated.",
             "required": false,
             "schema": {
               "type": [
@@ -6168,7 +7004,7 @@
           {
             "name": "environment",
             "in": "query",
-            "description": "Only events from this environment. Omit for every environment.",
+            "description": "Only events from one of these environments, comma-separated. Omit for every environment.",
             "required": false,
             "schema": {
               "type": "string"
@@ -6177,7 +7013,7 @@
           {
             "name": "release",
             "in": "query",
-            "description": "Only events from this release. Omit for every release.",
+            "description": "Only events from one of these releases, comma-separated. Omit for every release.",
             "required": false,
             "schema": {
               "type": "string"
@@ -6769,7 +7605,7 @@
           {
             "name": "environment",
             "in": "query",
-            "description": "Only issues seen in this environment, with that environment's first\nand last seen, event count, users and trend.",
+            "description": "Only issues seen in one of these environments, comma-separated, with\ntheir first and last seen, event count, users and trend there (added\nup across them).",
             "required": false,
             "schema": {
               "type": [
@@ -6781,7 +7617,7 @@
           {
             "name": "release",
             "in": "query",
-            "description": "Only issues that had an event in this release.",
+            "description": "Only issues that had an event in one of these releases,\ncomma-separated.",
             "required": false,
             "schema": {
               "type": [
@@ -7021,7 +7857,7 @@
                             "$ref": "#/components/schemas/IssueStatus"
                           },
                           "status_details": {
-                            "type": "object"
+                            "$ref": "#/components/schemas/StatusDetails"
                           },
                           "substatus": {
                             "type": [
@@ -7148,6 +7984,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BulkUpdateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid status or priority, too many ids, or no release to resolve in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -7407,6 +8253,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/IssueResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid status, or no release to resolve in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -9075,9 +9931,21 @@
             }
           },
           {
+            "name": "environment",
+            "in": "query",
+            "description": "Only the logs sent from this environment.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
             "name": "query",
             "in": "query",
-            "description": "Only the logs whose message contains this, ignoring case.",
+            "description": "Only the logs whose message contains this, ignoring case. A\n`key:value` term filters on the attribute `key`, as Sentry's search\ndoes: `service:payment-api`, `module:\"user auth\"`, one of several\nwith `service:[a,b]` or `service:a,b`, and a number with\n`tenant_id:>1000` (`>=`, `<`, `<=`) or `tenant_id:100..500`. Several\nterms all hold.",
             "required": false,
             "schema": {
               "type": [
@@ -9128,6 +9996,7 @@
                           "severity_number",
                           "body",
                           "attributes",
+                          "environment",
                           "timestamp",
                           "ingested_at"
                         ],
@@ -9138,6 +10007,13 @@
                           },
                           "body": {
                             "type": "string"
+                          },
+                          "environment": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The `sentry.environment` the SDK sent; None when it sent none."
                           },
                           "id": {
                             "type": "string",
@@ -9226,6 +10102,167 @@
         ]
       }
     },
+    "/api/projects/{project_id}/logs/attributes": {
+      "get": {
+        "tags": [
+          "Logs"
+        ],
+        "summary": "Lists the attributes a project's recent logs carry, each with its type,\nfor the search to offer as filters.",
+        "operationId": "logs.attributes",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Attribute keys with their types, sorted by key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LogAttribute"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/projects/{project_id}/logs/attributes/{key}/values": {
+      "get": {
+        "tags": [
+          "Logs"
+        ],
+        "summary": "Lists the values a string attribute takes in a project's recent logs,\nthe most common first.",
+        "operationId": "logs.attributeValues",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "description": "Attribute key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The attribute's values, most common first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid attribute key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
     "/api/projects/{project_id}/logs/volume": {
       "get": {
         "tags": [
@@ -9269,9 +10306,21 @@
             }
           },
           {
+            "name": "environment",
+            "in": "query",
+            "description": "Only the logs sent from this environment.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
             "name": "query",
             "in": "query",
-            "description": "Only the logs whose message contains this, ignoring case.",
+            "description": "Only the logs whose message contains this, ignoring case. A\n`key:value` term filters on the attribute `key`, as Sentry's search\ndoes: `service:payment-api`, `module:\"user auth\"`, one of several\nwith `service:[a,b]` or `service:a,b`, and a number with\n`tenant_id:>1000` (`>=`, `<`, `<=`) or `tenant_id:100..500`. Several\nterms all hold.",
             "required": false,
             "schema": {
               "type": [
@@ -10252,7 +11301,7 @@
                           },
                           "id": {
                             "type": "string",
-                            "format": "uuid"
+                            "description": "The `check_in_id` the job sent, or one the server made when it sent\nnone: 32 hex digits in hyphenated UUID form (8-4-4-4-12), not\nnecessarily an RFC 4122 UUID."
                           },
                           "status": {
                             "$ref": "#/components/schemas/CheckInStatus"
@@ -10309,6 +11358,148 @@
         ]
       }
     },
+    "/api/projects/{project_id}/plugin-settings/{plugin}": {
+      "get": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "Reads a plugin's settings in one project, without its secrets.",
+        "operationId": "plugins.projectSettings",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "plugin",
+            "in": "path",
+            "description": "Plugin id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Its settings in this project",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginSettingsView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not installed, or no such project",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "Writes a plugin's settings in one project: only its project settings.",
+        "operationId": "plugins.setProjectSettings",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "plugin",
+            "in": "path",
+            "description": "Plugin id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginSettingsView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A value its schema refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "May not change this project",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not installed, or no such project",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
     "/api/projects/{project_id}/releases": {
       "get": {
         "tags": [
@@ -10330,7 +11521,7 @@
           {
             "name": "environment",
             "in": "query",
-            "description": "Only the releases seen in this environment, and count only it",
+            "description": "Only the releases seen in one of these environments, comma-separated, and count only them",
             "required": false,
             "schema": {
               "type": "string"
@@ -10398,6 +11589,7 @@
                         "description": "One release as the releases page reads it: its record, if CI created\none, and what it brought -- events, new issues, environments and session\nhealth -- the shape of Sentry's release list with `health=1`.\n\nCounts and rates cover the asked window and environment; the dates do not,\nso a release keeps its age however narrow the window.",
                         "required": [
                           "version",
+                          "registered",
                           "date_created",
                           "date_released",
                           "ref",
@@ -10488,6 +11680,10 @@
                               "null"
                             ]
                           },
+                          "registered": {
+                            "type": "boolean",
+                            "description": "Whether it has a release record (from CI or from an error event), so\nan issue can be resolved in it. One known only from sessions has none."
+                          },
                           "sessions": {
                             "type": "integer",
                             "format": "int64"
@@ -10572,7 +11768,7 @@
           {
             "name": "environment",
             "in": "query",
-            "description": "Count only this environment",
+            "description": "Count only these environments, comma-separated",
             "required": false,
             "schema": {
               "type": "string"
@@ -10889,7 +12085,7 @@
           {
             "name": "environment",
             "in": "query",
-            "description": "Only sessions from this environment. Omit for every environment.",
+            "description": "Only sessions from one of these environments, comma-separated. Omit for every environment.",
             "required": false,
             "schema": {
               "type": "string"
@@ -10898,7 +12094,7 @@
           {
             "name": "release",
             "in": "query",
-            "description": "Only sessions from this release. Omit for every release.",
+            "description": "Only sessions from one of these releases, comma-separated. Omit for every release.",
             "required": false,
             "schema": {
               "type": "string"
@@ -10970,7 +12166,7 @@
           {
             "name": "environment",
             "in": "query",
-            "description": "Only sessions from this environment. Omit for every environment.",
+            "description": "Only sessions from one of these environments, comma-separated. Omit for every environment.",
             "required": false,
             "schema": {
               "type": "string"
@@ -10979,7 +12175,7 @@
           {
             "name": "release",
             "in": "query",
-            "description": "Only sessions from this release. Omit for every release.",
+            "description": "Only sessions from one of these releases, comma-separated. Omit for every release.",
             "required": false,
             "schema": {
               "type": "string"
@@ -11486,7 +12682,7 @@
           {
             "name": "environment",
             "in": "query",
-            "description": "Only events, and issues seen, in this environment. Omit for every environment.",
+            "description": "Only events, and issues seen, in one of these environments, comma-separated. Omit for every environment.",
             "required": false,
             "schema": {
               "type": "string"
@@ -11495,7 +12691,7 @@
           {
             "name": "release",
             "in": "query",
-            "description": "Only events, and issues seen, in this release. Omit for every release.",
+            "description": "Only events, and issues seen, in one of these releases, comma-separated. Omit for every release.",
             "required": false,
             "schema": {
               "type": "string"
@@ -11607,7 +12803,7 @@
           {
             "name": "environment",
             "in": "query",
-            "description": "Filter by environment.",
+            "description": "Filter by environment: one of these, comma-separated.",
             "required": false,
             "schema": {
               "type": [
@@ -11619,7 +12815,7 @@
           {
             "name": "release",
             "in": "query",
-            "description": "Filter by release.",
+            "description": "Filter by release: one of these, comma-separated.",
             "required": false,
             "schema": {
               "type": [
@@ -11805,6 +13001,443 @@
         ]
       }
     },
+    "/api/projects/{project_id}/transactions/overview": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Returns how the project is doing over a window: calls, failure rate, p50\nand p95 against the window of the same length just before it, and the\nwindow's trend bucket by bucket.",
+        "operationId": "transactions.getOverview",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "environment",
+            "in": "query",
+            "description": "Only these environments, comma-separated.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "description": "The window (`24h`, `7d`, `14d`...): 90 days at most, and 90 days if\nabsent. It is compared with the window of the same length before it.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "Only web requests or only jobs; every transaction by default.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Which transactions a read counts: all of them, the web requests a\nserver answers, or the background jobs a worker runs.",
+              "enum": [
+                "all",
+                "web",
+                "jobs"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The window's figures, the previous window's and the trend",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionOverviewResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No permission to read performance data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/projects/{project_id}/transactions/queries": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Lists the database queries of a window grouped by their shape (values,\ncomments and layout taken out), the most time spent in the database\nfirst, with how often each ran, its average, its slowest run and its\nshare of that time.",
+        "operationId": "transactions.listQueries",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number (1-indexed, default: 1)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Items per page (default: 20, max: 100)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "environment",
+            "in": "query",
+            "description": "Only these environments, comma-separated.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "description": "Only this window (`24h`, `7d`, `14d`...): 90 days at most, and 90 days\nif absent.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "description": "Only the queries whose shape contains this, ignoring case.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "How to rank them; most time spent in all by default.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "How the queries are ranked.",
+              "enum": [
+                "time_spent",
+                "count",
+                "avg",
+                "max"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query shapes, the most database time first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Offset-based paginated response wrapper",
+                  "required": [
+                    "items",
+                    "total_count",
+                    "page",
+                    "per_page",
+                    "total_pages"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "One query shape's figures over a window: the database spans whose query\nreduces to it.",
+                        "required": [
+                          "group",
+                          "shape",
+                          "count",
+                          "avg_ms",
+                          "total_ms",
+                          "max_ms",
+                          "time_share"
+                        ],
+                        "properties": {
+                          "avg_ms": {
+                            "type": "number",
+                            "format": "double"
+                          },
+                          "count": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": "How many times it ran."
+                          },
+                          "group": {
+                            "type": "string",
+                            "description": "The shape's id, 16 hex characters."
+                          },
+                          "max_ms": {
+                            "type": "number",
+                            "format": "double",
+                            "description": "Its slowest run."
+                          },
+                          "shape": {
+                            "type": "string",
+                            "description": "The query with its values, comments and layout taken out."
+                          },
+                          "time_share": {
+                            "type": "number",
+                            "format": "double",
+                            "description": "Its share, 0 to 1, of the time every query in the same read takes."
+                          },
+                          "total_ms": {
+                            "type": "number",
+                            "format": "double",
+                            "description": "Every run's duration added up."
+                          }
+                        }
+                      }
+                    },
+                    "page": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "per_page": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "total_count": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "total_pages": {
+                      "type": "integer",
+                      "format": "int64"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`per_page` outside 1 to 100",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No permission to read performance data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/projects/{project_id}/transactions/queries/{group}": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Returns one query shape over a window: how often it ran, its average and\np95, its trend, the endpoints and jobs it runs in and its slowest calls.",
+        "operationId": "transactions.getQuery",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "group",
+            "in": "path",
+            "description": "The query shape's group, 16 hex characters",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "environment",
+            "in": "query",
+            "description": "Only these environments, comma-separated.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "description": "Only this window (`24h`, `7d`, `14d`...): 90 days at most, and 90 days\nif absent.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The query's figures, trend, endpoints and slowest calls",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryDetailResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No permission to read performance data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Query not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
     "/api/projects/{project_id}/transactions/stats": {
       "get": {
         "tags": [
@@ -11849,7 +13482,7 @@
           {
             "name": "environment",
             "in": "query",
-            "description": "Only this environment.",
+            "description": "Only these environments, comma-separated.",
             "required": false,
             "schema": {
               "type": [
@@ -11895,6 +13528,21 @@
                 "count",
                 "avg",
                 "failure_rate"
+              ]
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "Only web requests or only jobs; every endpoint by default.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Which transactions a read counts: all of them, the web requests a\nserver answers, or the background jobs a worker runs.",
+              "enum": [
+                "all",
+                "web",
+                "jobs"
               ]
             }
           }
@@ -11946,7 +13594,7 @@
                           "failure_rate": {
                             "type": "number",
                             "format": "double",
-                            "description": "Fraction (0.0–1.0) of transactions whose trace status is set and not \"ok\"."
+                            "description": "Fraction (0.0–1.0) of transactions whose trace status is set and\nneither `ok`, `cancelled` nor `unknown`."
                           },
                           "last_seen": {
                             "type": "string",
@@ -12077,7 +13725,7 @@
           {
             "name": "environment",
             "in": "query",
-            "description": "Only this environment.",
+            "description": "Only these environments, comma-separated.",
             "required": false,
             "schema": {
               "type": [
@@ -12138,6 +13786,119 @@
         ]
       }
     },
+    "/api/projects/{project_id}/transactions/stats/group/breakdown": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Returns where one endpoint's time goes, averaged per call over its latest\ncalls in the window: database, outgoing HTTP, cache, templates and the\napp's own code.",
+        "operationId": "transactions.getStatGroupBreakdown",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "description": "Exact transaction name of the group.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "op",
+            "in": "query",
+            "description": "Trace operation of the group (omit for groups with no op).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "environment",
+            "in": "query",
+            "description": "Only these environments, comma-separated.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "description": "Only this window (`24h`, `7d`, `14d`...): 90 days at most, and 90 days\nif absent.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Where the endpoint's time goes, per call",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeBreakdownResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No permission to read performance data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
     "/api/projects/{project_id}/transactions/stats/group/timeseries": {
       "get": {
         "tags": [
@@ -12180,7 +13941,7 @@
           {
             "name": "environment",
             "in": "query",
-            "description": "Only this environment.",
+            "description": "Only these environments, comma-separated.",
             "required": false,
             "schema": {
               "type": [
@@ -12992,6 +14753,955 @@
         ]
       }
     },
+    "/api/projects/{project_id}/web-vitals": {
+      "get": {
+        "tags": [
+          "Web Vitals"
+        ],
+        "summary": "Returns the project's performance score over the window, or one page's,\nwith each vital's 75th percentile and the spread around it, average\nscore and how many of its measurements rate good, needing improvement\nand poor.",
+        "operationId": "webVitals.getSummary",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "environment",
+            "in": "query",
+            "description": "Only this environment.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "browser",
+            "in": "query",
+            "description": "Only this browser, as the summary's `browsers` names it.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "device",
+            "in": "query",
+            "description": "Only phones (`mobile`) or only computers (`desktop`).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Only this page.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "vital",
+            "in": "query",
+            "description": "Only this vital: the pages ranked by it, its causes, its samples.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Vital"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "description": "Only this window (`24h`, `7d`, `14d`...): 90 days at most, and 90 days\nif absent.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The performance score and each vital's value, score and ratings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebVitalsSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An unknown device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/projects/{project_id}/web-vitals/breakdown": {
+      "get": {
+        "tags": [
+          "Web Vitals"
+        ],
+        "summary": "Returns one vital on each device or on each browser: where it is good\nand where it is not, the most measured first.",
+        "operationId": "webVitals.getBreakdown",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "vital",
+            "in": "query",
+            "description": "The vital to break down.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Vital"
+            }
+          },
+          {
+            "name": "by",
+            "in": "query",
+            "description": "What to break it down by.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Breakdown"
+            }
+          },
+          {
+            "name": "environment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "browser",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "device",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The vital on each device or browser, the most measured first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WebVitalsBreakdownRow"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No vital, no dimension or an unknown device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/projects/{project_id}/web-vitals/pages": {
+      "get": {
+        "tags": [
+          "Web Vitals"
+        ],
+        "summary": "Returns the pages with web vitals in the window, the one whose\nimprovement would raise the project's score the most first, or its\nscore for one vital when `vital` names it.",
+        "operationId": "webVitals.listPages",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number (1-indexed, default: 1)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Items per page (default: 20, max: 100)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "environment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "browser",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "device",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "vital",
+            "in": "query",
+            "description": "Rank the pages by this vital's score alone.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Vital"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pages by the score they cost the project, the most first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Offset-based paginated response wrapper",
+                  "required": [
+                    "items",
+                    "total_count",
+                    "page",
+                    "per_page",
+                    "total_pages"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "One page's web vitals, and how much of the project's score it costs.",
+                        "required": [
+                          "page",
+                          "pageloads",
+                          "score",
+                          "opportunity",
+                          "vitals"
+                        ],
+                        "properties": {
+                          "opportunity": {
+                            "type": "number",
+                            "format": "double",
+                            "description": "The share of the project's score this page loses, from 0 to 1: the\npages' add up to one minus the project's score."
+                          },
+                          "page": {
+                            "type": "string",
+                            "description": "The route or URL the page loaded as (its transaction's name)."
+                          },
+                          "pageloads": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": "How many page loads reported a vital."
+                          },
+                          "score": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "format": "double"
+                          },
+                          "vitals": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/VitalStats"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "page": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "per_page": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "total_count": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "total_pages": {
+                      "type": "integer",
+                      "format": "int64"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An unknown device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/projects/{project_id}/web-vitals/samples": {
+      "get": {
+        "tags": [
+          "Web Vitals"
+        ],
+        "summary": "Returns the window's worst measurements, ten at most, with where each\nhappened: the page and its URL, the element, the browser, the device,\nthe network and the page load's transaction.",
+        "operationId": "webVitals.listSamples",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "environment",
+            "in": "query",
+            "description": "Only this environment.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "browser",
+            "in": "query",
+            "description": "Only this browser, as the summary's `browsers` names it.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "device",
+            "in": "query",
+            "description": "Only phones (`mobile`) or only computers (`desktop`).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Only this page.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "vital",
+            "in": "query",
+            "description": "Only this vital: the pages ranked by it, its causes, its samples.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Vital"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "description": "Only this window (`24h`, `7d`, `14d`...): 90 days at most, and 90 days\nif absent.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The worst measurements, the highest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WebVitalSample"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An unknown device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/projects/{project_id}/web-vitals/targets": {
+      "get": {
+        "tags": [
+          "Web Vitals"
+        ],
+        "summary": "Returns what the window's vitals were about: an LCP's element and the\nresource it loaded, a layout shift's element, an interaction's target.\nThe one losing the most score comes first, ten at most.",
+        "operationId": "webVitals.listTargets",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "environment",
+            "in": "query",
+            "description": "Only this environment.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "browser",
+            "in": "query",
+            "description": "Only this browser, as the summary's `browsers` names it.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "device",
+            "in": "query",
+            "description": "Only phones (`mobile`) or only computers (`desktop`).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Only this page.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "vital",
+            "in": "query",
+            "description": "Only this vital: the pages ranked by it, its causes, its samples.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Vital"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "description": "Only this window (`24h`, `7d`, `14d`...): 90 days at most, and 90 days\nif absent.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The elements the vitals were about, the one losing the most score first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WebVitalTarget"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An unknown device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/projects/{project_id}/web-vitals/timeseries": {
+      "get": {
+        "tags": [
+          "Web Vitals"
+        ],
+        "summary": "Returns how the window's measurements rate bucket by bucket, every\nbucket present: how many were good, needed improvement and were poor.\nOne vital's when `vital` names it, as a trend is read.",
+        "operationId": "webVitals.getTimeseries",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "environment",
+            "in": "query",
+            "description": "Only this environment.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "browser",
+            "in": "query",
+            "description": "Only this browser, as the summary's `browsers` names it.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "device",
+            "in": "query",
+            "description": "Only phones (`mobile`) or only computers (`desktop`).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Only this page.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "vital",
+            "in": "query",
+            "description": "Only this vital: the pages ranked by it, its causes, its samples.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Vital"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "description": "Only this window (`24h`, `7d`, `14d`...): 90 days at most, and 90 days\nif absent.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "How the measurements rate per bucket, oldest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WebVitalsPoint"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An unknown device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
     "/api/rate-limits": {
       "get": {
         "tags": [
@@ -13465,6 +16175,586 @@
         ]
       }
     },
+    "/api/settings/plugins": {
+      "post": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "Installs a plugin package, or replaces the installed version of it.",
+        "operationId": "plugins.install",
+        "requestBody": {
+          "description": "The plugin package, a .rtp file",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "$ref": "#/components/schemas/PluginPackage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Installed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a valid package for this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/settings/plugins/registry": {
+      "get": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "Lists the plugins the signed registry publishes, with the version this Rustrak runs.",
+        "operationId": "plugins.registry",
+        "responses": {
+          "200": {
+            "description": "The published plugins this Rustrak runs, or why there are none",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistryListing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/settings/plugins/registry/{plugin}": {
+      "post": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "Installs a published plugin, its newest version this Rustrak runs, verified against the signed index.",
+        "operationId": "plugins.installFromRegistry",
+        "parameters": [
+          {
+            "name": "plugin",
+            "in": "path",
+            "description": "Plugin id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Installed, verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a package this Rustrak can run",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The registry could not be read, or what it served does not verify",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/settings/plugins/registry/{plugin}/readme": {
+      "get": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "Reads a published plugin's README before it is installed, from the package the signed index lists.",
+        "operationId": "plugins.registryReadme",
+        "parameters": [
+          {
+            "name": "plugin",
+            "in": "path",
+            "description": "Plugin id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Its README, Markdown, by language: English always",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "propertyNames": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The registry could not be read, or what it served does not verify",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/settings/plugins/{plugin}": {
+      "put": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "Chooses where an installed plugin runs.",
+        "operationId": "plugins.configure",
+        "parameters": [
+          {
+            "name": "plugin",
+            "in": "path",
+            "description": "Plugin id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigurePlugin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginSummary"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not installed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "Uninstalls a plugin, keeping its data unless `purge`.",
+        "operationId": "plugins.uninstall",
+        "parameters": [
+          {
+            "name": "plugin",
+            "in": "path",
+            "description": "Plugin id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "purge",
+            "in": "query",
+            "description": "Delete the plugin's database too. Without it, reinstalling finds it.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Uninstalled"
+          },
+          "403": {
+            "description": "Not an owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not installed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/settings/plugins/{plugin}/settings": {
+      "get": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "Reads a plugin's settings for the whole instance, without its secrets.",
+        "operationId": "plugins.settings",
+        "parameters": [
+          {
+            "name": "plugin",
+            "in": "path",
+            "description": "Plugin id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Its settings for the whole instance",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginSettingsView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not installed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "Writes a plugin's settings for the whole instance, checked against its schema.",
+        "operationId": "plugins.setSettings",
+        "parameters": [
+          {
+            "name": "plugin",
+            "in": "path",
+            "description": "Plugin id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginSettingsView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A value its schema refuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not installed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/sidebar/projects": {
+      "get": {
+        "tags": [
+          "Sidebar"
+        ],
+        "summary": "How your sidebar lists the projects.",
+        "description": "The default (manual order, nothing hidden) until you save one, and for a\ntoken without a user.",
+        "operationId": "sidebar.getProjects",
+        "responses": {
+          "200": {
+            "description": "How the reader's sidebar lists the projects",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SidebarProjects"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Sidebar"
+        ],
+        "summary": "Replace how your sidebar lists the projects.",
+        "operationId": "sidebar.updateProjects",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SidebarProjects"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SidebarProjects"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, such as an unknown sort",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A token without a user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
     "/api/storage/age": {
       "get": {
         "tags": [
@@ -13723,6 +17013,55 @@
           },
           "409": {
             "description": "A cleanup is already running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/storage/plugins": {
+      "get": {
+        "tags": [
+          "Storage"
+        ],
+        "summary": "Lists each installed plugin's data: its file, its quota, and its history (the tables with `created_at`) against its retention.",
+        "operationId": "storage.getPlugins",
+        "responses": {
+          "200": {
+            "description": "Each installed plugin's file, quota and history against its retention",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PluginStorage"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing storage:read",
             "content": {
               "application/json": {
                 "schema": {
@@ -15302,6 +18641,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Ten attempts for this email in the last minute; `Retry-After` says when to try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -16525,7 +19874,6 @@
         "enum": [
           "new_issue",
           "regression",
-          "unmute",
           "new_feedback"
         ]
       },
@@ -16660,6 +20008,7 @@
           "description",
           "created_at",
           "permissions",
+          "plugin_permissions",
           "project_ids",
           "expires_at"
         ],
@@ -16695,6 +20044,13 @@
             },
             "description": "`null`: everything its owner may do."
           },
+          "plugin_permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PluginGrant"
+            },
+            "description": "Plugins' permissions it is limited to, beside `permissions`."
+          },
           "project_ids": {
             "type": [
               "array",
@@ -16722,6 +20078,7 @@
           "created_at",
           "last_used_at",
           "permissions",
+          "plugin_permissions",
           "project_ids",
           "expires_at"
         ],
@@ -16763,6 +20120,13 @@
               "$ref": "#/components/schemas/Permission"
             },
             "description": "`null`: everything its owner may do."
+          },
+          "plugin_permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PluginGrant"
+            },
+            "description": "Plugins' permissions it is limited to, beside `permissions`."
           },
           "project_ids": {
             "type": [
@@ -16890,6 +20254,14 @@
           }
         }
       },
+      "Breakdown": {
+        "type": "string",
+        "description": "The dimensions a vital breaks down by.",
+        "enum": [
+          "device",
+          "browser"
+        ]
+      },
       "BulkDeleteIssues": {
         "oneOf": [
           {
@@ -16968,6 +20340,17 @@
                 "type": "null"
               }
             ]
+          },
+          "statusDetails": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StatusDetailsUpdate",
+                "description": "Which release a `resolved` status resolves the issues in."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -16986,14 +20369,76 @@
       "Catalog": {
         "type": "object",
         "required": [
-          "resources"
+          "resources",
+          "plugins"
         ],
         "properties": {
+          "plugins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogPluginPermission"
+            },
+            "description": "What installed plugins add, granted the same way."
+          },
           "resources": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CatalogResource"
             }
+          }
+        }
+      },
+      "CatalogPluginPermission": {
+        "type": "object",
+        "description": "One permission a plugin adds, in the catalog Roles is built from.",
+        "required": [
+          "key",
+          "plugin",
+          "plugin_name",
+          "scope",
+          "actions",
+          "label",
+          "description"
+        ],
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Action"
+            }
+          },
+          "description": {
+            "type": "object",
+            "description": "By language.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "key": {
+            "type": "string",
+            "description": "`<plugin>:<resource>`, as roles store it."
+          },
+          "label": {
+            "type": "object",
+            "description": "By language.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "plugin": {
+            "type": "string"
+          },
+          "plugin_name": {
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
           }
         }
       },
@@ -17078,7 +20523,7 @@
           },
           "id": {
             "type": "string",
-            "format": "uuid"
+            "description": "The `check_in_id` the job sent, or one the server made when it sent\nnone: 32 hex digits in hyphenated UUID form (8-4-4-4-12), not\nnecessarily an RFC 4122 UUID."
           },
           "status": {
             "$ref": "#/components/schemas/CheckInStatus"
@@ -17165,7 +20610,8 @@
           "spans",
           "logs",
           "issues_removed",
-          "source_maps"
+          "source_maps",
+          "plugin_rows"
         ],
         "properties": {
           "events": {
@@ -17179,6 +20625,11 @@
           "logs": {
             "type": "integer",
             "format": "int64"
+          },
+          "plugin_rows": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Plugins' history rows deleted; only a retention cleanup removes them."
           },
           "source_maps": {
             "type": "integer",
@@ -17234,6 +20685,13 @@
             "type": "integer",
             "format": "int64",
             "minimum": 1
+          },
+          "plugins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Plugins whose history (their tables with `created_at`) goes too, older\nthan the same window. Only for every project: their history has no\nproject Rustrak knows."
           },
           "project_id": {
             "type": [
@@ -17337,6 +20795,109 @@
           }
         }
       },
+      "CommitAuthor": {
+        "type": "object",
+        "description": "A commit's author, as Sentry serializes it.",
+        "required": [
+          "name",
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CommitInput": {
+        "type": "object",
+        "description": "One commit, Sentry's `CommitSerializer`. `patch_set` is accepted and not\nkept.",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "author_email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "author_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "repository": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timestamp": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "CommitResponse": {
+        "type": "object",
+        "description": "A release's commit, as Sentry's `CommitSerializer` answers it.",
+        "required": [
+          "id",
+          "message",
+          "dateCreated",
+          "repository",
+          "author"
+        ],
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/CommitAuthor"
+          },
+          "dateCreated": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "repository": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "CompactedTable": {
         "type": "object",
         "description": "One table a Postgres compaction rewrote. Sizes are heap, TOAST and\nindexes together (`pg_total_relation_size`).",
@@ -17421,6 +20982,26 @@
               "$ref": "#/components/schemas/TableSize"
             },
             "description": "Postgres: the tables a compaction rewrites, in the order it does.\nEmpty on SQLite, which compacts one file."
+          }
+        }
+      },
+      "ConfigurePlugin": {
+        "type": "object",
+        "required": [
+          "allProjects"
+        ],
+        "properties": {
+          "allProjects": {
+            "type": "boolean",
+            "description": "Active in every project, those created later included."
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "The projects it runs in one by one; left out, they stay as they are."
           }
         }
       },
@@ -17627,6 +21208,13 @@
             },
             "description": "What the token may do, within its owner's permissions. Omitted or\n`null`: everything its owner may do."
           },
+          "plugin_permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PluginGrant"
+            },
+            "description": "Plugins' permissions it may use besides `permissions`, within its\nowner's. Ignored while `permissions` is omitted: it may do everything."
+          },
           "project_ids": {
             "type": [
               "array",
@@ -17637,6 +21225,56 @@
               "format": "int32"
             },
             "description": "The projects it may reach. Omitted or `null`: every project its owner reaches."
+          }
+        }
+      },
+      "CreateDeploy": {
+        "type": "object",
+        "description": "DTO for `POST .../releases/{version}/deploys/`, Sentry's\n`DeploySerializer`. `environment` is required.",
+        "required": [
+          "environment"
+        ],
+        "properties": {
+          "dateFinished": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Now when absent, as Sentry's `Deploy.date_finished` default."
+          },
+          "dateStarted": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "environment": {
+            "type": "string",
+            "description": "Required. Read as optional so a missing one gets Sentry's field error."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "projects": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ProjectRef"
+            },
+            "description": "Only these of the release's projects; all of them when absent."
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -17732,6 +21370,46 @@
               "null"
             ],
             "description": "Derived from `name` when left out. This is the slug SDKs check in with."
+          }
+        }
+      },
+      "CreateOrgRelease": {
+        "type": "object",
+        "description": "DTO for `POST /api/0/organizations/{org}/releases/`, Sentry's\n`ReleaseWithVersionSerializer` plus `projects`. Fields Sentry ignores,\nsuch as sentry-cli's `dateStarted`, are ignored here too.",
+        "required": [
+          "version",
+          "projects"
+        ],
+        "properties": {
+          "dateReleased": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Applied only when the release is created, as Sentry does."
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectRef"
+            },
+            "description": "Required: the release is created in each of these projects. Read as\noptional so a missing list gets Sentry's field error, not a parse one."
+          },
+          "ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "string"
           }
         }
       },
@@ -17882,6 +21560,61 @@
           "user",
           "project"
         ]
+      },
+      "DeployResponse": {
+        "type": "object",
+        "description": "A deploy as Sentry serializes it (`api/serializers/models/deploy.py`).",
+        "required": [
+          "id",
+          "environment",
+          "dateStarted",
+          "dateFinished",
+          "name",
+          "url"
+        ],
+        "properties": {
+          "dateFinished": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dateStarted": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "environment": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Detail": {
+        "type": "object",
+        "description": "Sentry's 400 that explains a refusal in one sentence.",
+        "required": [
+          "detail"
+        ],
+        "properties": {
+          "detail": {
+            "type": "string"
+          }
+        }
       },
       "DifAssembleFile": {
         "type": "object",
@@ -18226,6 +21959,19 @@
           "custom"
         ]
       },
+      "FieldErrors": {
+        "type": "object",
+        "description": "Sentry's 400 for invalid fields: each field with its messages, such as\n`{\"projects\": [\"Invalid project ids or slugs\"]}`.",
+        "additionalProperties": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "propertyNames": {
+          "type": "string"
+        }
+      },
       "GenAiBreakdownRow": {
         "type": "object",
         "description": "One row of a \"top N by X\" breakdown (model or tool name).",
@@ -18466,6 +22212,28 @@
           "project_id": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "HistoryTable": {
+        "type": "object",
+        "description": "One history table of a plugin and how much of it is past the window.",
+        "required": [
+          "table",
+          "rows",
+          "expired"
+        ],
+        "properties": {
+          "expired": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rows": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "table": {
+            "type": "string"
           }
         }
       },
@@ -18821,7 +22589,7 @@
             "$ref": "#/components/schemas/IssueStatus"
           },
           "status_details": {
-            "type": "object"
+            "$ref": "#/components/schemas/StatusDetails"
           },
           "substatus": {
             "type": [
@@ -18988,6 +22756,17 @@
             ],
             "description": "`resolved`, `unresolved`, `ignored`, `resolvedInNextRelease` or `muted`."
           },
+          "statusDetails": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StatusDetailsUpdate",
+                "description": "With `resolved`: `inNextRelease` or `inRelease`."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "substatus": {
             "type": [
               "string",
@@ -19044,6 +22823,31 @@
           }
         }
       },
+      "LogAttribute": {
+        "type": "object",
+        "description": "One attribute key a project's logs carry, and its type.",
+        "required": [
+          "key",
+          "type"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/LogAttributeType"
+          }
+        }
+      },
+      "LogAttributeType": {
+        "type": "string",
+        "description": "An attribute's type as Sentry's search groups them: `integer` and\n`double` are both `number`.",
+        "enum": [
+          "string",
+          "number",
+          "boolean"
+        ]
+      },
       "LogResponse": {
         "type": "object",
         "description": "Response model for a single stored log in the list view.",
@@ -19055,6 +22859,7 @@
           "severity_number",
           "body",
           "attributes",
+          "environment",
           "timestamp",
           "ingested_at"
         ],
@@ -19065,6 +22870,13 @@
           },
           "body": {
             "type": "string"
+          },
+          "environment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The `sentry.environment` the SDK sent; None when it sent none."
           },
           "id": {
             "type": "string",
@@ -19220,7 +23032,7 @@
               "string",
               "null"
             ],
-            "description": "The configured endpoint (`PUBLIC_URL` + `/mcp`), which OAuth checks\nthe resource against; the browser's own origin may differ. `null`\nwithout `PUBLIC_URL`, when signing in is off."
+            "description": "The endpoint, `/mcp` on `DASHBOARD_URL` or else `PUBLIC_URL`, which\nOAuth checks the resource against; the browser's own origin may\ndiffer. `null` without either, when signing in is off."
           }
         }
       },
@@ -19595,7 +23407,8 @@
           "is_owner",
           "instance",
           "all_projects",
-          "projects"
+          "projects",
+          "plugins"
         ],
         "properties": {
           "all_projects": {
@@ -19615,12 +23428,37 @@
           "is_owner": {
             "type": "boolean"
           },
+          "plugins": {
+            "$ref": "#/components/schemas/MyPluginAccess"
+          },
           "projects": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ProjectPermissions"
             },
             "description": "Project permissions held on one project."
+          }
+        }
+      },
+      "MyPluginAccess": {
+        "type": "object",
+        "description": "Plugins' permissions the caller holds: everywhere, and per project.",
+        "required": [
+          "everywhere",
+          "projects"
+        ],
+        "properties": {
+          "everywhere": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PluginGrant"
+            }
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectPluginPermissions"
+            }
           }
         }
       },
@@ -19677,6 +23515,118 @@
           }
         }
       },
+      "OrgReleaseResponse": {
+        "type": "object",
+        "description": "A release across the projects that have it: Sentry's organization-level\nrelease, which sentry-cli's `ReleaseInfo` reads (`version` and\n`dateCreated` are required).",
+        "required": [
+          "version",
+          "ref",
+          "url",
+          "dateCreated",
+          "dateReleased",
+          "projects",
+          "commitCount",
+          "lastCommit"
+        ],
+        "properties": {
+          "commitCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dateCreated": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dateReleased": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "lastCommit": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CommitResponse",
+                "description": "The newest commit, which `set-commits` starts the next release from."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseProject"
+            }
+          },
+          "ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "OverviewFigures": {
+        "type": "object",
+        "description": "A window's figures for the whole project, or for its web requests or\njobs only.",
+        "required": [
+          "count",
+          "failure_rate",
+          "p50_ms",
+          "p95_ms"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many transactions ran."
+          },
+          "failure_rate": {
+            "type": "number",
+            "format": "double",
+            "description": "Fraction (0.0–1.0) that failed, as [`TransactionStatsResponse::failure_rate`]."
+          },
+          "p50_ms": {
+            "type": "number",
+            "format": "double"
+          },
+          "p95_ms": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "PercentileValue": {
+        "type": "object",
+        "description": "A vital's value at one percentile.",
+        "required": [
+          "percentile",
+          "value"
+        ],
+        "properties": {
+          "percentile": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "Permission": {
         "type": "object",
         "description": "One `(resource, action)` grant.",
@@ -19693,6 +23643,29 @@
           }
         }
       },
+      "PermissionSpec": {
+        "type": "object",
+        "required": [
+          "resource",
+          "scope",
+          "actions"
+        ],
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Action"
+            }
+          },
+          "resource": {
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          }
+        },
+        "additionalProperties": false
+      },
       "PersonalAccess": {
         "type": "object",
         "description": "Permissions given to one person directly, without a role of the list.",
@@ -19706,6 +23679,16 @@
               "$ref": "#/components/schemas/Permission"
             }
           },
+          "plugin_permissions": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PluginGrant"
+            },
+            "description": "Omitted or `null`: the ones held stay."
+          },
           "project_ids": {
             "type": [
               "array",
@@ -19716,6 +23699,273 @@
               "format": "int32"
             },
             "description": "Where its project permissions apply. Omitted or `null`: every project."
+          }
+        }
+      },
+      "PluginGrant": {
+        "type": "object",
+        "description": "One grant of a plugin's permission: `hello:hits`, as its manifest\ndeclares it. Kept apart from `Permission`, whose resource is Rustrak's own.",
+        "required": [
+          "resource",
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "resource": {
+            "type": "string",
+            "description": "`<plugin>:<resource>`."
+          }
+        }
+      },
+      "PluginPackage": {
+        "description": "A `.rtp` file's bytes. Opaque in the spec, like an attachment: the client\nvalidates bodies with zod, which has no type for a binary one."
+      },
+      "PluginSettingsView": {
+        "type": "object",
+        "description": "One plugin's settings at one level, for the form Rustrak draws.",
+        "required": [
+          "values",
+          "resolved",
+          "secrets",
+          "missing"
+        ],
+        "properties": {
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Required settings nothing sets yet: the plugin answers 503 until then."
+          },
+          "resolved": {
+            "type": "object",
+            "description": "What the plugin reads here: this level, then the instance, then the\ndefaults. No secrets."
+          },
+          "secrets": {
+            "type": "object",
+            "description": "Whether each secret is set; their values never leave the server.",
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "values": {
+            "type": "object",
+            "description": "Set at this level (the instance, or this project). No secrets."
+          }
+        }
+      },
+      "PluginStorage": {
+        "type": "object",
+        "description": "One plugin's data, in the Storage page.",
+        "required": [
+          "id",
+          "name",
+          "bytes",
+          "quota_bytes",
+          "retention_days",
+          "history"
+        ],
+        "properties": {
+          "bytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Its SQLite file, write-ahead log included.",
+            "minimum": 0
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryTable"
+            },
+            "description": "Its tables with `created_at`, the ones retention clears."
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quota_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "retention_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The admin's window for its history; `null` keeps everything.",
+            "minimum": 0
+          }
+        }
+      },
+      "PluginSummary": {
+        "type": "object",
+        "description": "What the dashboard needs to know about one installed plugin.",
+        "required": [
+          "id",
+          "name",
+          "version",
+          "description",
+          "author",
+          "repository",
+          "icon",
+          "logo",
+          "publicUrl",
+          "readme",
+          "database",
+          "permissions",
+          "allProjects",
+          "projects",
+          "ui",
+          "verified",
+          "settings",
+          "messages"
+        ],
+        "properties": {
+          "allProjects": {
+            "type": "boolean",
+            "description": "Active in every project, those created later included."
+          },
+          "author": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "database": {
+            "type": "boolean",
+            "description": "Whether it keeps its own database."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A `@rustrak/ui` icon name."
+          },
+          "id": {
+            "type": "string"
+          },
+          "logo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Its own logo (`logo.svg` in its package), shown instead of `icon`."
+          },
+          "messages": {
+            "type": "object",
+            "description": "Its texts, by language (`messages/<locale>.json`): they label its\nsettings and permissions, and its pages."
+          },
+          "name": {
+            "type": "string"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionSpec"
+            },
+            "description": "The permissions it adds to roles."
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "Projects it was turned on in one by one."
+          },
+          "publicUrl": {
+            "type": "string",
+            "description": "The address websites and SDKs reach this server at: `PUBLIC_URL`, the\none in every DSN. Its public files are served there, not on the\ndashboard's own origin."
+          },
+          "readme": {
+            "type": "object",
+            "description": "Its page in the catalog, Markdown, by language: English always.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "repository": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "settings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SettingSpec"
+            },
+            "description": "What its settings form is drawn from."
+          },
+          "ui": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PluginUi"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "Installed from the signed registry; `false` for one uploaded by hand."
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "PluginUi": {
+        "type": "object",
+        "required": [
+          "entry",
+          "styles",
+          "pages",
+          "widgets"
+        ],
+        "properties": {
+          "entry": {
+            "type": "string",
+            "description": "The bundle to load, a script that registers the plugin."
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UiPage"
+            }
+          },
+          "styles": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Its stylesheet, when it has one."
+          },
+          "widgets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UiWidget"
+            }
           }
         }
       },
@@ -19894,6 +24144,37 @@
           }
         }
       },
+      "ProjectPluginPermissions": {
+        "type": "object",
+        "required": [
+          "project_id",
+          "permissions"
+        ],
+        "properties": {
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PluginGrant"
+            }
+          },
+          "project_id": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ProjectRef": {
+        "oneOf": [
+          {
+            "type": "integer",
+            "format": "int64"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "description": "A project named the way sentry-cli sends it: an all-digit value as a JSON\nnumber, anything else as a string (`api/serialization.rs`)."
+      },
       "ProjectRepository": {
         "type": "object",
         "required": [
@@ -19979,7 +24260,8 @@
           "updated_at",
           "platform",
           "disabled_products",
-          "product_order"
+          "product_order",
+          "resolve_age"
         ],
         "properties": {
           "created_at": {
@@ -20042,6 +24324,14 @@
             "type": "integer",
             "format": "int64",
             "description": "Events the quota dropped after ingest had accepted them."
+          },
+          "resolve_age": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Hours without events after which an unresolved issue is resolved, or\n`null` when auto resolve is off."
           },
           "sentry_key": {
             "type": [
@@ -20110,6 +24400,15 @@
             "format": "int64"
           }
         }
+      },
+      "ProjectSort": {
+        "type": "string",
+        "description": "Sort mode for the projects list",
+        "enum": [
+          "created",
+          "last_seen",
+          "name"
+        ]
       },
       "ProjectStatsSummary": {
         "type": "object",
@@ -20219,6 +24518,185 @@
           "custom_webhook"
         ]
       },
+      "QueryCall": {
+        "type": "object",
+        "description": "One run of a query: the query as it ran, how long it took, and the\ntransaction it ran in (none for a span sent on its own).",
+        "required": [
+          "span_id",
+          "description",
+          "duration_ms",
+          "timestamp",
+          "transaction_id",
+          "transaction_name"
+        ],
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "duration_ms": {
+            "type": "number",
+            "format": "double"
+          },
+          "span_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The span's id, unique to this call."
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "transaction_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "transaction_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "QueryDetailResponse": {
+        "type": "object",
+        "description": "One query shape over a window: its figures, its trend, where it runs and\nits slowest calls.",
+        "required": [
+          "group",
+          "shape",
+          "count",
+          "avg_ms",
+          "p95_ms",
+          "total_ms",
+          "series",
+          "transactions",
+          "slowest"
+        ],
+        "properties": {
+          "avg_ms": {
+            "type": "number",
+            "format": "double"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "group": {
+            "type": "string"
+          },
+          "p95_ms": {
+            "type": "number",
+            "format": "double"
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransactionTimeseriesPoint"
+            },
+            "description": "Every bucket of the window, oldest first. `failures` counts spans\nwhose status is a failure."
+          },
+          "shape": {
+            "type": "string"
+          },
+          "slowest": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueryCall"
+            },
+            "description": "Its slowest calls, the slowest first; ten at most."
+          },
+          "total_ms": {
+            "type": "number",
+            "format": "double"
+          },
+          "transactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueryTransaction"
+            },
+            "description": "The endpoints and jobs it runs in, the most time it takes there\nfirst; ten at most."
+          }
+        }
+      },
+      "QueryStatsResponse": {
+        "type": "object",
+        "description": "One query shape's figures over a window: the database spans whose query\nreduces to it.",
+        "required": [
+          "group",
+          "shape",
+          "count",
+          "avg_ms",
+          "total_ms",
+          "max_ms",
+          "time_share"
+        ],
+        "properties": {
+          "avg_ms": {
+            "type": "number",
+            "format": "double"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many times it ran."
+          },
+          "group": {
+            "type": "string",
+            "description": "The shape's id, 16 hex characters."
+          },
+          "max_ms": {
+            "type": "number",
+            "format": "double",
+            "description": "Its slowest run."
+          },
+          "shape": {
+            "type": "string",
+            "description": "The query with its values, comments and layout taken out."
+          },
+          "time_share": {
+            "type": "number",
+            "format": "double",
+            "description": "Its share, 0 to 1, of the time every query in the same read takes."
+          },
+          "total_ms": {
+            "type": "number",
+            "format": "double",
+            "description": "Every run's duration added up."
+          }
+        }
+      },
+      "QueryTransaction": {
+        "type": "object",
+        "description": "An endpoint or job a query runs in, and what the query costs there.",
+        "required": [
+          "transaction_name",
+          "op",
+          "count",
+          "total_ms"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "op": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total_ms": {
+            "type": "number",
+            "format": "double"
+          },
+          "transaction_name": {
+            "type": "string"
+          }
+        }
+      },
       "RateLimitsResponse": {
         "type": "object",
         "description": "The server's per-project event limits (`MAX_EVENTS_PER_PROJECT_*`).",
@@ -20232,6 +24710,29 @@
             "format": "int64"
           },
           "project_per_minute": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "RatingCounts": {
+        "type": "object",
+        "description": "How many measurements web.dev rates good, needing improvement and poor.",
+        "required": [
+          "good",
+          "meh",
+          "poor"
+        ],
+        "properties": {
+          "good": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "meh": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "poor": {
             "type": "integer",
             "format": "int64"
           }
@@ -20265,6 +24766,114 @@
           },
           "status": {
             "type": "string"
+          }
+        }
+      },
+      "RefInput": {
+        "type": "object",
+        "description": "A ref to a repository's commit range, Sentry's `ReleaseHeadCommitSerializer`.",
+        "required": [
+          "repository"
+        ],
+        "properties": {
+          "commit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previousCommit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "repository": {
+            "type": "string"
+          }
+        }
+      },
+      "RegistryListing": {
+        "type": "object",
+        "description": "The registry's plugins, or why there are none.",
+        "required": [
+          "available",
+          "error",
+          "plugins"
+        ],
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "plugins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegistryPlugin"
+            }
+          }
+        }
+      },
+      "RegistryPlugin": {
+        "type": "object",
+        "description": "One published plugin, as the catalog lists it.",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "icon",
+          "author",
+          "logo",
+          "version",
+          "installed_version"
+        ],
+        "properties": {
+          "author": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "installed_version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What is installed now, if any."
+          },
+          "logo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Its logo, served by Rustrak once checked against the index."
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string",
+            "description": "The newest version this Rustrak runs."
           }
         }
       },
@@ -20325,6 +24934,27 @@
           }
         }
       },
+      "ReleaseProject": {
+        "type": "object",
+        "description": "One of a release's projects, as sentry-cli reads it.",
+        "required": [
+          "id",
+          "slug",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        }
+      },
       "ReleaseResponse": {
         "type": "object",
         "description": "API response for a release.",
@@ -20369,6 +24999,7 @@
         "description": "One release as the releases page reads it: its record, if CI created\none, and what it brought -- events, new issues, environments and session\nhealth -- the shape of Sentry's release list with `health=1`.\n\nCounts and rates cover the asked window and environment; the dates do not,\nso a release keeps its age however narrow the window.",
         "required": [
           "version",
+          "registered",
           "date_created",
           "date_released",
           "ref",
@@ -20458,6 +25089,10 @@
               "string",
               "null"
             ]
+          },
+          "registered": {
+            "type": "boolean",
+            "description": "Whether it has a release record (from CI or from an error event), so\nan issue can be resolved in it. One known only from sessions has none."
           },
           "sessions": {
             "type": "integer",
@@ -20624,7 +25259,8 @@
           "overrides",
           "frequency",
           "hour",
-          "weekday"
+          "weekday",
+          "plugins"
         ],
         "properties": {
           "defaults": {
@@ -20653,6 +25289,19 @@
               "$ref": "#/components/schemas/ProjectRetention"
             },
             "default": []
+          },
+          "plugins": {
+            "type": "object",
+            "description": "Days each plugin keeps its history (its tables with `created_at`),\nby plugin id. A plugin left out keeps everything.",
+            "default": {},
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            },
+            "propertyNames": {
+              "type": "string"
+            }
           },
           "weekday": {
             "type": "integer",
@@ -20709,6 +25358,7 @@
           "name",
           "description",
           "permissions",
+          "plugin_permissions",
           "assignment_count",
           "created_at"
         ],
@@ -20737,6 +25387,13 @@
             "items": {
               "$ref": "#/components/schemas/Permission"
             }
+          },
+          "plugin_permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PluginGrant"
+            },
+            "description": "Plugins' permissions it gives."
           }
         }
       },
@@ -20803,6 +25460,16 @@
             "items": {
               "$ref": "#/components/schemas/Permission"
             }
+          },
+          "plugin_permissions": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PluginGrant"
+            },
+            "description": "Omitted or `null`: on an update, the ones it holds stay."
           }
         }
       },
@@ -21167,7 +25834,7 @@
             "type": "string"
           },
           "statusDetails": {
-            "type": "object"
+            "$ref": "#/components/schemas/StatusDetails"
           },
           "substatus": {
             "type": [
@@ -21560,6 +26227,141 @@
           }
         }
       },
+      "SettingSpec": {
+        "type": "object",
+        "required": [
+          "key",
+          "type"
+        ],
+        "properties": {
+          "default": {
+            "description": "A string, a number or a boolean, as the type says."
+          },
+          "integer": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "key": {
+            "type": "string"
+          },
+          "max": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "min": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "options": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          },
+          "type": {
+            "$ref": "#/components/schemas/SettingType"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SettingType": {
+        "type": "string",
+        "enum": [
+          "text",
+          "url",
+          "secret",
+          "number",
+          "boolean",
+          "select"
+        ]
+      },
+      "SettingsPatch": {
+        "type": "object",
+        "description": "Values for a plugin's settings: a value sets, `null` clears, a key left\nout stays as it is."
+      },
+      "Sidebar": {
+        "type": "object",
+        "required": [
+          "label"
+        ],
+        "properties": {
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A `@rustrak/ui` icon name."
+          },
+          "label": {
+            "type": "string",
+            "description": "A key of the plugin's messages."
+          },
+          "rank": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SidebarProjects": {
+        "type": "object",
+        "description": "How one reader's sidebar lists the projects.\n\nIds are kept as given: a project deleted later stays in the lists and is\nskipped by whoever reads them, as it is no longer in the project list.",
+        "required": [
+          "sort",
+          "order",
+          "hidden"
+        ],
+        "properties": {
+          "hidden": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "Project ids the sidebar leaves out."
+          },
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "Project ids in the reader's order; projects missing from it follow."
+          },
+          "sort": {
+            "$ref": "#/components/schemas/SidebarSort"
+          }
+        }
+      },
+      "SidebarSort": {
+        "type": "string",
+        "description": "What the sidebar sorts the projects by.",
+        "enum": [
+          "manual",
+          "name",
+          "activity"
+        ]
+      },
       "SortOrder": {
         "type": "string",
         "description": "Sort order direction",
@@ -21896,7 +26698,8 @@
         ],
         "properties": {
           "enabled": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether discovery has succeeded, so a login can complete. False while\nthe provider is unreachable, even with SSO configured."
           },
           "password_login_enabled": {
             "type": "boolean",
@@ -21906,7 +26709,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "The label from the settings, also present while discovery fails."
           }
         }
       },
@@ -21933,6 +26737,44 @@
         "properties": {
           "authorization_url": {
             "type": "string"
+          }
+        }
+      },
+      "StatusDetails": {
+        "type": "object",
+        "description": "Which release a resolved issue was resolved in, as Sentry's group\nserializer reports it: `inNextRelease` until the next release is known,\nthen `inRelease`. Empty for any other status.",
+        "properties": {
+          "inNextRelease": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "inRelease": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "StatusDetailsUpdate": {
+        "type": "object",
+        "description": "The release fields of Sentry's `StatusDetailsValidator`\n(`api/helpers/group_index/validators/status_details.py`): read with a\n`resolved` (or `resolvedInNextRelease`) status, ignored with any other.",
+        "properties": {
+          "inNextRelease": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Resolve in the release that ships next. Needs a release in the project."
+          },
+          "inRelease": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Resolve in this release version, or `latest` for the most recent one."
           }
         }
       },
@@ -22185,6 +27027,56 @@
           }
         }
       },
+      "TimeBreakdownResponse": {
+        "type": "object",
+        "description": "Where one endpoint's time goes, averaged per call over its latest calls\nin a window: each category is the time its spans cover, overlaps counted\nonce, and the app's own code is the rest of the call.",
+        "required": [
+          "sampled",
+          "avg_ms",
+          "db_ms",
+          "http_ms",
+          "cache_ms",
+          "template_ms",
+          "app_ms"
+        ],
+        "properties": {
+          "app_ms": {
+            "type": "number",
+            "format": "double",
+            "description": "The rest of the call: the app's own code, and spans of no category."
+          },
+          "avg_ms": {
+            "type": "number",
+            "format": "double",
+            "description": "Their average duration. The parts can add up to more: spans of two\ncategories that run at once count in both, as in Sentry's span\noperation breakdown. Within one category, overlaps count once."
+          },
+          "cache_ms": {
+            "type": "number",
+            "format": "double",
+            "description": "`cache.*` spans."
+          },
+          "db_ms": {
+            "type": "number",
+            "format": "double",
+            "description": "`db` and `db.*` spans."
+          },
+          "http_ms": {
+            "type": "number",
+            "format": "double",
+            "description": "Outgoing `http.*` spans."
+          },
+          "sampled": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many calls the averages are over: the latest, 500 at most."
+          },
+          "template_ms": {
+            "type": "number",
+            "format": "double",
+            "description": "`template.*` spans."
+          }
+        }
+      },
       "ToggleRequest": {
         "type": "object",
         "description": "Body for toggling a per-user flag (bookmark/subscription).",
@@ -22260,6 +27152,30 @@
           },
           "transaction_name": {
             "type": "string"
+          }
+        }
+      },
+      "TransactionOverviewResponse": {
+        "type": "object",
+        "description": "The performance overview: a window's figures, the same figures for the\nwindow of the same length just before it, and the window's trend.",
+        "required": [
+          "current",
+          "previous",
+          "series"
+        ],
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/OverviewFigures"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/OverviewFigures"
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransactionTimeseriesPoint"
+            },
+            "description": "Every bucket of the window, oldest first."
           }
         }
       },
@@ -22361,7 +27277,7 @@
           "failure_rate": {
             "type": "number",
             "format": "double",
-            "description": "Fraction (0.0–1.0) of transactions whose trace status is set and not \"ok\"."
+            "description": "Fraction (0.0–1.0) of transactions whose trace status is set and\nneither `ok`, `cancelled` nor `unknown`."
           },
           "last_seen": {
             "type": "string",
@@ -22432,6 +27348,53 @@
             "format": "double"
           }
         }
+      },
+      "UiPage": {
+        "type": "object",
+        "required": [
+          "path",
+          "scope"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Under the plugin's own URL: \"\" is its first page, \"funnels/:funnelId\" a deeper one."
+          },
+          "requires": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "One of the plugin's permissions, `resource:action`: the page, and its\nplace in the sidebar, are only for whoever holds it."
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          },
+          "sidebar": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Sidebar",
+                "description": "Shown in the sidebar of its scope."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "UiWidget": {
+        "type": "object",
+        "required": [
+          "zone"
+        ],
+        "properties": {
+          "zone": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "UpdateAlertIntegration": {
         "type": "object",
@@ -22546,6 +27509,17 @@
               }
             ]
           },
+          "statusDetails": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StatusDetailsUpdate",
+                "description": "Which release a `resolved` status resolves the issue in."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "substatus": {
             "type": [
               "string",
@@ -22575,6 +27549,51 @@
             ]
           },
           "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "UpdateOrgRelease": {
+        "type": "object",
+        "description": "DTO for `PUT /api/0/organizations/{org}/releases/{version}/`. Sentry\napplies `ref`, `url` and `dateReleased`; the `projects` sentry-cli sends\nare ignored, as Sentry's serializer has no such field.",
+        "properties": {
+          "commits": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CommitInput"
+            },
+            "description": "Replaces the release's commits (`sentry-cli releases set-commits`\nreading git), newest first."
+          },
+          "dateReleased": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "refs": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RefInput"
+            },
+            "description": "Commits to fetch from a repository integration. Rustrak has none,\nso any is refused as Sentry refuses an unknown repository; an empty\nlist clears the release's commits."
+          },
+          "url": {
             "type": [
               "string",
               "null"
@@ -22658,6 +27677,14 @@
             ],
             "format": "int64",
             "description": "The project's own events-per-minute limit. It can only tighten the\noperator's `MAX_EVENTS_PER_PROJECT_PER_MINUTE`, never raise it.\nAbsent leaves it as it is; `null` removes it."
+          },
+          "resolve_age": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Resolve an unresolved issue once it has gone this many hours without\nan event, from 1 to 720 (Sentry's `resolveAge`). Any later event\nreopens it as regressed. Absent leaves it as it is; `null` turns it\noff."
           },
           "slug": {
             "type": [
@@ -22787,7 +27814,8 @@
         "description": "Everything a user holds.",
         "required": [
           "assignments",
-          "personal_permissions"
+          "personal_permissions",
+          "personal_plugin_permissions"
         ],
         "properties": {
           "assignments": {
@@ -22802,6 +27830,12 @@
               "$ref": "#/components/schemas/Permission"
             },
             "description": "What their personal role holds; its places are in `assignments`."
+          },
+          "personal_plugin_permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PluginGrant"
+            }
           }
         }
       },
@@ -22962,6 +27996,299 @@
           "owner",
           "project"
         ]
+      },
+      "Vital": {
+        "type": "string",
+        "description": "The vitals a performance score is made of.",
+        "enum": [
+          "fcp",
+          "lcp",
+          "cls",
+          "ttfb",
+          "inp"
+        ]
+      },
+      "VitalStats": {
+        "type": "object",
+        "description": "One vital over a window: its 75th percentile, the spread around it, its\naverage score and how its measurements rate.",
+        "required": [
+          "vital",
+          "value",
+          "percentiles",
+          "score",
+          "count",
+          "distribution"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many measurements."
+          },
+          "distribution": {
+            "$ref": "#/components/schemas/RatingCounts"
+          },
+          "percentiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PercentileValue"
+            },
+            "description": "The 50th, 75th, 90th, 95th and 99th percentiles."
+          },
+          "score": {
+            "type": "number",
+            "format": "double",
+            "description": "Average score ratio, from 0 to 1."
+          },
+          "value": {
+            "type": "number",
+            "format": "double",
+            "description": "The 75th percentile, which Core Web Vitals are judged by:\nmilliseconds, or unitless for CLS."
+          },
+          "vital": {
+            "$ref": "#/components/schemas/Vital"
+          }
+        }
+      },
+      "WebVitalSample": {
+        "type": "object",
+        "description": "One measurement of a vital, and where it happened.",
+        "required": [
+          "value",
+          "score",
+          "page",
+          "target",
+          "resource",
+          "url",
+          "browser",
+          "device",
+          "connection",
+          "release",
+          "transaction_id",
+          "timestamp"
+        ],
+        "properties": {
+          "browser": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "connection": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The network's effective type (`4g`, `3g`...)."
+          },
+          "device": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`mobile` or `desktop`."
+          },
+          "page": {
+            "type": "string"
+          },
+          "release": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resource": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "score": {
+            "type": "number",
+            "format": "double"
+          },
+          "target": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "transaction_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The page load's transaction, when it is known."
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The page's URL."
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "WebVitalTarget": {
+        "type": "object",
+        "description": "One element a vital was about (an LCP's image, an INP's button), and how\nit did.",
+        "required": [
+          "target",
+          "resource",
+          "count",
+          "value",
+          "score",
+          "distribution"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "distribution": {
+            "$ref": "#/components/schemas/RatingCounts"
+          },
+          "resource": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The resource it loaded, for an LCP (an image's URL)."
+          },
+          "score": {
+            "type": "number",
+            "format": "double",
+            "description": "Average score ratio, from 0 to 1."
+          },
+          "target": {
+            "type": "string",
+            "description": "The element, as a CSS-like path (`body > img.hero`)."
+          },
+          "value": {
+            "type": "number",
+            "format": "double",
+            "description": "The 75th percentile."
+          }
+        }
+      },
+      "WebVitalsBreakdownRow": {
+        "type": "object",
+        "description": "One vital on one device or one browser.",
+        "required": [
+          "key",
+          "stats"
+        ],
+        "properties": {
+          "key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The device (`mobile`, `desktop`) or browser; `null` when the SDK\nsent nothing to tell it by."
+          },
+          "stats": {
+            "$ref": "#/components/schemas/VitalStats"
+          }
+        }
+      },
+      "WebVitalsPage": {
+        "type": "object",
+        "description": "One page's web vitals, and how much of the project's score it costs.",
+        "required": [
+          "page",
+          "pageloads",
+          "score",
+          "opportunity",
+          "vitals"
+        ],
+        "properties": {
+          "opportunity": {
+            "type": "number",
+            "format": "double",
+            "description": "The share of the project's score this page loses, from 0 to 1: the\npages' add up to one minus the project's score."
+          },
+          "page": {
+            "type": "string",
+            "description": "The route or URL the page loaded as (its transaction's name)."
+          },
+          "pageloads": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many page loads reported a vital."
+          },
+          "score": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "vitals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VitalStats"
+            }
+          }
+        }
+      },
+      "WebVitalsPoint": {
+        "type": "object",
+        "description": "One bucket of the trend: how its measurements rate.",
+        "required": [
+          "bucket",
+          "distribution"
+        ],
+        "properties": {
+          "bucket": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "distribution": {
+            "$ref": "#/components/schemas/RatingCounts"
+          }
+        }
+      },
+      "WebVitalsSummary": {
+        "type": "object",
+        "description": "A project's, or one page's, web vitals over a window.",
+        "required": [
+          "score",
+          "vitals",
+          "browsers"
+        ],
+        "properties": {
+          "browsers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The browsers the window's vitals came from, for the browser filter."
+          },
+          "score": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The performance score, from 0 to 1: each vital's average score\nweighted as Sentry weighs them, over the vitals with data. `null`\nwithout any."
+          },
+          "vitals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VitalStats"
+            },
+            "description": "The vitals with data, in score weight order."
+          }
+        }
       }
     },
     "securitySchemes": {

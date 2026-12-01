@@ -15,6 +15,8 @@ import {
   estimateSize,
   impactOf,
   nextReadIn,
+  pluginFrees,
+  pluginRowBytes,
   presetsWith,
   removedParts,
   summarize,
@@ -31,6 +33,7 @@ const settings: RetentionSettings = {
   frequency: 'daily',
   hour: 3,
   weekday: 0,
+  plugins: {},
 };
 
 const keepAll: RetentionSettings = {
@@ -111,6 +114,10 @@ describe('deletesAnything', () => {
   it('is false only while every kind of every project is kept forever', () => {
     expect(deletesAnything(settings)).toBe(true);
     expect(deletesAnything(keepAll)).toBe(false);
+  });
+
+  it("counts a plugin's history window, as the server's cleanup does", () => {
+    expect(deletesAnything({ ...keepAll, plugins: { hello: 30 } })).toBe(true);
   });
 });
 
@@ -198,6 +205,7 @@ describe('estimateSize', () => {
     logs: 3,
     issues_removed: 0,
     source_maps: 0,
+    plugin_rows: 0,
   };
 
   it('is not guessed before the figures to price it are in', () => {
@@ -223,6 +231,7 @@ describe('estimateBytes', () => {
           logs: 3,
           issues_removed: 0,
           source_maps: 0,
+          plugin_rows: 0,
         },
         projects,
       ),
@@ -239,6 +248,7 @@ describe('removedParts', () => {
       logs: 3,
       issues_removed: 1,
       source_maps: 4,
+      plugin_rows: 0,
     };
     expect(removedParts(counts, (key) => key)).toEqual([
       'unit.errors',
@@ -320,5 +330,57 @@ describe('compactedBytes', () => {
     });
     expect(compactedBytes([table(1_000, 200), table(500, 100)])).toBe(1_200);
     expect(compactedBytes([])).toBe(0);
+  });
+});
+
+describe('pluginRowBytes', () => {
+  it("prices a plugin's history row at its file over its rows", () => {
+    expect(
+      pluginRowBytes([
+        {
+          id: 'a',
+          name: 'A',
+          bytes: 1000,
+          quota_bytes: 0,
+          retention_days: null,
+          history: [{ table: 't', rows: 10, expired: 0 }],
+        },
+        {
+          id: 'b',
+          name: 'B',
+          bytes: 3000,
+          quota_bytes: 0,
+          retention_days: null,
+          history: [{ table: 't', rows: 10, expired: 0 }],
+        },
+      ]),
+    ).toBe(200);
+    expect(pluginRowBytes(undefined)).toBe(0);
+    expect(pluginRowBytes([])).toBe(0);
+  });
+});
+
+describe('pluginFrees', () => {
+  it("is what the next cleanup frees in plugins: each one's expired share of its file", () => {
+    expect(
+      pluginFrees([
+        {
+          id: 'a',
+          name: 'A',
+          bytes: 1000,
+          quota_bytes: 0,
+          retention_days: 30,
+          history: [{ table: 't', rows: 10, expired: 4 }],
+        },
+        {
+          id: 'b',
+          name: 'B',
+          bytes: 500,
+          quota_bytes: 0,
+          retention_days: null,
+          history: [],
+        },
+      ]),
+    ).toBe(400);
   });
 });

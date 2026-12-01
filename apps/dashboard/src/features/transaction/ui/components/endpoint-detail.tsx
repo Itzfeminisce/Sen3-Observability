@@ -1,4 +1,5 @@
 import type {
+  TimeBreakdownResponse,
   TransactionResponse,
   TransactionStatsResponse,
   TransactionsGetStatGroupTimeseriesResponse,
@@ -6,22 +7,28 @@ import type {
 import {
   BarsChart,
   cn,
-  formatSpanDuration,
+  FactList,
+  Figure,
+  FigureStrip,
   Tag,
   TimeSeriesChart,
 } from '@rustrak/ui';
 import type { ReactNode } from 'react';
 import { useFormatter, useTranslations } from 'use-intl';
 import {
+  type BreakdownPart,
+  breakdownParts,
+} from '@/features/transaction/model/breakdown';
+import {
   FAILURE_TEXT,
   failureTone,
   perMinute,
 } from '@/features/transaction/model/endpoints';
 import { useRelativeTime } from '@/shared/i18n/use-now';
-import { axisDuration, isDaily } from '@/shared/lib/chart-format';
-import { FactList, Figure, FigureStrip } from '@/shared/ui/components/figures';
+import { isDaily } from '@/shared/lib/chart-format';
 import { Link } from '@/shared/ui/components/link';
 import { useBucketLabel } from '@/shared/ui/hooks/use-bucket-label';
+import { useAxisDuration, useDuration } from '@/shared/ui/hooks/use-duration';
 
 /*
  * The pieces of an endpoint's page. The page lays them out the way the
@@ -42,6 +49,7 @@ export function EndpointFigures({
 }) {
   const t = useTranslations('performance.detail');
   const format = useFormatter();
+  const duration = useDuration();
   const tone = failureTone(group.failure_rate);
   const percent = (value: number) =>
     format.number(value, { style: 'percent', maximumFractionDigits: 1 });
@@ -58,11 +66,7 @@ export function EndpointFigures({
           })
         : null,
     ],
-    [
-      'p95',
-      formatSpanDuration(group.p95_ms),
-      t('p50', { time: formatSpanDuration(group.p50_ms) }),
-    ],
+    ['p95', duration(group.p95_ms), t('p50', { time: duration(group.p50_ms) })],
     [
       t('failures'),
       <span className={tone ? FAILURE_TEXT[tone] : undefined}>
@@ -75,7 +79,7 @@ export function EndpointFigures({
     [
       t('timeSpent'),
       percent(group.time_share),
-      t('totalTime', { time: formatSpanDuration(group.total_ms) }),
+      t('totalTime', { time: duration(group.total_ms) }),
     ],
   ];
 
@@ -100,15 +104,16 @@ export function EndpointFacts({
 }) {
   const t = useTranslations('performance.detail');
   const format = useFormatter();
+  const duration = useDuration();
   const relativeTime = useRelativeTime();
   const last = new Date(group.last_seen);
   const facts: [string, ReactNode][] = [
     [t('operation'), op && <span className="font-mono">{op}</span>],
     [t('environment'), environment ?? t('allEnvironments')],
-    ['p50', formatSpanDuration(group.p50_ms)],
-    ['p95', formatSpanDuration(group.p95_ms)],
-    ['p99', formatSpanDuration(group.p99_ms)],
-    [t('average'), formatSpanDuration(group.avg_ms)],
+    ['p50', duration(group.p50_ms)],
+    ['p95', duration(group.p95_ms)],
+    ['p99', duration(group.p99_ms)],
+    [t('average'), duration(group.avg_ms)],
     [
       t('lastSeen'),
       <span title={format.dateTime(last, 'dateTime')}>
@@ -134,6 +139,7 @@ export function LatencyChart({
 }) {
   const t = useTranslations('performance.detail');
   const label = useBucketLabel(isDaily(points));
+  const axisDuration = useAxisDuration();
   return (
     <TimeSeriesChart
       data={points.map((p) => ({
@@ -194,6 +200,7 @@ export function SlowestSamples({
 }) {
   const t = useTranslations('performance.detail');
   const relativeTime = useRelativeTime();
+  const duration = useDuration();
   if (rows.length === 0) {
     return <p className="px-5 text-fg-subtle text-meta">{t('noSamples')}</p>;
   }
@@ -229,9 +236,7 @@ export function SlowestSamples({
                   className="flex items-center gap-3 after:absolute after:inset-0"
                 >
                   <span className="w-16 shrink-0 text-right font-mono text-fg text-mono-sm tabular-nums">
-                    {row.duration_ms == null
-                      ? '–'
-                      : formatSpanDuration(row.duration_ms)}
+                    {row.duration_ms == null ? '–' : duration(row.duration_ms)}
                   </span>
                   <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-pill bg-surface-chip">
                     <span
@@ -269,5 +274,68 @@ export function SlowestSamples({
         })}
       </tbody>
     </table>
+  );
+}
+
+/** Each part's colour: the chart palette, the app's own time muted. */
+const PART_COLOR: Record<BreakdownPart, string> = {
+  db: 'bg-chart-1',
+  http: 'bg-chart-2',
+  cache: 'bg-chart-3',
+  template: 'bg-chart-4',
+  app: 'bg-chart-muted',
+};
+
+/**
+ * Where an average call's time goes: one bar split by part, then each part
+ * with its time and share, the biggest first.
+ */
+export function TimeBreakdown({
+  breakdown,
+}: {
+  breakdown: TimeBreakdownResponse;
+}) {
+  const t = useTranslations('performance.detail.breakdown');
+  const format = useFormatter();
+  const duration = useDuration();
+  const parts = breakdownParts(breakdown);
+  if (parts.length === 0) {
+    return <p className="text-fg-subtle text-meta">{t('empty')}</p>;
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex h-2 overflow-hidden rounded-pill bg-surface-chip">
+        {parts.map(({ part, share }) => (
+          <span
+            key={part}
+            className={cn('h-full', PART_COLOR[part])}
+            style={{ width: `${share * 100}%` }}
+          />
+        ))}
+      </div>
+      <ul className="flex flex-col gap-2 text-meta">
+        {parts.map(({ part, ms, share }) => (
+          <li key={part} className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className={cn('size-2 shrink-0 rounded-full', PART_COLOR[part])}
+            />
+            <span className="min-w-0 flex-1 truncate text-fg-secondary">
+              {t(`parts.${part}`)}
+            </span>
+            <span className="text-fg tabular-nums">{duration(ms)}</span>
+            <span className="w-12 text-right text-fg-subtle tabular-nums">
+              {format.number(share, {
+                style: 'percent',
+                maximumFractionDigits: 0,
+              })}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-fg-subtle text-hint">
+        {t('sampled', { count: breakdown.sampled })}
+      </p>
+    </div>
   );
 }

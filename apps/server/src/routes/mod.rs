@@ -16,6 +16,7 @@ pub mod monitors;
 pub mod oauth;
 pub mod otlp;
 pub mod period;
+pub mod plugins;
 pub mod projects;
 pub mod releases;
 pub mod roles;
@@ -23,6 +24,7 @@ pub mod saved_views;
 pub mod schedules;
 pub mod sentry_api;
 pub mod sessions;
+pub mod sidebar;
 pub mod sourcemaps;
 pub mod spans;
 pub mod stats;
@@ -31,6 +33,7 @@ pub mod team;
 pub mod telemetry;
 pub mod tokens;
 pub mod transactions;
+pub mod web_vitals;
 
 use actix_web::web;
 
@@ -50,6 +53,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
         .configure(invitations::configure)
         .configure(roles::configure)
         .configure(saved_views::configure)
+        .configure(sidebar::configure)
         .configure(alerts::configure)
         .configure(github::configure)
         .configure(releases::configure)
@@ -60,6 +64,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
         .configure(telemetry::configure)
         .configure(ingest::configure)
         .configure(otlp::configure)
+        .configure(plugins::configure)
         .service(
             web::scope("/api/projects/{project_id}")
                 .configure(projects::configure_project)
@@ -72,10 +77,12 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 .configure(members::configure_project)
                 .configure(saved_views::configure_project)
                 .configure(monitors::configure_project)
+                .configure(plugins::configure_project)
                 .configure(releases::configure_project)
                 .configure(sessions::configure_project)
                 .configure(spans::configure_project)
                 .configure(stats::configure_project)
-                .configure(transactions::configure_project),
+                .configure(transactions::configure_project)
+                .configure(web_vitals::configure_project),
         );
 }

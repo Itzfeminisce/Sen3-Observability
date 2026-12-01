@@ -1,6 +1,6 @@
 <div align="center">
   <a href="https://rustrak.dev">
-    <img src="https://raw.githubusercontent.com/rustrak/rustrak/main/apps/docs/public/logo.svg" alt="Rustrak" width="64" height="64" />
+    <img src="https://raw.githubusercontent.com/rustrak/rustrak/main/.github/assets/rustrak-wordmark.svg" alt="Rustrak" height="40" />
   </a>
   <h1>@rustrak/client</h1>
   <p>Official TypeScript client for the <a href="https://rustrak.dev">Rustrak</a> self-hosted error tracking API</p>
@@ -379,6 +379,8 @@ Every method, grouped as it hangs off the client (`client.issues.list(...)`).
 
 | Method | Endpoint | Description |
 |---|---|---|
+| `logs.attributeValues({ path })` | `GET /api/projects/{project_id}/logs/attributes/{key}/values` | Lists the values a string attribute takes in a project's recent logs, the most common first. |
+| `logs.attributes({ path })` | `GET /api/projects/{project_id}/logs/attributes` | Lists the attributes a project's recent logs carry, each with its type, for the search to offer as filters. |
 | `logs.get({ path })` | `GET /api/projects/{project_id}/logs/{log_id}` | Returns one of a project's logs, wherever it falls in the list. |
 | `logs.list({ path, query? })` | `GET /api/projects/{project_id}/logs` | Lists logs for a project with offset-based pagination (newest first by log timestamp), optionally filtered by level, trace id, message and window. |
 | `logs.volume({ path, query? })` | `GET /api/projects/{project_id}/logs/volume` | Counts a project's logs per level over time, with the list's filters. |
@@ -429,10 +431,20 @@ Every method, grouped as it hangs off the client (`client.issues.list(...)`).
 | Method | Endpoint | Description |
 |---|---|---|
 | `releases.create({ path, body })` | `POST /api/0/projects/{org_slug}/{project_slug}/releases/` | Sentry-compatible release creation. |
+| `releases.createDeploy({ path, body })` | `POST /api/0/organizations/{org_slug}/releases/{version}/deploys/` | Records that a release went out to an environment, in each of its projects or the listed ones: `sentry-cli releases deploys new`. |
+| `releases.createInOrganization({ path, body })` | `POST /api/0/organizations/{org_slug}/releases/` | Creates a release in each listed project, as `sentry-cli releases new` does. |
+| `releases.deleteInOrganization({ path })` | `DELETE /api/0/organizations/{org_slug}/releases/{version}/` | Deletes a release from every project that has it, unless an issue started in it or it has health data, as Sentry refuses to. |
 | `releases.finalize({ path, body })` | `PUT /api/0/projects/{org_slug}/{project_slug}/releases/{version}/` | Generic partial update (`ref`, `url`, `dateReleased`). |
 | `releases.get({ path, query? })` | `GET /api/projects/{project_id}/releases/{release}` | Gets one release with its events, new issues, environments and session health. |
+| `releases.getInOrganization({ path })` | `GET /api/0/organizations/{org_slug}/releases/{version}/` | Across the projects the caller can read, as `sentry-cli releases info` reads it. |
 | `releases.list({ path, query? })` | `GET /api/projects/{project_id}/releases` | Lists a project's releases, newest first, with the events, new issues, environments and session health of each. |
+| `releases.listCommits({ path })` | `GET /api/0/organizations/{org_slug}/releases/{version}/commits/` | Commits in the order they were set: `sentry-cli releases info --show-commits`. |
+| `releases.listDeploys({ path })` | `GET /api/0/organizations/{org_slug}/releases/{version}/deploys/` | Deploys, the latest per project and environment: `sentry-cli releases deploys list`. |
+| `releases.listInOrganization({ path })` | `GET /api/0/organizations/{org_slug}/releases/` | The releases of every project the caller can read, newest first: `sentry-cli releases list` without a project. |
+| `releases.listInProject({ path })` | `GET /api/0/projects/{org_slug}/{project_slug}/releases/` | One project's releases, newest first: `sentry-cli releases list` with a project. |
 | `releases.newIssues({ path, query? })` | `GET /api/projects/{project_id}/releases/{release}/new-issues` | Lists the issues first seen in a release. |
+| `releases.previousWithCommits({ path })` | `GET /api/0/organizations/{org_slug}/releases/{version}/previous-with-commits/` | The release before this one that has commits, or `{}`: where `sentry-cli releases set-commits` starts reading git. |
+| `releases.updateInOrganization({ path, body })` | `PUT /api/0/organizations/{org_slug}/releases/{version}/` | Updates a release in every project that has it: `ref`, `url` and `dateReleased`, which is what `sentry-cli releases finalize` sends. |
 
 ### Saved Views
 
@@ -485,6 +497,13 @@ Every method, grouped as it hangs off the client (`client.issues.list(...)`).
 | `settings.getMcp()` | `GET /api/settings/mcp` | Whether the MCP endpoint at `/mcp` is on. |
 | `settings.updateMcp({ body })` | `PUT /api/settings/mcp` | Turns the MCP endpoint at `/mcp` on or off (needs `mcp:update`). |
 
+### Sidebar
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `sidebar.getProjects()` | `GET /api/sidebar/projects` | How your sidebar lists the projects. |
+| `sidebar.updateProjects({ body })` | `PUT /api/sidebar/projects` | Replace how your sidebar lists the projects. |
+
 ### Source Maps
 
 | Method | Endpoint | Description |
@@ -521,6 +540,7 @@ Every method, grouped as it hangs off the client (`client.issues.list(...)`).
 | `storage.getAge()` | `GET /api/storage/age` | Rows per age bucket, per project and kind. |
 | `storage.getCleanupStatus()` | `GET /api/storage/cleanup/status` | Progress of the running cleanup, or the outcome of the last one. |
 | `storage.getCompaction()` | `GET /api/storage/compaction` | Whether the database file shrinks when data is deleted, and the disk a one-off compaction needs. |
+| `storage.getPlugins()` | `GET /api/storage/plugins` | Lists each installed plugin's data: its file, its quota, and its history (the tables with `created_at`) against its retention. |
 | `storage.getProjects()` | `GET /api/storage/projects` | Per-project counts and estimated weight. |
 | `storage.getRetention()` | `GET /api/storage/retention` | Gets the retention settings and the cleanup schedule. |
 | `storage.getSummary()` | `GET /api/storage/summary` | Row counts, DB size, and source-map weight. |
@@ -558,11 +578,42 @@ Every method, grouped as it hangs off the client (`client.issues.list(...)`).
 | Method | Endpoint | Description |
 |---|---|---|
 | `transactions.get({ path })` | `GET /api/projects/{project_id}/transactions/{transaction_id}` | Returns a single transaction with its full Sentry payload (spans, contexts, measurements, tags) for the performance detail view. |
+| `transactions.getOverview({ path, query? })` | `GET /api/projects/{project_id}/transactions/overview` | Returns how the project is doing over a window: calls, failure rate, p50 and p95 against the window of the same length just before it, and the window's trend bucket by bucket. |
+| `transactions.getQuery({ path, query? })` | `GET /api/projects/{project_id}/transactions/queries/{group}` | Returns one query shape over a window: how often it ran, its average and p95, its trend, the endpoints and jobs it runs in and its slowest calls. |
 | `transactions.getSpans({ path })` | `GET /api/projects/{project_id}/transactions/{transaction_id}/spans` | Returns the indexed spans extracted from a transaction, ordered for the waterfall view (by start_timestamp ascending). |
 | `transactions.getStatGroup({ path, query })` | `GET /api/projects/{project_id}/transactions/stats/group` | Returns the aggregate stats for a single transaction group — a direct lookup so the summary header works regardless of how many groups the project has. |
+| `transactions.getStatGroupBreakdown({ path, query })` | `GET /api/projects/{project_id}/transactions/stats/group/breakdown` | Returns where one endpoint's time goes, averaged per call over its latest calls in the window: database, outgoing HTTP, cache, templates and the app's own code. |
 | `transactions.getStatGroupTimeseries({ path, query })` | `GET /api/projects/{project_id}/transactions/stats/group/timeseries` | Returns one endpoint's trend over the window, every bucket present: how often it ran and failed, and its p50 and p95. |
 | `transactions.getStats({ path, query? })` | `GET /api/projects/{project_id}/transactions/stats` | Returns paginated aggregate performance stats (count, time spent, p50/p95/p99 latency, failure rate) grouped by transaction name + op, the most time spent first unless `sort` asks otherwise. |
 | `transactions.list({ path, query? })` | `GET /api/projects/{project_id}/transactions` | Lists transactions for a project with offset-based pagination (newest or slowest first), over a window of 90 days at most. |
+| `transactions.listQueries({ path, query? })` | `GET /api/projects/{project_id}/transactions/queries` | Lists the database queries of a window grouped by their shape (values, comments and layout taken out), the most time spent in the database first, with how often each ran, its average, its slowest run and its share of that time. |
+
+### Web Vitals
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `webVitals.getBreakdown({ path, query })` | `GET /api/projects/{project_id}/web-vitals/breakdown` | Returns one vital on each device or on each browser: where it is good and where it is not, the most measured first. |
+| `webVitals.getSummary({ path, query? })` | `GET /api/projects/{project_id}/web-vitals` | Returns the project's performance score over the window, or one page's, with each vital's 75th percentile and the spread around it, average score and how many of its measurements rate good, needing improvement and poor. |
+| `webVitals.getTimeseries({ path, query? })` | `GET /api/projects/{project_id}/web-vitals/timeseries` | Returns how the window's measurements rate bucket by bucket, every bucket present: how many were good, needed improvement and were poor. |
+| `webVitals.listPages({ path, query? })` | `GET /api/projects/{project_id}/web-vitals/pages` | Returns the pages with web vitals in the window, the one whose improvement would raise the project's score the most first, or its score for one vital when `vital` names it. |
+| `webVitals.listSamples({ path, query? })` | `GET /api/projects/{project_id}/web-vitals/samples` | Returns the window's worst measurements, ten at most, with where each happened: the page and its URL, the element, the browser, the device, the network and the page load's transaction. |
+| `webVitals.listTargets({ path, query? })` | `GET /api/projects/{project_id}/web-vitals/targets` | Returns what the window's vitals were about: an LCP's element and the resource it loaded, a layout shift's element, an interaction's target. |
+
+### plugins
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `plugins.configure({ path, body })` | `PUT /api/settings/plugins/{plugin}` | Chooses where an installed plugin runs. |
+| `plugins.install({ body })` | `POST /api/settings/plugins` | Installs a plugin package, or replaces the installed version of it. |
+| `plugins.installFromRegistry({ path })` | `POST /api/settings/plugins/registry/{plugin}` | Installs a published plugin, its newest version this Rustrak runs, verified against the signed index. |
+| `plugins.list()` | `GET /api/plugins` | Lists the installed plugins and what each adds to the dashboard. |
+| `plugins.projectSettings({ path })` | `GET /api/projects/{project_id}/plugin-settings/{plugin}` | Reads a plugin's settings in one project, without its secrets. |
+| `plugins.registry()` | `GET /api/settings/plugins/registry` | Lists the plugins the signed registry publishes, with the version this Rustrak runs. |
+| `plugins.registryReadme({ path })` | `GET /api/settings/plugins/registry/{plugin}/readme` | Reads a published plugin's README before it is installed, from the package the signed index lists. |
+| `plugins.setProjectSettings({ path, body })` | `PUT /api/projects/{project_id}/plugin-settings/{plugin}` | Writes a plugin's settings in one project: only its project settings. |
+| `plugins.setSettings({ path, body })` | `PUT /api/settings/plugins/{plugin}/settings` | Writes a plugin's settings for the whole instance, checked against its schema. |
+| `plugins.settings({ path })` | `GET /api/settings/plugins/{plugin}/settings` | Reads a plugin's settings for the whole instance, without its secrets. |
+| `plugins.uninstall({ path, query? })` | `DELETE /api/settings/plugins/{plugin}` | Uninstalls a plugin, keeping its data unless `purge`. |
 
 <!-- api:end -->
 

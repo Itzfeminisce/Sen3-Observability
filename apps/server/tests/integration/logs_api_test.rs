@@ -106,7 +106,14 @@ async fn test_list_logs_filters_by_level() {
     assert_eq!(items[0]["level"], "error");
 }
 
-async fn store_logs(pool: &rustrak::db::DbPool, project_id: i32, items: Value) {
+/// Stores `items`, each given the trace id every SDK sends when it has none.
+async fn store_logs(pool: &rustrak::db::DbPool, project_id: i32, mut items: Value) {
+    for item in items.as_array_mut().expect("items is an array") {
+        item.as_object_mut()
+            .expect("a log is an object")
+            .entry("trace_id")
+            .or_insert("5b8efff798038103d269b633813fc60c".into());
+    }
     let ctx = ProcessorCtx {
         pool: pool.clone(),
         project_id,
@@ -189,6 +196,286 @@ async fn test_list_logs_searches_the_message_ignoring_case() {
     )
     .await;
     assert_eq!(body["total_count"], 1);
+}
+
+/// One log per environment the SDK sent, and one sent with none.
+async fn logs_by_environment() -> (TestDb, i32, String) {
+    let (db, project, token) = recent_and_old_logs().await;
+    let now = Utc::now().timestamp() as f64;
+    let env =
+        |name: &str| serde_json::json!({"sentry.environment": {"value": name, "type": "string"}});
+    store_logs(
+        &db.pool,
+        project,
+        serde_json::json!([
+            {"timestamp": now - 5.0, "level": "error", "body": "prod boom", "attributes": env("production")},
+            {"timestamp": now - 4.0, "level": "info", "body": "staging ok", "attributes": env("staging")},
+        ]),
+    )
+    .await;
+    (db, project, token)
+}
+
+#[actix_web::test]
+async fn test_list_logs_filters_by_environment() {
+    let (db, project, token) = logs_by_environment().await;
+
+    let body = get_json(
+        &db.pool,
+        &format!("/api/projects/{project}/logs?environment=production"),
+        &token,
+    )
+    .await;
+    assert_eq!(body["total_count"], 1);
+    assert_eq!(body["items"][0]["body"], "prod boom");
+    assert_eq!(body["items"][0]["environment"], "production");
+
+    let body = get_json(&db.pool, &format!("/api/projects/{project}/logs"), &token).await;
+    assert_eq!(body["total_count"], 7);
+    // A log sent without one has none, as Relay leaves it.
+    assert_eq!(
+        body["items"].as_array().unwrap().last().unwrap()["environment"],
+        Value::Null
+    );
+}
+
+#[actix_web::test]
+async fn test_log_volume_filters_by_environment() {
+    let (db, project, token) = logs_by_environment().await;
+
+    let body = get_json(
+        &db.pool,
+        &format!("/api/projects/{project}/logs/volume?environment=staging&period=24h"),
+        &token,
+    )
+    .await;
+    assert_eq!(volume_total(&body), 1);
+}
+
+/// Logs carrying the attributes an app sends them with (#650), typed as
+/// Sentry SDKs type them.
+async fn logs_with_attributes() -> (TestDb, i32, String) {
+    let (db, project, token) = recent_and_old_logs().await;
+    let now = Utc::now().timestamp() as f64;
+    let attrs = |service: &str, tenant: i64, module: &str| {
+        serde_json::json!({
+            "service": {"value": service, "type": "string"},
+            "tenant_id": {"value": tenant, "type": "integer"},
+            "module": {"value": module, "type": "string"},
+            "user.email": {"value": "a@b.c", "type": "string"},
+        })
+    };
+    store_logs(
+        &db.pool,
+        project,
+        serde_json::json!([
+            {"timestamp": now - 5.0, "level": "error", "body": "card declined", "attributes": attrs("payment-api", 12345, "billing")},
+            {"timestamp": now - 4.0, "level": "info", "body": "login ok", "attributes": attrs("payment-api", 999, "authentication")},
+            {"timestamp": now - 3.0, "level": "info", "body": "login ok", "attributes": attrs("auth api", 12345, "authentication")},
+        ]),
+    )
+    .await;
+    (db, project, token)
+}
+
+async fn count(db: &TestDb, project: i32, token: &str, query: &str) -> Value {
+    let query = query
+        .replace('%', "%25")
+        .replace(' ', "%20")
+        .replace('"', "%22")
+        .replace('>', "%3E")
+        .replace('<', "%3C")
+        .replace('[', "%5B")
+        .replace(']', "%5D")
+        .replace(',', "%2C");
+    let body = get_json(
+        &db.pool,
+        &format!("/api/projects/{project}/logs?query={query}"),
+        token,
+    )
+    .await;
+    body["total_count"].clone()
+}
+
+#[actix_web::test]
+async fn test_list_logs_filters_by_attributes() {
+    let (db, project, token) = logs_with_attributes().await;
+
+    assert_eq!(count(&db, project, &token, "service:payment-api").await, 2);
+    // An integer attribute matches the number as written.
+    assert_eq!(count(&db, project, &token, "tenant_id:12345").await, 2);
+    // Several filters all hold, and the rest still searches the message.
+    assert_eq!(
+        count(
+            &db,
+            project,
+            &token,
+            "service:payment-api module:authentication"
+        )
+        .await,
+        1
+    );
+    assert_eq!(
+        count(&db, project, &token, "tenant_id:12345 login").await,
+        1
+    );
+    // A quoted value keeps its space; a dotted key is one attribute.
+    assert_eq!(
+        count(&db, project, &token, r#"service:"auth api""#).await,
+        1
+    );
+    assert_eq!(count(&db, project, &token, "user.email:a@b.c").await, 3);
+    // No such attribute, or another value, matches nothing.
+    assert_eq!(count(&db, project, &token, "service:nope").await, 0);
+    assert_eq!(count(&db, project, &token, "missing:x").await, 0);
+    // A key with nothing after its colon is message text.
+    assert_eq!(count(&db, project, &token, "declined:").await, 0);
+}
+
+#[actix_web::test]
+async fn test_list_logs_matches_any_of_several_values() {
+    let (db, project, token) = logs_with_attributes().await;
+
+    // The query bar writes several picks as one comma list, quoted when a
+    // value holds a space; Sentry writes `[a,b]`. Either is one OR.
+    assert_eq!(
+        count(&db, project, &token, r#"service:"auth api,payment-api""#).await,
+        3
+    );
+    assert_eq!(
+        count(&db, project, &token, "service:[payment-api,nope]").await,
+        2
+    );
+    assert_eq!(
+        count(&db, project, &token, "tenant_id:999,12345 module:billing").await,
+        1
+    );
+}
+
+#[actix_web::test]
+async fn test_list_logs_compares_number_attributes() {
+    let (db, project, token) = logs_with_attributes().await;
+    // A string that reads as a number is still a string: `>` skips it.
+    store_logs(
+        &db.pool,
+        project,
+        serde_json::json!([{"timestamp": Utc::now().timestamp() as f64, "level": "info",
+            "body": "text tenant", "attributes": {"tenant_id": {"value": "50000", "type": "string"}}}]),
+    )
+    .await;
+
+    assert_eq!(count(&db, project, &token, "tenant_id:>1000").await, 2);
+    assert_eq!(count(&db, project, &token, "tenant_id:<1000").await, 1);
+    assert_eq!(count(&db, project, &token, "tenant_id:>=12345").await, 2);
+    assert_eq!(count(&db, project, &token, "tenant_id:<=999").await, 1);
+    // The query bar's range, either end open.
+    assert_eq!(count(&db, project, &token, "tenant_id:500..13000").await, 3);
+    assert_eq!(count(&db, project, &token, "tenant_id:..999").await, 1);
+    assert_eq!(count(&db, project, &token, "tenant_id:1000..").await, 2);
+    // A string attribute is never compared as a number.
+    assert_eq!(count(&db, project, &token, "service:>1").await, 0);
+}
+
+#[actix_web::test]
+async fn test_log_attributes_lists_each_key_with_its_type() {
+    let (db, project, token) = logs_with_attributes().await;
+    store_logs(
+        &db.pool,
+        project,
+        serde_json::json!([{"timestamp": Utc::now().timestamp() as f64, "level": "info", "body": "x",
+            "attributes": {
+                "ratio": {"value": 0.5, "type": "double"},
+                "is_retry": {"value": true, "type": "boolean"},
+                "sentry.release": {"value": "1.0", "type": "string"},
+            }}]),
+    )
+    .await;
+
+    let body = get_json(
+        &db.pool,
+        &format!("/api/projects/{project}/logs/attributes"),
+        &token,
+    )
+    .await;
+    // Sorted by key; integer and double are both `number`, as in Sentry;
+    // Sentry's own `sentry.*` attributes have filters of their own.
+    assert_eq!(
+        body,
+        serde_json::json!([
+            {"key": "is_retry", "type": "boolean"},
+            {"key": "module", "type": "string"},
+            {"key": "ratio", "type": "number"},
+            {"key": "service", "type": "string"},
+            {"key": "tenant_id", "type": "number"},
+            {"key": "user.email", "type": "string"},
+        ])
+    );
+}
+
+#[actix_web::test]
+async fn test_log_attribute_values_lists_the_most_common_first() {
+    let (db, project, token) = logs_with_attributes().await;
+
+    let body = get_json(
+        &db.pool,
+        &format!("/api/projects/{project}/logs/attributes/service/values"),
+        &token,
+    )
+    .await;
+    assert_eq!(body, serde_json::json!(["payment-api", "auth api"]));
+
+    // A dotted key is one attribute; a number attribute has no values to offer.
+    let body = get_json(
+        &db.pool,
+        &format!("/api/projects/{project}/logs/attributes/user.email/values"),
+        &token,
+    )
+    .await;
+    assert_eq!(body, serde_json::json!(["a@b.c"]));
+    let body = get_json(
+        &db.pool,
+        &format!("/api/projects/{project}/logs/attributes/tenant_id/values"),
+        &token,
+    )
+    .await;
+    assert_eq!(body, serde_json::json!([]));
+}
+
+#[actix_web::test]
+async fn test_log_volume_filters_by_attributes() {
+    let (db, project, token) = logs_with_attributes().await;
+
+    let body = get_json(
+        &db.pool,
+        &format!("/api/projects/{project}/logs/volume?period=24h&query=tenant_id%3A12345%20level%3Aerror"),
+        &token,
+    )
+    .await;
+    // `level` is an attribute here like any other: none of these logs has one.
+    assert_eq!(volume_total(&body), 0);
+
+    let body = get_json(
+        &db.pool,
+        &format!(
+            "/api/projects/{project}/logs/volume?period=24h&query=tenant_id%3A12345&level=error"
+        ),
+        &token,
+    )
+    .await;
+    assert_eq!(volume_total(&body), 1);
+}
+
+#[actix_web::test]
+async fn test_environments_include_the_ones_logs_were_sent_from() {
+    let (db, project, token) = logs_by_environment().await;
+
+    let body = get_json(
+        &db.pool,
+        &format!("/api/projects/{project}/environments"),
+        &token,
+    )
+    .await;
+    assert_eq!(body, serde_json::json!(["production", "staging"]));
 }
 
 #[actix_web::test]
@@ -362,5 +649,144 @@ async fn test_get_log_answers_for_its_project_only() {
             .insert_header(("Authorization", format!("Bearer {}", token)))
             .to_request();
         assert_eq!(test::call_service(&app, req).await.status(), 404, "{uri}");
+    }
+}
+
+/// Logs stored before environments had a column get theirs from the
+/// `sentry.environment` attribute; one sent without it stays without.
+#[cfg(feature = "sqlite")]
+#[actix_web::test]
+async fn the_migration_fills_in_the_environment_of_stored_logs() {
+    use sqlx::migrate::Migrator;
+    use std::borrow::Cow;
+
+    const VERSION: i64 = 20261203000000;
+    let dir = tempfile::tempdir().unwrap();
+    let pool = sqlx::sqlite::SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect_with(
+            sqlx::sqlite::SqliteConnectOptions::new()
+                .filename(dir.path().join("m.sqlite"))
+                .create_if_missing(true),
+        )
+        .await
+        .unwrap();
+    let all = sqlx::migrate!("./migrations/sqlite");
+    let mut before = Migrator::new(std::path::Path::new("./migrations/sqlite"))
+        .await
+        .unwrap();
+    before.migrations = Cow::Owned(
+        all.migrations
+            .iter()
+            .filter(|m| m.version < VERSION)
+            .cloned()
+            .collect(),
+    );
+    before.run(&pool).await.unwrap();
+
+    let project_id: i32 = sqlx::query_scalar(
+        "INSERT INTO projects (name, slug, sentry_key) VALUES ('legacy', 'legacy', $1) RETURNING id",
+    )
+    .bind(Uuid::new_v4().to_string())
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    for (body, attributes) in [
+        (
+            "prod",
+            r#"{"sentry.environment":{"value":"production","type":"string"}}"#,
+        ),
+        ("none", r#"{"other":{"value":"x","type":"string"}}"#),
+        // Not a string: ingestion keeps no environment for it, so neither
+        // does the backfill.
+        (
+            "number",
+            r#"{"sentry.environment":{"value":42,"type":"integer"}}"#,
+        ),
+    ] {
+        sqlx::query(
+            "INSERT INTO logs (id, project_id, body, attributes, timestamp) \
+             VALUES ($1, $2, $3, $4, datetime('now'))",
+        )
+        .bind(Uuid::new_v4().to_string())
+        .bind(project_id)
+        .bind(body)
+        .bind(attributes)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+
+    all.run(&pool).await.unwrap();
+
+    let rows: Vec<(String, Option<String>)> =
+        sqlx::query_as("SELECT body, environment FROM logs ORDER BY body")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    assert_eq!(
+        rows,
+        [
+            ("none".to_string(), None),
+            ("number".to_string(), None),
+            ("prod".to_string(), Some("production".to_string()))
+        ]
+    );
+}
+
+/// What a non-conforming SDK can store: a bare member, a typed one with no
+/// value, a key the search grammar cannot name, one key typed two ways.
+/// Discovery skips what search cannot use and never fails on it.
+#[actix_web::test]
+async fn test_log_attributes_skip_what_search_cannot_use() {
+    let (db, project, token) = recent_and_old_logs().await;
+    let now = Utc::now().timestamp() as f64;
+    store_logs(
+        &db.pool,
+        project,
+        serde_json::json!([
+            {"timestamp": now, "level": "info", "body": "a", "attributes": {
+                "legacy": "plain",
+                "nothing": {"value": null, "type": "string"},
+                "http/route": {"value": "/a", "type": "string"},
+                "mixed": {"value": "x", "type": "string"},
+                "kept": {"value": "yes", "type": "string"},
+            }},
+            {"timestamp": now, "level": "info", "body": "b", "attributes": {
+                "mixed": {"value": 3, "type": "integer"},
+                "nothing": {"type": "string"},
+            }},
+        ]),
+    )
+    .await;
+
+    let body = get_json(
+        &db.pool,
+        &format!("/api/projects/{project}/logs/attributes"),
+        &token,
+    )
+    .await;
+    // One field per key: the string type, which equality reads for both.
+    assert_eq!(
+        body,
+        serde_json::json!([
+            {"key": "kept", "type": "string"},
+            {"key": "mixed", "type": "string"},
+            {"key": "nothing", "type": "string"},
+        ])
+    );
+
+    for (key, values) in [
+        ("nothing", serde_json::json!([])),
+        ("legacy", serde_json::json!([])),
+        ("mixed", serde_json::json!(["x"])),
+    ] {
+        let body = get_json(
+            &db.pool,
+            &format!("/api/projects/{project}/logs/attributes/{key}/values"),
+            &token,
+        )
+        .await;
+        assert_eq!(body, values, "{key}");
     }
 }

@@ -1,13 +1,13 @@
-import { Skeleton } from '@rustrak/ui';
+import { SettingsHeader, Skeleton } from '@rustrak/ui';
 import { noop, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Navigate } from '@tanstack/react-router';
 import { useTranslations } from 'use-intl';
 import { userQueries } from '@/features/user/api/queries';
 import { RoleDocument } from '@/features/user/ui/components/role-document';
 import { accessQueries, startIfAllowed } from '@/shared/api/permissions';
+import { editorCatalog } from '@/shared/lib/permission-matrix';
 import { NotAuthorized } from '@/shared/ui/components/not-authorized';
 import { PageLoading } from '@/shared/ui/components/page-loading';
-import { SettingsHeader } from '@/shared/ui/components/settings-header';
 import { usePermissions } from '@/shared/ui/hooks/use-permissions';
 
 export const Route = createFileRoute('/_authenticated/settings/roles/$roleId')({
@@ -52,7 +52,7 @@ function Role() {
         // A different role, or the saved one coming back, starts a fresh draft.
         key={`${role.id}:${JSON.stringify(role)}`}
         role={role}
-        catalog={catalog.resources}
+        catalog={editorCatalog(catalog)}
         canEdit={permissions.can('roles', 'update')}
         canDelete={permissions.can('roles', 'delete')}
       />

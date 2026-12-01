@@ -1,4 +1,8 @@
-import type { ProjectResponse, UserResponse } from '@rustrak/client';
+import type {
+  ProjectResponse,
+  SidebarProjects,
+  UserResponse,
+} from '@rustrak/client';
 import {
   BackIcon,
   Breadcrumbs,
@@ -21,13 +25,22 @@ import {
   SidebarSubmenu,
   SidebarUser,
   SignOutIcon,
+  Tag,
   TeamIcon,
 } from '@rustrak/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useLocation, useMatch } from '@tanstack/react-router';
 import { PlatformIcon } from 'platformicons';
 import { useTranslations } from 'use-intl';
+import { pluginIcon } from '@/features/plugin/model/icon';
+import {
+  activeEntry,
+  type PluginNavGroup,
+  usePluginNav,
+} from '@/features/plugin/ui/hooks/use-plugin-nav';
 import { projectQueries } from '@/features/project/api/queries';
+import { sidebarProjects } from '@/features/project/model/sidebar';
+import { SidebarOptions } from '@/features/project/ui/components/sidebar-options';
 import { userMutations } from '@/features/user/api/mutations';
 import type { Permissions } from '@/shared/lib/permissions';
 import { Link } from '@/shared/ui/components/link';
@@ -54,6 +67,7 @@ import {
   PROJECT_SETTINGS,
   shownInProject,
   WORKSPACE_SETTINGS,
+  workspaceGroups,
 } from './nav';
 
 /**
@@ -69,9 +83,6 @@ import {
  * and settings (every settings page, the instance's and each project's).
  * Moving between them is a `SidebarScope` change, so it slides.
  */
-
-/** How many projects the workspace sidebar lists under its heading. */
-const SIDEBAR_PROJECTS = 5;
 
 export type FrameProject = Pick<
   ProjectResponse,
@@ -328,13 +339,13 @@ function SettingsNav({
           <SettingsLink key={entry.key} entry={entry} pathname={pathname} />
         ))}
       </SidebarGroup>
-      <SidebarGroup label={tSettings('nav.groupWorkspace')}>
-        {WORKSPACE_SETTINGS.filter((e) => allowed(e, permissions)).map(
-          (entry) => (
+      {workspaceGroups(permissions).map((group) => (
+        <SidebarGroup key={group.label} label={tSettings(`nav.${group.label}`)}>
+          {group.pages.map((entry) => (
             <SettingsLink key={entry.key} entry={entry} pathname={pathname} />
-          ),
-        )}
-      </SidebarGroup>
+          ))}
+        </SidebarGroup>
+      ))}
       {listed.length > 0 ? (
         <SidebarGroup label={t('switcher.projects')}>
           {listed.map((option) => {
@@ -380,6 +391,7 @@ function ProjectNav({
   const base = `/projects/${project.id}`;
   const active = activePage(pathname, base);
   const shown = (page: NavPage) => shownInProject(page, permissions, project);
+  const pluginPages = usePluginNav(project.id);
   return (
     <>
       <SidebarItem
@@ -406,21 +418,47 @@ function ProjectNav({
           </SidebarGroup>
         ),
       )}
+      <PluginGroups groups={pluginPages} pathname={pathname} />
     </>
   );
 }
+
+const DEFAULT_SIDEBAR: SidebarProjects = {
+  sort: 'manual',
+  order: [],
+  hidden: [],
+};
 
 /** Above any one project: the list of them, the team, and the projects. */
 function WorkspaceNav({
   projects,
   permissions,
 }: {
-  projects: ProjectOption[];
+  projects: ProjectResponse[];
   permissions: Permissions;
 }) {
   const t = useTranslations('projects');
   const tSettings = useTranslations('settings');
   const pathname = usePathname();
+  // Until the reader's own setup arrives, every project in the default
+  // order: the same thing the default setup says.
+  const saved = useQuery(projectQueries.sidebar());
+  const prefs = saved.data ?? DEFAULT_SIDEBAR;
+  // ponytail: the picker's first 100 projects; the list endpoint's search
+  // when an instance has more.
+  const byActivity = useQuery({
+    ...projectQueries.pickerByActivity(),
+    enabled: prefs.sort === 'activity',
+  }).data?.items;
+  // Every project in the chosen sort, hidden ones too: the options list
+  // them all so a hidden one can be switched back on.
+  const sorted = sidebarProjects(
+    prefs.sort === 'activity' ? (byActivity ?? projects) : projects,
+    { ...prefs, hidden: [] },
+  );
+  const hidden = new Set(prefs.hidden);
+  const listed = sorted.filter((p) => !hidden.has(p.id));
+  const pluginPages = usePluginNav();
   return (
     <>
       <SidebarItem
@@ -447,11 +485,19 @@ function WorkspaceNav({
           render={<Link href="/settings/team" />}
         />
       ) : null}
+      <PluginGroups groups={pluginPages} pathname={pathname} />
       {projects.length > 0 ? (
-        <SidebarGroup label={t('switcher.projects')}>
-          {/* ponytail: the first few, until settings lets the reader
-                    choose which ones are pinned here. */}
-          {projects.slice(0, SIDEBAR_PROJECTS).map((option) => (
+        <SidebarGroup
+          label={t('switcher.projects')}
+          // Only once the saved setup is here: each change sends it whole,
+          // and one sent from the default would overwrite it.
+          action={
+            saved.data ? (
+              <SidebarOptions projects={sorted} prefs={saved.data} />
+            ) : null
+          }
+        >
+          {listed.map((option) => (
             <SidebarItem
               key={option.id}
               leading={<ProjectLogo project={option} size={18} />}
@@ -501,6 +547,13 @@ function SettingsLink({
       label={tSettings(`nav.${entry.key}` as 'nav.account')}
       // A page with pages under it -- an integration's own -- stays marked.
       active={isUnder(pathname, entry.href)}
+      badge={
+        entry.beta ? (
+          <Tag tone="brand" variant="soft">
+            {tSettings('nav.beta')}
+          </Tag>
+        ) : undefined
+      }
       render={<Link href={entry.href} />}
     />
   );
@@ -578,6 +631,9 @@ export function AppBreadcrumbs() {
       },
       ...trailCrumbs(trail),
     ];
+  } else if (isUnder(pathname, `${base}/plugins`)) {
+    // A plugin's page names its whole trail (usePluginPageTrail).
+    items = [...projectCrumb, ...trailCrumbs(trail)];
   } else if (project) {
     const page = activePage(pathname, base);
     items = [
@@ -648,6 +704,15 @@ function useMobileBack(
           settingsPage.href,
         );
   }
+  if (isUnder(pathname, `${base}/plugins`)) {
+    // A plugin's page names its whole trail: back is its last link.
+    const linked = trail.findLast(
+      (crumb, i) => crumb.href && i < trail.length - 1,
+    );
+    return linked?.href
+      ? { label: linked.label, href: linked.href }
+      : undefined;
+  }
   if (project) {
     const page = activePage(pathname, base);
     const section = page?.href ? `${base}${page.href}` : null;
@@ -678,4 +743,30 @@ function backFrom(
   return linked?.href
     ? { label: linked.label, href: linked.href }
     : { label: sectionLabel, href: sectionHref };
+}
+
+/** Each plugin's pages, under the plugin's own name. */
+function PluginGroups({
+  groups,
+  pathname,
+}: {
+  groups: readonly PluginNavGroup[];
+  pathname: string;
+}) {
+  return groups.map((group) => {
+    const active = activeEntry(group.entries, pathname);
+    return (
+      <SidebarGroup key={group.id} label={group.name}>
+        {group.entries.map((page) => (
+          <SidebarItem
+            key={page.key}
+            icon={pluginIcon(page.icon)}
+            label={page.label}
+            active={page.key === active}
+            render={<Link href={page.href} />}
+          />
+        ))}
+      </SidebarGroup>
+    );
+  });
 }

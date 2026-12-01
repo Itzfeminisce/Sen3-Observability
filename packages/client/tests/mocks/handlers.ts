@@ -4,7 +4,7 @@ import type { FieldError } from '../../src/errors.js';
 const BASE_URL = 'http://localhost:8080';
 
 /**
- * The nine `type` literals `AppError::error_response` can emit
+ * The ten `type` literals `AppError::error_response` can emit
  * (`apps/server/src/error.rs`). Declaring them as a union means a typo in a
  * fixture is a compile error rather than a body that silently stops matching
  * the server.
@@ -18,7 +18,9 @@ export type AppErrorType =
   | 'PayloadTooLarge'
   | 'DatabaseError'
   | 'InternalError'
-  | 'ServiceUnavailable';
+  | 'ServiceUnavailable'
+  | 'BadGateway'
+  | 'TooManyRequests';
 
 /**
  * The `Display` prefix `thiserror` puts in front of each variant's detail, from
@@ -38,6 +40,8 @@ export const APP_ERROR_PREFIXES = {
   DatabaseError: 'Database error: ',
   InternalError: 'Internal server error: ',
   ServiceUnavailable: 'Service unavailable: ',
+  BadGateway: 'Bad gateway: ',
+  TooManyRequests: 'Too many requests, seconds to wait: ',
 } as const satisfies Record<AppErrorType, string>;
 
 /**
@@ -56,6 +60,8 @@ export const APP_ERROR_STATUS = {
   DatabaseError: 500,
   InternalError: 500,
   ServiceUnavailable: 503,
+  BadGateway: 502,
+  TooManyRequests: 429,
 } as const satisfies Record<AppErrorType, number>;
 
 /**
@@ -84,7 +90,9 @@ export const INTERNAL_ERROR_MESSAGE = 'Internal server error';
  * fixture that passed its own 500 message would be testing a body the server
  * stopped emitting. Passing one throws. `incidentId` is what a 500 carries
  * instead, and it is optional here because a proxy-generated 5xx and a server
- * older than gh-233 both send a body without one.
+ * older than gh-233 both send a body without one. `BadGateway` and
+ * `ServiceUnavailable` are the exception: the server sends their `Display`
+ * (so they take a message, like a 4xx) and no incident id.
  *
  * `fields` mirrors the server exactly: `ErrorDetail.fields` is
  * `#[serde(skip_serializing_if = "Vec::is_empty")]`, so an absent or empty list
@@ -99,16 +107,23 @@ export function appErrorResponse(
   options?: { incidentId?: string },
 ) {
   const status = APP_ERROR_STATUS[type];
-  const isServerError = status >= 500;
+  // `error_response` leaves these two 5xx in their own words, with no incident.
+  const isRedacted =
+    status >= 500 && type !== 'BadGateway' && type !== 'ServiceUnavailable';
 
-  if (isServerError && message !== undefined) {
+  if (isRedacted && message !== undefined) {
     throw new Error(
-      `appErrorResponse('${type}', ...) takes no message: every 5xx body is ` +
+      `appErrorResponse('${type}', ...) takes no message: its body is ` +
         `${JSON.stringify(INTERNAL_ERROR_MESSAGE)}, fixed by the server.`,
     );
   }
-  if (!isServerError && message === undefined) {
+  if (!isRedacted && message === undefined) {
     throw new Error(`appErrorResponse('${type}', ...) requires a message.`);
+  }
+  if (!isRedacted && options?.incidentId !== undefined) {
+    throw new Error(
+      `appErrorResponse('${type}', ...) takes no incidentId: the server sends none.`,
+    );
   }
 
   const prefix = APP_ERROR_PREFIXES[type];
@@ -123,7 +138,7 @@ export function appErrorResponse(
     {
       error: {
         type,
-        message: isServerError ? INTERNAL_ERROR_MESSAGE : message,
+        message: isRedacted ? INTERNAL_ERROR_MESSAGE : message,
         ...(fields !== undefined && fields.length > 0 ? { fields } : {}),
         ...(options?.incidentId !== undefined
           ? { incident_id: options.incidentId }
@@ -154,6 +169,7 @@ export const mockProjects = [
     rate_limited_event_count: 0,
     rate_limit_per_minute: null,
     rate_limit_per_hour: null,
+    resolve_age: null,
     created_at: '2026-01-20T10:00:00.000Z',
     updated_at: '2026-01-20T10:00:00.000Z',
     platform: 'javascript',
@@ -171,6 +187,7 @@ export const mockProjects = [
     rate_limited_event_count: 0,
     rate_limit_per_minute: null,
     rate_limit_per_hour: null,
+    resolve_age: null,
     created_at: '2026-01-19T10:00:00.000Z',
     updated_at: '2026-01-19T10:00:00.000Z',
     platform: null,
@@ -220,6 +237,7 @@ export const handlers = [
       rate_limited_event_count: 0,
       rate_limit_per_minute: null,
       rate_limit_per_hour: null,
+      resolve_age: null,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
       // Mirrors the server: an omitted platform stays NULL, a supplied one is

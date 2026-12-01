@@ -21,7 +21,10 @@ const WINDOW: Duration = Duration::from_secs(60);
 
 /// Starts the SDK when `SEN3_SELF_DSN` is set. Keep the guard alive.
 pub fn init(config: &Config) -> Option<ClientInitGuard> {
-    let dsn = config.self_dsn.as_deref()?;
+    let dsn = config
+        .self_dsn
+        .as_ref()
+        .map(crate::config::Secret::expose)?;
     let Ok(dsn) = dsn.parse() else {
         log::warn!("SEN3_SELF_DSN is not a valid DSN; self-reporting is off");
         return None;

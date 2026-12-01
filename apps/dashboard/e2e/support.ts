@@ -195,7 +195,7 @@ export async function sendError(
 export async function sendTransaction(
   request: APIRequestContext,
   dsn: string,
-  txn: { name: string; durationMs: number; span: string },
+  txn: { name: string; durationMs: number; span: string; op?: string },
 ) {
   const end = Date.now() / 1000;
   const start = end - txn.durationMs / 1000;
@@ -211,7 +211,11 @@ export async function sendTransaction(
         start_timestamp: start,
         timestamp: end,
         contexts: {
-          trace: { trace_id: trace, span_id: hex(8), op: 'http.server' },
+          trace: {
+            trace_id: trace,
+            span_id: hex(8),
+            op: txn.op ?? 'http.server',
+          },
         },
         spans: [
           {
@@ -232,7 +236,12 @@ export async function sendTransaction(
 export async function sendLogs(
   request: APIRequestContext,
   dsn: string,
-  lines: { level: string; body: string }[],
+  lines: {
+    level: string;
+    body: string;
+    environment?: string;
+    attributes?: Record<string, string>;
+  }[],
 ) {
   const response = await sendEnvelope(request, dsn, [
     [
@@ -242,10 +251,17 @@ export async function sendLogs(
         content_type: 'application/vnd.sentry.items.log+json',
       },
       {
-        items: lines.map((line) => ({
+        items: lines.map(({ environment, attributes = {}, ...line }) => ({
           ...line,
           timestamp: Date.now() / 1000,
           trace_id: hex(16),
+          // Where every SDK puts them: typed attributes.
+          attributes: Object.fromEntries(
+            Object.entries({
+              ...attributes,
+              ...(environment && { 'sentry.environment': environment }),
+            }).map(([key, value]) => [key, { value, type: 'string' }]),
+          ),
         })),
       },
     ],
@@ -297,18 +313,19 @@ export async function sendFeedback(
 }
 
 /**
- * A second person with no access to anything, created the way a real one is:
+ * A second person, with no access to anything unless `role` gives it, created the way a real one is:
  * invited by the admin, then accepting with a password. Returns a page in
  * their own browser, signed in by the acceptance.
  */
 export async function createMember(
   request: APIRequestContext,
   browser: Browser,
+  role = 'member',
 ) {
   const email = `${unique('member')}@e2e.test`;
   const password = 'member-password';
   const invitation = await request.post('/api/invitations', {
-    data: { email, role: 'member' },
+    data: { email, role },
   });
   expect(invitation.status()).toBe(201);
   const { token } = await invitation.json();

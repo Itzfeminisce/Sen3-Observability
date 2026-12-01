@@ -5,6 +5,7 @@ use crate::error::{AppError, AppResult};
 use crate::models::SpanColumns;
 use crate::protocol::{clamp, extract_timestamp, is_stale, relay_level};
 use crate::services::gen_ai::{extract_gen_ai_columns, is_ai_span, GenAiColumns};
+use crate::services::web_vitals::{event_browser, PageVitals, Targets, Vital};
 use bytes::Bytes;
 use uuid::Uuid;
 
@@ -73,16 +74,42 @@ impl TransactionProcessor {
         let release = extract_str(&data, "release", 200);
         let environment = extract_str(&data, "environment", 64);
         let server_name = extract_str(&data, "server_name", 255);
-        let level = data
-            .get("level")
-            .and_then(|v| v.as_str())
-            .and_then(relay_level)
-            .unwrap_or("info");
+        let level = data.get("level").and_then(relay_level).unwrap_or("info");
         let sdk = data.get("sdk").unwrap_or(&serde_json::Value::Null);
         let sdk_name = extract_str(sdk, "name", 255);
         let sdk_version = extract_str(sdk, "version", 255);
 
         let id = Uuid::new_v4();
+
+        // A page load's vitals, the ones Sentry's Web Vitals reads from a
+        // transaction (`span.op:pageload`).
+        // The page load span's attributes: what the vitals were about.
+        let attributes = data
+            .pointer("/contexts/trace/data")
+            .unwrap_or(&serde_json::Value::Null);
+        let vitals = match (op.as_deref(), &span_id) {
+            (Some("pageload"), Some(span_id)) => Some(PageVitals {
+                page: transaction_name.clone(),
+                browser: event_browser(&data),
+                environment: non_empty(&environment).map(str::to_string),
+                release: non_empty(&release).map(str::to_string),
+                trace_id: trace_id.clone(),
+                span_id: span_id.clone(),
+                pageload_span_id: Some(span_id.clone()),
+                transaction_id: Some(id),
+                timestamp,
+                vitals: Vital::from_measurements(&data["measurements"]),
+                targets: Targets::read(attributes, "", None),
+                url: data
+                    .pointer("/request/url")
+                    .and_then(|url| url.as_str())
+                    .map(str::to_string),
+                connection: attributes["effectiveConnectionType"]
+                    .as_str()
+                    .map(str::to_string),
+            }),
+            _ => None,
+        };
 
         // The spans are stored once, as `spans` rows the transaction endpoint
         // rebuilds them from. They stay in the payload when there are none
@@ -171,6 +198,7 @@ impl TransactionProcessor {
                     parent_span_id: parent_span_id.clone(),
                     description: Some(transaction_name.clone()),
                     description_id: None,
+                    query_shape: None,
                     status: status.clone(),
                     // The root is its own segment.
                     segment_id: Some(root_span_id.clone()),
@@ -250,6 +278,9 @@ impl TransactionProcessor {
         }
 
         insert_span_rows(&mut tx, ctx.project_id, rows).await?;
+        if let Some(vitals) = vitals {
+            vitals.insert(&mut tx, ctx.project_id).await?;
+        }
 
         tx.commit().await?;
 
@@ -299,14 +330,17 @@ fn span_row(
     // The transaction's scope is read from the transaction
     // (`span_scope!`), not repeated on each of its spans. An AI span keeps
     // a copy: the agents pages filter `spans` by environment, through
-    // indexes that hold it.
+    // indexes that hold it. A database query keeps the environment, for
+    // the same reason on the Queries tab.
     // Any other span keeps none, not even one it names itself: a span in
     // a transaction is of that transaction's, as it was when each was
     // stamped with it, and as Relay makes its platform.
     let own = row.is_ai();
     row.platform = platform.filter(|_| own).map(str::to_string);
     row.release = release.filter(|_| own).map(str::to_string);
-    row.environment = environment.filter(|_| own).map(str::to_string);
+    row.environment = environment
+        .filter(|_| own || row.query_shape.is_some())
+        .map(str::to_string);
     row
 }
 

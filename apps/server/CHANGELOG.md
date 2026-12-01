@@ -1,5 +1,53 @@
 # @rustrak/server
 
+## 0.36.1
+
+### Patch Changes
+
+- [`2076469`](https://github.com/rustrak/rustrak/commit/207646950b4fa8d310a04a2a4f4ddf7cbd6dcd13) Thanks [@AbianS](https://github.com/AbianS)! - Alert channel secrets are never returned by the REST API or MCP and survive an update that leaves them out or sends the mask back. The performance page and Queries tab read their window from the index instead of every span, and the overview uses far less memory. MCP OAuth accepts CIMD clients such as ChatGPT that list `none` among their auth methods. Durations are written in the reader's language, and the performance overview, scope bar and DataTable columns lay out correctly (@Florian95).
+
+## 0.36.0
+
+### Minor Changes
+
+- [`ff901bd`](https://github.com/rustrak/rustrak/commit/ff901bd809acbe8fa49ab20bcf99effb246c72d3) Thanks [@AbianS](https://github.com/AbianS)! - Performance overview with a web/jobs switch, a Queries tab that groups database spans by shape (@Florian95), and a time breakdown per endpoint. Logs filter by attribute, and every filter takes several values. Mattermost preset for custom webhooks and a fuller text fallback in Slack alerts. Japanese locale (@KazuumiN). The MCP server and its OAuth sign-in follow DASHBOARD_URL and plugin public files stay on PUBLIC_URL (@lutek). The thread view shows the whole exception chain and reads the nulls sentry-ruby sends (@Florian95). The session aggregator flush takes its write lock up front (@amartidandqdq).
+
+## 0.35.0
+
+### Minor Changes
+
+- [`0cb5660`](https://github.com/rustrak/rustrak/commit/0cb5660691362ed4d2d2edbb67e99770fa368015) Thanks [@AbianS](https://github.com/AbianS)! - Auto resolve: a project setting (1 to 720 hours) that resolves unresolved issues once they go that long without an event, checked every 10 minutes and mirrored to GitHub. Logs keep their environment, with an Environment filter and a table whose lines open in place. The server gives memory back after ingest bursts: variable-size inserts are no longer cached, the SQLite pool defaults to 4 connections, and password hashing runs one at a time. Project cards keep their figures inside the card.
+
+## 0.34.1
+
+### Patch Changes
+
+- [`6d9d141`](https://github.com/rustrak/rustrak/commit/6d9d14179366bedc1d90c86ae561e7b124f4d2a1) Thanks [@AbianS](https://github.com/AbianS)! - Plugins use less memory and fewer threads: installing one no longer leaves compiler memory resident, every call runs on one shared pool of four threads with a queue that answers 503 after five seconds, a plugin that sleeps past its time budget is stopped at once, and a `noexec` plugin directory no longer recompiles plugins at every boot. Settings › Plugins becomes a searchable catalog with a plugin's README before installing it and `rustrak-plugin new` is interactive.
+
+## 0.34.0
+
+### Minor Changes
+
+- [`3ae1d4b`](https://github.com/rustrak/rustrak/commit/3ae1d4b2fa27a9cd8a3edd8d3eb5dc0559a43b08) Thanks [@AbianS](https://github.com/AbianS)! - Plugins (beta). Rustrak installs and runs plugins compiled to WebAssembly components, each sandboxed per request with its own SQLite file, settings, permissions and pages in the dashboard, installed from a signed registry or a `.rtp` package. The plugin SDK ships with each release: `@rustrak/plugin` (the `rustrak-plugin` CLI and the UI framework) on npm and the `rustrak-plugin` crate on crates.io. `@rustrak/client` gains the plugin and plugin storage endpoints.
+
+## 0.33.0
+
+### Minor Changes
+
+- [`c4d1b6c`](https://github.com/rustrak/rustrak/commit/c4d1b6c92bbc16a08eed4d062ccf714877a8a83d) Thanks [@AbianS](https://github.com/AbianS)! - Security audit fixes: password login is rate limited and no longer reveals which accounts exist, the first SSO login on an empty instance must come from `OIDC_ADMIN_GROUPS`, SSO auto-links only into verified emails, cross-site session requests are refused, frame and artifact-bundle limits, per-integration SMTP credentials and public SMTP hosts, and secrets kept out of logs. `RUSTRAK_BOOTSTRAP_TOKEN` takes its value and never prints it, and the Docker image keeps the ingest queue on `/data`. The projects list gets search, sort by recent activity, creation or name, and saved views; the sidebar shows every project, and each user can sort, hide and reorder them. sentry-cli's organization-level releases API (`releases new`, `finalize`, `set-commits`, `deploys`, `list`, `info`, `delete`) with release deploys and commits. The Reactivated alert, which could never fire, is removed. Ingestion matches Relay on item size limits, Python log levels, offset-less timestamps, per-entry log and span parsing, and session clock drift and errored counts. PostgreSQL hash columns become `VARCHAR` so their indexes are used. The issue culprit is computed as Sentry does (@HEOJUNFO), and an email alert still reaches the other recipients when one is refused (@HEOJUNFO).
+
+## 0.32.0
+
+### Minor Changes
+
+- [`a33d324`](https://github.com/rustrak/rustrak/commit/a33d324891193646171b009e5f472f27574ed190) Thanks [@AbianS](https://github.com/AbianS)! - Web vitals from the browser SDK (LCP, INP, CLS, FCP and TTFB) are stored per page load and scored as Sentry scores them, with what each one was about: the LCP element and resource, the shifted element, the interaction target, the device and the network. Six new `/api/projects/{project_id}/web-vitals` endpoints read them per page, device, browser and element, and `@rustrak/client` gains `webVitals`. Browser projects get a Web Vitals page with the Core Web Vitals verdict, where to start, the pages ranked by what they cost, and a page per vital with how to fix it and its worst page loads.
+
+## 0.31.0
+
+### Minor Changes
+
+- [`69d40a0`](https://github.com/rustrak/rustrak/commit/69d40a00187a6e03a119fd6610102eb25773555c) Thanks [@AbianS](https://github.com/AbianS)! - Release-aware resolutions: releases are ordered by semver (or by creation date when a project does not use semver) and created from the first event that names them, issues can be resolved in the current release or in a chosen one, and a regression reopens an issue only for an event from the fix release or later, so a staggered rollout no longer reopens it. `statusDetails` is now camelCase (`inNextRelease`, `inRelease`) on the issue API, bulk update and MCP tool. New declarative bootstrap file (`RUSTRAK_CONFIG=rustrak.toml`) that declares the superuser, projects with fixed ids and DSNs, and API tokens. OIDC discovery runs in the background with retries, so an unreachable provider no longer stops the server (@Goldloli). The transaction failure rate leaves out `cancelled` and `unknown`, as Sentry does (@Goldloli). Check-in ids that are not RFC 4122 UUIDs no longer break the Crons page (@HEOJUNFO). Settings header actions wrap on phones. `url` bumped to 2.5.9 for RUSTSEC-2026-0592.
+
 ## 0.30.1
 
 ### Patch Changes

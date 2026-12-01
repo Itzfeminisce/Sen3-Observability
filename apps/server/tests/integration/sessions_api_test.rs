@@ -20,7 +20,9 @@ use rustrak::services::session::SessionService;
 // ── seed helpers ─────────────────────────────────────────────────────────────
 
 /// Insert one row into session_counts.
-/// `hours_ago` controls how old the bucket timestamp is.
+/// `hours_ago` controls how old the bucket timestamp is. `errored` is
+/// Sentry's (non-fatal) errored; the row stores every errored session,
+/// crashed and abnormal included, as the aggregator writes it.
 #[allow(clippy::too_many_arguments)]
 async fn seed_count(
     pool: &DbPool,
@@ -46,7 +48,7 @@ async fn seed_count(
     .bind(env)
     .bind(hours_ago.to_string())
     .bind(total)
-    .bind(errored)
+    .bind(errored + crashed + abnormal)
     .bind(crashed)
     .bind(abnormal)
     .execute(pool)
@@ -66,7 +68,7 @@ async fn seed_count(
     .bind(env)
     .bind(hours_ago.to_string())
     .bind(total)
-    .bind(errored)
+    .bind(errored + crashed + abnormal)
     .bind(crashed)
     .bind(abnormal)
     .execute(pool)
@@ -1095,4 +1097,252 @@ async fn test_project_summary_counts_only_the_asked_release() {
         .await
         .expect("query failed");
     assert_eq!(points.iter().map(|p| p.total).sum::<i64>(), 40);
+}
+
+/// Relay counts a session as errored once, by its id, on any update with
+/// `errors > 0` or an error status (`SessionUpdate::all_errors`), fatal ones
+/// included; Sentry's errored is that set minus crashed and abnormal. The
+/// browser SDK never sends `exited`, so its handled errors arrive only on
+/// `ok` updates.
+#[actix_web::test]
+async fn test_a_session_with_handled_errors_counts_as_errored_once() {
+    use rustrak::digest::session_aggregator::{SessionAggregator, SessionClock};
+    use rustrak::models::session::SessionUpdate;
+
+    let db = TestDb::new().await;
+    let project_id = create_test_project(&db.pool, "Errored Once").await.id;
+    let aggregator = SessionAggregator::new(db.pool.clone(), 3600, 1000);
+    let clock = SessionClock::new(Utc::now(), None);
+    let started = (Utc::now() - chrono::Duration::minutes(10)).to_rfc3339();
+    let update = |sid: &str, init: bool, status: &str, errors: i64| -> SessionUpdate {
+        serde_json::from_value(serde_json::json!({
+            "sid": sid, "init": init, "status": status, "errors": errors,
+            "started": started, "attrs": { "release": "4.0.0", "environment": "production" }
+        }))
+        .unwrap()
+    };
+
+    aggregator
+        .ingest_session(project_id, &update("s1", true, "ok", 0), clock)
+        .await;
+    aggregator
+        .ingest_session(project_id, &update("s1", false, "ok", 1), clock)
+        .await;
+    aggregator.flush().await.unwrap();
+    // Across flushes too.
+    aggregator
+        .ingest_session(project_id, &update("s1", false, "ok", 2), clock)
+        .await;
+    // An errored session that then crashes is crashed, not also errored.
+    aggregator
+        .ingest_session(project_id, &update("s2", true, "ok", 1), clock)
+        .await;
+    aggregator
+        .ingest_session(project_id, &update("s2", false, "crashed", 1), clock)
+        .await;
+    aggregator.flush().await.unwrap();
+
+    let (rows, _) = SessionService::release_health(&db.pool, project_id, Some(24), 1, 100)
+        .await
+        .expect("query failed");
+    let row = &rows[0];
+    assert_eq!(
+        (row.total, row.errored, row.crashed, row.healthy),
+        (2, 1, 1, 0),
+        "total, errored, crashed, healthy"
+    );
+}
+
+/// The id of an errored session is kept until its exact start leaves Relay's
+/// window, not its minute bucket's: otherwise a flush in the last minute
+/// deletes it while updates are still accepted, and the session counts twice.
+#[actix_web::test]
+async fn test_an_errored_session_is_kept_by_its_exact_start() {
+    use rustrak::digest::session_aggregator::{SessionAggregator, SessionClock};
+    use rustrak::models::session::SessionUpdate;
+
+    let db = TestDb::new().await;
+    let project_id = create_test_project(&db.pool, "Exact Start").await.id;
+    let aggregator = SessionAggregator::new(db.pool.clone(), 3600, 1000);
+    use chrono::{SubsecRound, Timelike};
+    let started = (Utc::now() - chrono::Duration::hours(1))
+        .with_second(50)
+        .unwrap()
+        .trunc_subsecs(0);
+    let clock = SessionClock::new(Utc::now(), None);
+    let update: SessionUpdate = serde_json::from_value(serde_json::json!({
+        "sid": "s1", "init": true, "status": "ok", "errors": 1,
+        "started": started.to_rfc3339(), "attrs": { "release": "5.0.0" }
+    }))
+    .unwrap();
+    aggregator.ingest_session(project_id, &update, clock).await;
+    aggregator.flush().await.unwrap();
+
+    #[cfg(feature = "postgres")]
+    let stored: chrono::DateTime<Utc> =
+        sqlx::query_scalar("SELECT started FROM session_errors WHERE project_id = $1")
+            .bind(project_id)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+    #[cfg(not(feature = "postgres"))]
+    let stored: chrono::DateTime<Utc> = {
+        let raw: String =
+            sqlx::query_scalar("SELECT started FROM session_errors WHERE project_id = $1")
+                .bind(project_id)
+                .fetch_one(&db.pool)
+                .await
+                .unwrap();
+        chrono::NaiveDateTime::parse_from_str(&raw, "%Y-%m-%d %H:%M:%S%.f")
+            .unwrap()
+            .and_utc()
+    };
+    assert_eq!(stored, started);
+}
+
+async fn session_rows(pool: &DbPool, project_id: i32) -> (i64, i64) {
+    sqlx::query_as(
+        "SELECT COUNT(*), COALESCE(SUM(LENGTH(release)), 0) FROM session_counts WHERE project_id = $1",
+    )
+    .bind(project_id)
+    .fetch_one(pool)
+    .await
+    .unwrap()
+}
+
+/// A release Relay's `validate_release` refuses (here 64 KiB, past its 200
+/// bytes) drops the session, instead of being copied into one key per
+/// minute bucket of the item.
+#[actix_web::test]
+async fn test_a_release_over_relays_limit_is_not_retained() {
+    use actix_web::test;
+    let db = TestDb::new().await;
+    let (project_id, sentry_key) =
+        crate::common::create_ingest_project(&db.pool, "Sessions Amp").await;
+    let state = crate::common::state(&db.pool, crate::common::config()).await;
+    let app = crate::common::app_with(&state).await;
+
+    let now = Utc::now();
+    let aggregates: Vec<_> = (1..=10)
+        .map(|i| {
+            serde_json::json!({
+                "started": (now - chrono::Duration::minutes(i)).to_rfc3339(),
+                "exited": 1
+            })
+        })
+        .collect();
+    let payload = serde_json::json!({
+        "attrs": { "release": "a".repeat(64 * 1024), "environment": "production" },
+        "aggregates": aggregates
+    })
+    .to_string();
+    let envelope = format!(
+        "{{}}\n{{\"type\":\"sessions\",\"length\":{}}}\n{payload}",
+        payload.len()
+    );
+    let req = test::TestRequest::post()
+        .uri(&format!("/api/{project_id}/envelope/"))
+        .insert_header((
+            "X-Sentry-Auth",
+            format!("Sentry sentry_key={sentry_key}, sentry_version=7"),
+        ))
+        .set_payload(envelope)
+        .to_request();
+    assert!(test::call_service(&app, req).await.status().is_success());
+    state.session_aggregator.flush().await.unwrap();
+
+    assert_eq!(session_rows(&db.pool, project_id).await, (0, 0));
+}
+
+/// A project deleted with sessions still buffered does not block the flush
+/// of every other project's sessions.
+#[actix_web::test]
+async fn test_a_deleted_projects_buffered_sessions_do_not_block_the_flush() {
+    use rustrak::digest::session_aggregator::{SessionAggregator, SessionClock};
+    use rustrak::models::session::SessionUpdate;
+    use rustrak::services::{ProjectDeletions, ProjectService};
+
+    let db = TestDb::new().await;
+    let doomed = create_test_project(&db.pool, "Doomed").await;
+    let bystander = create_test_project(&db.pool, "Bystander").await;
+    let aggregator = SessionAggregator::new(db.pool.clone(), 3600, 10_000);
+    let update: SessionUpdate = serde_json::from_value(serde_json::json!({
+        "sid": "s1", "init": true, "status": "exited",
+        "started": Utc::now().to_rfc3339(), "attrs": {"release": "r1"}
+    }))
+    .unwrap();
+    let clock = SessionClock::new(Utc::now(), None);
+    aggregator.ingest_session(doomed.id, &update, clock).await;
+    aggregator
+        .ingest_session(bystander.id, &update, clock)
+        .await;
+
+    ProjectService::delete(&db.pool, doomed.id).await.unwrap();
+    ProjectDeletions::default().drain(&db.pool).await.unwrap();
+
+    aggregator.flush().await.unwrap();
+    assert_eq!(session_rows(&db.pool, bystander.id).await.0, 1);
+}
+
+/// Another writer that commits while a flush waits for SQLite's write lock
+/// does not fail it. The flush reads first (does each project still exist),
+/// so a deferred transaction holds a snapshot it cannot upgrade once that
+/// commit lands: `SQLITE_BUSY_SNAPSHOT`, which `busy_timeout` does not retry.
+#[cfg(feature = "sqlite")]
+#[actix_web::test]
+async fn a_commit_while_a_flush_waits_for_the_write_lock_does_not_fail_it() {
+    use rustrak::digest::session_aggregator::{SessionAggregator, SessionClock};
+    use rustrak::models::session::SessionUpdate;
+
+    let directory = tempfile::TempDir::new().unwrap();
+    let config = rustrak::config::DatabaseConfig {
+        url: format!(
+            "sqlite://{}?mode=rwc",
+            directory.path().join("busy.db").display()
+        ),
+        max_connections: 5,
+        min_connections: 1,
+        acquire_timeout: std::time::Duration::from_secs(10),
+        idle_timeout: std::time::Duration::from_secs(60),
+        max_lifetime: std::time::Duration::from_secs(300),
+    };
+    let pool = rustrak::db::create_pool(&config).await.unwrap();
+    rustrak::db::run_migrations(&pool).await.unwrap();
+    let project = create_test_project(&pool, "Busy").await;
+
+    let aggregator = SessionAggregator::new(pool.clone(), 3600, 1000);
+    let update: SessionUpdate = serde_json::from_value(serde_json::json!({
+        "sid": "s1", "init": true, "status": "ok", "errors": 0,
+        "started": Utc::now().to_rfc3339(), "attrs": { "release": "1.0.0" }
+    }))
+    .unwrap();
+    aggregator
+        .ingest_session(project.id, &update, SessionClock::new(Utc::now(), None))
+        .await;
+
+    // Open the connections first: opening one sets pragmas, which waits for
+    // the write lock too.
+    let open: Vec<_> = futures_util::future::join_all((0..5).map(|_| pool.acquire())).await;
+    let mut other = open.into_iter().next().unwrap().unwrap();
+    let mut writer = sqlx::Connection::begin_with(&mut *other, "BEGIN IMMEDIATE")
+        .await
+        .unwrap();
+    sqlx::query("UPDATE projects SET name = name || 'x' WHERE id = $1")
+        .bind(project.id)
+        .execute(&mut *writer)
+        .await
+        .unwrap();
+    let flushing = aggregator.clone();
+    let flush = tokio::spawn(async move { flushing.flush().await });
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    writer.commit().await.unwrap();
+
+    flush.await.unwrap().expect("the flush waits for the lock");
+    let total: i64 =
+        sqlx::query_scalar("SELECT SUM(total) FROM session_counts WHERE project_id = $1")
+            .bind(project.id)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(total, 1);
 }

@@ -263,7 +263,9 @@ impl ErrorProcessor {
             commit_gate: Arc::new(tokio::sync::Semaphore::new(1)),
             budget: Arc::new(tokio::sync::Semaphore::new(budget_kib as usize)),
             budget_kib,
-            queue: Default::default(),
+            queue: crate::ingest::pipeline::DigestQueue::for_pending(
+                config.ingest_max_pending_events,
+            ),
             recovery_wake: tokio::sync::Notify::new(),
             finishers: Arc::new(tokio::sync::Semaphore::new(FINISHERS)),
             runtime: tokio::runtime::Handle::try_current().ok(),
@@ -953,15 +955,10 @@ impl ErrorProcessor {
         }
         // A feedback occurrence defaults to `info`, and the event, its issue
         // and its alert rules all read that level from here.
-        if feedback.is_some()
-            && event_data
-                .get("level")
-                .and_then(|v| v.as_str())
-                .and_then(relay_level)
-                .is_none()
-        {
+        if feedback.is_some() && event_data.get("level").and_then(relay_level).is_none() {
             event_data["level"] = serde_json::json!("info");
         }
+        crate::services::event_trim::cap_stack_frames(&mut event_data);
         // Rewrite stack frames using source maps (non-fatal)
         if let Err(e) = crate::services::sourcemap::rewrite_frames(
             self.sourcemap_provider.as_ref(),
@@ -1053,10 +1050,7 @@ impl ErrorProcessor {
             denormalized.culprit = "user".to_string();
         }
         let facts = event_facts(&event_data);
-        let level = event_data
-            .get("level")
-            .and_then(|v| v.as_str())
-            .and_then(relay_level);
+        let level = event_data.get("level").and_then(relay_level);
         let row = EventRow::new(
             &event_data,
             metadata.ingested_at,
@@ -2124,10 +2118,7 @@ fn drop_stale_breadcrumbs(event_data: &mut serde_json::Value) {
 /// The fields an alert rule's filters read, straight from the event.
 fn event_facts(event_data: &serde_json::Value) -> crate::services::alert::EventFacts<'_> {
     crate::services::alert::EventFacts {
-        level: event_data
-            .get("level")
-            .and_then(|v| v.as_str())
-            .and_then(relay_level),
+        level: event_data.get("level").and_then(relay_level),
         environment: event_data.get("environment").and_then(|v| v.as_str()),
     }
 }

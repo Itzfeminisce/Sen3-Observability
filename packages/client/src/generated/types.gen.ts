@@ -251,7 +251,7 @@ export type AlertStatus = 'pending' | 'sent' | 'failed' | 'skipped';
 /**
  * Type of alert trigger
  */
-export type AlertType = 'new_issue' | 'regression' | 'unmute' | 'new_feedback';
+export type AlertType = 'new_issue' | 'regression' | 'new_feedback';
 
 export type AssembleBody = {
     checksum: string;
@@ -317,6 +317,10 @@ export type AuthTokenCreatedResponse = {
      */
     permissions: Array<Permission> | null;
     /**
+     * Plugins' permissions it is limited to, beside `permissions`.
+     */
+    plugin_permissions: Array<PluginGrant>;
+    /**
      * `null`: every project its owner reaches.
      */
     project_ids: Array<number> | null;
@@ -336,6 +340,10 @@ export type AuthTokenResponse = {
      * `null`: everything its owner may do.
      */
     permissions: Array<Permission> | null;
+    /**
+     * Plugins' permissions it is limited to, beside `permissions`.
+     */
+    plugin_permissions: Array<PluginGrant>;
     /**
      * `null`: every project its owner reaches.
      */
@@ -388,6 +396,11 @@ export type BookmarkResponse = {
 };
 
 /**
+ * The dimensions a vital breaks down by.
+ */
+export type Breakdown = 'device' | 'browser';
+
+/**
  * Bulk delete request: the listed `ids`, or every issue matching `filter`.
  * A body with neither or both matches no variant and is rejected, so an empty
  * body can never mean "all".
@@ -409,6 +422,7 @@ export type BulkUpdateIssues = {
     ids: Array<string>;
     priority?: IssuePriority | null;
     status?: IssueStatusUpdate | null;
+    statusDetails?: StatusDetailsUpdate | null;
 };
 
 export type BulkUpdateResponse = {
@@ -416,7 +430,37 @@ export type BulkUpdateResponse = {
 };
 
 export type Catalog = {
+    /**
+     * What installed plugins add, granted the same way.
+     */
+    plugins: Array<CatalogPluginPermission>;
     resources: Array<CatalogResource>;
+};
+
+/**
+ * One permission a plugin adds, in the catalog Roles is built from.
+ */
+export type CatalogPluginPermission = {
+    actions: Array<Action>;
+    /**
+     * By language.
+     */
+    description: {
+        [key: string]: string;
+    };
+    /**
+     * `<plugin>:<resource>`, as roles store it.
+     */
+    key: string;
+    /**
+     * By language.
+     */
+    label: {
+        [key: string]: string;
+    };
+    plugin: string;
+    plugin_name: string;
+    scope: Scope;
 };
 
 export type CatalogResource = {
@@ -440,6 +484,11 @@ export type CheckInResponse = {
     duration_ms: number | null;
     environment: string;
     expected_time: string | null;
+    /**
+     * The `check_in_id` the job sent, or one the server made when it sent
+     * none: 32 hex digits in hyphenated UUID form (8-4-4-4-12), not
+     * necessarily an RFC 4122 UUID.
+     */
     id: string;
     status: CheckInStatus;
 };
@@ -491,6 +540,10 @@ export type CleanupCounts = {
     issues_removed: number;
     logs: number;
     /**
+     * Plugins' history rows deleted; only a retention cleanup removes them.
+     */
+    plugin_rows: number;
+    /**
      * Unused source maps deleted; only a retention cleanup removes them.
      */
     source_maps: number;
@@ -532,6 +585,12 @@ export type CleanupRequest = {
      */
     include_transactions?: boolean;
     older_than_days: number;
+    /**
+     * Plugins whose history (their tables with `created_at`) goes too, older
+     * than the same window. Only for every project: their history has no
+     * project Rustrak knows.
+     */
+    plugins?: Array<string>;
     project_id?: number | null;
 };
 
@@ -584,6 +643,38 @@ export type CodeMapping = {
  */
 export type CommentRequest = {
     text: string;
+};
+
+/**
+ * A commit's author, as Sentry serializes it.
+ */
+export type CommitAuthor = {
+    email: string | null;
+    name: string | null;
+};
+
+/**
+ * One commit, Sentry's `CommitSerializer`. `patch_set` is accepted and not
+ * kept.
+ */
+export type CommitInput = {
+    author_email?: string | null;
+    author_name?: string | null;
+    id: string;
+    message?: string | null;
+    repository?: string | null;
+    timestamp?: string | null;
+};
+
+/**
+ * A release's commit, as Sentry's `CommitSerializer` answers it.
+ */
+export type CommitResponse = {
+    author: CommitAuthor;
+    dateCreated: string | null;
+    id: string;
+    message: string | null;
+    repository: string | null;
 };
 
 /**
@@ -648,6 +739,17 @@ export type Compaction = {
      * Empty on SQLite, which compacts one file.
      */
     tables: Array<TableSize>;
+};
+
+export type ConfigurePlugin = {
+    /**
+     * Active in every project, those created later included.
+     */
+    allProjects: boolean;
+    /**
+     * The projects it runs in one by one; left out, they stay as they are.
+     */
+    projects?: Array<number>;
 };
 
 export type ConfirmSsoLinkRequest = {
@@ -727,9 +829,36 @@ export type CreateAuthToken = {
      */
     permissions?: Array<Permission> | null;
     /**
+     * Plugins' permissions it may use besides `permissions`, within its
+     * owner's. Ignored while `permissions` is omitted: it may do everything.
+     */
+    plugin_permissions?: Array<PluginGrant>;
+    /**
      * The projects it may reach. Omitted or `null`: every project its owner reaches.
      */
     project_ids?: Array<number> | null;
+};
+
+/**
+ * DTO for `POST .../releases/{version}/deploys/`, Sentry's
+ * `DeploySerializer`. `environment` is required.
+ */
+export type CreateDeploy = {
+    /**
+     * Now when absent, as Sentry's `Deploy.date_finished` default.
+     */
+    dateFinished?: string | null;
+    dateStarted?: string | null;
+    /**
+     * Required. Read as optional so a missing one gets Sentry's field error.
+     */
+    environment: string;
+    name?: string | null;
+    /**
+     * Only these of the release's projects; all of them when absent.
+     */
+    projects?: Array<ProjectRef> | null;
+    url?: string | null;
 };
 
 export type CreateGitHubIssue = {
@@ -787,6 +916,26 @@ export type CreateMonitor = {
      * Derived from `name` when left out. This is the slug SDKs check in with.
      */
     slug?: string | null;
+};
+
+/**
+ * DTO for `POST /api/0/organizations/{org}/releases/`, Sentry's
+ * `ReleaseWithVersionSerializer` plus `projects`. Fields Sentry ignores,
+ * such as sentry-cli's `dateStarted`, are ignored here too.
+ */
+export type CreateOrgRelease = {
+    /**
+     * Applied only when the release is created, as Sentry does.
+     */
+    dateReleased?: string | null;
+    /**
+     * Required: the release is created in each of these projects. Read as
+     * optional so a missing list gets Sentry's field error, not a parse one.
+     */
+    projects: Array<ProjectRef>;
+    ref?: string | null;
+    url?: string | null;
+    version: string;
 };
 
 /**
@@ -859,6 +1008,25 @@ export type DebugFileResponse = {
  * Whose default a [`SetDefaultView`] sets.
  */
 export type DefaultScope = 'user' | 'project';
+
+/**
+ * A deploy as Sentry serializes it (`api/serializers/models/deploy.py`).
+ */
+export type DeployResponse = {
+    dateFinished: string;
+    dateStarted: string | null;
+    environment: string;
+    id: string;
+    name: string | null;
+    url: string | null;
+};
+
+/**
+ * Sentry's 400 that explains a refusal in one sentence.
+ */
+export type Detail = {
+    detail: string;
+};
 
 /**
  * One file of a debug information file assemble request.
@@ -1052,6 +1220,14 @@ export type FieldError = {
 export type FieldErrorCode = 'required' | 'invalid' | 'already_exists' | 'too_short' | 'too_long' | 'incorrect' | 'custom';
 
 /**
+ * Sentry's 400 for invalid fields: each field with its messages, such as
+ * `{"projects": ["Invalid project ids or slugs"]}`.
+ */
+export type FieldErrors = {
+    [key: string]: Array<string>;
+};
+
+/**
  * One row of a "top N by X" breakdown (model or tool name).
  */
 export type GenAiBreakdownRow = {
@@ -1143,6 +1319,15 @@ export type Grouping = {
     id: number;
     issue_id: string;
     project_id: number;
+};
+
+/**
+ * One history table of a plugin and how much of it is past the window.
+ */
+export type HistoryTable = {
+    expired: number;
+    rows: number;
+    table: string;
 };
 
 export type IntervalUnit = 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year';
@@ -1262,9 +1447,7 @@ export type IssueResponse = {
     project_id: number;
     short_id: string;
     status: IssueStatus;
-    status_details: {
-        [key: string]: unknown;
-    };
+    status_details: StatusDetails;
     substatus: string | null;
     title: string;
     /**
@@ -1357,6 +1540,7 @@ export type IssueUpdate = {
      * `resolved`, `unresolved`, `ignored`, `resolvedInNextRelease` or `muted`.
      */
     status?: string | null;
+    statusDetails?: StatusDetailsUpdate | null;
     substatus?: string | null;
 };
 
@@ -1384,6 +1568,20 @@ export type LivenessResponse = {
 };
 
 /**
+ * One attribute key a project's logs carry, and its type.
+ */
+export type LogAttribute = {
+    key: string;
+    type: LogAttributeType;
+};
+
+/**
+ * An attribute's type as Sentry's search groups them: `integer` and
+ * `double` are both `number`.
+ */
+export type LogAttributeType = 'string' | 'number' | 'boolean';
+
+/**
  * Response model for a single stored log in the list view.
  */
 export type LogResponse = {
@@ -1394,6 +1592,10 @@ export type LogResponse = {
         [key: string]: unknown;
     };
     body: string;
+    /**
+     * The `sentry.environment` the SDK sent; None when it sent none.
+     */
+    environment: string | null;
     id: string;
     ingested_at: string;
     level: string;
@@ -1461,9 +1663,9 @@ export type McpSettings = {
 export type McpStatus = {
     enabled: boolean;
     /**
-     * The configured endpoint (`PUBLIC_URL` + `/mcp`), which OAuth checks
-     * the resource against; the browser's own origin may differ. `null`
-     * without `PUBLIC_URL`, when signing in is off.
+     * The endpoint, `/mcp` on `DASHBOARD_URL` or else `PUBLIC_URL`, which
+     * OAuth checks the resource against; the browser's own origin may
+     * differ. `null` without either, when signing in is off.
      */
     url: string | null;
 };
@@ -1625,10 +1827,19 @@ export type MyAccess = {
      */
     instance: Array<Permission>;
     is_owner: boolean;
+    plugins: MyPluginAccess;
     /**
      * Project permissions held on one project.
      */
     projects: Array<ProjectPermissions>;
+};
+
+/**
+ * Plugins' permissions the caller holds: everywhere, and per project.
+ */
+export type MyPluginAccess = {
+    everywhere: Array<PluginGrant>;
+    projects: Array<ProjectPluginPermissions>;
 };
 
 /**
@@ -1652,11 +1863,58 @@ export type OrgDetails = {
 };
 
 /**
+ * A release across the projects that have it: Sentry's organization-level
+ * release, which sentry-cli's `ReleaseInfo` reads (`version` and
+ * `dateCreated` are required).
+ */
+export type OrgReleaseResponse = {
+    commitCount: number;
+    dateCreated: string;
+    dateReleased: string | null;
+    lastCommit: CommitResponse | null;
+    projects: Array<ReleaseProject>;
+    ref: string | null;
+    url: string | null;
+    version: string;
+};
+
+/**
+ * A window's figures for the whole project, or for its web requests or
+ * jobs only.
+ */
+export type OverviewFigures = {
+    /**
+     * How many transactions ran.
+     */
+    count: number;
+    /**
+     * Fraction (0.0–1.0) that failed, as [`TransactionStatsResponse::failure_rate`].
+     */
+    failure_rate: number;
+    p50_ms: number;
+    p95_ms: number;
+};
+
+/**
+ * A vital's value at one percentile.
+ */
+export type PercentileValue = {
+    percentile: number;
+    value: number;
+};
+
+/**
  * One `(resource, action)` grant.
  */
 export type Permission = {
     action: Action;
     resource: Resource;
+};
+
+export type PermissionSpec = {
+    actions: Array<Action>;
+    resource: string;
+    scope: Scope;
 };
 
 /**
@@ -1665,9 +1923,158 @@ export type Permission = {
 export type PersonalAccess = {
     permissions: Array<Permission>;
     /**
+     * Omitted or `null`: the ones held stay.
+     */
+    plugin_permissions?: Array<PluginGrant> | null;
+    /**
      * Where its project permissions apply. Omitted or `null`: every project.
      */
     project_ids?: Array<number> | null;
+};
+
+/**
+ * One grant of a plugin's permission: `hello:hits`, as its manifest
+ * declares it. Kept apart from `Permission`, whose resource is Rustrak's own.
+ */
+export type PluginGrant = {
+    action: Action;
+    /**
+     * `<plugin>:<resource>`.
+     */
+    resource: string;
+};
+
+/**
+ * A `.rtp` file's bytes. Opaque in the spec, like an attachment: the client
+ * validates bodies with zod, which has no type for a binary one.
+ */
+export type PluginPackage = unknown;
+
+/**
+ * One plugin's settings at one level, for the form Rustrak draws.
+ */
+export type PluginSettingsView = {
+    /**
+     * Required settings nothing sets yet: the plugin answers 503 until then.
+     */
+    missing: Array<string>;
+    /**
+     * What the plugin reads here: this level, then the instance, then the
+     * defaults. No secrets.
+     */
+    resolved: {
+        [key: string]: unknown;
+    };
+    /**
+     * Whether each secret is set; their values never leave the server.
+     */
+    secrets: {
+        [key: string]: boolean;
+    };
+    /**
+     * Set at this level (the instance, or this project). No secrets.
+     */
+    values: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * One plugin's data, in the Storage page.
+ */
+export type PluginStorage = {
+    /**
+     * Its SQLite file, write-ahead log included.
+     */
+    bytes: number;
+    /**
+     * Its tables with `created_at`, the ones retention clears.
+     */
+    history: Array<HistoryTable>;
+    id: string;
+    name: string;
+    quota_bytes: number;
+    /**
+     * The admin's window for its history; `null` keeps everything.
+     */
+    retention_days: number | null;
+};
+
+/**
+ * What the dashboard needs to know about one installed plugin.
+ */
+export type PluginSummary = {
+    /**
+     * Active in every project, those created later included.
+     */
+    allProjects: boolean;
+    author: string | null;
+    /**
+     * Whether it keeps its own database.
+     */
+    database: boolean;
+    description: string | null;
+    /**
+     * A `@rustrak/ui` icon name.
+     */
+    icon: string | null;
+    id: string;
+    /**
+     * Its own logo (`logo.svg` in its package), shown instead of `icon`.
+     */
+    logo: string | null;
+    /**
+     * Its texts, by language (`messages/<locale>.json`): they label its
+     * settings and permissions, and its pages.
+     */
+    messages: {
+        [key: string]: unknown;
+    };
+    name: string;
+    /**
+     * The permissions it adds to roles.
+     */
+    permissions: Array<PermissionSpec>;
+    /**
+     * Projects it was turned on in one by one.
+     */
+    projects: Array<number>;
+    /**
+     * The address websites and SDKs reach this server at: `PUBLIC_URL`, the
+     * one in every DSN. Its public files are served there, not on the
+     * dashboard's own origin.
+     */
+    publicUrl: string;
+    /**
+     * Its page in the catalog, Markdown, by language: English always.
+     */
+    readme: {
+        [key: string]: string;
+    };
+    repository: string | null;
+    /**
+     * What its settings form is drawn from.
+     */
+    settings: Array<SettingSpec>;
+    ui: PluginUi | null;
+    /**
+     * Installed from the signed registry; `false` for one uploaded by hand.
+     */
+    verified: boolean;
+    version: string;
+};
+
+export type PluginUi = {
+    /**
+     * The bundle to load, a script that registers the plugin.
+     */
+    entry: string;
+    pages: Array<UiPage>;
+    /**
+     * Its stylesheet, when it has one.
+     */
+    styles: string | null;
+    widgets: Array<UiWidget>;
 };
 
 /**
@@ -1773,6 +2180,17 @@ export type ProjectPermissions = {
     project_id: number;
 };
 
+export type ProjectPluginPermissions = {
+    permissions: Array<PluginGrant>;
+    project_id: number;
+};
+
+/**
+ * A project named the way sentry-cli sends it: an all-digit value as a JSON
+ * number, anything else as a string (`api/serialization.rs`).
+ */
+export type ProjectRef = number | string;
+
 export type ProjectRepository = {
     auto_create_conditions: {
         [key: string]: unknown;
@@ -1828,6 +2246,11 @@ export type ProjectResponse = {
      */
     rate_limited_event_count: number;
     /**
+     * Hours without events after which an unresolved issue is resolved, or
+     * `null` when auto resolve is off.
+     */
+    resolve_age: number | null;
+    /**
      * The DSN's public key: its 32 hex digits in hyphenated UUID form
      * (8-4-4-4-12), not necessarily an RFC 4122 UUID. The DSN carries the
      * same key without hyphens.
@@ -1851,6 +2274,11 @@ export type ProjectRetention = {
     project_id: number;
     transactions_days: number | null;
 };
+
+/**
+ * Sort mode for the projects list
+ */
+export type ProjectSort = 'created' | 'last_seen' | 'name';
 
 /**
  * Project-wide counters for the overview page, each with its previous-period
@@ -1913,11 +2341,105 @@ export type ProjectStorage = {
 export type ProviderType = 'webhook' | 'email' | 'slack' | 'custom_webhook';
 
 /**
+ * One run of a query: the query as it ran, how long it took, and the
+ * transaction it ran in (none for a span sent on its own).
+ */
+export type QueryCall = {
+    description: string;
+    duration_ms: number;
+    /**
+     * The span's id, unique to this call.
+     */
+    span_id: string;
+    timestamp: string;
+    transaction_id: string | null;
+    transaction_name: string | null;
+};
+
+/**
+ * One query shape over a window: its figures, its trend, where it runs and
+ * its slowest calls.
+ */
+export type QueryDetailResponse = {
+    avg_ms: number;
+    count: number;
+    group: string;
+    p95_ms: number;
+    /**
+     * Every bucket of the window, oldest first. `failures` counts spans
+     * whose status is a failure.
+     */
+    series: Array<TransactionTimeseriesPoint>;
+    shape: string;
+    /**
+     * Its slowest calls, the slowest first; ten at most.
+     */
+    slowest: Array<QueryCall>;
+    total_ms: number;
+    /**
+     * The endpoints and jobs it runs in, the most time it takes there
+     * first; ten at most.
+     */
+    transactions: Array<QueryTransaction>;
+};
+
+/**
+ * One query shape's figures over a window: the database spans whose query
+ * reduces to it.
+ */
+export type QueryStatsResponse = {
+    avg_ms: number;
+    /**
+     * How many times it ran.
+     */
+    count: number;
+    /**
+     * The shape's id, 16 hex characters.
+     */
+    group: string;
+    /**
+     * Its slowest run.
+     */
+    max_ms: number;
+    /**
+     * The query with its values, comments and layout taken out.
+     */
+    shape: string;
+    /**
+     * Its share, 0 to 1, of the time every query in the same read takes.
+     */
+    time_share: number;
+    /**
+     * Every run's duration added up.
+     */
+    total_ms: number;
+};
+
+/**
+ * An endpoint or job a query runs in, and what the query costs there.
+ */
+export type QueryTransaction = {
+    count: number;
+    op: string | null;
+    total_ms: number;
+    transaction_name: string;
+};
+
+/**
  * The server's per-project event limits (`MAX_EVENTS_PER_PROJECT_*`).
  */
 export type RateLimitsResponse = {
     project_per_hour: number;
     project_per_minute: number;
+};
+
+/**
+ * How many measurements web.dev rates good, needing improvement and poor.
+ */
+export type RatingCounts = {
+    good: number;
+    meh: number;
+    poor: number;
 };
 
 export type ReadinessChecks = {
@@ -1936,6 +2458,47 @@ export type ReadinessResponse = {
 };
 
 /**
+ * A ref to a repository's commit range, Sentry's `ReleaseHeadCommitSerializer`.
+ */
+export type RefInput = {
+    commit?: string | null;
+    previousCommit?: string | null;
+    repository: string;
+};
+
+/**
+ * The registry's plugins, or why there are none.
+ */
+export type RegistryListing = {
+    available: boolean;
+    error: string | null;
+    plugins: Array<RegistryPlugin>;
+};
+
+/**
+ * One published plugin, as the catalog lists it.
+ */
+export type RegistryPlugin = {
+    author: string | null;
+    description: string | null;
+    icon: string | null;
+    id: string;
+    /**
+     * What is installed now, if any.
+     */
+    installed_version: string | null;
+    /**
+     * Its logo, served by Rustrak once checked against the index.
+     */
+    logo: string | null;
+    name: string;
+    /**
+     * The newest version this Rustrak runs.
+     */
+    version: string;
+};
+
+/**
  * Per-release health row returned by the stats endpoint.
  */
 export type ReleaseHealthRow = {
@@ -1948,6 +2511,15 @@ export type ReleaseHealthRow = {
     healthy: number;
     release: string;
     total: number;
+};
+
+/**
+ * One of a release's projects, as sentry-cli reads it.
+ */
+export type ReleaseProject = {
+    id: number;
+    name: string;
+    slug: string;
 };
 
 /**
@@ -1994,6 +2566,11 @@ export type ReleaseSummary = {
      */
     new_issues: number;
     ref: string | null;
+    /**
+     * Whether it has a release record (from CI or from an error event), so
+     * an issue can be resolved in it. One known only from sessions has none.
+     */
+    registered: boolean;
     sessions: number;
     url: string | null;
     version: string;
@@ -2053,6 +2630,13 @@ export type RetentionSettings = {
     hour: number;
     overrides: Array<ProjectRetention>;
     /**
+     * Days each plugin keeps its history (its tables with `created_at`),
+     * by plugin id. A plugin left out keeps everything.
+     */
+    plugins: {
+        [key: string]: number;
+    };
+    /**
      * Day a weekly cleanup runs, 0 = Sunday.
      */
     weekday: number;
@@ -2086,6 +2670,10 @@ export type Role = {
     id: number;
     name: string;
     permissions: Array<Permission>;
+    /**
+     * Plugins' permissions it gives.
+     */
+    plugin_permissions: Array<PluginGrant>;
 };
 
 /**
@@ -2109,6 +2697,10 @@ export type RoleInput = {
     description?: string;
     name: string;
     permissions: Array<Permission>;
+    /**
+     * Omitted or `null`: on an update, the ones it holds stay.
+     */
+    plugin_permissions?: Array<PluginGrant> | null;
 };
 
 export type RoleRef = {
@@ -2250,9 +2842,7 @@ export type SentryIssue = {
         [key: string]: unknown;
     } | null;
     status: string;
-    statusDetails: {
-        [key: string]: unknown;
-    };
+    statusDetails: StatusDetails;
     substatus: string | null;
     title: string;
     /**
@@ -2410,6 +3000,66 @@ export type SetProjectMember = {
     user_id: number;
 };
 
+export type SettingSpec = {
+    /**
+     * A string, a number or a boolean, as the type says.
+     */
+    default?: unknown;
+    integer?: boolean | null;
+    key: string;
+    max?: number | null;
+    min?: number | null;
+    options?: Array<string> | null;
+    required?: boolean;
+    scope?: Scope;
+    type: SettingType;
+};
+
+export type SettingType = 'text' | 'url' | 'secret' | 'number' | 'boolean' | 'select';
+
+/**
+ * Values for a plugin's settings: a value sets, `null` clears, a key left
+ * out stays as it is.
+ */
+export type SettingsPatch = {
+    [key: string]: unknown;
+};
+
+export type Sidebar = {
+    /**
+     * A `@rustrak/ui` icon name.
+     */
+    icon?: string | null;
+    /**
+     * A key of the plugin's messages.
+     */
+    label: string;
+    rank?: number | null;
+};
+
+/**
+ * How one reader's sidebar lists the projects.
+ *
+ * Ids are kept as given: a project deleted later stays in the lists and is
+ * skipped by whoever reads them, as it is no longer in the project list.
+ */
+export type SidebarProjects = {
+    /**
+     * Project ids the sidebar leaves out.
+     */
+    hidden: Array<number>;
+    /**
+     * Project ids in the reader's order; projects missing from it follow.
+     */
+    order: Array<number>;
+    sort: SidebarSort;
+};
+
+/**
+ * What the sidebar sorts the projects by.
+ */
+export type SidebarSort = 'manual' | 'name' | 'activity';
+
 /**
  * Sort order direction
  */
@@ -2550,12 +3200,19 @@ export type SpanResponse = {
 };
 
 export type SsoConfigResponse = {
+    /**
+     * Whether discovery has succeeded, so a login can complete. False while
+     * the provider is unreachable, even with SSO configured.
+     */
     enabled: boolean;
     /**
      * Whether the login page should show the password form. False only when
      * the operator turned password sign-in off.
      */
     password_login_enabled: boolean;
+    /**
+     * The label from the settings, also present while discovery fails.
+     */
     provider_name: string | null;
 };
 
@@ -2566,6 +3223,32 @@ export type SsoLinkResponse = {
 
 export type SsoStartResponse = {
     authorization_url: string;
+};
+
+/**
+ * Which release a resolved issue was resolved in, as Sentry's group
+ * serializer reports it: `inNextRelease` until the next release is known,
+ * then `inRelease`. Empty for any other status.
+ */
+export type StatusDetails = {
+    inNextRelease?: boolean | null;
+    inRelease?: string | null;
+};
+
+/**
+ * The release fields of Sentry's `StatusDetailsValidator`
+ * (`api/helpers/group_index/validators/status_details.py`): read with a
+ * `resolved` (or `resolvedInNextRelease`) status, ignored with any other.
+ */
+export type StatusDetailsUpdate = {
+    /**
+     * Resolve in the release that ships next. Needs a release in the project.
+     */
+    inNextRelease?: boolean | null;
+    /**
+     * Resolve in this release version, or `latest` for the most recent one.
+     */
+    inRelease?: string | null;
 };
 
 /**
@@ -2696,6 +3379,44 @@ export type TestIntegrationBody = {
 };
 
 /**
+ * Where one endpoint's time goes, averaged per call over its latest calls
+ * in a window: each category is the time its spans cover, overlaps counted
+ * once, and the app's own code is the rest of the call.
+ */
+export type TimeBreakdownResponse = {
+    /**
+     * The rest of the call: the app's own code, and spans of no category.
+     */
+    app_ms: number;
+    /**
+     * Their average duration. The parts can add up to more: spans of two
+     * categories that run at once count in both, as in Sentry's span
+     * operation breakdown. Within one category, overlaps count once.
+     */
+    avg_ms: number;
+    /**
+     * `cache.*` spans.
+     */
+    cache_ms: number;
+    /**
+     * `db` and `db.*` spans.
+     */
+    db_ms: number;
+    /**
+     * Outgoing `http.*` spans.
+     */
+    http_ms: number;
+    /**
+     * How many calls the averages are over: the latest, 500 at most.
+     */
+    sampled: number;
+    /**
+     * `template.*` spans.
+     */
+    template_ms: number;
+};
+
+/**
  * Body for toggling a per-user flag (bookmark/subscription).
  */
 export type ToggleRequest = {
@@ -2733,6 +3454,19 @@ export type TransactionDetailResponse = {
     start_timestamp: string | null;
     timestamp: string;
     transaction_name: string;
+};
+
+/**
+ * The performance overview: a window's figures, the same figures for the
+ * window of the same length just before it, and the window's trend.
+ */
+export type TransactionOverviewResponse = {
+    current: OverviewFigures;
+    previous: OverviewFigures;
+    /**
+     * Every bucket of the window, oldest first.
+     */
+    series: Array<TransactionTimeseriesPoint>;
 };
 
 /**
@@ -2774,7 +3508,8 @@ export type TransactionStatsResponse = {
      */
     count: number;
     /**
-     * Fraction (0.0–1.0) of transactions whose trace status is set and not "ok".
+     * Fraction (0.0–1.0) of transactions whose trace status is set and
+     * neither `ok`, `cancelled` nor `unknown`.
      */
     failure_rate: number;
     last_seen: string;
@@ -2803,6 +3538,24 @@ export type TransactionTimeseriesPoint = {
     failures: number;
     p50_ms: number;
     p95_ms: number;
+};
+
+export type UiPage = {
+    /**
+     * Under the plugin's own URL: "" is its first page, "funnels/:funnelId" a deeper one.
+     */
+    path: string;
+    /**
+     * One of the plugin's permissions, `resource:action`: the page, and its
+     * place in the sidebar, are only for whoever holds it.
+     */
+    requires?: string | null;
+    scope: Scope;
+    sidebar?: Sidebar | null;
+};
+
+export type UiWidget = {
+    zone: string;
 };
 
 /**
@@ -2844,6 +3597,7 @@ export type UpdateIssueState = {
     assignee_type?: string | null;
     priority?: IssuePriority | null;
     status?: IssueStatusUpdate | null;
+    statusDetails?: StatusDetailsUpdate | null;
     substatus?: string | null;
 };
 
@@ -2855,6 +3609,28 @@ export type UpdateMonitor = {
     config?: MonitorConfigInput | null;
     is_muted?: boolean | null;
     name?: string | null;
+};
+
+/**
+ * DTO for `PUT /api/0/organizations/{org}/releases/{version}/`. Sentry
+ * applies `ref`, `url` and `dateReleased`; the `projects` sentry-cli sends
+ * are ignored, as Sentry's serializer has no such field.
+ */
+export type UpdateOrgRelease = {
+    /**
+     * Replaces the release's commits (`sentry-cli releases set-commits`
+     * reading git), newest first.
+     */
+    commits?: Array<CommitInput> | null;
+    dateReleased?: string | null;
+    ref?: string | null;
+    /**
+     * Commits to fetch from a repository integration. Rustrak has none,
+     * so any is refused as Sentry refuses an unknown repository; an empty
+     * list clears the release's commits.
+     */
+    refs?: Array<RefInput> | null;
+    url?: string | null;
 };
 
 /**
@@ -2907,6 +3683,13 @@ export type UpdateProject = {
      * Absent leaves it as it is; `null` removes it.
      */
     rate_limit_per_minute?: number | null;
+    /**
+     * Resolve an unresolved issue once it has gone this many hours without
+     * an event, from 1 to 720 (Sentry's `resolveAge`). Any later event
+     * reopens it as regressed. Absent leaves it as it is; `null` turns it
+     * off.
+     */
+    resolve_age?: number | null;
     /**
      * New slug, slugified before storing.
      *
@@ -2975,6 +3758,7 @@ export type UserAccess = {
      * What their personal role holds; its places are in `assignments`.
      */
     personal_permissions: Array<Permission>;
+    personal_plugin_permissions: Array<PluginGrant>;
 };
 
 /**
@@ -3041,6 +3825,153 @@ export type VersionResponse = {
  * Sentry's `owner` / `organization`, with the project as the organization.
  */
 export type ViewVisibility = 'owner' | 'project';
+
+/**
+ * The vitals a performance score is made of.
+ */
+export type Vital = 'fcp' | 'lcp' | 'cls' | 'ttfb' | 'inp';
+
+/**
+ * One vital over a window: its 75th percentile, the spread around it, its
+ * average score and how its measurements rate.
+ */
+export type VitalStats = {
+    /**
+     * How many measurements.
+     */
+    count: number;
+    distribution: RatingCounts;
+    /**
+     * The 50th, 75th, 90th, 95th and 99th percentiles.
+     */
+    percentiles: Array<PercentileValue>;
+    /**
+     * Average score ratio, from 0 to 1.
+     */
+    score: number;
+    /**
+     * The 75th percentile, which Core Web Vitals are judged by:
+     * milliseconds, or unitless for CLS.
+     */
+    value: number;
+    vital: Vital;
+};
+
+/**
+ * One measurement of a vital, and where it happened.
+ */
+export type WebVitalSample = {
+    browser: string | null;
+    /**
+     * The network's effective type (`4g`, `3g`...).
+     */
+    connection: string | null;
+    /**
+     * `mobile` or `desktop`.
+     */
+    device: string | null;
+    page: string;
+    release: string | null;
+    resource: string | null;
+    score: number;
+    target: string | null;
+    timestamp: string;
+    /**
+     * The page load's transaction, when it is known.
+     */
+    transaction_id: string | null;
+    /**
+     * The page's URL.
+     */
+    url: string | null;
+    value: number;
+};
+
+/**
+ * One element a vital was about (an LCP's image, an INP's button), and how
+ * it did.
+ */
+export type WebVitalTarget = {
+    count: number;
+    distribution: RatingCounts;
+    /**
+     * The resource it loaded, for an LCP (an image's URL).
+     */
+    resource: string | null;
+    /**
+     * Average score ratio, from 0 to 1.
+     */
+    score: number;
+    /**
+     * The element, as a CSS-like path (`body > img.hero`).
+     */
+    target: string;
+    /**
+     * The 75th percentile.
+     */
+    value: number;
+};
+
+/**
+ * One vital on one device or one browser.
+ */
+export type WebVitalsBreakdownRow = {
+    /**
+     * The device (`mobile`, `desktop`) or browser; `null` when the SDK
+     * sent nothing to tell it by.
+     */
+    key: string | null;
+    stats: VitalStats;
+};
+
+/**
+ * One page's web vitals, and how much of the project's score it costs.
+ */
+export type WebVitalsPage = {
+    /**
+     * The share of the project's score this page loses, from 0 to 1: the
+     * pages' add up to one minus the project's score.
+     */
+    opportunity: number;
+    /**
+     * The route or URL the page loaded as (its transaction's name).
+     */
+    page: string;
+    /**
+     * How many page loads reported a vital.
+     */
+    pageloads: number;
+    score: number | null;
+    vitals: Array<VitalStats>;
+};
+
+/**
+ * One bucket of the trend: how its measurements rate.
+ */
+export type WebVitalsPoint = {
+    bucket: string;
+    distribution: RatingCounts;
+};
+
+/**
+ * A project's, or one page's, web vitals over a window.
+ */
+export type WebVitalsSummary = {
+    /**
+     * The browsers the window's vitals came from, for the browser filter.
+     */
+    browsers: Array<string>;
+    /**
+     * The performance score, from 0 to 1: each vital's average score
+     * weighted as Sentry weighs them, over the vitals with data. `null`
+     * without any.
+     */
+    score: number | null;
+    /**
+     * The vitals with data, in score weight order.
+     */
+    vitals: Array<VitalStats>;
+};
 
 export type SentryGetIssueData = {
     body?: never;
@@ -3368,6 +4299,382 @@ export type SentryListOrganizationIssuesResponses = {
 
 export type SentryListOrganizationIssuesResponse = SentryListOrganizationIssuesResponses[keyof SentryListOrganizationIssuesResponses];
 
+export type ReleasesListInOrganizationData = {
+    body?: never;
+    path: {
+        /**
+         * Organization slug (synthetic: accepted and ignored)
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/0/organizations/{org_slug}/releases/';
+};
+
+export type ReleasesListInOrganizationErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+};
+
+export type ReleasesListInOrganizationError = ReleasesListInOrganizationErrors[keyof ReleasesListInOrganizationErrors];
+
+export type ReleasesListInOrganizationResponses = {
+    /**
+     * Releases, newest first
+     */
+    200: Array<OrgReleaseResponse>;
+};
+
+export type ReleasesListInOrganizationResponse = ReleasesListInOrganizationResponses[keyof ReleasesListInOrganizationResponses];
+
+export type ReleasesCreateInOrganizationData = {
+    body: CreateOrgRelease;
+    path: {
+        /**
+         * Organization slug (synthetic: accepted and ignored)
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/0/organizations/{org_slug}/releases/';
+};
+
+export type ReleasesCreateInOrganizationErrors = {
+    /**
+     * Missing or invalid projects, or an invalid version
+     */
+    400: FieldErrors;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+};
+
+export type ReleasesCreateInOrganizationError = ReleasesCreateInOrganizationErrors[keyof ReleasesCreateInOrganizationErrors];
+
+export type ReleasesCreateInOrganizationResponses = {
+    /**
+     * Release created in at least one project
+     */
+    201: OrgReleaseResponse;
+    /**
+     * Release already existed in every project
+     */
+    208: OrgReleaseResponse;
+};
+
+export type ReleasesCreateInOrganizationResponse = ReleasesCreateInOrganizationResponses[keyof ReleasesCreateInOrganizationResponses];
+
+export type ReleasesDeleteInOrganizationData = {
+    body?: never;
+    path: {
+        /**
+         * Organization slug (synthetic: accepted and ignored)
+         */
+        org_slug: string;
+        /**
+         * Release version
+         */
+        version: string;
+    };
+    query?: never;
+    url: '/api/0/organizations/{org_slug}/releases/{version}/';
+};
+
+export type ReleasesDeleteInOrganizationErrors = {
+    /**
+     * An issue started in the release, or it has health data
+     */
+    400: Detail;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Can see the project but lacks the releases permission
+     */
+    403: ErrorResponse;
+    /**
+     * Release not found
+     */
+    404: ErrorResponse;
+};
+
+export type ReleasesDeleteInOrganizationError = ReleasesDeleteInOrganizationErrors[keyof ReleasesDeleteInOrganizationErrors];
+
+export type ReleasesDeleteInOrganizationResponses = {
+    /**
+     * Release deleted
+     */
+    204: void;
+};
+
+export type ReleasesDeleteInOrganizationResponse = ReleasesDeleteInOrganizationResponses[keyof ReleasesDeleteInOrganizationResponses];
+
+export type ReleasesGetInOrganizationData = {
+    body?: never;
+    path: {
+        /**
+         * Organization slug (synthetic: accepted and ignored)
+         */
+        org_slug: string;
+        /**
+         * Release version
+         */
+        version: string;
+    };
+    query?: never;
+    url: '/api/0/organizations/{org_slug}/releases/{version}/';
+};
+
+export type ReleasesGetInOrganizationErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Can see the project but lacks the releases permission
+     */
+    403: ErrorResponse;
+    /**
+     * Release not found
+     */
+    404: ErrorResponse;
+};
+
+export type ReleasesGetInOrganizationError = ReleasesGetInOrganizationErrors[keyof ReleasesGetInOrganizationErrors];
+
+export type ReleasesGetInOrganizationResponses = {
+    /**
+     * The release
+     */
+    200: OrgReleaseResponse;
+};
+
+export type ReleasesGetInOrganizationResponse = ReleasesGetInOrganizationResponses[keyof ReleasesGetInOrganizationResponses];
+
+export type ReleasesUpdateInOrganizationData = {
+    body: UpdateOrgRelease;
+    path: {
+        /**
+         * Organization slug (synthetic: accepted and ignored)
+         */
+        org_slug: string;
+        /**
+         * Release version
+         */
+        version: string;
+    };
+    query?: never;
+    url: '/api/0/organizations/{org_slug}/releases/{version}/';
+};
+
+export type ReleasesUpdateInOrganizationErrors = {
+    /**
+     * Invalid commits, or refs to a repository Rustrak does not have
+     */
+    400: FieldErrors;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Can see the project but lacks the releases permission
+     */
+    403: ErrorResponse;
+    /**
+     * Release not found
+     */
+    404: ErrorResponse;
+};
+
+export type ReleasesUpdateInOrganizationError = ReleasesUpdateInOrganizationErrors[keyof ReleasesUpdateInOrganizationErrors];
+
+export type ReleasesUpdateInOrganizationResponses = {
+    /**
+     * Release updated
+     */
+    200: OrgReleaseResponse;
+};
+
+export type ReleasesUpdateInOrganizationResponse = ReleasesUpdateInOrganizationResponses[keyof ReleasesUpdateInOrganizationResponses];
+
+export type ReleasesListCommitsData = {
+    body?: never;
+    path: {
+        /**
+         * Organization slug (synthetic: accepted and ignored)
+         */
+        org_slug: string;
+        /**
+         * Release version
+         */
+        version: string;
+    };
+    query?: never;
+    url: '/api/0/organizations/{org_slug}/releases/{version}/commits/';
+};
+
+export type ReleasesListCommitsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Can see the project but lacks the releases permission
+     */
+    403: ErrorResponse;
+    /**
+     * Release not found
+     */
+    404: ErrorResponse;
+};
+
+export type ReleasesListCommitsError = ReleasesListCommitsErrors[keyof ReleasesListCommitsErrors];
+
+export type ReleasesListCommitsResponses = {
+    /**
+     * The release's commits, newest first
+     */
+    200: Array<CommitResponse>;
+};
+
+export type ReleasesListCommitsResponse = ReleasesListCommitsResponses[keyof ReleasesListCommitsResponses];
+
+export type ReleasesListDeploysData = {
+    body?: never;
+    path: {
+        /**
+         * Organization slug (synthetic: accepted and ignored)
+         */
+        org_slug: string;
+        /**
+         * Release version
+         */
+        version: string;
+    };
+    query?: never;
+    url: '/api/0/organizations/{org_slug}/releases/{version}/deploys/';
+};
+
+export type ReleasesListDeploysErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Can see the project but lacks the releases permission
+     */
+    403: ErrorResponse;
+    /**
+     * Release not found
+     */
+    404: ErrorResponse;
+};
+
+export type ReleasesListDeploysError = ReleasesListDeploysErrors[keyof ReleasesListDeploysErrors];
+
+export type ReleasesListDeploysResponses = {
+    /**
+     * The latest deploy per project and environment
+     */
+    200: Array<DeployResponse>;
+};
+
+export type ReleasesListDeploysResponse = ReleasesListDeploysResponses[keyof ReleasesListDeploysResponses];
+
+export type ReleasesCreateDeployData = {
+    body: CreateDeploy;
+    path: {
+        /**
+         * Organization slug (synthetic: accepted and ignored)
+         */
+        org_slug: string;
+        /**
+         * Release version
+         */
+        version: string;
+    };
+    query?: never;
+    url: '/api/0/organizations/{org_slug}/releases/{version}/deploys/';
+};
+
+export type ReleasesCreateDeployErrors = {
+    /**
+     * Missing or invalid environment or name, or a project the release is not in
+     */
+    400: FieldErrors;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Can see the project but lacks the releases permission
+     */
+    403: ErrorResponse;
+    /**
+     * Release not found
+     */
+    404: ErrorResponse;
+};
+
+export type ReleasesCreateDeployError = ReleasesCreateDeployErrors[keyof ReleasesCreateDeployErrors];
+
+export type ReleasesCreateDeployResponses = {
+    /**
+     * Deploy recorded
+     */
+    201: DeployResponse;
+};
+
+export type ReleasesCreateDeployResponse = ReleasesCreateDeployResponses[keyof ReleasesCreateDeployResponses];
+
+export type ReleasesPreviousWithCommitsData = {
+    body?: never;
+    path: {
+        /**
+         * Organization slug (synthetic: accepted and ignored)
+         */
+        org_slug: string;
+        /**
+         * Release version
+         */
+        version: string;
+    };
+    query?: never;
+    url: '/api/0/organizations/{org_slug}/releases/{version}/previous-with-commits/';
+};
+
+export type ReleasesPreviousWithCommitsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Can see the project but lacks the releases permission
+     */
+    403: ErrorResponse;
+    /**
+     * Release not found
+     */
+    404: ErrorResponse;
+};
+
+export type ReleasesPreviousWithCommitsError = ReleasesPreviousWithCommitsErrors[keyof ReleasesPreviousWithCommitsErrors];
+
+export type ReleasesPreviousWithCommitsResponses = {
+    /**
+     * The previous release with commits, or `{}`
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type ReleasesPreviousWithCommitsResponse = ReleasesPreviousWithCommitsResponses[keyof ReleasesPreviousWithCommitsResponses];
+
 export type SentryListReposData = {
     body?: never;
     path: {
@@ -3633,6 +4940,44 @@ export type SentryListIssuesResponses = {
 };
 
 export type SentryListIssuesResponse = SentryListIssuesResponses[keyof SentryListIssuesResponses];
+
+export type ReleasesListInProjectData = {
+    body?: never;
+    path: {
+        /**
+         * Organization slug (synthetic: accepted and ignored)
+         */
+        org_slug: string;
+        /**
+         * Project slug
+         */
+        project_slug: string;
+    };
+    query?: never;
+    url: '/api/0/projects/{org_slug}/{project_slug}/releases/';
+};
+
+export type ReleasesListInProjectErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Project not found
+     */
+    404: ErrorResponse;
+};
+
+export type ReleasesListInProjectError = ReleasesListInProjectErrors[keyof ReleasesListInProjectErrors];
+
+export type ReleasesListInProjectResponses = {
+    /**
+     * The project's releases, newest first
+     */
+    200: Array<OrgReleaseResponse>;
+};
+
+export type ReleasesListInProjectResponse = ReleasesListInProjectResponses[keyof ReleasesListInProjectResponses];
 
 export type ReleasesCreateData = {
     body: CreateRelease;
@@ -4644,12 +5989,14 @@ export type IssuesListAllData = {
          */
         q?: string | null;
         /**
-         * Only issues seen in this environment, with that environment's first
-         * and last seen, event count, users and trend.
+         * Only issues seen in one of these environments, comma-separated, with
+         * their first and last seen, event count, users and trend there (added
+         * up across them).
          */
         environment?: string | null;
         /**
-         * Only issues that had an event in this release.
+         * Only issues that had an event in one of these releases,
+         * comma-separated.
          */
         release?: string | null;
         /**
@@ -4720,9 +6067,7 @@ export type IssuesListAllResponses = {
             project_id: number;
             short_id: string;
             status: IssueStatus;
-            status_details: {
-                [key: string]: unknown;
-            };
+            status_details: StatusDetails;
             substatus: string | null;
             title: string;
             /**
@@ -4874,6 +6219,31 @@ export type OauthRevokeGrantResponses = {
 
 export type OauthRevokeGrantResponse = OauthRevokeGrantResponses[keyof OauthRevokeGrantResponses];
 
+export type PluginsListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/plugins';
+};
+
+export type PluginsListErrors = {
+    /**
+     * Not signed in
+     */
+    401: ErrorResponse;
+};
+
+export type PluginsListError = PluginsListErrors[keyof PluginsListErrors];
+
+export type PluginsListResponses = {
+    /**
+     * Installed plugins
+     */
+    200: Array<PluginSummary>;
+};
+
+export type PluginsListResponse = PluginsListResponses[keyof PluginsListResponses];
+
 export type ProjectsListData = {
     body?: never;
     path?: never;
@@ -4887,9 +6257,17 @@ export type ProjectsListData = {
          */
         per_page?: number;
         /**
+         * What the list is sorted by (default: created)
+         */
+        sort?: ProjectSort;
+        /**
          * Sort order direction (default: desc = newest first)
          */
         order?: SortOrder;
+        /**
+         * Matches the name or slug, case-insensitively
+         */
+        query?: string | null;
         /**
          * Window for the per-project stats on each row (e.g. `24h`, `7d`).
          *
@@ -4944,6 +6322,11 @@ export type ProjectsListResponses = {
              * Events the quota dropped after ingest had accepted them.
              */
             rate_limited_event_count: number;
+            /**
+             * Hours without events after which an unresolved issue is resolved, or
+             * `null` when auto resolve is off.
+             */
+            resolve_age: number | null;
             /**
              * The DSN's public key: its 32 hex digits in hyphenated UUID form
              * (8-4-4-4-12), not necessarily an RFC 4122 UUID. The DSN carries the
@@ -5656,11 +7039,12 @@ export type AgentsTracesData = {
          */
         agent?: string | null;
         /**
-         * Only the traces that called this model (response model, else request).
+         * Only the traces that called one of these models (response model,
+         * else request), comma-separated.
          */
         model?: string | null;
         /**
-         * Only the traces that used this tool.
+         * Only the traces that used one of these tools, comma-separated.
          */
         tool?: string | null;
         /**
@@ -6131,11 +7515,11 @@ export type StatsGetEventTimeseriesData = {
          */
         interval?: number;
         /**
-         * Only events from this environment. Omit for every environment.
+         * Only events from one of these environments, comma-separated. Omit for every environment.
          */
         environment?: string;
         /**
-         * Only events from this release. Omit for every release.
+         * Only events from one of these releases, comma-separated. Omit for every release.
          */
         release?: string;
     };
@@ -6466,12 +7850,14 @@ export type IssuesListData = {
          */
         q?: string | null;
         /**
-         * Only issues seen in this environment, with that environment's first
-         * and last seen, event count, users and trend.
+         * Only issues seen in one of these environments, comma-separated, with
+         * their first and last seen, event count, users and trend there (added
+         * up across them).
          */
         environment?: string | null;
         /**
-         * Only issues that had an event in this release.
+         * Only issues that had an event in one of these releases,
+         * comma-separated.
          */
         release?: string | null;
         /**
@@ -6546,9 +7932,7 @@ export type IssuesListResponses = {
             project_id: number;
             short_id: string;
             status: IssueStatus;
-            status_details: {
-                [key: string]: unknown;
-            };
+            status_details: StatusDetails;
             substatus: string | null;
             title: string;
             /**
@@ -6588,6 +7972,10 @@ export type IssuesBulkUpdateData = {
 };
 
 export type IssuesBulkUpdateErrors = {
+    /**
+     * Invalid status or priority, too many ids, or no release to resolve in
+     */
+    400: ErrorResponse;
     /**
      * Unauthorized
      */
@@ -6698,6 +8086,10 @@ export type IssuesUpdateData = {
 };
 
 export type IssuesUpdateErrors = {
+    /**
+     * Invalid status, or no release to resolve in
+     */
+    400: ErrorResponse;
     /**
      * Unauthorized
      */
@@ -7527,7 +8919,16 @@ export type LogsListData = {
          */
         trace_id?: string | null;
         /**
-         * Only the logs whose message contains this, ignoring case.
+         * Only the logs sent from this environment.
+         */
+        environment?: string | null;
+        /**
+         * Only the logs whose message contains this, ignoring case. A
+         * `key:value` term filters on the attribute `key`, as Sentry's search
+         * does: `service:payment-api`, `module:"user auth"`, one of several
+         * with `service:[a,b]` or `service:a,b`, and a number with
+         * `tenant_id:>1000` (`>=`, `<`, `<=`) or `tenant_id:100..500`. Several
+         * terms all hold.
          */
         query?: string | null;
         /**
@@ -7564,6 +8965,10 @@ export type LogsListResponses = {
                 [key: string]: unknown;
             };
             body: string;
+            /**
+             * The `sentry.environment` the SDK sent; None when it sent none.
+             */
+            environment: string | null;
             id: string;
             ingested_at: string;
             level: string;
@@ -7584,6 +8989,90 @@ export type LogsListResponses = {
 
 export type LogsListResponse = LogsListResponses[keyof LogsListResponses];
 
+export type LogsAttributesData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/logs/attributes';
+};
+
+export type LogsAttributesErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type LogsAttributesError = LogsAttributesErrors[keyof LogsAttributesErrors];
+
+export type LogsAttributesResponses = {
+    /**
+     * Attribute keys with their types, sorted by key
+     */
+    200: Array<LogAttribute>;
+};
+
+export type LogsAttributesResponse = LogsAttributesResponses[keyof LogsAttributesResponses];
+
+export type LogsAttributeValuesData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+        /**
+         * Attribute key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/logs/attributes/{key}/values';
+};
+
+export type LogsAttributeValuesErrors = {
+    /**
+     * Invalid attribute key
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type LogsAttributeValuesError = LogsAttributeValuesErrors[keyof LogsAttributeValuesErrors];
+
+export type LogsAttributeValuesResponses = {
+    /**
+     * The attribute's values, most common first
+     */
+    200: Array<string>;
+};
+
+export type LogsAttributeValuesResponse = LogsAttributeValuesResponses[keyof LogsAttributeValuesResponses];
+
 export type LogsVolumeData = {
     body?: never;
     path: {
@@ -7602,7 +9091,16 @@ export type LogsVolumeData = {
          */
         trace_id?: string | null;
         /**
-         * Only the logs whose message contains this, ignoring case.
+         * Only the logs sent from this environment.
+         */
+        environment?: string | null;
+        /**
+         * Only the logs whose message contains this, ignoring case. A
+         * `key:value` term filters on the attribute `key`, as Sentry's search
+         * does: `service:payment-api`, `module:"user auth"`, one of several
+         * with `service:[a,b]` or `service:a,b`, and a number with
+         * `tenant_id:>1000` (`>=`, `<`, `<=`) or `tenant_id:100..500`. Several
+         * terms all hold.
          */
         query?: string | null;
         /**
@@ -8119,6 +9617,11 @@ export type MonitorsListCheckinsResponses = {
             duration_ms: number | null;
             environment: string;
             expected_time: string | null;
+            /**
+             * The `check_in_id` the job sent, or one the server made when it sent
+             * none: 32 hex digits in hyphenated UUID form (8-4-4-4-12), not
+             * necessarily an RFC 4122 UUID.
+             */
             id: string;
             status: CheckInStatus;
         }>;
@@ -8131,6 +9634,82 @@ export type MonitorsListCheckinsResponses = {
 
 export type MonitorsListCheckinsResponse = MonitorsListCheckinsResponses[keyof MonitorsListCheckinsResponses];
 
+export type PluginsProjectSettingsData = {
+    body?: never;
+    path: {
+        /**
+         * Project id
+         */
+        project_id: number;
+        /**
+         * Plugin id
+         */
+        plugin: string;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/plugin-settings/{plugin}';
+};
+
+export type PluginsProjectSettingsErrors = {
+    /**
+     * Not installed, or no such project
+     */
+    404: ErrorResponse;
+};
+
+export type PluginsProjectSettingsError = PluginsProjectSettingsErrors[keyof PluginsProjectSettingsErrors];
+
+export type PluginsProjectSettingsResponses = {
+    /**
+     * Its settings in this project
+     */
+    200: PluginSettingsView;
+};
+
+export type PluginsProjectSettingsResponse = PluginsProjectSettingsResponses[keyof PluginsProjectSettingsResponses];
+
+export type PluginsSetProjectSettingsData = {
+    body: SettingsPatch;
+    path: {
+        /**
+         * Project id
+         */
+        project_id: number;
+        /**
+         * Plugin id
+         */
+        plugin: string;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/plugin-settings/{plugin}';
+};
+
+export type PluginsSetProjectSettingsErrors = {
+    /**
+     * A value its schema refuses
+     */
+    400: ErrorResponse;
+    /**
+     * May not change this project
+     */
+    403: ErrorResponse;
+    /**
+     * Not installed, or no such project
+     */
+    404: ErrorResponse;
+};
+
+export type PluginsSetProjectSettingsError = PluginsSetProjectSettingsErrors[keyof PluginsSetProjectSettingsErrors];
+
+export type PluginsSetProjectSettingsResponses = {
+    /**
+     * Saved
+     */
+    200: PluginSettingsView;
+};
+
+export type PluginsSetProjectSettingsResponse = PluginsSetProjectSettingsResponses[keyof PluginsSetProjectSettingsResponses];
+
 export type ReleasesListData = {
     body?: never;
     path: {
@@ -8141,7 +9720,7 @@ export type ReleasesListData = {
     };
     query?: {
         /**
-         * Only the releases seen in this environment, and count only it
+         * Only the releases seen in one of these environments, comma-separated, and count only them
          */
         environment?: string;
         /**
@@ -8209,6 +9788,11 @@ export type ReleasesListResponses = {
              */
             new_issues: number;
             ref: string | null;
+            /**
+             * Whether it has a release record (from CI or from an error event), so
+             * an issue can be resolved in it. One known only from sessions has none.
+             */
+            registered: boolean;
             sessions: number;
             url: string | null;
             version: string;
@@ -8236,7 +9820,7 @@ export type ReleasesGetData = {
     };
     query?: {
         /**
-         * Count only this environment
+         * Count only these environments, comma-separated
          */
         environment?: string;
         /**
@@ -8392,11 +9976,11 @@ export type SessionsGetSummaryData = {
          */
         period?: string;
         /**
-         * Only sessions from this environment. Omit for every environment.
+         * Only sessions from one of these environments, comma-separated. Omit for every environment.
          */
         environment?: string;
         /**
-         * Only sessions from this release. Omit for every release.
+         * Only sessions from one of these releases, comma-separated. Omit for every release.
          */
         release?: string;
     };
@@ -8441,11 +10025,11 @@ export type SessionsGetTimeseriesData = {
          */
         interval?: number;
         /**
-         * Only sessions from this environment. Omit for every environment.
+         * Only sessions from one of these environments, comma-separated. Omit for every environment.
          */
         environment?: string;
         /**
-         * Only sessions from this release. Omit for every release.
+         * Only sessions from one of these releases, comma-separated. Omit for every release.
          */
         release?: string;
     };
@@ -8654,11 +10238,11 @@ export type StatsGetSummaryData = {
          */
         period?: string;
         /**
-         * Only events, and issues seen, in this environment. Omit for every environment.
+         * Only events, and issues seen, in one of these environments, comma-separated. Omit for every environment.
          */
         environment?: string;
         /**
-         * Only events, and issues seen, in this release. Omit for every release.
+         * Only events, and issues seen, in one of these releases, comma-separated. Omit for every release.
          */
         release?: string;
     };
@@ -8715,11 +10299,11 @@ export type TransactionsListData = {
          */
         status?: string | null;
         /**
-         * Filter by environment.
+         * Filter by environment: one of these, comma-separated.
          */
         environment?: string | null;
         /**
-         * Filter by release.
+         * Filter by release: one of these, comma-separated.
          */
         release?: string | null;
         /**
@@ -8793,6 +10377,211 @@ export type TransactionsListResponses = {
 
 export type TransactionsListResponse = TransactionsListResponses[keyof TransactionsListResponses];
 
+export type TransactionsGetOverviewData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query?: {
+        /**
+         * Only these environments, comma-separated.
+         */
+        environment?: string | null;
+        /**
+         * The window (`24h`, `7d`, `14d`...): 90 days at most, and 90 days if
+         * absent. It is compared with the window of the same length before it.
+         */
+        period?: string | null;
+        /**
+         * Which transactions a read counts: all of them, the web requests a
+         * server answers, or the background jobs a worker runs.
+         */
+        kind?: 'all' | 'web' | 'jobs';
+    };
+    url: '/api/projects/{project_id}/transactions/overview';
+};
+
+export type TransactionsGetOverviewErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * No permission to read performance data
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type TransactionsGetOverviewError = TransactionsGetOverviewErrors[keyof TransactionsGetOverviewErrors];
+
+export type TransactionsGetOverviewResponses = {
+    /**
+     * The window's figures, the previous window's and the trend
+     */
+    200: TransactionOverviewResponse;
+};
+
+export type TransactionsGetOverviewResponse = TransactionsGetOverviewResponses[keyof TransactionsGetOverviewResponses];
+
+export type TransactionsListQueriesData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query?: {
+        /**
+         * Page number (1-indexed, default: 1)
+         */
+        page?: number;
+        /**
+         * Items per page (default: 20, max: 100)
+         */
+        per_page?: number;
+        /**
+         * Only these environments, comma-separated.
+         */
+        environment?: string | null;
+        /**
+         * Only this window (`24h`, `7d`, `14d`...): 90 days at most, and 90 days
+         * if absent.
+         */
+        period?: string | null;
+        /**
+         * Only the queries whose shape contains this, ignoring case.
+         */
+        query?: string | null;
+        /**
+         * How the queries are ranked.
+         */
+        sort?: 'time_spent' | 'count' | 'avg' | 'max';
+    };
+    url: '/api/projects/{project_id}/transactions/queries';
+};
+
+export type TransactionsListQueriesErrors = {
+    /**
+     * `per_page` outside 1 to 100
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * No permission to read performance data
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type TransactionsListQueriesError = TransactionsListQueriesErrors[keyof TransactionsListQueriesErrors];
+
+export type TransactionsListQueriesResponses = {
+    /**
+     * Offset-based paginated response wrapper
+     */
+    200: {
+        items: Array<{
+            avg_ms: number;
+            /**
+             * How many times it ran.
+             */
+            count: number;
+            /**
+             * The shape's id, 16 hex characters.
+             */
+            group: string;
+            /**
+             * Its slowest run.
+             */
+            max_ms: number;
+            /**
+             * The query with its values, comments and layout taken out.
+             */
+            shape: string;
+            /**
+             * Its share, 0 to 1, of the time every query in the same read takes.
+             */
+            time_share: number;
+            /**
+             * Every run's duration added up.
+             */
+            total_ms: number;
+        }>;
+        page: number;
+        per_page: number;
+        total_count: number;
+        total_pages: number;
+    };
+};
+
+export type TransactionsListQueriesResponse = TransactionsListQueriesResponses[keyof TransactionsListQueriesResponses];
+
+export type TransactionsGetQueryData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+        /**
+         * The query shape's group, 16 hex characters
+         */
+        group: string;
+    };
+    query?: {
+        /**
+         * Only these environments, comma-separated.
+         */
+        environment?: string | null;
+        /**
+         * Only this window (`24h`, `7d`, `14d`...): 90 days at most, and 90 days
+         * if absent.
+         */
+        period?: string | null;
+    };
+    url: '/api/projects/{project_id}/transactions/queries/{group}';
+};
+
+export type TransactionsGetQueryErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * No permission to read performance data
+     */
+    403: ErrorResponse;
+    /**
+     * Query not found
+     */
+    404: ErrorResponse;
+};
+
+export type TransactionsGetQueryError = TransactionsGetQueryErrors[keyof TransactionsGetQueryErrors];
+
+export type TransactionsGetQueryResponses = {
+    /**
+     * The query's figures, trend, endpoints and slowest calls
+     */
+    200: QueryDetailResponse;
+};
+
+export type TransactionsGetQueryResponse = TransactionsGetQueryResponses[keyof TransactionsGetQueryResponses];
+
 export type TransactionsGetStatsData = {
     body?: never;
     path: {
@@ -8811,7 +10600,7 @@ export type TransactionsGetStatsData = {
          */
         per_page?: number;
         /**
-         * Only this environment.
+         * Only these environments, comma-separated.
          */
         environment?: string | null;
         /**
@@ -8827,6 +10616,11 @@ export type TransactionsGetStatsData = {
          * How the endpoints are ranked.
          */
         sort?: 'time_spent' | 'count' | 'avg' | 'failure_rate';
+        /**
+         * Which transactions a read counts: all of them, the web requests a
+         * server answers, or the background jobs a worker runs.
+         */
+        kind?: 'all' | 'web' | 'jobs';
     };
     url: '/api/projects/{project_id}/transactions/stats';
 };
@@ -8856,7 +10650,8 @@ export type TransactionsGetStatsResponses = {
              */
             count: number;
             /**
-             * Fraction (0.0–1.0) of transactions whose trace status is set and not "ok".
+             * Fraction (0.0–1.0) of transactions whose trace status is set and
+             * neither `ok`, `cancelled` nor `unknown`.
              */
             failure_rate: number;
             last_seen: string;
@@ -8901,7 +10696,7 @@ export type TransactionsGetStatGroupData = {
          */
         op?: string | null;
         /**
-         * Only this environment.
+         * Only these environments, comma-separated.
          */
         environment?: string | null;
         /**
@@ -8935,6 +10730,62 @@ export type TransactionsGetStatGroupResponses = {
 
 export type TransactionsGetStatGroupResponse = TransactionsGetStatGroupResponses[keyof TransactionsGetStatGroupResponses];
 
+export type TransactionsGetStatGroupBreakdownData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query: {
+        /**
+         * Exact transaction name of the group.
+         */
+        name: string;
+        /**
+         * Trace operation of the group (omit for groups with no op).
+         */
+        op?: string | null;
+        /**
+         * Only these environments, comma-separated.
+         */
+        environment?: string | null;
+        /**
+         * Only this window (`24h`, `7d`, `14d`...): 90 days at most, and 90 days
+         * if absent.
+         */
+        period?: string | null;
+    };
+    url: '/api/projects/{project_id}/transactions/stats/group/breakdown';
+};
+
+export type TransactionsGetStatGroupBreakdownErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * No permission to read performance data
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type TransactionsGetStatGroupBreakdownError = TransactionsGetStatGroupBreakdownErrors[keyof TransactionsGetStatGroupBreakdownErrors];
+
+export type TransactionsGetStatGroupBreakdownResponses = {
+    /**
+     * Where the endpoint's time goes, per call
+     */
+    200: TimeBreakdownResponse;
+};
+
+export type TransactionsGetStatGroupBreakdownResponse = TransactionsGetStatGroupBreakdownResponses[keyof TransactionsGetStatGroupBreakdownResponses];
+
 export type TransactionsGetStatGroupTimeseriesData = {
     body?: never;
     path: {
@@ -8953,7 +10804,7 @@ export type TransactionsGetStatGroupTimeseriesData = {
          */
         op?: string | null;
         /**
-         * Only this environment.
+         * Only these environments, comma-separated.
          */
         environment?: string | null;
         /**
@@ -9326,6 +11177,391 @@ export type SavedViewsUpdateResponses = {
 
 export type SavedViewsUpdateResponse = SavedViewsUpdateResponses[keyof SavedViewsUpdateResponses];
 
+export type WebVitalsGetSummaryData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query?: {
+        /**
+         * Only this environment.
+         */
+        environment?: string | null;
+        /**
+         * Only this browser, as the summary's `browsers` names it.
+         */
+        browser?: string | null;
+        /**
+         * Only phones (`mobile`) or only computers (`desktop`).
+         */
+        device?: string | null;
+        /**
+         * Only this page.
+         */
+        page?: string | null;
+        /**
+         * Only this vital: the pages ranked by it, its causes, its samples.
+         */
+        vital?: Vital | null;
+        /**
+         * Only this window (`24h`, `7d`, `14d`...): 90 days at most, and 90 days
+         * if absent.
+         */
+        period?: string | null;
+    };
+    url: '/api/projects/{project_id}/web-vitals';
+};
+
+export type WebVitalsGetSummaryErrors = {
+    /**
+     * An unknown device
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type WebVitalsGetSummaryError = WebVitalsGetSummaryErrors[keyof WebVitalsGetSummaryErrors];
+
+export type WebVitalsGetSummaryResponses = {
+    /**
+     * The performance score and each vital's value, score and ratings
+     */
+    200: WebVitalsSummary;
+};
+
+export type WebVitalsGetSummaryResponse = WebVitalsGetSummaryResponses[keyof WebVitalsGetSummaryResponses];
+
+export type WebVitalsGetBreakdownData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query: {
+        /**
+         * The vital to break down.
+         */
+        vital: Vital;
+        /**
+         * What to break it down by.
+         */
+        by: Breakdown;
+        environment?: string | null;
+        browser?: string | null;
+        device?: string | null;
+        page?: string | null;
+        period?: string | null;
+    };
+    url: '/api/projects/{project_id}/web-vitals/breakdown';
+};
+
+export type WebVitalsGetBreakdownErrors = {
+    /**
+     * No vital, no dimension or an unknown device
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type WebVitalsGetBreakdownError = WebVitalsGetBreakdownErrors[keyof WebVitalsGetBreakdownErrors];
+
+export type WebVitalsGetBreakdownResponses = {
+    /**
+     * The vital on each device or browser, the most measured first
+     */
+    200: Array<WebVitalsBreakdownRow>;
+};
+
+export type WebVitalsGetBreakdownResponse = WebVitalsGetBreakdownResponses[keyof WebVitalsGetBreakdownResponses];
+
+export type WebVitalsListPagesData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query?: {
+        /**
+         * Page number (1-indexed, default: 1)
+         */
+        page?: number;
+        /**
+         * Items per page (default: 20, max: 100)
+         */
+        per_page?: number;
+        environment?: string | null;
+        browser?: string | null;
+        device?: string | null;
+        /**
+         * Rank the pages by this vital's score alone.
+         */
+        vital?: Vital | null;
+        period?: string | null;
+    };
+    url: '/api/projects/{project_id}/web-vitals/pages';
+};
+
+export type WebVitalsListPagesErrors = {
+    /**
+     * An unknown device
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type WebVitalsListPagesError = WebVitalsListPagesErrors[keyof WebVitalsListPagesErrors];
+
+export type WebVitalsListPagesResponses = {
+    /**
+     * Offset-based paginated response wrapper
+     */
+    200: {
+        items: Array<{
+            /**
+             * The share of the project's score this page loses, from 0 to 1: the
+             * pages' add up to one minus the project's score.
+             */
+            opportunity: number;
+            /**
+             * The route or URL the page loaded as (its transaction's name).
+             */
+            page: string;
+            /**
+             * How many page loads reported a vital.
+             */
+            pageloads: number;
+            score: number | null;
+            vitals: Array<VitalStats>;
+        }>;
+        page: number;
+        per_page: number;
+        total_count: number;
+        total_pages: number;
+    };
+};
+
+export type WebVitalsListPagesResponse = WebVitalsListPagesResponses[keyof WebVitalsListPagesResponses];
+
+export type WebVitalsListSamplesData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query?: {
+        /**
+         * Only this environment.
+         */
+        environment?: string | null;
+        /**
+         * Only this browser, as the summary's `browsers` names it.
+         */
+        browser?: string | null;
+        /**
+         * Only phones (`mobile`) or only computers (`desktop`).
+         */
+        device?: string | null;
+        /**
+         * Only this page.
+         */
+        page?: string | null;
+        /**
+         * Only this vital: the pages ranked by it, its causes, its samples.
+         */
+        vital?: Vital | null;
+        /**
+         * Only this window (`24h`, `7d`, `14d`...): 90 days at most, and 90 days
+         * if absent.
+         */
+        period?: string | null;
+    };
+    url: '/api/projects/{project_id}/web-vitals/samples';
+};
+
+export type WebVitalsListSamplesErrors = {
+    /**
+     * An unknown device
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type WebVitalsListSamplesError = WebVitalsListSamplesErrors[keyof WebVitalsListSamplesErrors];
+
+export type WebVitalsListSamplesResponses = {
+    /**
+     * The worst measurements, the highest first
+     */
+    200: Array<WebVitalSample>;
+};
+
+export type WebVitalsListSamplesResponse = WebVitalsListSamplesResponses[keyof WebVitalsListSamplesResponses];
+
+export type WebVitalsListTargetsData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query?: {
+        /**
+         * Only this environment.
+         */
+        environment?: string | null;
+        /**
+         * Only this browser, as the summary's `browsers` names it.
+         */
+        browser?: string | null;
+        /**
+         * Only phones (`mobile`) or only computers (`desktop`).
+         */
+        device?: string | null;
+        /**
+         * Only this page.
+         */
+        page?: string | null;
+        /**
+         * Only this vital: the pages ranked by it, its causes, its samples.
+         */
+        vital?: Vital | null;
+        /**
+         * Only this window (`24h`, `7d`, `14d`...): 90 days at most, and 90 days
+         * if absent.
+         */
+        period?: string | null;
+    };
+    url: '/api/projects/{project_id}/web-vitals/targets';
+};
+
+export type WebVitalsListTargetsErrors = {
+    /**
+     * An unknown device
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type WebVitalsListTargetsError = WebVitalsListTargetsErrors[keyof WebVitalsListTargetsErrors];
+
+export type WebVitalsListTargetsResponses = {
+    /**
+     * The elements the vitals were about, the one losing the most score first
+     */
+    200: Array<WebVitalTarget>;
+};
+
+export type WebVitalsListTargetsResponse = WebVitalsListTargetsResponses[keyof WebVitalsListTargetsResponses];
+
+export type WebVitalsGetTimeseriesData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query?: {
+        /**
+         * Only this environment.
+         */
+        environment?: string | null;
+        /**
+         * Only this browser, as the summary's `browsers` names it.
+         */
+        browser?: string | null;
+        /**
+         * Only phones (`mobile`) or only computers (`desktop`).
+         */
+        device?: string | null;
+        /**
+         * Only this page.
+         */
+        page?: string | null;
+        /**
+         * Only this vital: the pages ranked by it, its causes, its samples.
+         */
+        vital?: Vital | null;
+        /**
+         * Only this window (`24h`, `7d`, `14d`...): 90 days at most, and 90 days
+         * if absent.
+         */
+        period?: string | null;
+    };
+    url: '/api/projects/{project_id}/web-vitals/timeseries';
+};
+
+export type WebVitalsGetTimeseriesErrors = {
+    /**
+     * An unknown device
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type WebVitalsGetTimeseriesError = WebVitalsGetTimeseriesErrors[keyof WebVitalsGetTimeseriesErrors];
+
+export type WebVitalsGetTimeseriesResponses = {
+    /**
+     * How the measurements rate per bucket, oldest first
+     */
+    200: Array<WebVitalsPoint>;
+};
+
+export type WebVitalsGetTimeseriesResponse = WebVitalsGetTimeseriesResponses[keyof WebVitalsGetTimeseriesResponses];
+
 export type ProjectsGetRateLimitsData = {
     body?: never;
     path?: never;
@@ -9588,6 +11824,340 @@ export type SettingsUpdateMcpResponses = {
 
 export type SettingsUpdateMcpResponse = SettingsUpdateMcpResponses[keyof SettingsUpdateMcpResponses];
 
+export type PluginsInstallData = {
+    /**
+     * The plugin package, a .rtp file
+     */
+    body: PluginPackage;
+    path?: never;
+    query?: never;
+    url: '/api/settings/plugins';
+};
+
+export type PluginsInstallErrors = {
+    /**
+     * Not a valid package for this server
+     */
+    400: ErrorResponse;
+    /**
+     * Not an owner
+     */
+    403: ErrorResponse;
+};
+
+export type PluginsInstallError = PluginsInstallErrors[keyof PluginsInstallErrors];
+
+export type PluginsInstallResponses = {
+    /**
+     * Installed
+     */
+    201: PluginSummary;
+};
+
+export type PluginsInstallResponse = PluginsInstallResponses[keyof PluginsInstallResponses];
+
+export type PluginsRegistryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/settings/plugins/registry';
+};
+
+export type PluginsRegistryErrors = {
+    /**
+     * Not an owner
+     */
+    403: ErrorResponse;
+};
+
+export type PluginsRegistryError = PluginsRegistryErrors[keyof PluginsRegistryErrors];
+
+export type PluginsRegistryResponses = {
+    /**
+     * The published plugins this Rustrak runs, or why there are none
+     */
+    200: RegistryListing;
+};
+
+export type PluginsRegistryResponse = PluginsRegistryResponses[keyof PluginsRegistryResponses];
+
+export type PluginsInstallFromRegistryData = {
+    body?: never;
+    path: {
+        /**
+         * Plugin id
+         */
+        plugin: string;
+    };
+    query?: never;
+    url: '/api/settings/plugins/registry/{plugin}';
+};
+
+export type PluginsInstallFromRegistryErrors = {
+    /**
+     * Not a package this Rustrak can run
+     */
+    400: ErrorResponse;
+    /**
+     * Not an owner
+     */
+    403: ErrorResponse;
+    /**
+     * The registry could not be read, or what it served does not verify
+     */
+    502: ErrorResponse;
+};
+
+export type PluginsInstallFromRegistryError = PluginsInstallFromRegistryErrors[keyof PluginsInstallFromRegistryErrors];
+
+export type PluginsInstallFromRegistryResponses = {
+    /**
+     * Installed, verified
+     */
+    201: PluginSummary;
+};
+
+export type PluginsInstallFromRegistryResponse = PluginsInstallFromRegistryResponses[keyof PluginsInstallFromRegistryResponses];
+
+export type PluginsRegistryReadmeData = {
+    body?: never;
+    path: {
+        /**
+         * Plugin id
+         */
+        plugin: string;
+    };
+    query?: never;
+    url: '/api/settings/plugins/registry/{plugin}/readme';
+};
+
+export type PluginsRegistryReadmeErrors = {
+    /**
+     * Not an owner
+     */
+    403: ErrorResponse;
+    /**
+     * The registry could not be read, or what it served does not verify
+     */
+    502: ErrorResponse;
+};
+
+export type PluginsRegistryReadmeError = PluginsRegistryReadmeErrors[keyof PluginsRegistryReadmeErrors];
+
+export type PluginsRegistryReadmeResponses = {
+    /**
+     * Its README, Markdown, by language: English always
+     */
+    200: {
+        [key: string]: string;
+    };
+};
+
+export type PluginsRegistryReadmeResponse = PluginsRegistryReadmeResponses[keyof PluginsRegistryReadmeResponses];
+
+export type PluginsUninstallData = {
+    body?: never;
+    path: {
+        /**
+         * Plugin id
+         */
+        plugin: string;
+    };
+    query?: {
+        /**
+         * Delete the plugin's database too. Without it, reinstalling finds it.
+         */
+        purge?: boolean;
+    };
+    url: '/api/settings/plugins/{plugin}';
+};
+
+export type PluginsUninstallErrors = {
+    /**
+     * Not an owner
+     */
+    403: ErrorResponse;
+    /**
+     * Not installed
+     */
+    404: ErrorResponse;
+};
+
+export type PluginsUninstallError = PluginsUninstallErrors[keyof PluginsUninstallErrors];
+
+export type PluginsUninstallResponses = {
+    /**
+     * Uninstalled
+     */
+    204: void;
+};
+
+export type PluginsUninstallResponse = PluginsUninstallResponses[keyof PluginsUninstallResponses];
+
+export type PluginsConfigureData = {
+    body: ConfigurePlugin;
+    path: {
+        /**
+         * Plugin id
+         */
+        plugin: string;
+    };
+    query?: never;
+    url: '/api/settings/plugins/{plugin}';
+};
+
+export type PluginsConfigureErrors = {
+    /**
+     * Not an owner
+     */
+    403: ErrorResponse;
+    /**
+     * Not installed
+     */
+    404: ErrorResponse;
+};
+
+export type PluginsConfigureError = PluginsConfigureErrors[keyof PluginsConfigureErrors];
+
+export type PluginsConfigureResponses = {
+    /**
+     * Updated
+     */
+    200: PluginSummary;
+};
+
+export type PluginsConfigureResponse = PluginsConfigureResponses[keyof PluginsConfigureResponses];
+
+export type PluginsSettingsData = {
+    body?: never;
+    path: {
+        /**
+         * Plugin id
+         */
+        plugin: string;
+    };
+    query?: never;
+    url: '/api/settings/plugins/{plugin}/settings';
+};
+
+export type PluginsSettingsErrors = {
+    /**
+     * Not signed in
+     */
+    401: ErrorResponse;
+    /**
+     * Not installed
+     */
+    404: ErrorResponse;
+};
+
+export type PluginsSettingsError = PluginsSettingsErrors[keyof PluginsSettingsErrors];
+
+export type PluginsSettingsResponses = {
+    /**
+     * Its settings for the whole instance
+     */
+    200: PluginSettingsView;
+};
+
+export type PluginsSettingsResponse = PluginsSettingsResponses[keyof PluginsSettingsResponses];
+
+export type PluginsSetSettingsData = {
+    body: SettingsPatch;
+    path: {
+        /**
+         * Plugin id
+         */
+        plugin: string;
+    };
+    query?: never;
+    url: '/api/settings/plugins/{plugin}/settings';
+};
+
+export type PluginsSetSettingsErrors = {
+    /**
+     * A value its schema refuses
+     */
+    400: ErrorResponse;
+    /**
+     * Not an owner
+     */
+    403: ErrorResponse;
+    /**
+     * Not installed
+     */
+    404: ErrorResponse;
+};
+
+export type PluginsSetSettingsError = PluginsSetSettingsErrors[keyof PluginsSetSettingsErrors];
+
+export type PluginsSetSettingsResponses = {
+    /**
+     * Saved
+     */
+    200: PluginSettingsView;
+};
+
+export type PluginsSetSettingsResponse = PluginsSetSettingsResponses[keyof PluginsSetSettingsResponses];
+
+export type SidebarGetProjectsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/sidebar/projects';
+};
+
+export type SidebarGetProjectsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+};
+
+export type SidebarGetProjectsError = SidebarGetProjectsErrors[keyof SidebarGetProjectsErrors];
+
+export type SidebarGetProjectsResponses = {
+    /**
+     * How the reader's sidebar lists the projects
+     */
+    200: SidebarProjects;
+};
+
+export type SidebarGetProjectsResponse = SidebarGetProjectsResponses[keyof SidebarGetProjectsResponses];
+
+export type SidebarUpdateProjectsData = {
+    body: SidebarProjects;
+    path?: never;
+    query?: never;
+    url: '/api/sidebar/projects';
+};
+
+export type SidebarUpdateProjectsErrors = {
+    /**
+     * Invalid body, such as an unknown sort
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * A token without a user
+     */
+    403: ErrorResponse;
+};
+
+export type SidebarUpdateProjectsError = SidebarUpdateProjectsErrors[keyof SidebarUpdateProjectsErrors];
+
+export type SidebarUpdateProjectsResponses = {
+    /**
+     * Saved
+     */
+    200: SidebarProjects;
+};
+
+export type SidebarUpdateProjectsResponse = SidebarUpdateProjectsResponses[keyof SidebarUpdateProjectsResponses];
+
 export type StorageGetAgeData = {
     body?: never;
     path?: never;
@@ -9753,6 +12323,35 @@ export type StorageCompactResponses = {
 };
 
 export type StorageCompactResponse = StorageCompactResponses[keyof StorageCompactResponses];
+
+export type StorageGetPluginsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/storage/plugins';
+};
+
+export type StorageGetPluginsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Missing storage:read
+     */
+    403: ErrorResponse;
+};
+
+export type StorageGetPluginsError = StorageGetPluginsErrors[keyof StorageGetPluginsErrors];
+
+export type StorageGetPluginsResponses = {
+    /**
+     * Each installed plugin's file, quota and history against its retention
+     */
+    200: Array<PluginStorage>;
+};
+
+export type StorageGetPluginsResponse = StorageGetPluginsResponses[keyof StorageGetPluginsResponses];
 
 export type StorageGetProjectsData = {
     body?: never;
@@ -10618,6 +13217,10 @@ export type AuthLoginErrors = {
      * Password login is disabled; use SSO
      */
     403: ErrorResponse;
+    /**
+     * Ten attempts for this email in the last minute; `Retry-After` says when to try again
+     */
+    429: ErrorResponse;
 };
 
 export type AuthLoginError = AuthLoginErrors[keyof AuthLoginErrors];

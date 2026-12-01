@@ -9,21 +9,22 @@ use actix_web::body::MessageBody;
 use actix_web::dev::{ServiceFactory, ServiceRequest, ServiceResponse};
 use actix_web::{middleware, web, App};
 
-use crate::auth::OidcService;
+use crate::auth::{OidcService, OidcState};
 use crate::config::Config;
 use crate::db::DbPool;
 use crate::digest::processors::Processors;
 use crate::digest::session_aggregator::SessionAggregator;
+use crate::plugins::host::PluginHost;
 use crate::routes::dashboard::Dashboard;
 use crate::routes::metrics::MetricsEndpoint;
 use crate::scheduler::engine::Scheduler;
 use crate::scheduler::jobs::{
-    MonitorSweepJob, PayloadDictionaryJob, SessionPurgeJob, StorageCleanupJob,
+    AutoResolveJob, MonitorSweepJob, PayloadDictionaryJob, SessionPurgeJob, StorageCleanupJob,
 };
 use crate::services::oauth::{ClientMetadataSource, HttpClientMetadata};
 use crate::services::sourcemap::{DbSourceMapProvider, SourceMapProvider};
 use crate::services::sourcemap_store::{LocalSourceMapStore, SourceMapStore};
-use crate::services::{AlertService, CleanupJob, ProjectDeletions};
+use crate::services::{AlertService, CleanupJob, LoginLimiter, ProjectDeletions};
 use crate::telemetry::{self, Counters, Reporter, TelemetryStatus};
 use crate::workers::sourcemap_assembly::{AssemblyQueue, AssemblyWorker};
 use crate::workers::supervise;
@@ -37,7 +38,7 @@ pub const SESSION_COOKIE: &str = "rustrak_session";
 pub struct AppState {
     pub config: web::Data<Config>,
     pub pool: web::Data<DbPool>,
-    pub oidc: web::Data<Option<OidcService>>,
+    pub oidc: web::Data<OidcState>,
     pub sourcemap_store: web::Data<Arc<dyn SourceMapStore>>,
     pub sourcemap_provider: web::Data<Arc<dyn SourceMapProvider>>,
     pub assembly_queue: web::Data<AssemblyQueue>,
@@ -47,10 +48,15 @@ pub struct AppState {
     /// takes the request.
     pub cleanup_job: web::Data<CleanupJob>,
     pub project_deletions: web::Data<ProjectDeletions>,
+    pub login_limiter: web::Data<LoginLimiter>,
     pub telemetry_reporter: web::Data<Arc<Reporter>>,
     pub telemetry_status: web::Data<TelemetryStatus>,
     pub metrics: web::Data<MetricsEndpoint>,
     pub client_metadata: web::Data<Arc<dyn ClientMetadataSource>>,
+    /// Installed plugins. Empty until [`PluginHost::boot`] or an install.
+    pub plugins: web::Data<PluginHost>,
+    /// The signed index of published plugins.
+    pub registry: web::Data<crate::plugins::registry::Registry>,
     /// The compiled dashboard, if one was shipped alongside the binary.
     /// Detected once: `HttpServer::new` builds the app once per worker, and a
     /// directory appearing halfway through would split the server.
@@ -62,31 +68,34 @@ pub struct AppState {
 }
 
 impl AppState {
-    /// Prepares the ingest directory and, with SSO configured, discovers the
-    /// provider; nothing is spawned.
+    /// Prepares the ingest directory and takes SSO's settings; the provider
+    /// is discovered afterwards, in [`AppState::spawn_oidc_discovery`], so a
+    /// provider that is unreachable at boot cannot stop error ingest.
     pub async fn build(config: Config, pool: DbPool) -> std::io::Result<Self> {
         crate::ingest::prepare_ingest_dir(&config.ingest_dir)
             .await
             .map_err(|e| std::io::Error::other(format!("Ingest directory error: {e}")))?;
 
         let oidc = match config.oidc.clone() {
-            Some(oidc) => {
-                if oidc.admits_any_provider_account() {
-                    log::warn!(
-                        "OIDC_AUTO_PROVISION is on with no OIDC_ALLOWED_DOMAINS: anyone with an account at {} can sign in",
-                        oidc.issuer_url
-                    );
-                }
-                let service = OidcService::discover(oidc).await.map_err(|e| {
+            Some(settings) => {
+                // A malformed or cleartext issuer would never succeed on a
+                // retry, so it stays a startup error; only the network is
+                // allowed to fail and be retried.
+                OidcService::validate_config(&settings).map_err(|e| {
                     std::io::Error::new(
                         std::io::ErrorKind::InvalidInput,
                         format!("OIDC configuration error: {e}"),
                     )
                 })?;
-                log::info!("OpenID Connect SSO enabled ({})", service.provider_name());
-                Some(service)
+                if settings.admits_any_provider_account() {
+                    log::warn!(
+                        "OIDC_AUTO_PROVISION is on with no OIDC_ALLOWED_DOMAINS: anyone with an account at {} can sign in",
+                        settings.issuer_url
+                    );
+                }
+                OidcState::configured(settings)
             }
-            None => None,
+            None => OidcState::disabled(),
         };
 
         let sourcemap_store: Arc<dyn SourceMapStore> =
@@ -144,6 +153,9 @@ impl AppState {
                     alert_providers: Vec::new(),
                     github_connected: false,
                     quota_customized: config.rate_limit.is_customized(),
+                    plugin_registry: config.plugin_registry.is_some(),
+                    plugin_registry_custom_keys: config.plugin_registry_keys.len()
+                        > crate::plugins::registry::OFFICIAL_KEYS.len(),
                 },
                 sqlite_path: telemetry::sqlite_path_from_url(&config.database.url),
                 ingest_dir: config.ingest_dir.clone(),
@@ -153,6 +165,16 @@ impl AppState {
             config.metrics_enabled,
             config.ingest_dir.clone(),
             Counters::global(),
+        );
+
+        let plugins = web::Data::new(PluginHost::new(
+            config.plugins_dir.clone(),
+            config.base_url(),
+        ));
+        let cleanup_job = web::Data::new(CleanupJob::new(plugins.clone().into_inner()));
+        let registry = crate::plugins::registry::Registry::new(
+            config.plugin_registry.clone(),
+            config.plugin_registry_keys.clone(),
         );
 
         #[cfg(feature = "openapi")]
@@ -171,12 +193,15 @@ impl AppState {
             assembly_queue: web::Data::new(AssemblyQueue::default()),
             session_aggregator,
             processors: web::Data::new(processors),
-            cleanup_job: web::Data::new(CleanupJob::default()),
+            cleanup_job,
             project_deletions: web::Data::new(ProjectDeletions::default()),
+            login_limiter: web::Data::new(LoginLimiter::default()),
             telemetry_reporter: web::Data::new(telemetry_reporter),
             telemetry_status: web::Data::new(telemetry_status),
             metrics: web::Data::new(metrics),
             client_metadata: web::Data::new(Arc::new(HttpClientMetadata)),
+            plugins,
+            registry: web::Data::new(registry),
             dashboard,
         })
     }
@@ -193,6 +218,21 @@ impl AppState {
         });
     }
 
+    /// Starts SSO's discovery, which retries until the provider answers.
+    ///
+    /// It runs off the startup path on purpose: the server is up before the
+    /// provider is reached, so a provider that is down, slow or not started
+    /// yet delays neither ingest nor password login. `/auth/sso/config`
+    /// answers "not enabled" until discovery succeeds, and the login page can
+    /// hide the provider button for that time without a restart afterwards.
+    pub fn spawn_oidc_discovery(&self) {
+        if self.oidc.config().is_none() {
+            return;
+        }
+        let oidc = self.oidc.get_ref().clone();
+        crate::auth::spawn_discovery(oidc);
+    }
+
     /// Starts every background task: source map assembly, session flushes,
     /// digest recovery, the scheduler, alert retries and, when it is on, the
     /// telemetry reporter. Each long-lived one is [`supervise`]d.
@@ -200,6 +240,7 @@ impl AppState {
         let pool = self.pool.get_ref().clone();
 
         self.spawn_assembly_worker();
+        self.spawn_oidc_discovery();
         supervise("session flusher", {
             let sessions = Arc::clone(&self.session_aggregator);
             move || Arc::clone(&sessions).run()
@@ -234,6 +275,7 @@ impl AppState {
             Arc::new(MonitorSweepJob::new(self.processors.clone().into_inner())),
             Arc::new(SessionPurgeJob),
             Arc::new(PayloadDictionaryJob),
+            Arc::new(AutoResolveJob),
             Arc::new(StorageCleanupJob::new(
                 self.cleanup_job.clone().into_inner(),
                 Arc::clone(&self.sourcemap_store),
@@ -430,7 +472,10 @@ pub fn app(
         .app_data(state.metrics.clone())
         .app_data(state.cleanup_job.clone())
         .app_data(state.project_deletions.clone())
+        .app_data(state.login_limiter.clone())
         .app_data(state.client_metadata.clone())
+        .app_data(state.plugins.clone())
+        .app_data(state.registry.clone())
         // `Logger::default()`'s format, plus the incident id a 5xx echoes
         // in `INCIDENT_ID_HEADER`. `error_response` never sees the request
         // and so cannot name the route in its own log line; this is the

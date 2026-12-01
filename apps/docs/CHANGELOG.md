@@ -1,5 +1,62 @@
 # docs
 
+## 0.19.5
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @rustrak/ui@0.36.1
+
+## 0.19.4
+
+### Patch Changes
+
+- [`ff901bd`](https://github.com/rustrak/rustrak/commit/ff901bd809acbe8fa49ab20bcf99effb246c72d3) Thanks [@AbianS](https://github.com/AbianS)! - Docs pages link with their trailing slash so search engines keep the canonical URL, a rewritten Cloudflare Access page, and updated MCP, alerts, language and upgrading pages.
+- Updated dependencies []:
+  - @rustrak/ui@0.36.0
+
+## 0.19.3
+
+### Patch Changes
+
+- [`0cb5660`](https://github.com/rustrak/rustrak/commit/0cb5660691362ed4d2d2edbb67e99770fa368015) Thanks [@AbianS](https://github.com/AbianS)! - Document auto resolve and the logs environment filter, with new demos, and use trailing slashes in internal links, the sitemap and the RSS feed so none of them redirect.
+- Updated dependencies []:
+  - @rustrak/ui@0.35.0
+
+## 0.19.2
+
+### Patch Changes
+
+- [`6d9d141`](https://github.com/rustrak/rustrak/commit/6d9d14179366bedc1d90c86ae561e7b124f4d2a1) Thanks [@AbianS](https://github.com/AbianS)! - Plugins section (beta) with eight pages, terminal and dashboard demos, the plugin variables in the environment reference, and a blog post on why Rustrak has plugins.
+- Updated dependencies []:
+  - @rustrak/ui@0.34.1
+
+## 0.19.1
+
+### Patch Changes
+
+- [`3ae1d4b`](https://github.com/rustrak/rustrak/commit/3ae1d4b2fa27a9cd8a3edd8d3eb5dc0559a43b08) Thanks [@AbianS](https://github.com/AbianS)! - The client SDK reference lists the plugin methods and `storage.getPlugins()`.
+- Updated dependencies []:
+  - @rustrak/ui@0.34.0
+
+## 0.19.0
+
+### Minor Changes
+
+- [`c4d1b6c`](https://github.com/rustrak/rustrak/commit/c4d1b6c92bbc16a08eed4d062ccf714877a8a83d) Thanks [@AbianS](https://github.com/AbianS)! - The website is rebuilt in Astro and replaces the Nextra app: static pages, a new docs layout with tabs, Pagefind search, an "On this page" rail, a Copy page menu and `llms.txt`, and every old URL kept.
+
+## 0.18.5
+
+### Patch Changes
+
+- [`a33d324`](https://github.com/rustrak/rustrak/commit/a33d324891193646171b009e5f472f27574ed190) Thanks [@AbianS](https://github.com/AbianS)! - The `@rustrak/client` reference lists the `webVitals` methods.
+
+## 0.18.4
+
+### Patch Changes
+
+- [`69d40a0`](https://github.com/rustrak/rustrak/commit/69d40a00187a6e03a119fd6610102eb25773555c) Thanks [@AbianS](https://github.com/AbianS)! - New Bootstrap file page and `RUSTRAK_CONFIG` in the environment reference; the SSO page describes background discovery and its log lines; the Issues page explains resolving in a release and how releases are ordered.
+
 ## 0.18.3
 
 ### Patch Changes

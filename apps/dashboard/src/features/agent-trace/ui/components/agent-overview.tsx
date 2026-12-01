@@ -8,16 +8,17 @@ import type {
 import {
   BarsChart,
   cn,
+  Figure,
+  FigureStrip,
   focusRingInset,
-  formatSpanDuration,
   Text,
   TimeSeriesChart,
 } from '@rustrak/ui';
 import type { ReactNode } from 'react';
 import { useFormatter, useTranslations } from 'use-intl';
-import { axisDuration, isDaily } from '@/shared/lib/chart-format';
-import { Figure, FigureStrip } from '@/shared/ui/components/figures';
+import { isDaily } from '@/shared/lib/chart-format';
 import { useBucketLabel } from '@/shared/ui/hooks/use-bucket-label';
+import { useAxisDuration, useDuration } from '@/shared/ui/hooks/use-duration';
 
 /**
  * The window in six figures: how many runs, model and tool calls, what they
@@ -26,6 +27,7 @@ import { useBucketLabel } from '@/shared/ui/hooks/use-bucket-label';
  */
 export function AgentFigures({ summary }: { summary: AgentSummary }) {
   const t = useTranslations('agents.summary');
+  const duration = useDuration();
   const format = useFormatter();
   const spans = summary.agent_runs + summary.llm_calls + summary.tool_calls;
   const figures: [string, ReactNode, ReactNode][] = [
@@ -35,8 +37,8 @@ export function AgentFigures({ summary }: { summary: AgentSummary }) {
     [t('totalTokens'), format.number(summary.total_tokens, 'compact'), null],
     [
       t('p95Duration'),
-      formatSpanDuration(summary.p95_duration_ms),
-      t('avg', { duration: formatSpanDuration(summary.avg_duration_ms) }),
+      duration(summary.p95_duration_ms),
+      t('avg', { duration: duration(summary.avg_duration_ms) }),
     ],
     [
       t('errors'),
@@ -94,6 +96,7 @@ export function RunsChart({ points }: { points: AgentTimeseriesPoint[] }) {
 /** Average and p95 duration of agent runs and model calls per bucket. */
 export function DurationChart({ points }: { points: AgentDurationPoint[] }) {
   const t = useTranslations('agents.charts');
+  const axisDuration = useAxisDuration();
   const label = useBucketLabel(isDaily(points));
   return (
     <TimeSeriesChart
@@ -220,6 +223,7 @@ export function ModelsTable({
   onOpen: (model: string) => void;
 }) {
   const t = useTranslations('agents.modelsTable');
+  const duration = useDuration();
   const format = useFormatter();
   const tokens = (v: number) => format.number(v, 'compact');
   return (
@@ -237,8 +241,8 @@ export function ModelsTable({
         },
         { label: t('input'), value: (r) => tokens(r.input_tokens) },
         { label: t('output'), value: (r) => tokens(r.output_tokens) },
-        { label: t('avg'), value: (r) => formatSpanDuration(r.avg_ms) },
-        { label: t('p95'), value: (r) => formatSpanDuration(r.p95_ms) },
+        { label: t('avg'), value: (r) => duration(r.avg_ms) },
+        { label: t('p95'), value: (r) => duration(r.p95_ms) },
       ]}
     />
   );
@@ -252,6 +256,7 @@ export function ToolsTable({
   onOpen: (tool: string) => void;
 }) {
   const t = useTranslations('agents.toolsTable');
+  const duration = useDuration();
   const format = useFormatter();
   return (
     <Breakdown
@@ -266,8 +271,8 @@ export function ToolsTable({
           label: t('errors'),
           value: (r) => <Errors errors={r.errors} total={r.calls} />,
         },
-        { label: t('avg'), value: (r) => formatSpanDuration(r.avg_ms) },
-        { label: t('p95'), value: (r) => formatSpanDuration(r.p95_ms) },
+        { label: t('avg'), value: (r) => duration(r.avg_ms) },
+        { label: t('p95'), value: (r) => duration(r.p95_ms) },
       ]}
     />
   );

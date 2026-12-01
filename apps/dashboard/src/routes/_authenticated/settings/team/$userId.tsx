@@ -1,4 +1,9 @@
-import { Skeleton } from '@rustrak/ui';
+import {
+  SettingSection,
+  SettingsHeader,
+  SettingsListSkeleton,
+  Skeleton,
+} from '@rustrak/ui';
 import { noop, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { useTranslations } from 'use-intl';
@@ -6,12 +11,8 @@ import { projectQueries } from '@/features/project/api/queries';
 import { userQueries } from '@/features/user/api/queries';
 import { UserAssignments } from '@/features/user/ui/components/user-assignments';
 import { accessQueries, startIfAllowed } from '@/shared/api/permissions';
+import { editorCatalog } from '@/shared/lib/permission-matrix';
 import { PageLoading } from '@/shared/ui/components/page-loading';
-import {
-  SettingSection,
-  SettingsListSkeleton,
-} from '@/shared/ui/components/setting-row';
-import { SettingsHeader } from '@/shared/ui/components/settings-header';
 import { usePermissions } from '@/shared/ui/hooks/use-permissions';
 import { useSessionUser } from '@/shared/ui/hooks/use-session-user';
 
@@ -67,7 +68,7 @@ function UserPage() {
         user={user}
         access={access}
         roles={roles}
-        catalog={catalog.resources}
+        catalog={editorCatalog(catalog)}
         projects={projects.items}
         readOnlyReason={readOnlyReason}
       />

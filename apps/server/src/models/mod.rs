@@ -59,6 +59,45 @@ where
         .filter(|dt| *dt > chrono::DateTime::UNIX_EPOCH))
 }
 
+/// A timestamp Relay requires: missing, `null` or unreadable fails the entry
+/// it belongs to, which its container then drops alone.
+pub(crate) fn required_timestamp<'de, D>(
+    deserializer: D,
+) -> Result<chrono::DateTime<chrono::Utc>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    deserialize_timestamp(deserializer)?
+        .ok_or_else(|| serde::de::Error::custom("invalid timestamp"))
+}
+
+/// A field Relay reads leniently: `null` or a value of the wrong type leaves
+/// the field empty, the way `FromValue` records the error in meta, instead of
+/// failing the whole container it arrived in.
+pub(crate) fn lenient<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: Deserializer<'de>,
+    T: serde::de::DeserializeOwned + Default,
+{
+    let raw = <serde_json::Value as serde::Deserialize>::deserialize(deserializer)?;
+    Ok(serde_json::from_value(raw).unwrap_or_default())
+}
+
+/// The entries of an item container that read as `T`. Relay parses each one
+/// on its own, so an entry that is not an object, or is over `max_size` (the
+/// parser only checked the container's average), is dropped alone. Each entry
+/// is read straight from its slice of the body, with no tree in between.
+pub(crate) fn container_entries<T: serde::de::DeserializeOwned>(
+    items: Vec<&serde_json::value::RawValue>,
+    max_size: usize,
+) -> Vec<T> {
+    items
+        .into_iter()
+        .filter(|item| item.get().len() <= max_size)
+        .filter_map(|item| serde_json::from_str(item.get()).ok())
+        .collect()
+}
+
 pub mod alert;
 pub mod auth_token;
 pub mod event;
@@ -73,10 +112,12 @@ pub mod monitor;
 pub mod project;
 pub mod rbac;
 pub mod release;
+pub mod resolution;
 pub mod role;
 pub mod saved_view;
 pub mod schedule;
 pub mod session;
+pub mod sidebar;
 pub mod source_file;
 pub mod span_v2;
 pub mod stats;
@@ -84,6 +125,7 @@ pub mod storage;
 pub mod token;
 pub mod transaction;
 pub mod user;
+pub mod web_vital;
 
 pub use alert::{
     AlertHistory, AlertHistoryDay, AlertIntegration, AlertPayload, AlertRule, AlertRuleChannel,
@@ -105,18 +147,22 @@ pub use invitation::{
     AcceptInvitation, CreateInvitation, Invitation, InvitationResponse, InvitationStatus,
 };
 pub use issue::{
-    substatus_valid_for_status, BulkDeleteIssues, BulkUpdateIssues, FeedbackResponse, Issue,
-    IssueResponse, UpdateIssueState, STATUS_IGNORED, STATUS_RESOLVED, STATUS_UNRESOLVED,
+    status_change, substatus_valid_for_status, BulkDeleteIssues, BulkUpdateIssues,
+    FeedbackResponse, Issue, IssueResponse, StatusChange, StatusDetailsUpdate, UpdateIssueState,
+    STATUS_IGNORED, STATUS_RESOLVED, STATUS_UNRESOLVED,
 };
-pub use log::{LogResponse, LogVolumePoint};
+pub use log::{LogAttribute, LogAttributeType, LogResponse, LogVolumePoint};
 pub use project::{
-    CreateProject, Product, Project, ProjectResponse, UpdateProject, SELECTABLE_PLATFORMS,
-    VALID_PLATFORMS,
+    CreateProject, Product, Project, ProjectResponse, UpdateProject, MAX_RESOLVE_AGE_HOURS,
+    SELECTABLE_PLATFORMS, VALID_PLATFORMS,
 };
 pub use release::{
-    is_valid_version, CreateRelease, Release, ReleaseResponse, ReleaseSummary, UpdateRelease,
+    is_valid_environment, is_valid_version, CommitAuthor, CommitInput, CommitResponse,
+    CreateDeploy, CreateOrgRelease, CreateRelease, DeployResponse, Detail, FieldErrors,
+    OrgReleaseResponse, ProjectRef, RefInput, Release, ReleaseProject, ReleaseResponse,
+    ReleaseSummary, UpdateOrgRelease, UpdateRelease,
 };
-pub use role::{Permission, PersonalAccess, Role, RoleAssignment};
+pub use role::{grants_of, Permission, PersonalAccess, PluginGrant, Role, RoleAssignment};
 pub use span_v2::{parse_span_v2_container, SpanV2Entry};
 pub use stats::{EventTimeseriesPoint, MetricDelta, ProjectStatsSummary};
 pub use storage::{
@@ -126,7 +172,9 @@ pub use storage::{
     SourceMapGcResult, SourceMapStorage, StorageAge, StorageSummary, TableSize, AGE_BUCKET_DAYS,
 };
 pub use transaction::{
-    span_attributes, SpanColumns, SpanDetailResponse, SpanResponse, TransactionDetailResponse,
-    TransactionResponse, TransactionStatsResponse, TransactionTimeseriesPoint,
+    span_attributes, OverviewFigures, QueryCall, QueryDetailResponse, QueryStatsResponse,
+    QueryTransaction, SpanColumns, SpanDetailResponse, SpanResponse, TimeBreakdownResponse,
+    TransactionDetailResponse, TransactionOverviewResponse, TransactionResponse,
+    TransactionStatsResponse, TransactionTimeseriesPoint,
 };
 pub use user::{ChangePasswordRequest, CreateUserRequest, LoginRequest, User, UserRole};

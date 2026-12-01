@@ -270,9 +270,16 @@ impl UsersService {
 
         let mut user = if let Some(existing) = user {
             existing.ensure_active()?;
-            // Linking on the provider's word alone needs both the operator's
-            // consent and a verified email; otherwise the owner confirms.
-            if !policy.link_existing_accounts || !email_verified {
+            // Linking on the provider's word alone needs the operator's
+            // consent, a verified email, and an account whose owner proved
+            // they own that email (not one SSO provisioned from an unverified
+            // claim); otherwise the owner confirms.
+            let owner_verified: bool =
+                sqlx::query_scalar("SELECT email_verified FROM users WHERE id = $1")
+                    .bind(existing.id)
+                    .fetch_one(&mut *tx)
+                    .await?;
+            if !policy.link_existing_accounts || !email_verified || !owner_verified {
                 return Ok(OidcOutcome::ConfirmWithPassword(existing));
             }
             existing
@@ -285,16 +292,33 @@ impl UsersService {
             let count: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM users")
                 .fetch_one(&mut *tx)
                 .await?;
-            // The first account on an installation still bootstraps as admin:
-            // a mapping that nobody satisfies must not leave a fresh instance
-            // with no administrator at all.
-            let role = if count.0 == 0 {
-                UserRole::Admin
-            } else {
-                mapped_role.unwrap_or(UserRole::Member)
-            };
-            Self::create_user_with_password_hash(&mut *tx, &normalized_email, &password_hash, role)
-                .await?
+            // An empty installation is not handed to whoever signs in first
+            // (#358). Like Sentry, whose SSO users join with the default role
+            // and whose superuser comes from `sentry createuser`, the first
+            // owner comes from CREATE_SUPERUSER, the bootstrap file, or a
+            // member of OIDC_ADMIN_GROUPS.
+            if count.0 == 0 && mapped_role != Some(UserRole::Admin) {
+                return Err(AppError::Forbidden(
+                    "Rustrak has no owner yet: create one with CREATE_SUPERUSER or the \
+                     bootstrap file, or sign in as a member of OIDC_ADMIN_GROUPS"
+                        .to_string(),
+                ));
+            }
+            let role = mapped_role.unwrap_or(UserRole::Member);
+            let user = Self::create_user_with_password_hash(
+                &mut *tx,
+                &normalized_email,
+                &password_hash,
+                role,
+            )
+            .await?;
+            if !email_verified {
+                sqlx::query("UPDATE users SET email_verified = FALSE WHERE id = $1")
+                    .bind(user.id)
+                    .execute(&mut *tx)
+                    .await?;
+            }
+            user
         };
         Self::apply_sso_role(&mut tx, &mut user, mapped_role).await?;
         RoleService::sync_sso_assignments(&mut tx, user.id, &policy.group_roles, &matched_roles)

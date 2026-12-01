@@ -79,6 +79,111 @@ async fn test_login_wrong_password() {
     assert_eq!(resp.status(), 401);
 }
 
+async fn login_status(
+    app: &impl actix_web::dev::Service<
+        actix_http::Request,
+        Response = actix_web::dev::ServiceResponse,
+        Error = actix_web::Error,
+    >,
+    email: &str,
+    password: &str,
+) -> actix_web::dev::ServiceResponse {
+    let req = test::TestRequest::post()
+        .uri("/auth/login")
+        .set_json(json!({ "email": email, "password": password }))
+        .to_request();
+    test::call_service(app, req).await
+}
+
+/// Ten attempts a minute per email, like Sentry's `auth:login:username`.
+#[actix_web::test]
+async fn test_login_is_rate_limited_per_email() {
+    let db = TestDb::new().await;
+    create_test_user(&db.pool, "brute@example.com", "correctpassword", false).await;
+    let app = crate::common::app(&db.pool).await;
+
+    for _ in 0..10 {
+        let resp = login_status(&app, "brute@example.com", "wrong").await;
+        assert_eq!(resp.status(), 401);
+    }
+
+    // Refused even with the right password, and whatever the casing.
+    let resp = login_status(&app, "Brute@Example.com", "correctpassword").await;
+    assert_eq!(resp.status(), 429);
+    let retry_after: u64 = resp
+        .headers()
+        .get("Retry-After")
+        .expect("Retry-After")
+        .to_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert!((1..=60).contains(&retry_after), "Retry-After {retry_after}");
+
+    // Another account is not affected.
+    create_test_user(&db.pool, "other@example.com", "correctpassword", false).await;
+    let resp = login_status(&app, "other@example.com", "correctpassword").await;
+    assert_eq!(resp.status(), 200);
+}
+
+/// An unknown email answers no faster than a wrong password: both run
+/// Argon2, so response time does not tell which accounts exist. The
+/// fastest of three runs each, and a generous margin, keep it stable under
+/// load: without the dummy hash the unknown email is ~100× faster.
+#[actix_web::test]
+async fn test_login_unknown_email_takes_as_long_as_a_wrong_password() {
+    let db = TestDb::new().await;
+    create_test_user(&db.pool, "known@example.com", "correctpassword", false).await;
+    let app = crate::common::app(&db.pool).await;
+
+    let fastest = |email: &'static str| {
+        let app = &app;
+        async move {
+            let mut best = std::time::Duration::MAX;
+            for _ in 0..3 {
+                let start = std::time::Instant::now();
+                let resp = login_status(app, email, "wrong").await;
+                assert_eq!(resp.status(), 401);
+                best = best.min(start.elapsed());
+            }
+            best
+        }
+    };
+    let wrong_password = fastest("known@example.com").await;
+    let unknown_email = fastest("unknown@example.com").await;
+
+    assert!(
+        unknown_email * 4 >= wrong_password,
+        "unknown email {unknown_email:?}, wrong password {wrong_password:?}"
+    );
+}
+
+/// Only the right password learns that an account is disabled.
+#[actix_web::test]
+async fn test_login_disabled_account_with_wrong_password_reads_as_invalid_credentials() {
+    let db = TestDb::new().await;
+    let user = create_test_user(&db.pool, "disabled@example.com", "correctpassword", false).await;
+    sqlx::query("UPDATE users SET is_active = false WHERE id = $1")
+        .bind(user.id)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let app = crate::common::app(&db.pool).await;
+
+    let message = |resp| async move {
+        let body: Value = test::read_body_json(resp).await;
+        body["error"]["message"].as_str().unwrap().to_string()
+    };
+    let disabled = login_status(&app, "disabled@example.com", "wrong").await;
+    assert_eq!(disabled.status(), 401);
+    let unknown = login_status(&app, "nobody@example.com", "wrong").await;
+    assert_eq!(message(disabled).await, message(unknown).await);
+
+    let right = login_status(&app, "disabled@example.com", "correctpassword").await;
+    assert_eq!(right.status(), 401);
+    assert!(message(right).await.contains("disabled"));
+}
+
 #[actix_web::test]
 async fn test_login_nonexistent_user() {
     let db = TestDb::new().await;
@@ -873,25 +978,64 @@ fn linking_with_admin_groups(
     }
 }
 
+/// #358: on an instance with no owner yet, SSO must not hand the instance to
+/// whoever signs in first. Like Sentry (SSO users join with the default role;
+/// the superuser comes from `sentry createuser`), the first owner comes from
+/// `CREATE_SUPERUSER`, the bootstrap file, or `OIDC_ADMIN_GROUPS`.
 #[actix_web::test]
-async fn test_oidc_first_login_provisions_admin_and_reuses_subject() {
+async fn test_oidc_first_login_is_refused_until_an_owner_exists() {
     let db = TestDb::new().await;
 
-    let first = oidc_login(
+    let refused = oidc_login(
         &db.pool,
-        "pocket-id-subject",
-        "Owner@Example.com",
+        "sub-1",
+        "first@example.com",
         true,
         linking(true, true),
     )
+    .await;
+
+    assert!(
+        matches!(refused, Err(rustrak::error::AppError::Forbidden(_))),
+        "got {refused:?}"
+    );
+    assert_eq!(UsersService::user_count(&db.pool).await.unwrap(), 0);
+}
+
+/// The groups the operator named for owners are the one SSO way to the first
+/// owner, and are honoured on the first login too.
+#[actix_web::test]
+async fn test_oidc_first_login_outside_the_admin_groups_is_refused() {
+    let db = TestDb::new().await;
+    let policy = linking_with_admin_groups(true, true, &["rustrak-admins"]);
+
+    let refused =
+        oidc_login_in_groups(&db.pool, "sub-1", "first@example.com", &["staff"], policy).await;
+
+    assert!(
+        matches!(refused, Err(rustrak::error::AppError::Forbidden(_))),
+        "got {refused:?}"
+    );
+    assert_eq!(UsersService::user_count(&db.pool).await.unwrap(), 0);
+}
+
+#[actix_web::test]
+async fn test_oidc_first_login_in_an_admin_group_becomes_the_owner_and_reuses_subject() {
+    let db = TestDb::new().await;
+    let policy = linking_with_admin_groups(true, true, &["rustrak-admins"]);
+
+    let first = oidc_login_in_groups(
+        &db.pool,
+        "pocket-id-subject",
+        "Owner@Example.com",
+        &["rustrak-admins"],
+        policy.clone(),
+    )
     .await
-    .expect("first OIDC login should provision a user");
+    .expect("an admin-group member provisions the first owner");
 
     assert_eq!(first.email, "owner@example.com");
-    assert!(
-        first.is_admin(),
-        "the first account must bootstrap as admin"
-    );
+    assert!(first.is_admin());
     let probe = uuid::Uuid::new_v4().to_string();
     assert!(
         !first
@@ -900,12 +1044,12 @@ async fn test_oidc_first_login_provisions_admin_and_reuses_subject() {
         "an OIDC-provisioned account must not accept a password"
     );
 
-    let returning = oidc_login(
+    let returning = oidc_login_in_groups(
         &db.pool,
         "pocket-id-subject",
         "new-address@example.com",
-        true,
-        linking(true, true),
+        &["rustrak-admins"],
+        policy,
     )
     .await
     .expect("returning OIDC login should resolve its linked account");
@@ -1132,6 +1276,7 @@ async fn test_oidc_asks_for_the_password_when_the_email_is_unverified() {
 #[actix_web::test]
 async fn test_oidc_unverified_email_provisions_new_account_when_no_existing_account() {
     let db = TestDb::new().await;
+    create_test_user(&db.pool, "admin@example.com", "owner-password", true).await;
     let user = oidc_login(
         &db.pool,
         "new-subject",
@@ -1313,12 +1458,13 @@ async fn test_oidc_admin_groups_cannot_demote_the_primary_account() {
     let policy = linking_with_admin_groups(true, true, &["rustrak-admins"]);
 
     // The first account is the primary one. Its role is protected everywhere
-    // else, and a claim must not be the way around that.
+    // else, and a claim must not be the way around that. It comes in through
+    // the admin group: SSO provisions no first owner otherwise (#358).
     let first = oidc_login_in_groups(
         &db.pool,
         "sub-primary",
         "owner@example.com",
-        &[],
+        &["rustrak-admins"],
         policy.clone(),
     )
     .await
@@ -1501,7 +1647,7 @@ async fn test_session_row_stores_only_a_hash_of_the_id() {
     let store = rustrak::services::DbSessionStore::new(db.pool.clone());
     let key = store
         .save(
-            std::collections::HashMap::new(),
+            serde_json::Map::new(),
             &actix_web::cookie::time::Duration::days(1),
         )
         .await
@@ -1513,6 +1659,32 @@ async fn test_session_row_stores_only_a_hash_of_the_id() {
         .unwrap();
     assert_ne!(id_hash, key.as_ref(), "the raw id is never stored");
     assert_eq!(id_hash, hex::encode(sha2::Sha256::digest(key.as_ref())));
+}
+
+/// Rows keep the format actix-session 0.11 wrote, each value a JSON string,
+/// so sessions signed in before the upgrade still load.
+#[actix_web::test]
+async fn test_session_row_keeps_the_pre_0_12_format() {
+    use actix_session::storage::SessionStore;
+
+    let db = TestDb::new().await;
+    let store = rustrak::services::DbSessionStore::new(db.pool.clone());
+    let user = create_test_user(&db.pool, "legacy@example.com", "password123", false).await;
+    let state = serde_json::json!({ "user_id": user.id })
+        .as_object()
+        .unwrap()
+        .clone();
+    let key = store
+        .save(state.clone(), &actix_web::cookie::time::Duration::days(1))
+        .await
+        .unwrap();
+
+    let data: String = sqlx::query_scalar("SELECT data FROM sessions")
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+    assert_eq!(data, format!(r#"{{"user_id":"{}"}}"#, user.id));
+    assert_eq!(store.load(&key).await.unwrap(), Some(state));
 }
 
 #[actix_web::test]
@@ -1723,13 +1895,13 @@ async fn test_oidc_group_roles_follow_the_groups_on_every_login() {
     create_test_user(&db.pool, "owner@example.com", "owner-password", true).await;
     let storefront = crate::common::create_test_project(&db.pool, "Storefront").await;
     let billing = crate::common::create_test_project(&db.pool, "Billing").await;
-    let viewer = RoleService::create(&db.pool, "Viewer", "", Vec::new())
+    let viewer = RoleService::create(&db.pool, "Viewer", "", Vec::new(), vec![])
         .await
         .unwrap();
-    RoleService::create(&db.pool, "Developer", "", Vec::new())
+    RoleService::create(&db.pool, "Developer", "", Vec::new(), vec![])
         .await
         .unwrap();
-    let manual = RoleService::create(&db.pool, "Manual", "", Vec::new())
+    let manual = RoleService::create(&db.pool, "Manual", "", Vec::new(), vec![])
         .await
         .unwrap();
     let policy = linking_with_group_roles(&format!(
@@ -1798,7 +1970,7 @@ async fn test_oidc_group_roles_apply_only_after_the_link_is_confirmed() {
     let existing = create_test_user(&db.pool, "linked@example.com", &password, false).await;
     let shop = crate::common::create_test_project(&db.pool, "Shop").await;
     let ops = crate::common::create_test_project(&db.pool, "Ops").await;
-    RoleService::create(&db.pool, "Viewer", "", Vec::new())
+    RoleService::create(&db.pool, "Viewer", "", Vec::new(), vec![])
         .await
         .unwrap();
     let mapping = format!("shop=Viewer@{};ops=Viewer@{}", shop.slug, ops.slug);

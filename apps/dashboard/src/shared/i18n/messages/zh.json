@@ -5,6 +5,7 @@
     "fr": "Français",
     "es": "Español",
     "ro": "Română",
+    "ja": "日本語",
     "label": "语言",
     "storedOnAccount": "已保存到您的账户。",
     "saveFailed": "无法保存您的语言设置。",
@@ -148,6 +149,7 @@
     "issuesDescription": "按指纹分组的错误与异常。",
     "releasesDescription": "部署记录及各版本的运行状况。",
     "performanceDescription": "事务耗时与 Span 瀑布图。",
+    "webVitalsDescription": "每个页面对真实用户的加载和响应速度。",
     "agentsDescription": "AI 智能体追踪及其内部 Span。",
     "logsDescription": "实时原始日志流。",
     "generalDescription": "名称、slug、平台与危险操作区。",
@@ -187,7 +189,8 @@
     "rolesDescription": "定义每个角色可以执行的操作",
     "mcpDescription": "通过 MCP 连接 AI 助手",
     "dataDescription": "事件限制以及项目存储的数据",
-    "githubDescription": "关联 GitHub 仓库"
+    "githubDescription": "关联 GitHub 仓库",
+    "pluginsDescription": "安装插件并选择其运行位置"
   },
   "charts": {
     "errors": "错误",
@@ -259,7 +262,6 @@
     "pageOf": "第 {page} 页，共 {total} 页",
     "newer": "较新的日志",
     "older": "较早的日志",
-    "back": "返回日志",
     "close": "关闭",
     "time": "时间",
     "severity": "严重程度",
@@ -267,7 +269,12 @@
     "span": "Span",
     "sameTrace": "此追踪的日志",
     "level": "级别",
-    "search": "搜索消息，或按 level: 或 trace: 筛选",
+    "search": "搜索消息，或按 level:、trace: 或 属性:值 筛选",
+    "attributeTypes": {
+      "string": "字符串",
+      "number": "数字",
+      "boolean": "布尔值"
+    },
     "volume": "按级别统计的日志数量",
     "count": "{count} 条日志",
     "levels": {
@@ -277,7 +284,12 @@
       "warn": "警告",
       "error": "错误",
       "fatal": "致命"
-    }
+    },
+    "environment": "环境",
+    "sameEnvironment": "此环境的日志",
+    "copyJson": "复制 JSON",
+    "message": "消息",
+    "ownAttributes": "自定义"
   },
   "issues": {
     "columns": {
@@ -309,7 +321,9 @@
       "unsubscribe": "取消订阅",
       "deleteIssue": "删除问题",
       "markSpam": "标记为垃圾",
-      "moveToInbox": "移回收件箱"
+      "moveToInbox": "移回收件箱",
+      "resolveInCurrentRelease": "在当前版本中解决",
+      "resolveInAnotherRelease": "在其他版本中解决…"
     },
     "toasts": {
       "updateFailed": "更新问题失败",
@@ -364,7 +378,14 @@
       "reopenedOnGitHub": "在 GitHub 上重新打开了关联的 Issue",
       "githubCreated": "在 GitHub 上创建了 {ref}",
       "githubLinked": "关联了 {ref}",
-      "githubUnlinked": "取消关联了 {ref}"
+      "githubUnlinked": "取消关联了 {ref}",
+      "resolvedInNextRelease": "将此问题标记为在即将发布的版本中解决",
+      "resolvedInRelease": "将此问题标记为在 {version} 中解决",
+      "resolvedAfterRelease": "将此问题标记为在高于 {version} 的版本中解决",
+      "regressionInRelease": "在 {version} 中检测到回归",
+      "resolvedByAge": "因无活动解决了此问题",
+      "resolvedByAgeHours": "在 {count} 小时无活动后解决了此问题",
+      "resolvedByAgeDays": "在 {count} 天无活动后解决了此问题"
     },
     "issueStatus": {
       "new": "新出现",
@@ -437,7 +458,22 @@
       "properties": "属性",
       "tags": "标签",
       "code": "代码",
-      "activity": "动态"
+      "activity": "动态",
+      "resolvedInNextRelease": "在下一个版本中",
+      "resolvedInRelease": "在 {version} 中"
+    },
+    "resolveInRelease": {
+      "title": "在某个版本中解决",
+      "description": "来自此版本或更高版本的事件会重新打开该问题，更早版本的事件不会。",
+      "label": "版本",
+      "placeholder": "选择一个版本",
+      "empty": "此项目还没有版本。",
+      "confirm": "解决",
+      "cancel": "取消",
+      "search": "搜索",
+      "searchPlaceholder": "按版本筛选",
+      "loadFailed": "无法加载版本",
+      "noMatch": "没有匹配的版本。"
     }
   },
   "roles": {
@@ -634,7 +670,8 @@
     "empty": {
       "title": "还没有项目",
       "hint": "创建您的第一个项目以开始跟踪错误",
-      "noAccessHint": "请联系所有者申请项目访问权限。"
+      "noAccessHint": "请联系所有者申请项目访问权限。",
+      "noMatches": "没有与搜索匹配的项目"
     },
     "newProject": "新建项目",
     "delete": "删除",
@@ -663,6 +700,7 @@
       "issues": "问题",
       "releases": "发布",
       "performance": "性能",
+      "webVitals": "Web Vitals",
       "agents": "智能体",
       "logs": "日志",
       "settings": "设置",
@@ -672,7 +710,8 @@
       "groupMonitor": "监控",
       "alerts": "告警",
       "docs": "文档",
-      "jumpTo": "跳转到"
+      "jumpTo": "跳转到",
+      "plugins": "插件"
     },
     "collapse": {
       "expand": "展开",
@@ -733,6 +772,31 @@
     "summary": {
       "withFatal": "{count} 个有致命错误",
       "events24h": "24 小时内 {display} 个事件"
+    },
+    "sidebar": {
+      "title": "侧边栏",
+      "options": "侧边栏选项",
+      "sortBy": "排序方式",
+      "sort": {
+        "manual": "手动",
+        "name": "名称",
+        "activity": "活动"
+      },
+      "projects": "项目",
+      "shown": "显示 {shown}/{total}",
+      "show": "在侧边栏中显示 {name}",
+      "drag": "拖动 {name}",
+      "saveFailed": "无法保存侧边栏"
+    },
+    "autoResolve": {
+      "title": "自动解决",
+      "label": "无事件时长",
+      "description": "解决在这段时间内没有事件的问题。如果再次发生，会作为回归重新打开。",
+      "off": "关闭",
+      "hours": "{count} 小时",
+      "days": "{count} 天",
+      "saved": "自动解决已保存",
+      "saveFailed": "无法保存自动解决"
     }
   },
   "alerts": {
@@ -891,6 +955,7 @@
       "presets": {
         "minimal": "一行文本和一个链接",
         "slack": "Slack、Mattermost、Rocket.Chat 的传入 Webhook",
+        "mattermost": "Mattermost 卡片：标题、链接和颜色",
         "discord": "Discord 频道 Webhook",
         "teams": "Teams 工作流的 Adaptive Card",
         "wecom": "企业微信群机器人，纯文本",
@@ -1034,10 +1099,6 @@
         "name": "回归",
         "description": "已解决的问题再次出现。"
       },
-      "unmute": {
-        "name": "重新激活",
-        "description": "已归档的问题再次发生。"
-      },
       "new_feedback": {
         "name": "新反馈",
         "description": "用户从你的应用发送了反馈。"
@@ -1047,7 +1108,6 @@
       "when": {
         "new_issue": "当出现<strong>新问题</strong>时",
         "regression": "当<strong>已解决的问题回归</strong>时",
-        "unmute": "当<strong>已归档的问题重新激活</strong>时",
         "new_feedback": "当<strong>用户发送反馈</strong>时"
       },
       "inEnvironments": "，在 <strong>{envs}</strong> 中",
@@ -1157,7 +1217,6 @@
     "starters": {
       "new_issue": "获知新问题",
       "regression": "获知回归",
-      "unmute": "获知重新激活的问题",
       "new_feedback": "获知用户反馈"
     },
     "table": {
@@ -1680,7 +1739,8 @@
       "spans": "{count} 个 span",
       "logs": "{count} 条日志",
       "emptyIssues": "{count} 个空 issue",
-      "sourceMaps": "{count} 个未使用的 source map"
+      "sourceMaps": "{count} 个未使用的 source map",
+      "pluginRows": "{count} 行插件数据"
     },
     "deleteAction": "立即删除数据",
     "kindHint": {
@@ -1701,7 +1761,8 @@
       "action": "删除约 {size}",
       "actionIdle": "删除",
       "sourceMaps": "未使用的 source map",
-      "sourceMapsHint": "已不再被任何上传引用的文件；被引用的文件永远不会被删除"
+      "sourceMapsHint": "已不再被任何上传引用的文件；被引用的文件永远不会被删除",
+      "plugin": "{plugin} 的历史记录"
     },
     "compaction": {
       "title": "此数据库由旧版 Rustrak 创建",
@@ -1725,6 +1786,16 @@
       "disk": "运行期间 PostgreSQL 服务器磁盘上大约需要 {required} 可用空间，即最大一张表的大小；如果预写日志（WAL）在同一磁盘上，还需要大致相同的空间。Rustrak 无法查看该磁盘：请先确认。",
       "lock": "每张表在重写期间会被锁定，每保留 1 GB 数据约需数秒。错误事件仍会被接收，并在其所在表完成后保存。在其所在表重写期间发送的事务、span 和日志会被拒绝并丢失（SDK 会暂停发送这些数据 10 秒），显示该表的页面在完成前会报错。",
       "duration": "最大的表耗时最长。请在空闲时段运行，或使用 pg_repack，它只在开始和结束时短暂锁表。"
+    },
+    "plugins": {
+      "title": "插件",
+      "description": "每个插件自己的数据。其历史记录（含 created_at 的表）由与 Rustrak 相同的清理任务清除。",
+      "none": "尚未安装插件",
+      "size": "{used} / {quota}",
+      "history": "{tables} 中有 {rows} 行历史记录",
+      "noHistory": "其保存的内容不会过期",
+      "historyHint": "其历史记录：{tables}",
+      "loadFailed": "无法读取插件存储"
     }
   },
   "errors": {
@@ -1848,7 +1919,19 @@
       },
       "title": "项目",
       "subtitle": "管理您的错误跟踪项目",
-      "newProject": "新建项目"
+      "newProject": "新建项目",
+      "search": "搜索项目",
+      "sort": {
+        "newest": "最新",
+        "recent": "最近活动",
+        "oldest": "最早",
+        "name": "名称"
+      },
+      "layout": {
+        "label": "布局",
+        "cards": "卡片",
+        "list": "列表"
+      }
     },
     "newProject": {
       "meta": {
@@ -2066,12 +2149,16 @@
       "github": "仓库",
       "products": "产品",
       "groupAccount": "账户",
-      "groupWorkspace": "工作区",
       "profile": "个人资料",
       "preferences": "偏好设置",
       "instance": "实例",
       "data": "数据",
-      "roles": "角色"
+      "roles": "角色",
+      "plugins": "插件",
+      "groupAccess": "访问",
+      "groupConnections": "连接",
+      "groupSystem": "系统",
+      "beta": "测试版"
     },
     "loadProjectFailed": "无法加载项目",
     "loadProjectsFailed": "无法加载项目",
@@ -2158,7 +2245,7 @@
         "step2": "将其作为 MCP 服务器或自定义连接器添加到你的助手中。",
         "step3": "在提示时登录 Rustrak 并批准访问。",
         "note": "它以你的权限执行操作。你可以随时在“已连接的助手”中断开它。",
-        "needsPublicUrl": "登录方式已关闭：请在服务器上将 PUBLIC_URL 设置为助手访问它的地址（例如 https://rustrak.example.com）并重启。在此之前，请使用 API 令牌。"
+        "needsPublicUrl": "登录方式已关闭：请在服务器上将 DASHBOARD_URL 或 PUBLIC_URL 设置为助手访问它的地址（例如 https://rustrak.example.com）并重启。在此之前，请使用 API 令牌。"
       },
       "token": {
         "title": "API 令牌",
@@ -2199,7 +2286,7 @@
         "enable": "开启",
         "connect": "连接助手",
         "webHint": "添加自定义连接器并粘贴上面的 URL。你登录 Rustrak 并批准即可。",
-        "tokenHint": "此服务器未设置 PUBLIC_URL，助手需使用 API 令牌连接。",
+        "tokenHint": "此服务器未设置 DASHBOARD_URL 或 PUBLIC_URL，助手需使用 API 令牌连接。",
         "help": "工作原理",
         "helpTitle": "两种连接方式",
         "helpIntro": "两种方式可同时使用：选择你的助手支持的那一种。",
@@ -2211,7 +2298,7 @@
         "token1": "脚本、CI 及无法登录的客户端",
         "token2": "在客户端中粘贴令牌",
         "token3": "吊销令牌即断开连接",
-        "publicUrl": "登录需要 PUBLIC_URL：访问此服务器的地址。",
+        "publicUrl": "登录需要 DASHBOARD_URL 或 PUBLIC_URL：访问此服务器的地址。",
         "tokenSetup": "使用令牌配置"
       }
     },
@@ -2325,7 +2412,121 @@
       "subtitle": "此项目保存哪些数据，以及接收多少。"
     },
     "projectNotAuthorizedDescription": "你的访问权限不包含此项目部分。请联系所有者申请。",
-    "workspaceNotAuthorizedDescription": "你的访问权限不包含此部分。请联系所有者申请。"
+    "workspaceNotAuthorizedDescription": "你的访问权限不包含此部分。请联系所有者申请。",
+    "plugins": {
+      "meta": {
+        "title": "插件 | Rustrak"
+      },
+      "title": "插件",
+      "subtitle": "打造属于你的 Rustrak，一键安装你需要的功能。",
+      "install": "从文件安装",
+      "installing": "正在安装…",
+      "installed": "已安装 {name} {version}",
+      "installFailed": "无法安装该插件",
+      "configureFailed": "无法更新该插件",
+      "empty": "尚未安装插件",
+      "emptyHint": "从 .rtp 文件安装一个插件，为 Rustrak 添加页面、组件和功能。",
+      "active": "已启用",
+      "inactive": "未启用",
+      "versionBy": "{version} · 作者 {author}",
+      "failed": "插件 {plugin} 无法显示此部分。",
+      "pageMissing": "此插件页面不存在",
+      "listFailed": "无法加载插件",
+      "pageMissingHint": "该插件未安装、未在此项目中启用，或在此处没有页面。",
+      "detail": {
+        "projects": "项目",
+        "projectsHint": "在每个项目中启用它，并打开某个项目进行配置：安装指南和该项目自己的设置值。",
+        "allProjects": "所有项目",
+        "allProjectsHint": "所有项目，包括以后创建的项目。",
+        "runIn": "在 {project} 中运行",
+        "configuration": "配置",
+        "nothingToConfigure": "此插件没有可配置的内容",
+        "access": "访问权限",
+        "accessHint": "插件在此服务器上可以执行的操作。",
+        "database": "独立数据库",
+        "permissions": "新增的权限",
+        "none": "无",
+        "yes": "是",
+        "about": "关于",
+        "danger": "危险区域",
+        "uninstall": "卸载",
+        "uninstallPurge": "卸载并删除数据",
+        "uninstallHint": "卸载后会保留其数据以便重新安装，除非同时删除数据。",
+        "uninstallTitle": "卸载 {name}？",
+        "keepConfirm": "其页面和路由会立即停止。数据会被保留，重新安装后恢复。",
+        "purgeConfirm": "其页面、路由和所有数据都将被删除，且无法撤销。",
+        "cancel": "取消",
+        "uninstalled": "已卸载 {name}",
+        "uninstallFailed": "无法卸载该插件",
+        "runs": "运行中",
+        "off": "已关闭",
+        "defaults": "默认值",
+        "defaultsHint": "适用于整个实例。上方各项目自己的设置优先。",
+        "project": "项目",
+        "status": "状态",
+        "active": "启用",
+        "details": "详情",
+        "version": "版本",
+        "author": "作者",
+        "source": "来源",
+        "verified": "已验证",
+        "unverified": "未验证",
+        "runsIn": "运行于",
+        "everyProject": "所有项目",
+        "someProjects": "{total} 个项目中的 {count} 个",
+        "pages": "页面",
+        "widgets": "小组件",
+        "repository": "仓库",
+        "openSetup": "安装与设置"
+      },
+      "form": {
+        "save": "保存",
+        "saved": "设置已保存",
+        "saveFailed": "无法保存设置",
+        "secretSet": "已设置，输入以替换",
+        "secretNotSet": "未设置",
+        "missing": "请先设置 {fields}，插件才能运行。",
+        "reset": "重置",
+        "loadFailed": "无法读取插件设置"
+      },
+      "verified": "✓ 已由注册表验证",
+      "notVerified": "未验证：手动上传",
+      "registryUnavailable": "插件注册表不可用",
+      "update": "{from} → {to}",
+      "updateButton": "更新",
+      "installButton": "安装",
+      "setup": {
+        "title": "{project} 中的 {plugin}",
+        "where": "在此项目中",
+        "runs": "在此运行",
+        "runsHint": "它的页面、小组件和路由只存在于它运行的项目中。",
+        "everywhere": "已在所有项目中启用：请在插件设置中更改。",
+        "install": "安装",
+        "installHint": "此项目让插件工作所需的内容。",
+        "settings": "项目设置",
+        "settingsHint": "此项目自己的值：优先于实例的默认值。",
+        "offHint": "在此项目中启用它以进行配置。"
+      },
+      "registryLoadFailed": "无法读取插件注册表",
+      "search": "搜索插件",
+      "noMatch": "没有匹配的插件",
+      "notInstalled": "未安装",
+      "updateAvailable": "有可用更新",
+      "readmeFailed": "无法读取此插件的 README",
+      "openSettings": "设置",
+      "filter": {
+        "label": "显示",
+        "all": "全部",
+        "installed": "已安装",
+        "available": "可安装",
+        "updates": "更新"
+      },
+      "local": {
+        "title": "从文件安装插件？",
+        "description": "从文件安装的插件未经验证：Rustrak 无法确认其作者，也无法确认它是否被修改过。它的服务端代码在沙箱中运行，但请只安装你信任的插件。",
+        "confirm": "选择文件"
+      }
+    }
   },
   "github": {
     "section": {
@@ -2762,7 +2963,20 @@
       "duration": "耗时",
       "release": "版本",
       "status": "状态",
-      "when": "时间"
+      "when": "时间",
+      "breakdown": {
+        "title": "时间花在哪里",
+        "hint": "按 span 类型划分的平均调用",
+        "empty": "此时段内没有调用",
+        "sampled": "基于此时段内最近的 {count} 次调用",
+        "parts": {
+          "db": "数据库",
+          "http": "外部 HTTP",
+          "cache": "缓存",
+          "template": "模板",
+          "app": "应用代码"
+        }
+      }
     },
     "transaction": {
       "unnamed": "(未命名)",
@@ -2783,6 +2997,63 @@
       "status": "状态",
       "spanId": "Span ID",
       "missingInstrumentation": "缺少插桩"
+    },
+    "overview": {
+      "title": "概览",
+      "kind": "事务",
+      "kinds": {
+        "all": "全部",
+        "web": "Web",
+        "jobs": "任务"
+      },
+      "callsPerMinute": "每分钟调用",
+      "failures": "失败",
+      "vsPrevious": "较上一时段 {change}",
+      "points": "{change} 个百分点",
+      "noPrevious": "暂无可对比的数据",
+      "latencyHint": "所有调用的 p50 和 p95",
+      "callsHint": "运行次数及失败次数",
+      "ranking": {
+        "all": "端点和任务",
+        "web": "端点",
+        "jobs": "任务"
+      },
+      "topQueries": {
+        "title": "按耗时排列的查询",
+        "hint": "所有事务的数据库查询，按其占数据库耗时的比例排序",
+        "viewAll": "全部查询",
+        "empty": "此时间段内没有数据库查询"
+      }
+    },
+    "tabs": {
+      "overview": "概览",
+      "queries": "查询"
+    },
+    "queries": {
+      "count": "{count, plural, other {# 条查询}}",
+      "title": "查询",
+      "search": "搜索查询…",
+      "environment": "环境",
+      "emptyWindow": "没有查询",
+      "columns": {
+        "query": "查询",
+        "timeSpent": "耗时占比",
+        "runs": "执行次数",
+        "avg": "平均",
+        "max": "最慢",
+        "total": "总耗时"
+      },
+      "perMinute": "每分钟 {rate} 次",
+      "p95": "p95 {time}",
+      "endpoint": "端点",
+      "noEndpoints": "未在事务中执行",
+      "standalone": "单独发送",
+      "latencyHint": "所有执行的 p50 和 p95",
+      "runsTitle": "执行次数",
+      "runsHint": "执行次数及失败次数",
+      "endpointsTitle": "执行位置",
+      "endpointsHint": "执行它的端点和任务，按耗时排序",
+      "slowestHint": "打开一条以在其追踪中查看"
     }
   },
   "access": {
@@ -2978,5 +3249,139 @@
     "installStep1": "点按 Safari 工具栏中的分享 <share></share>",
     "installStep2": "选择“添加到主屏幕”",
     "installStep3": "点按“添加”"
+  },
+  "webVitals": {
+    "title": "Web Vitals",
+    "meta": {
+      "title": "Web Vitals · {project}",
+      "pageTitle": "Web Vitals · {page}",
+      "metricTitle": "{vital} · Web Vitals"
+    },
+    "pages": "{count, plural, other {# 个页面}}",
+    "score": "性能评分",
+    "bands": {
+      "good": "良好",
+      "meh": "需要改进",
+      "poor": "较差"
+    },
+    "noData": "无数据",
+    "trend": "趋势",
+    "trendHint": "每个时段中良好、需要改进和较差的页面加载所占比例。",
+    "browser": "浏览器",
+    "allBrowsers": "所有浏览器",
+    "noBrowsers": "暂无浏览器",
+    "columns": {
+      "page": "页面",
+      "opportunity": "提升空间",
+      "score": "评分",
+      "pageloads": "页面加载"
+    },
+    "emptyWindow": "此时间范围内没有 Web Vitals",
+    "pageloadsLink": "页面加载",
+    "empty": {
+      "title": "暂无 Web Vitals",
+      "description": "在浏览器 SDK 中添加 <code>browserTracingIntegration()</code>，即可衡量每个页面对真实用户的加载情况。"
+    },
+    "pageSpeedLink": "PageSpeed Insights",
+    "ratings": {
+      "good": "良好",
+      "meh": "需要改进",
+      "poor": "较差"
+    },
+    "assessment": {
+      "label": "Core Web Vitals 评估",
+      "passed": "通过",
+      "failed": "未通过",
+      "passedHint": "LCP、INP 和 CLS 在第 75 百分位均为良好。",
+      "failedHint": "{vitals} 在第 75 百分位不是良好。"
+    },
+    "devices": {
+      "device": "设备",
+      "all": "所有设备",
+      "mobile": "移动设备",
+      "desktop": "桌面设备",
+      "title": "按设备",
+      "hint": "手机和电脑的表现各不相同。",
+      "unknown": "未知"
+    },
+    "detail": {
+      "causes": "原因",
+      "causesHint": "测量到该指标的元素，失分最多的排在最前。",
+      "pages": "最差的页面",
+      "pagesHint": "在该指标上失分最多的页面。",
+      "samples": "最差的测量",
+      "samplesHint": "点击可打开其页面加载的 trace。",
+      "noTargets": "此时间范围内 SDK 未报告任何元素。",
+      "noTargetsForVital": "FCP 和 TTFB 不是由某个元素引起的：请检查服务器响应和阻塞渲染的资源。",
+      "noPages": "此时间范围内没有页面有该指标。",
+      "noSamples": "此时间范围内没有测量数据。",
+      "times": "{count, plural, other {# 次}}",
+      "device": {
+        "mobile": "移动设备",
+        "desktop": "桌面设备"
+      },
+      "reading": "如何解读",
+      "readingHint": "Core Web Vitals 以第 75 百分位为准；其他百分位显示分布情况。",
+      "measured": "此时间范围内共 {count, plural, other {# 次测量}}。",
+      "howToFix": "如何改进",
+      "howToFixHint": "根据 web.dev，通常的解决方法。",
+      "browsers": "按浏览器",
+      "browsersHint": "每个浏览器都有自己的评分曲线。"
+    },
+    "vitals": {
+      "lcp": "Largest Contentful Paint：最大的图片或文本块完成绘制的时间。通常是图片过大、服务器缓慢或 CSS 与 JavaScript 阻塞渲染。",
+      "inp": "Interaction to Next Paint：页面响应点击、触摸或按键所用的时间。通常是主线程上的长 JavaScript 任务。",
+      "cls": "Cumulative Layout Shift：加载过程中内容移动的程度。通常是没有尺寸的图片、广告或延迟插入的内容。",
+      "fcp": "First Contentful Paint：第一个文本或图片出现的时间。主要取决于服务器响应时间和阻塞渲染的资源。",
+      "ttfb": "Time to First Byte：服务器开始响应所用的时间。通常是后端、重定向或缺少缓存。"
+    },
+    "coreTitle": "Core Web Vitals",
+    "otherTitle": "其他指标",
+    "pagesTitle": "页面",
+    "noDataFor": "此时间范围内没有测量数据。",
+    "scoreHint": "性能评分：{band}。它综合了所有指标，而不仅是三项 Core Web Vitals。",
+    "trendOf": "{vital} 趋势",
+    "atP75": "p75",
+    "analyse": "分析 {vital}",
+    "allPages": "所有页面",
+    "firstFix": {
+      "label": "从这里开始",
+      "sentence": "<mono>{page}</mono> 的 {vital} 在第 75 百分位为 <value></value>，是对评分影响最大的页面。",
+      "cause": " 主要由 <mono>{cause}</mono> 引起。",
+      "none": "没有紧急问题：对评分影响最大的 {count} 个页面的所有指标都达到良好。"
+    },
+    "guide": {
+      "more": "在 web.dev 阅读完整指南",
+      "lcp": [
+        "以现代格式（AVIF、WebP）并按显示尺寸提供最大的图片。",
+        "预加载它或设置 fetchpriority=\"high\"；切勿延迟加载。",
+        "缩短服务器响应时间，减少页面之前的重定向。",
+        "内联关键 CSS，并延迟阻塞渲染的脚本。"
+      ],
+      "inp": [
+        "将长 JavaScript 任务拆分为会让出主线程的小任务。",
+        "延迟或移除在用户交互时运行的第三方脚本。",
+        "在事件处理程序中少做事：先更新界面，其余稍后再做。",
+        "避免每次交互时的大规模重新渲染和强制布局。"
+      ],
+      "cls": [
+        "为图片、视频和 iframe 设置宽高或 aspect-ratio。",
+        "在广告、嵌入内容和横幅加载前预留空间。",
+        "除非用户请求，否则不要在正在阅读的内容上方插入内容。",
+        "使用 font-display 和相近的后备字体加载网页字体。"
+      ],
+      "fcp": [
+        "缩短服务器响应时间（TTFB）。",
+        "内联关键 CSS，延迟加载其余部分。",
+        "对非关键 JavaScript 使用 defer 或 async。",
+        "对关键资源（如字体）的源使用 preconnect。"
+      ],
+      "ttfb": [
+        "在靠近用户的 CDN 上缓存响应。",
+        "避免页面之前的重定向链。",
+        "加快页面背后的后端处理和数据库查询。",
+        "尽可能流式传输 HTML 或静态提供。"
+      ]
+    }
   }
 }

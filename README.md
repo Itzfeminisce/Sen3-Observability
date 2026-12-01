@@ -258,6 +258,20 @@ phone talks to the same server.
 
 <img width="2000" height="1100" alt="wp-mobile" src="https://github.com/user-attachments/assets/002b6433-4167-4b04-8c5a-4e7d8c483e30" />
 
+## Plugins (beta)
+
+Rustrak stays small on purpose, and its core follows Sentry. Features Sentry
+does not have, or that only some teams use, would make everyone pay for them
+in memory and complexity. Plugins let Rustrak grow without that: whoever needs
+something installs it from **Settings → Plugins** in one click, and whoever
+does not never notices.
+
+<img width="2000" height="900" alt="The Web Traffic plugin's overview inside Rustrak, with its pages under its own name in the project sidebar" src="https://github.com/user-attachments/assets/a40d7dff-0039-470e-b6f8-b2214c41665e" />
+
+The first one is **Web Traffic**: who visits your site and where they come
+from, without cookies. Missing something? Build it as a plugin instead of
+another app. See the [plugins documentation](https://rustrak.dev/plugins/overview).
+
 ## From code, and from your editor
 
 The REST API has a typed client, and the server has an MCP endpoint built in,
@@ -339,6 +353,13 @@ GitHub Sponsors and [Open Collective](https://opencollective.com/rustrak).
     <img src="https://avatars.githubusercontent.com/u/135209230?s=180&v=4" width="90" height="90" alt="Scorewarrior" />
     <br />
     <sub><b>Scorewarrior</b></sub>
+  </a>
+</td>
+<td align="center" width="180">
+  <a href="https://tableplus.com">
+    <img src="https://avatars.githubusercontent.com/u/29408238?s=180&v=4" width="90" height="90" alt="TablePlus" />
+    <br />
+    <sub><b>TablePlus</b></sub>
   </a>
 </td>
 <td align="center" width="180">

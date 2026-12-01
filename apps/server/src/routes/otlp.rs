@@ -75,7 +75,7 @@ pub async fn export_traces(
             .counts(auth.project.id)
             .installation,
     )?;
-    let (body, large_body) = read_body(&req, payload).await?;
+    let (body, large_body) = read_body(auth.project.id, &req, payload).await?;
     let pending = processors.errors.pending().counts(auth.project.id);
     if let Some(exceeded) = RateLimitService::check_quota(
         &auth.installation_quota,

@@ -6,9 +6,12 @@ import type {
   ProjectResponse,
 } from '@rustrak/client';
 import {
+  EmptyState,
   type FilterVariants,
   Page,
   PageHeader,
+  Panel,
+  PanelPlaceholder,
   Skeleton,
   Tab,
   TabList,
@@ -46,13 +49,12 @@ import {
   searchString,
 } from '@/shared/lib/search-params';
 import {
+  filterList,
   filterValue,
   type TableSearch,
   tableSearch,
 } from '@/shared/lib/table-search';
-import { EmptyState } from '@/shared/ui/components/empty-state';
 import { PageLoading } from '@/shared/ui/components/page-loading';
-import { Panel, PanelPlaceholder } from '@/shared/ui/components/panel';
 import { QueryState } from '@/shared/ui/components/query-state';
 import { useRouter } from '@/shared/ui/hooks/use-router';
 
@@ -130,8 +132,8 @@ function agentReads(projectId: number, search: AgentsSearch) {
     traces: agentQueries.traces(projectId, {
       ...window,
       agent: filterValue(query, 'agent'),
-      model: filterValue(query, 'model'),
-      tool: filterValue(query, 'tool'),
+      model: filterList(query, 'model'),
+      tool: filterList(query, 'tool'),
       errors: filterValue(query, 'status') === 'failing' || undefined,
       sort: sort === 'newest' ? undefined : sort,
       page: query.pagination.pageIndex + 1,

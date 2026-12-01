@@ -59,6 +59,51 @@ async fn test_get_project_reports_rate_limited_events() {
     assert_eq!(body["rate_limited_event_count"], 7);
 }
 
+/// Auto resolve (Sentry's `resolveAge`) is hours without events, from 1 to
+/// Sentry's 720; `null` turns it off, an absent key leaves it alone.
+#[actix_web::test]
+async fn test_update_project_resolve_age_set_keep_clear_and_bounds() {
+    let db = TestDb::new().await;
+    let token = AuthTokenService::create(&db.pool, CreateAuthToken::default())
+        .await
+        .unwrap();
+    let project = ProjectService::create(
+        &db.pool,
+        CreateProject {
+            name: "Auto Resolve".to_string(),
+            slug: None,
+            platform: None,
+        },
+    )
+    .await
+    .unwrap();
+    let app = crate::common::app_with_config(&db.pool, crate::common::config()).await;
+    let patch = |body: serde_json::Value| {
+        test::TestRequest::patch()
+            .uri(&format!("/api/projects/{}", project.id))
+            .insert_header(("Authorization", format!("Bearer {}", token.token)))
+            .set_json(body)
+            .to_request()
+    };
+
+    let set: serde_json::Value =
+        test::call_and_read_body_json(&app, patch(serde_json::json!({"resolve_age": 168}))).await;
+    assert_eq!(set["resolve_age"], 168);
+
+    let kept: serde_json::Value =
+        test::call_and_read_body_json(&app, patch(serde_json::json!({"name": "Renamed"}))).await;
+    assert_eq!(kept["resolve_age"], 168);
+
+    let cleared: serde_json::Value =
+        test::call_and_read_body_json(&app, patch(serde_json::json!({"resolve_age": null}))).await;
+    assert!(cleared["resolve_age"].is_null());
+
+    for bad in [0, -1, 721] {
+        let resp = test::call_service(&app, patch(serde_json::json!({"resolve_age": bad}))).await;
+        assert_eq!(resp.status(), 400, "resolve_age {bad}");
+    }
+}
+
 /// A project's own limit is set with a number, removed with `null`, and left
 /// alone when the key is absent.
 #[actix_web::test]
@@ -772,4 +817,121 @@ async fn test_list_projects_ignores_an_unparseable_stats_period() {
 
     assert_eq!(body["items"][0]["name"], "Junk Period");
     assert!(body["items"][0].get("stats").is_none());
+}
+
+#[actix_web::test]
+async fn test_create_project_rejects_a_user_slug_over_100_characters() {
+    let db = TestDb::new().await;
+
+    let result = ProjectService::create(
+        &db.pool,
+        CreateProject {
+            name: "Long Slug".to_string(),
+            slug: Some("a".repeat(101)),
+            platform: None,
+        },
+    )
+    .await;
+
+    let err = result.expect_err("a slug over the column's 100 characters must be refused");
+    assert_eq!(
+        actix_web::ResponseError::status_code(&err),
+        actix_web::http::StatusCode::BAD_REQUEST,
+        "{err:?}"
+    );
+}
+
+#[actix_web::test]
+async fn test_a_slug_derived_from_a_long_name_fits_the_column() {
+    let db = TestDb::new().await;
+    let name = "a".repeat(255);
+    let create = || CreateProject {
+        name: name.clone(),
+        slug: None,
+        platform: None,
+    };
+
+    let first = ProjectService::create(&db.pool, create()).await.unwrap();
+    // Names are unique, so the second derives from a different long name.
+    let second = ProjectService::create(
+        &db.pool,
+        CreateProject {
+            name: format!("{} b", "a".repeat(253)),
+            ..create()
+        },
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(first.slug, "a".repeat(100));
+    assert!(second.slug.len() <= 100, "{}", second.slug);
+    assert_ne!(first.slug, second.slug);
+}
+
+/// One issue on `project_id`, last seen `hours_ago` hours ago.
+async fn seed_issue_seen(db: &TestDb, project_id: i32, hours_ago: i64) {
+    sqlx::query(
+        "INSERT INTO issues (id, project_id, digest_order, first_seen, last_seen, status) \
+         VALUES ($1, $2, \
+                 (SELECT COALESCE(MAX(digest_order), 0) + 1 FROM issues WHERE project_id = $2), \
+                 $3, $3, 'unresolved')",
+    )
+    .bind(uuid::Uuid::new_v4())
+    .bind(project_id)
+    .bind(chrono::Utc::now() - chrono::Duration::hours(hours_ago))
+    .execute(&db.pool)
+    .await
+    .expect("seed issue failed");
+}
+
+fn names(body: &serde_json::Value) -> Vec<&str> {
+    body["items"]
+        .as_array()
+        .expect("items must be an array")
+        .iter()
+        .map(|p| p["name"].as_str().unwrap())
+        .collect()
+}
+
+/// #597: the projects with recent errors come first, the quiet ones last
+/// whichever way the list runs.
+#[actix_web::test]
+async fn test_list_projects_sorts_by_last_seen_with_quiet_projects_last() {
+    let db = TestDb::new().await;
+    let old = crate::common::create_test_project(&db.pool, "Old").await;
+    let recent = crate::common::create_test_project(&db.pool, "Recent").await;
+    crate::common::create_test_project(&db.pool, "Quiet").await;
+    seed_issue_seen(&db, old.id, 5).await;
+    seed_issue_seen(&db, recent.id, 1).await;
+    // Older than Old's: a project is as recent as its newest issue.
+    seed_issue_seen(&db, recent.id, 10).await;
+
+    let desc = list_projects_json(&db, "/api/projects?sort=last_seen").await;
+    assert_eq!(names(&desc), ["Recent", "Old", "Quiet"]);
+
+    let asc = list_projects_json(&db, "/api/projects?sort=last_seen&order=asc").await;
+    assert_eq!(names(&asc), ["Old", "Recent", "Quiet"]);
+}
+
+#[actix_web::test]
+async fn test_list_projects_sorts_by_name() {
+    let db = TestDb::new().await;
+    for name in ["beta", "Alpha", "gamma"] {
+        crate::common::create_test_project(&db.pool, name).await;
+    }
+
+    let asc = list_projects_json(&db, "/api/projects?sort=name&order=asc").await;
+    assert_eq!(names(&asc), ["Alpha", "beta", "gamma"]);
+}
+
+#[actix_web::test]
+async fn test_list_projects_filters_by_query() {
+    let db = TestDb::new().await;
+    for name in ["Checkout API", "Billing", "checkout-web"] {
+        crate::common::create_test_project(&db.pool, name).await;
+    }
+
+    let body = list_projects_json(&db, "/api/projects?query=CHECKOUT&sort=name&order=asc").await;
+    assert_eq!(names(&body), ["Checkout API", "checkout-web"]);
+    assert_eq!(body["total_count"], 2);
 }

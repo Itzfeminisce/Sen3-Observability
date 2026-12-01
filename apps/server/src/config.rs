@@ -36,6 +36,15 @@ pub struct Config {
     pub public_url: Option<String>,
     /// Directory where assembled source map files are stored on disk (CAS layout).
     pub sourcemap_storage_path: String,
+    /// `RUSTRAK_PLUGINS_DIR`: installed plugin packages, their compiled code
+    /// and each plugin's own SQLite file. State to back up, like the database.
+    pub plugins_dir: PathBuf,
+    /// The signed index of published plugins (`RUSTRAK_PLUGIN_REGISTRY`;
+    /// `off` turns it off). `https://` or `file://`.
+    pub plugin_registry: Option<String>,
+    /// Keys an index's signature may be made with (minisign, base64): the
+    /// official one, and any in `RUSTRAK_PLUGIN_REGISTRY_KEYS`.
+    pub plugin_registry_keys: Vec<String>,
     /// Budget for parsed source maps kept in memory across events, in bytes.
     pub sourcemap_cache_bytes: usize,
     pub max_chunk_size_bytes: usize,
@@ -56,12 +65,15 @@ pub struct Config {
     pub smtp: SmtpSettings,
     /// `None` when SSO is not configured.
     pub oidc: Option<OidcConfig>,
-    /// `RUSTRAK_BOOTSTRAP_TOKEN` is set: mint a first API token on an empty install.
-    pub bootstrap_token: bool,
+    /// `RUSTRAK_BOOTSTRAP_TOKEN`: the first API token of an empty install.
+    pub bootstrap_token: Option<Secret>,
     /// `CREATE_SUPERUSER`, `email:password`.
-    pub create_superuser: Option<String>,
+    pub create_superuser: Option<Secret>,
+    /// `RUSTRAK_CONFIG`: the path of `rustrak.toml`, the declarative bootstrap
+    /// file. None when unset or blank.
+    pub config_file: Option<std::path::PathBuf>,
     /// `SEN3_SELF_DSN`: report this server's own failures to a project on it.
-    pub self_dsn: Option<String>,
+    pub self_dsn: Option<Secret>,
     /// `SEN3_SELF_ENVIRONMENT`, the environment tag on those reports.
     pub self_environment: Option<String>,
     /// GitHub's REST API, or a GitHub Enterprise Server's.
@@ -114,6 +126,29 @@ pub struct SecurityConfig {
     /// Signs and encrypts session cookies: built from `SESSION_SECRET_KEY`,
     /// or random for this process when it is unset.
     pub session_key: Key,
+}
+
+/// A value from the environment that must not reach a log line through a
+/// derived `Debug`: it prints `<redacted>`.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Secret(pub String);
+
+impl Secret {
+    pub fn expose(&self) -> &str {
+        &self.0
+    }
+}
+
+impl From<&str> for Secret {
+    fn from(value: &str) -> Self {
+        Self(value.to_string())
+    }
+}
+
+impl std::fmt::Debug for Secret {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("<redacted>")
+    }
 }
 
 impl std::fmt::Debug for SecurityConfig {
@@ -257,6 +292,12 @@ impl Default for Config {
             digest_memory_bytes: 16 * 1024 * 1024,
             public_url: None,
             sourcemap_storage_path: "/data/sourcemaps".to_string(),
+            plugins_dir: PathBuf::from("./plugin-data"),
+            plugin_registry: Some(crate::plugins::registry::OFFICIAL_INDEX.to_string()),
+            plugin_registry_keys: crate::plugins::registry::OFFICIAL_KEYS
+                .iter()
+                .map(|k| k.to_string())
+                .collect(),
             sourcemap_cache_bytes: DEFAULT_SOURCEMAP_CACHE_BYTES,
             max_chunk_size_bytes: 10 * 1024 * 1024,
             session_flush_interval_secs: 30,
@@ -274,8 +315,9 @@ impl Default for Config {
             alerts_allow_private_networks: false,
             smtp: SmtpSettings::default(),
             oidc: None,
-            bootstrap_token: false,
+            bootstrap_token: None,
             create_superuser: None,
+            config_file: None,
             self_dsn: None,
             self_environment: None,
             github_api_url: "https://api.github.com".to_string(),
@@ -312,6 +354,28 @@ impl Config {
             digest_memory_bytes: defaults.digest_memory_bytes,
             sourcemap_storage_path: env::var("SOURCEMAP_STORAGE_PATH")
                 .unwrap_or(defaults.sourcemap_storage_path),
+            plugins_dir: non_empty("RUSTRAK_PLUGINS_DIR")
+                .map(PathBuf::from)
+                .unwrap_or(defaults.plugins_dir),
+            plugin_registry: match non_empty("RUSTRAK_PLUGIN_REGISTRY") {
+                Some(off) if off.eq_ignore_ascii_case("off") => None,
+                Some(url) => Some(url),
+                None => defaults.plugin_registry,
+            },
+            plugin_registry_keys: defaults
+                .plugin_registry_keys
+                .into_iter()
+                .chain(
+                    non_empty("RUSTRAK_PLUGIN_REGISTRY_KEYS")
+                        .into_iter()
+                        .flat_map(|keys| {
+                            keys.split(',')
+                                .map(|k| k.trim().to_string())
+                                .collect::<Vec<_>>()
+                        })
+                        .filter(|k| !k.is_empty()),
+                )
+                .collect(),
             sourcemap_cache_bytes: env_number(
                 "SOURCEMAP_CACHE_MB",
                 defaults.sourcemap_cache_bytes / (1024 * 1024),
@@ -339,9 +403,10 @@ impl Config {
             )?,
             smtp: SmtpSettings::from_env()?,
             oidc: OidcConfig::from_env()?,
-            bootstrap_token: env::var("RUSTRAK_BOOTSTRAP_TOKEN").is_ok(),
-            create_superuser: env::var("CREATE_SUPERUSER").ok(),
-            self_dsn: non_empty("SEN3_SELF_DSN"),
+            bootstrap_token: env::var("RUSTRAK_BOOTSTRAP_TOKEN").ok().map(Secret),
+            create_superuser: env::var("CREATE_SUPERUSER").ok().map(Secret),
+            config_file: non_empty("RUSTRAK_CONFIG").map(std::path::PathBuf::from),
+            self_dsn: non_empty("SEN3_SELF_DSN").map(Secret),
             self_environment: non_empty("SEN3_SELF_ENVIRONMENT"),
             github_api_url: non_empty("GITHUB_API_URL").unwrap_or(defaults.github_api_url),
         })
@@ -443,7 +508,10 @@ impl Default for DatabaseConfig {
     fn default() -> Self {
         Self {
             url: "sqlite:///data/rustrak.db".to_string(),
-            max_connections: 10,
+            // SQLite writes one at a time and each connection keeps its own
+            // page cache: four kept the dashboard's read rate in the lab with
+            // ~35 MB less at peak than ten. PostgreSQL caches server-side.
+            max_connections: if cfg!(feature = "sqlite") { 4 } else { 10 },
             min_connections: 1,
             acquire_timeout: Duration::from_secs(5),
             idle_timeout: Duration::from_secs(600),
@@ -463,10 +531,15 @@ impl DatabaseConfig {
             env_number(name, default.as_secs()).map(Duration::from_secs)
         };
 
+        let min_connections = env_number("DATABASE_MIN_CONNECTIONS", defaults.min_connections)?;
         Ok(Self {
             url,
-            max_connections: env_number("DATABASE_MAX_CONNECTIONS", defaults.max_connections)?,
-            min_connections: env_number("DATABASE_MIN_CONNECTIONS", defaults.min_connections)?,
+            // sqlx would clamp a larger minimum to the default maximum silently.
+            max_connections: env_number(
+                "DATABASE_MAX_CONNECTIONS",
+                defaults.max_connections.max(min_connections),
+            )?,
+            min_connections,
             acquire_timeout: secs("DATABASE_ACQUIRE_TIMEOUT_SECS", defaults.acquire_timeout)?,
             idle_timeout: secs("DATABASE_IDLE_TIMEOUT_SECS", defaults.idle_timeout)?,
             max_lifetime: secs("DATABASE_MAX_LIFETIME_SECS", defaults.max_lifetime)?,
@@ -521,7 +594,7 @@ impl SmtpTls {
 
 /// The global SMTP configuration, read from `SMTP_HOST`, `SMTP_PORT`,
 /// `SMTP_TLS`, `SMTP_USERNAME`, `SMTP_PASSWORD` and `SMTP_FROM`.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct SmtpSettings {
     pub host: Option<String>,
     pub port: u16,
@@ -530,6 +603,21 @@ pub struct SmtpSettings {
     pub username: Option<String>,
     pub password: Option<String>,
     pub from_address: String,
+}
+
+impl std::fmt::Debug for SmtpSettings {
+    /// Hand-written so the password cannot reach a log line through the
+    /// derived `Debug` on `Config`.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SmtpSettings")
+            .field("host", &self.host)
+            .field("port", &self.port)
+            .field("tls", &self.tls)
+            .field("username", &self.username)
+            .field("password_set", &self.password.is_some())
+            .field("from_address", &self.from_address)
+            .finish()
+    }
 }
 
 impl Default for SmtpSettings {
@@ -783,6 +871,23 @@ impl SecurityConfig {
 
 #[cfg(test)]
 mod tests {
+    /// Like `SecurityConfig`'s key, the secrets `Config` carries must not
+    /// reach a log line through its derived `Debug`.
+    #[test]
+    fn debug_does_not_show_the_bootstrap_token_or_the_superuser_password() {
+        let config = Config {
+            bootstrap_token: Some("0123456789abcdef0123456789abcdef01234567".into()),
+            create_superuser: Some("admin@example.com:hunter2-secret".into()),
+            ..Config::default()
+        };
+        let mut config = config;
+        config.smtp.password = Some("smtp-secret-pass".into());
+        let shown = format!("{config:?}");
+        assert!(!shown.contains("0123456789abcdef"), "{shown}");
+        assert!(!shown.contains("hunter2-secret"), "{shown}");
+        assert!(!shown.contains("smtp-secret-pass"), "{shown}");
+    }
+
     use super::*;
 
     #[test]

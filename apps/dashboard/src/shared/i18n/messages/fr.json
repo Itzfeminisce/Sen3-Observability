@@ -5,6 +5,7 @@
     "fr": "Français",
     "es": "Español",
     "ro": "Română",
+    "ja": "日本語",
     "label": "Langue",
     "storedOnAccount": "Enregistré sur votre compte.",
     "saveFailed": "Impossible d’enregistrer votre langue.",
@@ -148,6 +149,7 @@
     "issuesDescription": "Erreurs et exceptions, regroupées par fingerprint.",
     "releasesDescription": "Déploiements et santé de chaque version.",
     "performanceDescription": "Durées des transactions et cascades de spans.",
+    "webVitalsDescription": "La vitesse de chargement et de réponse de chaque page pour de vrais utilisateurs.",
     "agentsDescription": "Traces d’agents IA et spans qu’elles contiennent.",
     "logsDescription": "Le flux brut des journaux au fil de leur arrivée.",
     "generalDescription": "Nom, slug, plateforme et zone de danger.",
@@ -187,7 +189,8 @@
     "rolesDescription": "Définir ce que chaque rôle peut faire",
     "mcpDescription": "Connecter des assistants IA via MCP",
     "dataDescription": "Limites d’événements et données conservées par le projet",
-    "githubDescription": "Lier un dépôt GitHub"
+    "githubDescription": "Lier un dépôt GitHub",
+    "pluginsDescription": "Installer des plugins et choisir où ils s’exécutent"
   },
   "charts": {
     "errors": "Erreurs",
@@ -259,7 +262,6 @@
     "pageOf": "Page {page} sur {total}",
     "newer": "Journaux plus récents",
     "older": "Journaux plus anciens",
-    "back": "Retour aux journaux",
     "close": "Fermer",
     "time": "Heure",
     "severity": "Sévérité",
@@ -267,7 +269,12 @@
     "span": "Span",
     "sameTrace": "Journaux de cette trace",
     "level": "Niveau",
-    "search": "Rechercher dans les messages, ou filtrer par level: ou trace:",
+    "search": "Rechercher dans les messages, ou filtrer par level:, trace: ou attribut:valeur",
+    "attributeTypes": {
+      "string": "Texte",
+      "number": "Nombre",
+      "boolean": "Booléen"
+    },
     "volume": "Journaux dans le temps par niveau",
     "count": "{count, plural, one {# journal} other {# journaux}}",
     "levels": {
@@ -277,7 +284,12 @@
       "warn": "Avertissement",
       "error": "Erreur",
       "fatal": "Fatal"
-    }
+    },
+    "environment": "Environnement",
+    "sameEnvironment": "Logs de cet environnement",
+    "copyJson": "Copier le JSON",
+    "message": "Message",
+    "ownAttributes": "personnalisés"
   },
   "issues": {
     "columns": {
@@ -309,7 +321,9 @@
       "unsubscribe": "Se désabonner",
       "deleteIssue": "Supprimer le problème",
       "markSpam": "Marquer comme spam",
-      "moveToInbox": "Remettre dans la boîte de réception"
+      "moveToInbox": "Remettre dans la boîte de réception",
+      "resolveInCurrentRelease": "Résoudre dans la version actuelle",
+      "resolveInAnotherRelease": "Résoudre dans une autre version…"
     },
     "toasts": {
       "updateFailed": "Échec de la mise à jour des problèmes",
@@ -364,7 +378,14 @@
       "reopenedOnGitHub": "a rouvert le ticket lié sur GitHub",
       "githubCreated": "a créé {ref} sur GitHub",
       "githubLinked": "a lié {ref}",
-      "githubUnlinked": "a délié {ref}"
+      "githubUnlinked": "a délié {ref}",
+      "resolvedInNextRelease": "a marqué ce problème comme résolu dans la prochaine version",
+      "resolvedInRelease": "a marqué ce problème comme résolu dans {version}",
+      "resolvedAfterRelease": "a marqué ce problème comme résolu dans les versions supérieures à {version}",
+      "regressionInRelease": "a détecté une régression dans {version}",
+      "resolvedByAge": "a résolu ce problème pour inactivité",
+      "resolvedByAgeHours": "a résolu ce problème après {count, plural, one {# heure} other {# heures}} d'inactivité",
+      "resolvedByAgeDays": "a résolu ce problème après {count, plural, one {# jour} other {# jours}} d'inactivité"
     },
     "issueStatus": {
       "new": "Nouveau",
@@ -437,7 +458,22 @@
       "properties": "Propriétés",
       "tags": "Tags",
       "code": "Code",
-      "activity": "Activité"
+      "activity": "Activité",
+      "resolvedInNextRelease": "Dans la prochaine version",
+      "resolvedInRelease": "Dans {version}"
+    },
+    "resolveInRelease": {
+      "title": "Résoudre dans une version",
+      "description": "Les événements de cette version ou d’une version ultérieure rouvriront le problème. Ceux des versions antérieures, non.",
+      "label": "Version",
+      "placeholder": "Choisissez une version",
+      "empty": "Ce projet n’a encore aucune version.",
+      "confirm": "Résoudre",
+      "cancel": "Annuler",
+      "search": "Rechercher",
+      "searchPlaceholder": "Filtrer par version",
+      "loadFailed": "Impossible de charger les versions",
+      "noMatch": "Aucune version ne correspond."
     }
   },
   "roles": {
@@ -634,7 +670,8 @@
     "empty": {
       "title": "Aucun projet pour le moment",
       "hint": "Créez votre premier projet pour commencer à suivre les erreurs",
-      "noAccessHint": "Contactez un propriétaire pour demander l’accès à un projet."
+      "noAccessHint": "Contactez un propriétaire pour demander l’accès à un projet.",
+      "noMatches": "Aucun projet ne correspond à cette recherche"
     },
     "newProject": "Nouveau projet",
     "delete": "Supprimer",
@@ -663,6 +700,7 @@
       "issues": "Problèmes",
       "releases": "Versions",
       "performance": "Performance",
+      "webVitals": "Web Vitals",
       "agents": "Agents",
       "logs": "Logs",
       "settings": "Paramètres",
@@ -672,7 +710,8 @@
       "groupMonitor": "Surveillance",
       "alerts": "Alertes",
       "docs": "Documentation",
-      "jumpTo": "Aller à"
+      "jumpTo": "Aller à",
+      "plugins": "Plugins"
     },
     "collapse": {
       "expand": "Développer",
@@ -733,6 +772,31 @@
     "summary": {
       "withFatal": "{count, plural, one {# avec erreurs fatales} other {# avec erreurs fatales}}",
       "events24h": "{count, plural, one {{display} événement en 24 h} other {{display} événements en 24 h}}"
+    },
+    "sidebar": {
+      "title": "Barre latérale",
+      "options": "Options de la barre latérale",
+      "sortBy": "Trier par",
+      "sort": {
+        "manual": "Manuel",
+        "name": "Nom",
+        "activity": "Activité"
+      },
+      "projects": "Projets",
+      "shown": "{shown} sur {total} affichés",
+      "show": "Afficher {name} dans la barre latérale",
+      "drag": "Déplacer {name}",
+      "saveFailed": "Impossible d'enregistrer la barre latérale"
+    },
+    "autoResolve": {
+      "title": "Résolution automatique",
+      "label": "Durée sans événements",
+      "description": "Résout les problèmes restés aussi longtemps sans événement. S'ils reviennent, ils sont rouverts comme régression.",
+      "off": "Désactivé",
+      "hours": "{count, plural, one {# heure} other {# heures}}",
+      "days": "{count, plural, one {# jour} other {# jours}}",
+      "saved": "Résolution automatique enregistrée",
+      "saveFailed": "Impossible d'enregistrer la résolution automatique"
     }
   },
   "alerts": {
@@ -891,6 +955,7 @@
       "presets": {
         "minimal": "Une ligne de texte et un lien",
         "slack": "Webhooks entrants Slack, Mattermost ou Rocket.Chat",
+        "mattermost": "Une carte Mattermost : titre, lien et couleur",
         "discord": "Un webhook de salon Discord",
         "teams": "Une Adaptive Card pour un flux Teams",
         "wecom": "Bot de groupe WeCom, texte brut",
@@ -1034,10 +1099,6 @@
         "name": "Régression",
         "description": "Un problème résolu revient."
       },
-      "unmute": {
-        "name": "Réactivation",
-        "description": "Un problème archivé se reproduit."
-      },
       "new_feedback": {
         "name": "Nouveau retour",
         "description": "Un utilisateur envoie un retour depuis votre app."
@@ -1047,7 +1108,6 @@
       "when": {
         "new_issue": "Quand <strong>un nouveau problème</strong> apparaît",
         "regression": "Quand <strong>un problème résolu revient</strong>",
-        "unmute": "Quand <strong>un problème archivé se réactive</strong>",
         "new_feedback": "Quand <strong>un utilisateur envoie un retour</strong>"
       },
       "inEnvironments": " dans <strong>{envs}</strong>",
@@ -1157,7 +1217,6 @@
     "starters": {
       "new_issue": "Être prévenu des nouveaux problèmes",
       "regression": "Être prévenu des régressions",
-      "unmute": "Être prévenu des problèmes réactivés",
       "new_feedback": "Être prévenu des retours utilisateurs"
     },
     "table": {
@@ -1680,7 +1739,8 @@
       "spans": "{count, plural, =1 {# span} other {# spans}}",
       "logs": "{count, plural, =1 {# log} other {# logs}}",
       "emptyIssues": "{count, plural, =1 {# issue vide} other {# issues vides}}",
-      "sourceMaps": "{count, plural, =1 {# source map inutilisée} other {# source maps inutilisées}}"
+      "sourceMaps": "{count, plural, =1 {# source map inutilisée} other {# source maps inutilisées}}",
+      "pluginRows": "{count, plural, =1 {# ligne de plugin} other {# lignes de plugins}}"
     },
     "deleteAction": "Supprimer des données",
     "kindHint": {
@@ -1701,7 +1761,8 @@
       "action": "Supprimer ≈ {size}",
       "actionIdle": "Supprimer",
       "sourceMaps": "Source maps inutilisées",
-      "sourceMapsHint": "Fichiers qu’aucun envoi ne référence plus ; ceux qui sont référencés ne sont jamais touchés"
+      "sourceMapsHint": "Fichiers qu’aucun envoi ne référence plus ; ceux qui sont référencés ne sont jamais touchés",
+      "plugin": "Historique de {plugin}"
     },
     "compaction": {
       "title": "Cette base de données a été créée par une version antérieure de Rustrak",
@@ -1725,6 +1786,16 @@
       "disk": "Nécessite environ {required} libres sur le disque du serveur PostgreSQL pendant l’opération, la taille de la plus grande table, et à peu près autant pour le WAL s’il est sur le même disque. Rustrak ne voit pas ce disque : vérifiez-le avant.",
       "lock": "Chaque table est verrouillée pendant sa réécriture, quelques secondes par Go conservé. Les erreurs restent acceptées et sont enregistrées une fois leur table terminée. Les transactions, spans et logs envoyés pendant la réécriture de leur table sont refusés et perdus (les SDK cessent de les envoyer pendant 10 secondes), et les pages qui affichent cette table renvoient une erreur jusqu’à ce qu’elle soit terminée.",
       "duration": "La plus grande table prend le plus de temps. Lancez-le à un moment calme, ou utilisez pg_repack, qui ne verrouille chaque table que brièvement, au début et à la fin."
+    },
+    "plugins": {
+      "title": "Plugins",
+      "description": "Les données propres à chaque plugin. Son historique, les tables avec created_at, est effacé par le même nettoyage que celui de Rustrak.",
+      "none": "Aucun plugin installé",
+      "size": "{used} sur {quota}",
+      "history": "{rows} lignes d’historique dans {tables}",
+      "noHistory": "Rien de ce qu’il garde n’expire",
+      "historyHint": "Son historique : {tables}",
+      "loadFailed": "Impossible de lire le stockage des plugins"
     }
   },
   "errors": {
@@ -1848,7 +1919,19 @@
       },
       "title": "Projets",
       "subtitle": "Gérez vos projets de suivi d’erreurs",
-      "newProject": "Nouveau projet"
+      "newProject": "Nouveau projet",
+      "search": "Rechercher des projets",
+      "sort": {
+        "newest": "Plus récents",
+        "recent": "Activité récente",
+        "oldest": "Plus anciens",
+        "name": "Nom"
+      },
+      "layout": {
+        "label": "Affichage",
+        "cards": "Cartes",
+        "list": "Liste"
+      }
     },
     "newProject": {
       "meta": {
@@ -2066,12 +2149,16 @@
       "github": "Dépôt",
       "products": "Produits",
       "groupAccount": "Compte",
-      "groupWorkspace": "Espace de travail",
       "profile": "Profil",
       "preferences": "Préférences",
       "instance": "Instance",
       "data": "Données",
-      "roles": "Rôles"
+      "roles": "Rôles",
+      "plugins": "Plugins",
+      "groupAccess": "Accès",
+      "groupConnections": "Connexions",
+      "groupSystem": "Système",
+      "beta": "Beta"
     },
     "loadProjectFailed": "Impossible de charger le projet",
     "loadProjectsFailed": "Impossible de charger les projets",
@@ -2158,7 +2245,7 @@
         "step2": "Ajoutez-la à votre assistant comme serveur MCP ou connecteur personnalisé.",
         "step3": "Connectez-vous à Rustrak quand il le demande et approuvez l'accès.",
         "note": "Il agit avec vos droits. Vous pouvez le déconnecter à tout moment dans Assistants connectés.",
-        "needsPublicUrl": "La connexion est désactivée : définissez PUBLIC_URL sur le serveur avec l'adresse par laquelle les assistants le joignent (p. ex. https://rustrak.example.com) et redémarrez-le. En attendant, utilisez un jeton d'API."
+        "needsPublicUrl": "La connexion est désactivée : définissez DASHBOARD_URL ou PUBLIC_URL sur le serveur avec l'adresse par laquelle les assistants le joignent (p. ex. https://rustrak.example.com) et redémarrez-le. En attendant, utilisez un jeton d'API."
       },
       "token": {
         "title": "Jeton d'API",
@@ -2199,7 +2286,7 @@
         "enable": "Activer",
         "connect": "Connecter un assistant",
         "webHint": "Ajoutez un connecteur personnalisé et collez l’URL ci-dessus. Vous vous connectez à Rustrak et approuvez.",
-        "tokenHint": "Ce serveur n’a pas de PUBLIC_URL : les assistants se connectent avec un jeton d’API.",
+        "tokenHint": "Ce serveur n’a ni DASHBOARD_URL ni PUBLIC_URL : les assistants se connectent avec un jeton d’API.",
         "help": "Comment ça marche",
         "helpTitle": "Deux façons de se connecter",
         "helpIntro": "Les deux fonctionnent en même temps : utilisez celle que votre assistant prend en charge.",
@@ -2211,7 +2298,7 @@
         "token1": "Scripts, CI, clients sans connexion",
         "token2": "Vous collez un jeton dans le client",
         "token3": "Révoquer le jeton le déconnecte",
-        "publicUrl": "La connexion nécessite PUBLIC_URL : l’adresse de ce serveur.",
+        "publicUrl": "La connexion nécessite DASHBOARD_URL ou PUBLIC_URL : l’adresse de ce serveur.",
         "tokenSetup": "Configurer avec un jeton"
       }
     },
@@ -2325,7 +2412,121 @@
       "subtitle": "Ce que ce projet conserve, et combien il en accepte."
     },
     "projectNotAuthorizedDescription": "Votre accès n’inclut pas cette section du projet. Contactez un propriétaire pour le demander.",
-    "workspaceNotAuthorizedDescription": "Votre accès n’inclut pas cette section. Contactez un propriétaire pour le demander."
+    "workspaceNotAuthorizedDescription": "Votre accès n’inclut pas cette section. Contactez un propriétaire pour le demander.",
+    "plugins": {
+      "meta": {
+        "title": "Plugins | Rustrak"
+      },
+      "title": "Plugins",
+      "subtitle": "Faites de Rustrak votre outil. Installez ce qu'il vous faut en un clic.",
+      "install": "Installer depuis un fichier",
+      "installing": "Installation…",
+      "installed": "{name} {version} installé",
+      "installFailed": "Le plugin n’a pas pu être installé",
+      "configureFailed": "Le plugin n’a pas pu être mis à jour",
+      "empty": "Aucun plugin installé",
+      "emptyHint": "Installez-en un depuis un fichier .rtp pour ajouter des pages, des widgets et des fonctions à Rustrak.",
+      "active": "Actif",
+      "inactive": "Inactif",
+      "versionBy": "{version} · par {author}",
+      "failed": "Le plugin {plugin} n’a pas pu afficher cette partie.",
+      "pageMissing": "Cette page du plugin n’existe pas",
+      "listFailed": "Impossible de charger les plugins",
+      "pageMissingHint": "Le plugin n’est pas installé, pas actif dans ce projet, ou n’a pas de page ici.",
+      "detail": {
+        "projects": "Projets",
+        "projectsHint": "Activez-le dans chaque projet, puis ouvrez-en un pour le configurer : son installation et ses propres valeurs.",
+        "allProjects": "Tous les projets",
+        "allProjectsHint": "Tous les projets, y compris ceux créés plus tard.",
+        "runIn": "Exécuter dans {project}",
+        "configuration": "Configuration",
+        "nothingToConfigure": "Ce plugin n’a rien à configurer",
+        "access": "Accès",
+        "accessHint": "Ce que le plugin peut faire sur ce serveur.",
+        "database": "Sa propre base de données",
+        "permissions": "Permissions ajoutées",
+        "none": "Aucune",
+        "yes": "Oui",
+        "about": "À propos",
+        "danger": "Zone de danger",
+        "uninstall": "Désinstaller",
+        "uninstallPurge": "Désinstaller et supprimer les données",
+        "uninstallHint": "Le retirer conserve ses données pour une réinstallation, sauf si vous les supprimez aussi.",
+        "uninstallTitle": "Désinstaller {name} ?",
+        "keepConfirm": "Ses pages et routes s’arrêtent aussitôt. Ses données sont conservées et reviennent à la réinstallation.",
+        "purgeConfirm": "Ses pages, routes et toutes ses données sont supprimées. C’est irréversible.",
+        "cancel": "Annuler",
+        "uninstalled": "{name} désinstallé",
+        "uninstallFailed": "Le plugin n’a pas pu être désinstallé",
+        "runs": "Actif",
+        "off": "Désactivé",
+        "defaults": "Valeurs par défaut",
+        "defaultsHint": "Pour toute l'instance. Les réglages de chaque projet, ci-dessus, sont prioritaires.",
+        "project": "Projet",
+        "status": "Statut",
+        "active": "Actif",
+        "details": "Détails",
+        "version": "Version",
+        "author": "Auteur",
+        "source": "Origine",
+        "verified": "Vérifié",
+        "unverified": "Non vérifié",
+        "runsIn": "Actif dans",
+        "everyProject": "Tous les projets",
+        "someProjects": "{count} projets sur {total}",
+        "pages": "Pages",
+        "widgets": "Widgets",
+        "repository": "Dépôt",
+        "openSetup": "Installation et réglages"
+      },
+      "form": {
+        "save": "Enregistrer",
+        "saved": "Réglages enregistrés",
+        "saveFailed": "Les réglages n’ont pas pu être enregistrés",
+        "secretSet": "Défini. Tapez pour le remplacer",
+        "secretNotSet": "Non défini",
+        "missing": "Définissez {fields} pour que le plugin puisse fonctionner.",
+        "reset": "Réinitialiser",
+        "loadFailed": "Impossible de lire les réglages du plugin"
+      },
+      "verified": "✓ Vérifié par le registre",
+      "notVerified": "Non vérifié : importé à la main",
+      "registryUnavailable": "Le registre de plugins n’est pas disponible",
+      "update": "{from} → {to}",
+      "updateButton": "Mettre à jour",
+      "installButton": "Installer",
+      "setup": {
+        "title": "{plugin} dans {project}",
+        "where": "Dans ce projet",
+        "runs": "Actif ici",
+        "runsHint": "Ses pages, widgets et routes n'existent que dans les projets où il est actif.",
+        "everywhere": "Actif dans tous les projets : modifiez-le dans les réglages du plugin.",
+        "install": "Installation",
+        "installHint": "Ce dont ce projet a besoin pour que le plugin fonctionne.",
+        "settings": "Réglages du projet",
+        "settingsHint": "Les valeurs propres à ce projet : elles priment sur celles de l'instance.",
+        "offHint": "Activez-le dans ce projet pour le configurer."
+      },
+      "registryLoadFailed": "Impossible de lire le registre des plugins",
+      "search": "Rechercher des plugins",
+      "noMatch": "Aucun plugin ne correspond",
+      "notInstalled": "Non installé",
+      "updateAvailable": "Mise à jour disponible",
+      "readmeFailed": "Impossible de lire le README de ce plugin",
+      "openSettings": "Paramètres",
+      "filter": {
+        "label": "Afficher",
+        "all": "Tous",
+        "installed": "Installés",
+        "available": "Disponibles",
+        "updates": "Mises à jour"
+      },
+      "local": {
+        "title": "Installer un plugin depuis un fichier ?",
+        "description": "Un plugin installé depuis un fichier n'est pas vérifié : Rustrak ne peut pas savoir qui l'a créé ni s'il a été modifié. Son code serveur s'exécute isolé, mais n'installez que des plugins de confiance.",
+        "confirm": "Choisir un fichier"
+      }
+    }
   },
   "github": {
     "section": {
@@ -2762,7 +2963,20 @@
       "duration": "Durée",
       "release": "Version",
       "status": "Statut",
-      "when": "Quand"
+      "when": "Quand",
+      "breakdown": {
+        "title": "Où passe le temps",
+        "hint": "Un appel moyen, selon ce que font ses spans",
+        "empty": "Aucun appel dans cette période",
+        "sampled": "Sur {count, plural, one {son dernier appel} other {ses # derniers appels}} de la période",
+        "parts": {
+          "db": "Base de données",
+          "http": "HTTP sortant",
+          "cache": "Cache",
+          "template": "Templates",
+          "app": "Code de l'application"
+        }
+      }
     },
     "transaction": {
       "unnamed": "(sans nom)",
@@ -2783,6 +2997,63 @@
       "status": "Statut",
       "spanId": "Id du span",
       "missingInstrumentation": "instrumentation manquante"
+    },
+    "overview": {
+      "title": "Vue d'ensemble",
+      "kind": "Transactions",
+      "kinds": {
+        "all": "Tout",
+        "web": "Web",
+        "jobs": "Tâches"
+      },
+      "callsPerMinute": "Appels par minute",
+      "failures": "Échecs",
+      "vsPrevious": "{change} par rapport à la période précédente",
+      "points": "{change} pts",
+      "noPrevious": "Rien à comparer pour l'instant",
+      "latencyHint": "p50 et p95 de tous les appels",
+      "callsHint": "Combien de fois ils ont tourné, et combien ont échoué",
+      "ranking": {
+        "all": "Endpoints et tâches",
+        "web": "Endpoints",
+        "jobs": "Tâches"
+      },
+      "topQueries": {
+        "title": "Requêtes par temps passé",
+        "hint": "Les requêtes de base de données de toutes les transactions, selon leur part du temps passé en base",
+        "viewAll": "Toutes les requêtes",
+        "empty": "Aucune requête de base de données sur cette période"
+      }
+    },
+    "tabs": {
+      "overview": "Vue d'ensemble",
+      "queries": "Requêtes"
+    },
+    "queries": {
+      "count": "{count, plural, one {# requête} other {# requêtes}}",
+      "title": "Requête",
+      "search": "Rechercher des requêtes…",
+      "environment": "Environnement",
+      "emptyWindow": "Aucune requête",
+      "columns": {
+        "query": "Requête",
+        "timeSpent": "Temps passé",
+        "runs": "Exécutions",
+        "avg": "Moyenne",
+        "max": "La plus lente",
+        "total": "Temps total"
+      },
+      "perMinute": "{rate} par minute",
+      "p95": "p95 {time}",
+      "endpoint": "Endpoint",
+      "noEndpoints": "Pas exécutée dans une transaction",
+      "standalone": "Envoyée seule",
+      "latencyHint": "p50 et p95 de chaque exécution",
+      "runsTitle": "Exécutions",
+      "runsHint": "Combien de fois elle a tourné, et combien de fois elle a échoué",
+      "endpointsTitle": "Où elle s'exécute",
+      "endpointsHint": "Les endpoints et tâches où elle s'exécute, le plus de temps d'abord",
+      "slowestHint": "Ouvrez-en une pour la voir dans sa trace"
     }
   },
   "access": {
@@ -2978,5 +3249,139 @@
     "installStep1": "Touchez Partager <share></share> dans la barre de Safari",
     "installStep2": "Choisissez Sur l’écran d’accueil",
     "installStep3": "Touchez Ajouter"
+  },
+  "webVitals": {
+    "title": "Web Vitals",
+    "meta": {
+      "title": "Web Vitals · {project}",
+      "pageTitle": "Web Vitals · {page}",
+      "metricTitle": "{vital} · Web Vitals"
+    },
+    "pages": "{count, plural, =1 {# page} other {# pages}}",
+    "score": "Score de performance",
+    "bands": {
+      "good": "Bon",
+      "meh": "À améliorer",
+      "poor": "Mauvais"
+    },
+    "noData": "Aucune donnée",
+    "trend": "Évolution",
+    "trendHint": "La part des chargements bons, à améliorer et mauvais, période par période.",
+    "browser": "Navigateur",
+    "allBrowsers": "Tous les navigateurs",
+    "noBrowsers": "Aucun navigateur pour l’instant",
+    "columns": {
+      "page": "Page",
+      "opportunity": "Potentiel",
+      "score": "Score",
+      "pageloads": "Chargements"
+    },
+    "emptyWindow": "Aucun web vital sur cette période",
+    "pageloadsLink": "Chargements",
+    "empty": {
+      "title": "Aucun web vital pour l’instant",
+      "description": "Ajoutez <code>browserTracingIntegration()</code> au SDK navigateur pour mesurer le chargement de chaque page pour de vrais utilisateurs."
+    },
+    "pageSpeedLink": "PageSpeed Insights",
+    "ratings": {
+      "good": "Bon",
+      "meh": "À améliorer",
+      "poor": "Mauvais"
+    },
+    "assessment": {
+      "label": "Évaluation des Core Web Vitals",
+      "passed": "Réussie",
+      "failed": "Échouée",
+      "passedHint": "LCP, INP et CLS sont bons au 75e centile.",
+      "failedHint": "{count, plural, =1 {{vitals} n’est pas bon} other {{vitals} ne sont pas bons}} au 75e centile."
+    },
+    "devices": {
+      "device": "Appareil",
+      "all": "Tous les appareils",
+      "mobile": "Mobile",
+      "desktop": "Ordinateur",
+      "title": "Par appareil",
+      "hint": "Téléphones et ordinateurs racontent des histoires différentes.",
+      "unknown": "Inconnu"
+    },
+    "detail": {
+      "causes": "Ce qui le cause",
+      "causesHint": "Les éléments sur lesquels il a été mesuré, celui qui perd le plus de score en premier.",
+      "pages": "Où c’est le pire",
+      "pagesHint": "Les pages qui perdent le plus de score sur cet indicateur.",
+      "samples": "Pires mesures",
+      "samplesHint": "Chacune ouvre la trace de son chargement.",
+      "noTargets": "Le SDK n’a signalé aucun élément sur cette période.",
+      "noTargetsForVital": "FCP et TTFB ne viennent pas d’un élément : regardez la réponse du serveur et les ressources qui bloquent le rendu.",
+      "noPages": "Aucune page ne l’a sur cette période.",
+      "noSamples": "Aucune mesure sur cette période.",
+      "times": "{count, plural, =1 {# fois} other {# fois}}",
+      "device": {
+        "mobile": "mobile",
+        "desktop": "ordinateur"
+      },
+      "reading": "Comment le lire",
+      "readingHint": "Le 75e centile est celui qui compte pour les Core Web Vitals ; les autres montrent la dispersion.",
+      "measured": "{count, plural, =1 {# mesure} other {# mesures}} sur cette période.",
+      "howToFix": "Comment l’améliorer",
+      "howToFixHint": "Ce qui le corrige le plus souvent, d’après web.dev.",
+      "browsers": "Par navigateur",
+      "browsersHint": "Chaque navigateur a sa propre courbe de score."
+    },
+    "vitals": {
+      "lcp": "Largest Contentful Paint : quand la plus grande image ou le plus grand bloc de texte a fini de s’afficher. Souvent une image lourde, un serveur lent ou du CSS et du JavaScript bloquants.",
+      "inp": "Interaction to Next Paint : le temps de réponse de la page à un clic, un toucher ou une touche. Souvent de longues tâches JavaScript sur le thread principal.",
+      "cls": "Cumulative Layout Shift : combien le contenu a bougé pendant le chargement. Souvent des images sans dimensions, des publicités ou du contenu injecté tard.",
+      "fcp": "First Contentful Paint : quand le premier texte ou la première image est apparu. Dépend surtout du temps de réponse du serveur et des ressources bloquantes.",
+      "ttfb": "Time to First Byte : le temps mis par le serveur pour commencer à répondre. Souvent le backend, des redirections ou l’absence de cache."
+    },
+    "coreTitle": "Core Web Vitals",
+    "otherTitle": "Autres indicateurs",
+    "pagesTitle": "Pages",
+    "noDataFor": "Aucune mesure sur cette période.",
+    "scoreHint": "Score de performance : {band}. Il pondère tous les indicateurs, pas seulement les trois Core Web Vitals.",
+    "trendOf": "Évolution de {vital}",
+    "atP75": "au p75",
+    "analyse": "Analyser {vital}",
+    "allPages": "Toutes les pages",
+    "firstFix": {
+      "label": "Par où commencer",
+      "sentence": "{vital} sur <mono>{page}</mono> vaut <value></value> au 75e centile, la page qui coûte le plus au score.",
+      "cause": " Surtout causé par <mono>{cause}</mono>.",
+      "none": "Rien d’urgent : {count, plural, =1 {la page qui coûte le plus au score a} other {les # pages qui coûtent le plus au score ont}} tous leurs indicateurs bons."
+    },
+    "guide": {
+      "more": "Lire le guide complet sur web.dev",
+      "lcp": [
+        "Servez la plus grande image dans un format moderne (AVIF, WebP) et à sa taille d’affichage.",
+        "Préchargez-la ou donnez-lui fetchpriority=\"high\" ; ne la chargez jamais en différé.",
+        "Réduisez le temps de réponse du serveur et les redirections avant la page.",
+        "Intégrez le CSS critique et différez les scripts qui bloquent le rendu."
+      ],
+      "inp": [
+        "Découpez les longues tâches JavaScript en tâches plus courtes qui libèrent le thread principal.",
+        "Différez ou supprimez les scripts tiers qui s’exécutent pendant les interactions.",
+        "Faites moins dans les gestionnaires d’événements : mettez d’abord l’écran à jour.",
+        "Évitez les gros rendus et les mises en page forcées à chaque interaction."
+      ],
+      "cls": [
+        "Donnez une largeur et une hauteur, ou un aspect-ratio, aux images, vidéos et iframes.",
+        "Réservez la place des publicités, intégrations et bannières avant leur chargement.",
+        "N’insérez jamais de contenu au-dessus de ce qui est lu, sauf à la demande.",
+        "Chargez les polices avec font-display et une police de secours proche."
+      ],
+      "fcp": [
+        "Réduisez le temps de réponse du serveur (TTFB).",
+        "Intégrez le CSS critique et différez le reste.",
+        "Chargez le JavaScript non critique avec defer ou async.",
+        "Utilisez preconnect vers les origines des ressources critiques, comme les polices."
+      ],
+      "ttfb": [
+        "Mettez les réponses en cache sur un CDN proche des utilisateurs.",
+        "Évitez les chaînes de redirections avant la page.",
+        "Accélérez le travail du backend et les requêtes de base de données de la page.",
+        "Diffusez le HTML en streaming, ou servez-le en statique quand c’est possible."
+      ]
+    }
   }
 }

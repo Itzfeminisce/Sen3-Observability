@@ -1,5 +1,71 @@
 # @rustrak/dashboard
 
+## 0.36.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @rustrak/client@0.36.1
+  - @rustrak/plugin@0.36.1
+  - @rustrak/ui@0.36.1
+
+## 0.36.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @rustrak/client@0.36.0
+  - @rustrak/plugin@0.36.0
+  - @rustrak/ui@0.36.0
+
+## 0.35.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @rustrak/client@0.35.0
+  - @rustrak/plugin@0.35.0
+  - @rustrak/ui@0.35.0
+
+## 0.34.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @rustrak/client@0.34.1
+  - @rustrak/plugin@0.34.1
+  - @rustrak/ui@0.34.1
+
+## 0.34.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @rustrak/client@0.34.0
+  - @rustrak/plugin@0.34.0
+  - @rustrak/ui@0.34.0
+
+## 0.33.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @rustrak/client@0.33.0
+
+## 0.32.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @rustrak/client@0.32.0
+
+## 0.31.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @rustrak/client@0.31.0
+
 ## 0.30.1
 
 ### Patch Changes
