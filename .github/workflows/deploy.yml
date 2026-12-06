@@ -1,0 +1,81 @@
+name: Deploy
+
+# After CI passes on main: build the arm64 image on an arm64 runner, push it to ghcr.io,
+# then have the Oracle VM run deploy/oracle/deploy.sh, which pulls it and rolls back if /health fails.
+# Needs secret ORACLE_SSH_KEY and variables ORACLE_HOST and ORACLE_KNOWN_HOSTS (deploy/oracle/add-deploy-key.sh prints them).
+# Docs: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer commit waits for the one in flight.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      sha: ${{ steps.ref.outputs.sha }}
+    steps:
+      - id: ref
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.ref.outputs.sha }}
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/railway/Dockerfile
+          build-args: |
+            CARGO_LTO=thin
+            CARGO_CODEGEN_UNITS=16
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ${{ steps.ref.outputs.image }}:${{ steps.ref.outputs.sha }}
+            ${{ steps.ref.outputs.image }}:main
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: image
+    if: vars.ORACLE_HOST != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy on the VM
+        env:
+          KEY: ${{ secrets.ORACLE_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.ORACLE_KNOWN_HOSTS }}
+          HOST: ${{ vars.ORACLE_HOST }}
+          USER_NAME: ${{ vars.ORACLE_USER || 'ubuntu' }}
+          SHA: ${{ needs.image.outputs.sha }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes "$USER_NAME@$HOST" "deploy $SHA"
+          rm -f ~/.ssh/deploy_key

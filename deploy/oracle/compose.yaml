@@ -10,7 +10,8 @@ services:
       args:
         CARGO_LTO: thin
         CARGO_CODEGEN_UNITS: "16"
-    image: sen3:local
+    # deploy.sh sets SEN3_IMAGE to the ghcr.io image CI built; setup.sh builds here.
+    image: ${SEN3_IMAGE:-sen3:local}
     env_file:
       - path: .env
         required: true
