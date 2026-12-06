@@ -26,6 +26,10 @@ RUN cargo chef prepare --recipe-path recipe.json
 
 FROM chef AS builder
 ARG FEATURES
+# Release profile overrides. The defaults match Cargo.toml (fat LTO, one codegen unit); deploy/oracle passes thin and 16 for a 2-core VM.
+ARG CARGO_LTO=true
+ARG CARGO_CODEGEN_UNITS=1
+ENV CARGO_PROFILE_RELEASE_LTO=${CARGO_LTO} CARGO_PROFILE_RELEASE_CODEGEN_UNITS=${CARGO_CODEGEN_UNITS}
 COPY --from=planner /app/recipe.json recipe.json
 COPY apps/server/.cargo .cargo
 RUN cargo chef cook --release --locked --no-default-features --features ${FEATURES} --recipe-path recipe.json

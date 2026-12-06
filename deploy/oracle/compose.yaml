@@ -1,0 +1,33 @@
+# Sen3 next to Kosmos on one VM; Kosmos's Caddy serves it over HTTPS. Started by setup.sh.
+# Docs: https://docs.docker.com/reference/compose-file/networks/
+name: sen3
+
+services:
+  sen3:
+    build:
+      context: ../..
+      dockerfile: deploy/railway/Dockerfile
+      args:
+        CARGO_LTO: thin
+        CARGO_CODEGEN_UNITS: "16"
+    image: sen3:local
+    env_file:
+      - path: .env
+        required: true
+    volumes:
+      - sen3-data:/data
+    networks:
+      kosmos:
+        aliases:
+          - sen3
+    restart: unless-stopped
+    stop_grace_period: 30s
+    # Not published: Caddy and Kosmos reach it as http://sen3:8080 on Kosmos's network.
+
+networks:
+  kosmos:
+    name: kosmos-studio_default
+    external: true
+
+volumes:
+  sen3-data:
