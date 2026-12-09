@@ -1,7 +1,7 @@
 /**
- * @rustrak/client - TypeScript client for Rustrak API
+ * @rustrak/client - TypeScript client for Sen3 API
  *
- * A type-safe, fully-featured client for interacting with Rustrak error tracking API.
+ * A type-safe, fully-featured client for interacting with Sen3 error tracking API.
  *
  * @packageDocumentation
  */

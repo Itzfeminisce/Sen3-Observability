@@ -352,7 +352,7 @@ async fn there_is_no_dashboard_without_an_index() {
     assert!(Dashboard::detect(Path::new("/rustrak/definitely/not/here")).is_none());
 }
 
-/// `RUSTRAK_DASHBOARD=off` wins over a build that is right there. This is the
+/// `SEN3_DASHBOARD=off` wins over a build that is right there. This is the
 /// deployment that runs `rustrak-ui` on another host and wants the machine
 /// holding the data to serve no frontend, with no image rebuilt and no
 /// directory renamed to get there.

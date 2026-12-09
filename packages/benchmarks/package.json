@@ -2,7 +2,7 @@
   "name": "@rustrak/benchmarks",
   "version": "0.1.1",
   "private": true,
-  "description": "Benchmark suite for Rustrak server",
+  "description": "Benchmark suite for Sen3 server",
   "scripts": {
     "build": "cargo build --release",
     "build:dev": "cargo build",

@@ -8,7 +8,7 @@ tags: [server, dashboard, github, alerts]
 
 ## GitHub integration
 
-Rustrak creates its own **private GitHub App** for your server, so no shared
+Sen3 creates its own **private GitHub App** for your server, so no shared
 app or token sits between you and GitHub, and it only sees the repositories
 you pick. Connect it from **Settings → Integrations**, then choose a
 repository in each project's **Settings → GitHub**.
@@ -22,9 +22,9 @@ repository in each project's **Settings → GitHub**.
 - New errors can open a GitHub issue automatically, filtered by level,
   environment and number of events
 
-GitHub reaches Rustrak through webhooks at `$PUBLIC_URL/api/github/webhook`,
+GitHub reaches Sen3 through webhooks at `$PUBLIC_URL/api/github/webhook`,
 so set `PUBLIC_URL` before connecting. Behind a firewall everything but the
-GitHub-to-Rustrak sync keeps working. See [GitHub](/configuration/github).
+GitHub-to-Sen3 sync keeps working. See [GitHub](/configuration/github).
 
 ## Alert rule filters
 

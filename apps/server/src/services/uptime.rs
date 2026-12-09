@@ -24,7 +24,7 @@ const DEFAULT_ENVIRONMENT: &str = "production";
 const MAX_CONCURRENT_CHECKS: usize = 32;
 /// Redirects followed, reqwest's default as in Sentry's `uptime-checker`.
 const MAX_REDIRECTS: usize = 10;
-const USER_AGENT: &str = "RustrakUptimeBot/1.0 (+https://rustrak.dev)";
+const USER_AGENT: &str = "Sen3UptimeBot/1.0";
 
 /// What one request found: Sentry's `CheckResult`.
 struct CheckOutcome {

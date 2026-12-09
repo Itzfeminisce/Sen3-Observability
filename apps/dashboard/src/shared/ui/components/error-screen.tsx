@@ -78,7 +78,7 @@ export function ErrorScreen({
             on any path they like, so a number printed here is a number handed
             to anyone who types a wrong URL. */}
         <div className="relative z-20 flex items-end text-xs text-fg-subtle font-mono">
-          <p>&copy; {new Date().getFullYear()} Rustrak</p>
+          <p>&copy; {new Date().getFullYear()} Sen3</p>
         </div>
       </div>
 

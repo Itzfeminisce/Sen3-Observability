@@ -61,7 +61,7 @@ export function IssueTemplateFields({
         <Input
           id="github-template-prefix"
           value={prefix}
-          placeholder="[Rustrak] "
+          placeholder="[Sen3] "
           disabled={disabled}
           onChange={(e) => setPrefix(e.target.value)}
         />

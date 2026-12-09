@@ -43,7 +43,7 @@ async fn an_owner_installs_a_package_and_everyone_sees_it_listed() {
     assert_eq!(hello["name"], "Hello");
     assert_eq!(hello["allProjects"], false);
     assert_eq!(hello["icon"], "star");
-    assert_eq!(hello["author"], "Rustrak");
+    assert_eq!(hello["author"], "Sen3");
     assert!(
         hello["readme"]["en"]
             .as_str()
@@ -89,7 +89,7 @@ async fn an_owner_installs_a_package_and_everyone_sees_it_listed() {
     assert!(page("hits/:hitId", "project")["sidebar"].is_null());
     assert_eq!(page("", "instance")["sidebar"]["label"], "nav.hello");
     assert_eq!(ui["widgets"][0]["zone"], "issue.details.after");
-    // What Rustrak draws its settings form from, and labels it with.
+    // What Sen3 draws its settings form from, and labels it with.
     assert_eq!(hello["settings"][0]["key"], "greeting");
     assert_eq!(hello["settings"][2]["scope"], "project");
     assert_eq!(

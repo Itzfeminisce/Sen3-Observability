@@ -1,11 +1,11 @@
 ---
 steps: true
-description: "From a running Rustrak server to your first issue in a few minutes: create a project, copy the DSN and send an error from a Sentry SDK."
+description: "From a running Sen3 server to your first issue in a few minutes: create a project, copy the DSN and send an error from a Sentry SDK."
 ---
 
 # Quickstart
 
-From a running server to your first issue. You need Rustrak [installed](/getting-started/installation) and the account from `CREATE_SUPERUSER`.
+From a running server to your first issue. You need Sen3 [installed](/getting-started/installation) and the account from `CREATE_SUPERUSER`.
 
 ## Create a project
 
@@ -13,17 +13,17 @@ Sign in, then go to **Projects → New Project**. Pick the platform you want to 
 
 <InteractiveDemo src="/demos/quickstart.openshowcase" />
 
-Rustrak opens the project's **Settings → SDK** page. It has the DSN, the install command for the platform you picked and a setup snippet with the DSN already filled in. The DSN looks like this:
+Sen3 opens the project's **Settings → SDK** page. It has the DSN, the install command for the platform you picked and a setup snippet with the DSN already filled in. The DSN looks like this:
 
 ```text
 http://32159c3edfd340c28869ce39e4faaa48@localhost:8080/4
 ```
 
-If the host in the DSN is `0.0.0.0`, the server has no `PUBLIC_URL`. Set it to the address your applications reach, for example `https://rustrak.example.com`, and restart. See [`PUBLIC_URL`](/configuration/environment#public_url).
+If the host in the DSN is `0.0.0.0`, the server has no `PUBLIC_URL`. Set it to the address your applications reach, for example `https://sen3.example.com`, and restart. See [`PUBLIC_URL`](/configuration/environment#public_url).
 
 ## Send an event
 
-Rustrak works with the official Sentry SDKs, so install the one for your language:
+Sen3 works with the official Sentry SDKs, so install the one for your language:
 
 ```bash
 npm install @sentry/node         # Node.js (@sentry/browser in the browser)
@@ -79,7 +79,7 @@ The SDKs send in the background. A script that exits right away can quit before 
 
 Open the project in the dashboard. The event shows up as an issue on its **Issues** list, with its stack trace. Events with the same exception type and message land in the same issue, so sending it again raises the count instead of adding a row.
 
-Click **Resolve** on the issue when you have fixed it. If the error happens again, Rustrak reopens it as a regression.
+Click **Resolve** on the issue when you have fixed it. If the error happens again, Sen3 reopens it as a regression.
 
 ## Next
 

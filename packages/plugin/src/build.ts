@@ -140,7 +140,7 @@ function filesUnder(root: string, prefix: string): Record<string, Uint8Array> {
 
 /**
  * Runs the migrations, in order, on a database that lives only in memory:
- * one that does not run fails here, not at install. Rustrak runs them in
+ * one that does not run fails here, not at install. Sen3 runs them in
  * the same SQLite. How many there are.
  */
 function checkMigrations(dir: string): number {
@@ -207,7 +207,7 @@ export async function build(
   ) as PackageJson;
   const config = await loadConfig(dir);
   const where = paths(dir);
-  // Rustrak refuses a package without it too; said here, before cargo runs.
+  // Sen3 refuses a package without it too; said here, before cargo runs.
   const readmes = filesUnder(where.readme, 'readme');
   if (!readmes['readme/en.md'])
     throw new Error(
@@ -245,10 +245,10 @@ export async function build(
     ...filesUnder(where.migrations, 'migrations'),
     ...(ui ? filesUnder(uiOut, 'ui') : {}),
   };
-  // Its own mark, wherever Rustrak shows it.
+  // Its own mark, wherever Sen3 shows it.
   if (existsSync(join(dir, 'logo.svg')))
     files['logo.svg'] = readFileSync(join(dir, 'logo.svg'));
-  // The texts travel with the package: Rustrak labels the plugin's settings
+  // The texts travel with the package: Sen3 labels the plugin's settings
   // and permissions with them, with or without a UI.
   for (const [locale, texts] of Object.entries(messages)) {
     files[`messages/${locale}.json`] = strToU8(JSON.stringify(texts));

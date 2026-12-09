@@ -93,7 +93,7 @@ teardown() {
 trap 'echo ""; echo "Interrupted - tearing down..."; teardown; exit 130' INT TERM
 
 echo "════════════════════════════════════════════════════════════"
-echo " Rustrak benchmark matrix"
+echo " Sen3 benchmark matrix"
 echo "   Variants            :$VARIANTS"
 echo "   Scenarios           : $SCENARIOS"
 echo "   Repeats             : $REPEATS"

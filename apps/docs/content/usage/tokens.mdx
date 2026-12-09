@@ -1,10 +1,10 @@
 ---
-description: "Create API tokens to use the Rustrak API from scripts, CI, sentry-cli uploads and AI assistants, limit them to permissions, projects and a date, and how they differ from the DSN."
+description: "Create API tokens to use the Sen3 API from scripts, CI, sentry-cli uploads and AI assistants, limit them to permissions, projects and a date, and how they differ from the DSN."
 ---
 
 # API Tokens
 
-An API token lets a script, a CI job or another tool use Rustrak's API: `sentry-cli` uploading [source maps](/usage/source-maps), a deploy creating a [release](/usage/releases), an AI assistant through the [MCP server](/sdks/mcp).
+An API token lets a script, a CI job or another tool use Sen3's API: `sentry-cli` uploading [source maps](/usage/source-maps), a deploy creating a [release](/usage/releases), an AI assistant through the [MCP server](/sdks/mcp).
 
 It is not the DSN. The DSN only sends events; a token reads data and changes things.
 
@@ -18,7 +18,7 @@ It is not the DSN. The DSN only sends events; a token reads data and changes thi
    - **Expiration date**: the token stops working at the end of that day. Leave it blank and it never expires.
 4. Click **Create Token** and copy the token from the dialog.
 
-**Copy it now.** Rustrak stores only a SHA-256 hash, so no one can show you the token again. If you lose it, create another.
+**Copy it now.** Sen3 stores only a SHA-256 hash, so no one can show you the token again. If you lose it, create another.
 
 <InteractiveDemo src="/demos/tokens.openshowcase" />
 

@@ -13,7 +13,7 @@ tags: [server, telemetry, configuration]
 
 ## Anonymous telemetry
 
-Rustrak runs on machines we never see, so "is this version leaking memory
+Sen3 runs on machines we never see, so "is this version leaking memory
 for anyone?" and "does anyone still run SQLite on ARM?" were guesses. The
 server now sends one `heartbeat` document, about 2 KB, every six hours. The
 first one leaves ten minutes after startup, which is time to read the notice
@@ -32,7 +32,7 @@ in the log and set the switch.
   rejected by reason, ingest latency p50 and p99, digest successes and
   failures, server errors per route *pattern* (`/api/issues/{id}`, never the
   real path), failed alert deliveries per provider kind, and panics per
-  source location inside Rustrak's own code, without the message
+  source location inside Sen3's own code, without the message
 - **Configuration.** Booleans and kinds only: whether SSL proxy, `PUBLIC_URL`,
   SMTP and a session secret are set, and which alert provider kinds exist
 

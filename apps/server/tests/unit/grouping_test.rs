@@ -1454,7 +1454,7 @@ fn grouping_key_on_a_bounded_stack(event: serde_json::Value) -> String {
 
 // =============================================================================
 // Culprit (#456). The first six are Sentry's `tests/sentry/test_culprit.py`
-// @2458718b2c, with the exception in the `values` shape Rustrak reads.
+// @2458718b2c, with the exception in the `values` shape Sen3 reads.
 // =============================================================================
 
 fn culprit(event: serde_json::Value) -> String {

@@ -7,7 +7,7 @@
     {
       "action": "click",
       "target": { "role": "link", "name": "New monitor" },
-      "tooltip": "Every URL Rustrak watches in this project, and whether it answers"
+      "tooltip": "Every URL Sen3 watches in this project, and whether it answers"
     },
     { "action": "wait", "for": { "role": "button", "name": "Create monitor" } },
     {

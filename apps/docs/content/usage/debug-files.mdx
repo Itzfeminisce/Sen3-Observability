@@ -1,14 +1,14 @@
 ---
-description: "Upload ProGuard mappings and debug files so Rustrak can symbolicate stack traces from Android, JVM, iOS, macOS, and Linux native apps."
+description: "Upload ProGuard mappings and debug files so Sen3 can symbolicate stack traces from Android, JVM, iOS, macOS, and Linux native apps."
 ---
 
 # Debug Files
 
-Debug files let Rustrak turn the stack traces of compiled and obfuscated apps
+Debug files let Sen3 turn the stack traces of compiled and obfuscated apps
 back into your code. They are to Android, JVM, Apple, and Linux native apps
 what [source maps](/usage/source-maps) are to JavaScript.
 
-| Platform | What you upload | What Rustrak does with it |
+| Platform | What you upload | What Sen3 does with it |
 | --- | --- | --- |
 | Android, JVM | ProGuard / R8 mapping | Restores class, method and line names |
 | Android, JVM, Kotlin | JVM source bundle | Adds the source lines around each frame |
@@ -19,7 +19,7 @@ what [source maps](/usage/source-maps) are to JavaScript.
 Every file is matched to events by its **debug ID**, which the SDK sends with
 each event (`debug_meta`). There is nothing to configure on the server.
 
-Rustrak only reads these formats. Windows (PDB), Breakpad symbols and
+Sen3 only reads these formats. Windows (PDB), Breakpad symbols and
 WebAssembly are not supported yet.
 
 ## Before and after
@@ -47,7 +47,7 @@ java.lang.IllegalStateException: empty cart
     at com.example.shop.MainActivity.onCreate(MainActivity.kt:11)
 ```
 
-## Pointing the upload at Rustrak
+## Pointing the upload at Sen3
 
 Uploads go through the same tools as with Sentry: the Sentry Android Gradle
 plugin or `sentry-cli`. Point them at your server with the same four options
@@ -56,10 +56,10 @@ page describes:
 
 | Option | Env var | Value |
 | --- | --- | --- |
-| `url` | `SENTRY_URL` | Your Rustrak server |
+| `url` | `SENTRY_URL` | Your Sen3 server |
 | `authToken` | `SENTRY_AUTH_TOKEN` | A token from **Settings → API Tokens** |
 | `projectName` / `project` | `SENTRY_PROJECT` | The project's slug |
-| `org` | `SENTRY_ORG` | Anything; Rustrak ignores it |
+| `org` | `SENTRY_ORG` | Anything; Sen3 ignores it |
 
 > **Without `url`, uploads go to sentry.io.** The DSN decides where events go,
 > not where debug files go.
@@ -86,7 +86,7 @@ android {
 }
 
 sentry {
-    url.set("https://rustrak.example.com/")
+    url.set("https://sen3.example.com/")
     org.set("anything")
     projectName.set("my-app")
     authToken.set(System.getenv("SENTRY_AUTH_TOKEN"))
@@ -137,7 +137,7 @@ In Xcode, run it from a **Run Script** build phase so every archive uploads its
 own dSYMs:
 
 ```bash
-export SENTRY_URL=https://rustrak.example.com/
+export SENTRY_URL=https://sen3.example.com/
 export SENTRY_ORG=anything
 export SENTRY_PROJECT=my-app
 # SENTRY_AUTH_TOKEN comes from the build environment, never from the project
@@ -145,7 +145,7 @@ sentry-cli debug-files upload --include-sources "$DWARF_DSYM_FOLDER_PATH"
 ```
 
 Uploading the app's executable as well is harmless: when its dSYM is already
-there, Rustrak keeps the dSYM, which has line information.
+there, Sen3 keeps the dSYM, which has line information.
 
 ## Linux and Android NDK (ELF)
 
@@ -155,7 +155,7 @@ the Build ID by default; otherwise link with `-Wl,--build-id=sha1`
 `.debug` file with `sentry-cli`:
 
 ```bash
-export SENTRY_URL=https://rustrak.example.com/
+export SENTRY_URL=https://sen3.example.com/
 export SENTRY_ORG=anything
 export SENTRY_PROJECT=my-app
 # SENTRY_AUTH_TOKEN comes from the build environment, never from the project
@@ -185,7 +185,7 @@ sentry {
     autoInstallation { enabled.set(false) } // the KMP plugin already adds the SDK
     includeSourceContext.set(true)
     additionalSourceDirsForSourceContext.set(setOf("src/commonMain/kotlin"))
-    url.set("https://rustrak.example.com/")
+    url.set("https://sen3.example.com/")
     org.set("anything")
     projectName.set("my-app")
     authToken.set(System.getenv("SENTRY_AUTH_TOKEN"))
@@ -212,7 +212,7 @@ Three things to know about the KMP SDK (0.29):
 ```kotlin
 // commonMain
 Sentry.init { options ->
-    options.dsn = "https://<key>@rustrak.example.com/<project_id>"
+    options.dsn = "https://<key>@sen3.example.com/<project_id>"
     options.release = "com.example.app@1.2+3"
 }
 ```
@@ -225,7 +225,7 @@ Android crash and an iOS crash of the same version can be told apart.
 **1. Did the build print `UPLOADED` lines?** No output usually means a missing
 `authToken`. `404 project not found` means `projectName` is not a project slug.
 
-**2. Was the file uploaded before the crash was processed?** Rustrak reads
+**2. Was the file uploaded before the crash was processed?** Sen3 reads
 debug files when it processes an event and does not go back to it later.
 Android crashes are often sent the moment they happen, so a crash that arrives
 while the upload is still being processed keeps its raw frames. Upload as part
@@ -234,7 +234,7 @@ of the build, before the app is installed.
 **3. What does the event say?** Open the event's JSON:
 
 - an `errors` entry with `proguard_missing_mapping` names the mapping UUID the
-  app asked for and Rustrak does not have. Compare it with the `UPLOADED` line.
+  app asked for and Sen3 does not have. Compare it with the `UPLOADED` line.
 - an image under `debug_meta.images` with `"debug_status": "missing"` is a
   binary whose debug file was never uploaded. Check its `debug_id` with
   `sentry-cli debug-files check <file>` (or `dwarfdump --uuid MyApp.app.dSYM`).

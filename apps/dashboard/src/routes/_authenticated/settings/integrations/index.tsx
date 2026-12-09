@@ -28,7 +28,7 @@ export const Route = createFileRoute('/_authenticated/settings/integrations/')({
 });
 
 /**
- * What Rustrak connects to, as a catalogue: one card per integration, each
+ * What Sen3 connects to, as a catalogue: one card per integration, each
  * leading to its own settings page. Nothing is configured here.
  */
 function IntegrationsPage() {

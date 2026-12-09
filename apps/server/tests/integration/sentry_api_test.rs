@@ -15,9 +15,9 @@ use rustrak::services::{
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-/// The dashboard is at `https://rustrak.example.com`.
+/// The dashboard is at `https://sen3.example.com`.
 fn config() -> rustrak::config::Config {
-    config_at(Some("https://rustrak.example.com"))
+    config_at(Some("https://sen3.example.com"))
 }
 
 fn config_at(public_url: Option<&str>) -> rustrak::config::Config {
@@ -196,8 +196,8 @@ async fn projects_lists_projects_with_their_organization() {
     assert_eq!(item["status"], "active");
     assert!(item["dateCreated"].is_string());
     assert_eq!(item["organization"]["id"], "1");
-    assert_eq!(item["organization"]["slug"], "rustrak");
-    assert_eq!(item["organization"]["name"], "Rustrak");
+    assert_eq!(item["organization"]["slug"], "sen3");
+    assert_eq!(item["organization"]["name"], "Sen3");
     assert_eq!(item["organization"]["status"]["id"], "active");
 }
 
@@ -271,7 +271,7 @@ async fn organizations_lists_the_single_synthetic_org() {
     assert_eq!(status, 200);
     let orgs = body.as_array().expect("bare list");
     assert_eq!(orgs.len(), 1);
-    assert_eq!(orgs[0]["slug"], "rustrak");
+    assert_eq!(orgs[0]["slug"], "sen3");
     assert_eq!(orgs[0]["id"], "1");
 }
 
@@ -558,8 +558,8 @@ async fn issue_details_adds_releases_and_both_stats_series() {
     for uri in [
         format!("/api/0/issues/{}/", issue.numeric_id),
         format!("/api/0/groups/{}/", issue.numeric_id),
-        format!("/api/0/organizations/rustrak/issues/{}/", issue.numeric_id),
-        format!("/api/0/organizations/rustrak/groups/{}/", issue.numeric_id),
+        format!("/api/0/organizations/sen3/issues/{}/", issue.numeric_id),
+        format!("/api/0/organizations/sen3/groups/{}/", issue.numeric_id),
     ] {
         let (status, body) = get_json(&app, &uri, &token).await;
         assert_eq!(status, 200, "{uri}");
@@ -898,7 +898,7 @@ async fn repos_is_an_empty_list() {
     let token = admin_token(&db.pool).await;
     let app = crate::common::app_with_config(&db.pool, config()).await;
 
-    let (status, body) = get_json(&app, "/api/0/organizations/rustrak/repos/", &token).await;
+    let (status, body) = get_json(&app, "/api/0/organizations/sen3/repos/", &token).await;
 
     assert_eq!(status, 200);
     assert_eq!(body, json!([]));
@@ -933,7 +933,7 @@ async fn issue_link_redirects_to_the_dashboard() {
         assert_eq!(
             location(&resp),
             format!(
-                "https://rustrak.example.com/projects/{}/issues/{}",
+                "https://sen3.example.com/projects/{}/issues/{}",
                 p.id, issue.id
             )
         );
@@ -946,7 +946,7 @@ async fn issue_link_redirects_to_the_dashboard() {
     assert_eq!(resp.status(), 302);
     assert_eq!(
         location(&resp),
-        "https://rustrak.example.com/login",
+        "https://sen3.example.com/login",
         "no issue leaks to a stranger"
     );
 }
@@ -970,7 +970,7 @@ async fn link_header_uses_the_public_url_not_the_host_header() {
     let link = resp.headers().get("Link").unwrap().to_str().unwrap();
 
     assert!(
-        link.starts_with("<https://rustrak.example.com/api/0/projects/rustrak/demo-app/issues/?"),
+        link.starts_with("<https://sen3.example.com/api/0/projects/rustrak/demo-app/issues/?"),
         "{link}"
     );
     assert!(!link.contains("evil.example"), "{link}");
@@ -1046,7 +1046,7 @@ async fn issue_link_redirects_a_stranger_even_without_a_dashboard() {
     assert_eq!(resp.status(), 302);
     assert_eq!(
         resp.headers().get("Location").unwrap(),
-        "https://rustrak.example.com/login"
+        "https://sen3.example.com/login"
     );
 
     let req = test::TestRequest::get()
@@ -1094,7 +1094,7 @@ async fn link_header_is_relative_without_a_public_url() {
     assert!(link.starts_with("</api/0/projects/?&cursor="), "{link}");
 }
 
-/// Rustrak's Sentry issue ids are digits; the spec says so, so the
+/// Sen3's Sentry issue ids are digits; the spec says so, so the
 /// generated client refuses anything else before sending it.
 #[cfg(feature = "openapi")]
 #[actix_web::test]
@@ -1206,7 +1206,7 @@ async fn organization_issues_span_projects_and_filter_by_project() {
         slugs
     };
 
-    let base = "/api/0/organizations/rustrak/issues/";
+    let base = "/api/0/organizations/sen3/issues/";
     let (status, all) = get_json(&app, base, &token).await;
     assert_eq!(status, 200);
     assert_eq!(projects(&all), ["api", "web", "worker"]);
@@ -1229,7 +1229,7 @@ async fn organization_issues_leave_out_projects_the_member_cannot_read() {
     let token = member_token(&db.pool, web.id, "Viewer").await;
     let app = crate::common::app_with_config(&db.pool, config()).await;
 
-    let (status, body) = get_json(&app, "/api/0/organizations/rustrak/issues/", &token).await;
+    let (status, body) = get_json(&app, "/api/0/organizations/sen3/issues/", &token).await;
 
     assert_eq!(status, 200);
     let items = body.as_array().expect("bare list");

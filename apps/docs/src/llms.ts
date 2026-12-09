@@ -30,7 +30,7 @@ export const postMarkdown = (post: Post) =>
 /** The benchmark as a Markdown table, since its page draws it in charts. */
 export const benchmarkMarkdown = () =>
   [
-    '# Benchmark: Rustrak vs Sentry, GlitchTip and Bugsink',
+    '# Benchmark: Sen3 vs Sentry, GlitchTip and Bugsink',
     '',
     `Measured ${MEASURED}. ${SETUP.host}. Each product ran alone from its own Docker Compose file, pinned to the same ${SETUP.cores} cores, and received the same burst of ${num(SETUP.events)} gzipped Sentry envelopes (about ${SETUP.eventKb} KB each, ${SETUP.concurrency} in flight, ${num(SETUP.groups)} distinct issues). Memory is the cgroup \`anon\` counter summed over the stack; CPU is the stack's CPU time from the first request to the last event stored, divided by the events. Every product stored every event. Script: ${HARNESS}`,
     '',

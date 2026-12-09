@@ -1,16 +1,16 @@
 ---
-description: "How Rustrak is built and why: the Rust ingestion pipeline, durable queue, digest, storage on SQLite or PostgreSQL, and the bundled dashboard."
+description: "How Sen3 is built and why: the Rust ingestion pipeline, durable queue, digest, storage on SQLite or PostgreSQL, and the bundled dashboard."
 ---
 
 # Architecture
 
-How Rustrak is built, and why.
+How Sen3 is built, and why.
 
 ## Overview
 
 ```
 ┌─────────────────┐     ┌──────────────────────────┐     ┌──────────────────┐
-│   Sentry SDK    │────▶│      Rustrak server      │────▶│ SQLite (default) │
+│   Sentry SDK    │────▶│      Sen3 server      │────▶│ SQLite (default) │
 │   (your app)    │     │    (Rust / Actix-web)    │     │  or PostgreSQL   │
 └─────────────────┘     │                          │     └──────────────────┘
                         │  /api    ingest and API  │
@@ -62,10 +62,10 @@ committed, so a restart does not lose it.
 
 ### Sentry protocol compatibility
 
-Rustrak implements the Sentry envelope protocol:
+Sen3 implements the Sentry envelope protocol:
 - Use any official Sentry SDK
 - No custom SDK to maintain
-- Point your DSN at Rustrak
+- Point your DSN at Sen3
 
 ## Components
 
@@ -113,7 +113,7 @@ image:
 | Session | Dashboard | Sign in at `/login` → httpOnly cookie |
 | Bearer Token | API access | `Authorization: Bearer <token>` |
 | SentryAuth | SDK ingestion | DSN `sentry_key` |
-| OAuth | AI assistants on `/mcp` | An access token from Rustrak's own authorization server |
+| OAuth | AI assistants on `/mcp` | An access token from Sen3's own authorization server |
 
 ## Deployment options
 

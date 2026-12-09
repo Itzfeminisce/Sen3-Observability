@@ -8,7 +8,7 @@
 
 export const MEASURED = '2026-11-14';
 export const HARNESS =
-  'https://github.com/rustrak/rustrak/tree/main/packages/benchmarks/compare';
+  'https://github.com/Itzfeminisce/sen3-observability/tree/main/packages/benchmarks/compare';
 
 export const SETUP = {
   host: 'Docker Desktop on an Apple silicon Mac (linux/arm64 VM, 12 CPUs, 16 GB RAM, 1 GB swap)',
@@ -47,7 +47,7 @@ export type Run = {
 export const RUNS: Run[] = [
   {
     id: 'rustrak',
-    name: 'Rustrak',
+    name: 'Sen3',
     variant: 'SQLite',
     version: '0.27.0',
     rustrak: true,
@@ -65,7 +65,7 @@ export const RUNS: Run[] = [
   },
   {
     id: 'rustrak-pg',
-    name: 'Rustrak',
+    name: 'Sen3',
     variant: 'PostgreSQL',
     version: '0.27.0',
     rustrak: true,

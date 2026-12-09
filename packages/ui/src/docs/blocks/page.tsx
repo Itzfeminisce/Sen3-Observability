@@ -5,7 +5,7 @@ import { Text } from '../../components/text/text';
 /**
  * The page furniture, taken from the brandbook.
  *
- * Rustrak already has a house style for documentation -- `brand/brandbook` --
+ * Sen3 already has a house style for documentation -- `brand/brandbook` --
  * and it is a cover, numbered sections divided by a hairline, and one rule per
  * section set apart in a lime-edged block. These pages wear it, so the design
  * system and the brand book read as the same document rather than as two teams.
@@ -58,7 +58,7 @@ export function Cover({
         /*
          * The wordmark *is* the title on the front page, so it has to be the
          * `h1` as well. It is an SVG with `role="img"` and an `aria-label`, so
-         * the heading is announced as "Rustrak" and the page keeps the
+         * the heading is announced as "Sen3" and the page keeps the
          * level-one heading every other page gets from `title`.
          */
         <h1>

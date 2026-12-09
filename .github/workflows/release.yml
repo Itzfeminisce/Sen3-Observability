@@ -181,9 +181,9 @@ jobs:
           fi
 
           if [[ -n "$TITLE" ]]; then
-            RELEASE_TITLE="Rustrak v$VERSION: $TITLE"
+            RELEASE_TITLE="Sen3 v$VERSION: $TITLE"
           else
-            RELEASE_TITLE="Rustrak v$VERSION"
+            RELEASE_TITLE="Sen3 v$VERSION"
           fi
 
           {

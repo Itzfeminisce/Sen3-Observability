@@ -23,13 +23,13 @@ A shell in `shared/ui/components/data-table/`, built on TanStack Table v9, now b
 The body of a server error carried the error's own `Display`. `AppError::Database` renders `sqlx::Error`, whose Postgres arm names the constraint, table and column of the failed query, and `AppError::Internal` interpolates whatever string its call site had to hand. Neither is safe on a wire that a caller holding nothing but a public DSN can read.
 
 - Every 5xx body now carries a fixed message, and the detail goes to a `log::error!` line keyed by an incident id
-- The id travels in the body as `incident_id` and in an `X-Rustrak-Incident` response header. The header is what lets one `grep` return both the access-log line naming the route and the log line carrying the detail, since the access logger is the only place that knows the method and path
+- The id travels in the body as `incident_id` and in an `X-Sen3-Incident` response header. The header is what lets one `grep` return both the access-log line naming the route and the log line carrying the detail, since the access logger is the only place that knows the method and path
 - It is present on 5xx and on nothing else. A 4xx says what went wrong in `message`, logs nothing, and so has no line for an id to point at
 - `@rustrak/client` exposes it as `incidentId` on `server_error`, omitted entirely when the response carries none: a proxy-generated 502, an older server, or a body that is not JSON at all. The client keeps discarding 5xx prose on its own side rather than trusting the server to have redacted it
 
 ## Fixes
 
-- The MCP handshake advertised a hardcoded `0.1.0` while the package was at 0.14.1, so every AI client saw a version thirteen minors stale. It now reads the number from `package.json`, which the fixed group already bumps on every release, making the advertised version a consequence of that machinery rather than a second copy nobody was updating ([#149](https://github.com/rustrak/rustrak/issues/149))
+- The MCP handshake advertised a hardcoded `0.1.0` while the package was at 0.14.1, so every AI client saw a version thirteen minors stale. It now reads the number from `package.json`, which the fixed group already bumps on every release, making the advertised version a consequence of that machinery rather than a second copy nobody was updating ([#149](https://github.com/Itzfeminisce/sen3-observability/issues/149))
 - A narrow viewport could paint a frame at the wide table's width before correcting itself
 - The log level filter now routes through the pager's transition
 

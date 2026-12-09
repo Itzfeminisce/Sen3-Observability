@@ -3,7 +3,7 @@ import { Text } from '../../components/text/text';
 import { tv } from '../../lib/tv';
 
 /**
- * Where the component appears in Rustrak.
+ * Where the component appears in Sen3.
  *
  * The one question a props table never answers, and the one that decides how
  * a component gets used: "a button triggers an action" tells a reader nothing,

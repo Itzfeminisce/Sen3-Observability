@@ -119,7 +119,7 @@ async fn ingest(
         Err(e) => return refused.ok_or(e),
     };
     // Before the quota and the filters, so Sentry keeps receiving what it
-    // did before Rustrak was put in front of it.
+    // did before Sen3 was put in front of it.
     if let (Some(dsn), Some(forwarder)) = (forward_dsn, req.app_data::<web::Data<Forwarder>>()) {
         forwarder.send(dsn, &req, &body);
     }

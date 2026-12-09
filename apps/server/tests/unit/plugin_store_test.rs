@@ -158,7 +158,7 @@ fn batch_is_all_or_nothing() {
     assert_eq!(rows.rows[0][0], Value::Integer(0));
 }
 
-// Retention: a table with `created_at` is history, cleared by Rustrak with
+// Retention: a table with `created_at` is history, cleared by Sen3 with
 // the window the admin sets; the rest is never touched.
 
 fn with_history(dir: &tempfile::TempDir) -> PluginDb {

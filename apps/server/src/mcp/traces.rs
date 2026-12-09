@@ -20,7 +20,7 @@ pub(super) struct TraceArgs {
 #[tool_router(router = trace_tools, vis = "pub(super)")]
 impl RustrakMcp {
     #[tool(
-        description = "Count what a Rustrak project stored for one trace: its errors, logs, spans and application metrics, to know where to look next from a metric sample, a log or a span. A count the token cannot read comes back null.",
+        description = "Count what a Sen3 project stored for one trace: its errors, logs, spans and application metrics, to know where to look next from a metric sample, a log or a span. A count the token cannot read comes back null.",
         annotations(read_only_hint = true)
     )]
     async fn get_trace_summary(&self, Parameters(a): Parameters<TraceArgs>) -> CallToolResult {

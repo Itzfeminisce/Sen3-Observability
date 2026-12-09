@@ -1,6 +1,6 @@
 # @rustrak/client
 
-TypeScript client for the Rustrak REST API, **generated from
+TypeScript client for the Sen3 REST API, **generated from
 `apps/server/openapi.json`** with `@hey-api/openapi-ts`. Usable from Node or a
 browser: HTTP is the platform's `fetch`, Zod validates both ways, tsdown builds,
 Vitest and MSW test. Root context: `/CLAUDE.md`.

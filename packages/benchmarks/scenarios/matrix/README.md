@@ -4,7 +4,7 @@ Scenario definitions used by `scripts/run-matrix.sh` when comparing PostgreSQL
 major versions.
 
 These are deliberately **separate from** the canonical scenarios in
-`scenarios/`. Those exist to characterise Rustrak in absolute terms and their
+`scenarios/`. Those exist to characterise Sen3 in absolute terms and their
 parameters should stay stable so results remain comparable over time. The ones
 here are tuned for a different job: running a 30-cell matrix in a sitting, on
 one machine, with enough repeats that the noise floor can be estimated.

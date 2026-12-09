@@ -1,6 +1,6 @@
 // The registry's index: every package in a folder, by plugin, each version
-// with the Rustrak versions it runs on, its URL (relative to the index) and
-// its sha256. Rustrak trusts a package because the index names its hash and
+// with the Sen3 versions it runs on, its URL (relative to the index) and
+// its sha256. Sen3 trusts a package because the index names its hash and
 // the index is signed: `minisign -Sm index.json`, in the registry's CI only.
 
 import { createHash } from 'node:crypto';
@@ -71,7 +71,7 @@ const older = (a: string, b: string) => {
   return x.pre.length - y.pre.length;
 };
 
-/** What Rustrak accepts as `plugin.id`; it also names files here. */
+/** What Sen3 accepts as `plugin.id`; it also names files here. */
 const PLUGIN_ID = /^[a-z][a-z0-9-]{1,31}$/;
 
 /** Writes `<dir>/index.json` from the `.rtp` files in `dir`. */

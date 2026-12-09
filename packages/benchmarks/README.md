@@ -1,6 +1,6 @@
-# Rustrak Benchmarks
+# Sen3 Benchmarks
 
-A comprehensive benchmarking suite for the Rustrak error tracking server. Measures performance metrics including throughput, latency, memory usage, and CPU consumption in a reproducible, isolated environment.
+A comprehensive benchmarking suite for the Sen3 error tracking server. Measures performance metrics including throughput, latency, memory usage, and CPU consumption in a reproducible, isolated environment.
 
 ## Features
 
@@ -103,7 +103,7 @@ image. They are meant to survive between sessions. Size:
 
 - Rust 1.75+
 - Docker and Docker Compose
-- A running Rustrak server (or use the included Docker setup)
+- A running Sen3 server (or use the included Docker setup)
 
 ### Using Docker Compose (Recommended)
 
@@ -122,7 +122,7 @@ pnpm docker:down
 ```
 
 The `docker:up` command automatically:
-1. Starts PostgreSQL and Rustrak server containers
+1. Starts PostgreSQL and Sen3 server containers
 2. Creates a benchmark project
 3. Saves credentials to `.bench-credentials`
 
@@ -156,7 +156,7 @@ cargo run --release -- \
 Ingestion is two-phase. The HTTP endpoint parses the envelope, writes it to the
 filesystem and returns `200` — then a spawned task does the database work
 (grouping, issue upsert, event insert). The four original scenarios all measure
-phase one, so they mostly report how fast Rustrak can acknowledge an event, not
+phase one, so they mostly report how fast Sen3 can acknowledge an event, not
 how fast it can store one. Under load the acknowledgement stays quick while the
 digest backlog grows behind it.
 

@@ -1,4 +1,4 @@
-# Docker Compose for Rustrak Benchmarks
+# Docker Compose for Sen3 Benchmarks
 # Provides an isolated, reproducible environment for performance testing
 #
 # The PostgreSQL major version is parameterized so the same environment can be
@@ -61,7 +61,7 @@ services:
     networks:
       - bench-network
 
-  # Rustrak server with fixed resource limits
+  # Sen3 server with fixed resource limits
   server-bench:
     # Tagged by backend: the Dockerfile defaults to FEATURES=sqlite, so an
     # untagged "latest" here silently produced a SQLite server that ignored

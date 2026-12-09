@@ -26,14 +26,14 @@ type HmacSha256 = Hmac<Sha256>;
 const MAX_CUSTOM_HEADERS: usize = 20;
 
 /// Headers a user may not set: the ones that frame the request, plus
-/// everything under `x-rustrak-`, which carries the signature.
+/// everything under `x-sen3-`, which carries the signature.
 const RESERVED_HEADERS: [&str; 4] = [
     "content-type",
     "content-length",
     "host",
     "transfer-encoding",
 ];
-const RESERVED_HEADER_PREFIX: &str = "x-rustrak-";
+const RESERVED_HEADER_PREFIX: &str = "x-sen3-";
 
 /// Validates user-supplied headers (credential `headers` or routing
 /// `extra_headers`) at save time, so a bad one is a form error rather than
@@ -74,7 +74,7 @@ pub(crate) fn validate_headers(headers: Option<&HashMap<String, String>>) -> App
 }
 
 /// Builds the request headers: each user layer replaces the one before it
-/// (credentials, then routing extras), and Rustrak's own headers go last so
+/// (credentials, then routing extras), and Sen3's own headers go last so
 /// no custom header can override the signature.
 pub(crate) fn request_headers<'a>(
     user_layers: impl IntoIterator<Item = Option<&'a HashMap<String, String>>>,
@@ -93,7 +93,7 @@ pub(crate) fn request_headers<'a>(
     Ok(map)
 }
 
-/// The headers every Rustrak webhook request carries, signature included
+/// The headers every Sen3 webhook request carries, signature included
 /// when a secret is configured.
 pub(crate) fn own_headers(
     timestamp: &str,
@@ -104,13 +104,10 @@ pub(crate) fn own_headers(
         |v: &str| HeaderValue::from_str(v).map_err(|_| format!("Invalid header value '{v}'"));
     let mut map = HeaderMap::new();
     map.insert("content-type", HeaderValue::from_static("application/json"));
-    map.insert("x-rustrak-timestamp", value(timestamp)?);
-    map.insert("x-rustrak-request-id", value(request_id)?);
+    map.insert("x-sen3-timestamp", value(timestamp)?);
+    map.insert("x-sen3-request-id", value(request_id)?);
     if let Some(signature) = signature {
-        map.insert(
-            "x-rustrak-signature",
-            value(&format!("sha256={signature}"))?,
-        );
+        map.insert("x-sen3-signature", value(&format!("sha256={signature}"))?);
     }
     Ok(map)
 }
@@ -384,8 +381,8 @@ mod tests {
             "content-length",
             "Host",
             "Transfer-Encoding",
-            "X-Rustrak-Signature",
-            "x-rustrak-anything",
+            "X-Sen3-Signature",
+            "x-sen3-anything",
         ] {
             let h = headers(&[(name, "x")]);
             let err = validate_headers(Some(&h))
@@ -437,14 +434,11 @@ mod tests {
     fn test_request_headers_rustrak_headers_win() {
         // Stored before validation existed, or sneaked in: still cannot
         // override the signature.
-        let creds = headers(&[("X-Rustrak-Signature", "forged"), ("X-Custom", "kept")]);
+        let creds = headers(&[("X-Sen3-Signature", "forged"), ("X-Custom", "kept")]);
         let mut own = HeaderMap::new();
-        own.insert(
-            "x-rustrak-signature",
-            HeaderValue::from_static("sha256=real"),
-        );
+        own.insert("x-sen3-signature", HeaderValue::from_static("sha256=real"));
         let map = request_headers([Some(&creds), None], own).expect("valid headers");
-        let sig: Vec<_> = map.get_all("x-rustrak-signature").iter().collect();
+        let sig: Vec<_> = map.get_all("x-sen3-signature").iter().collect();
         assert_eq!(sig, vec!["sha256=real"]);
         assert_eq!(map.get("x-custom").unwrap(), "kept");
     }

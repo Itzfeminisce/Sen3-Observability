@@ -1,5 +1,5 @@
 //! OTLP/HTTP JSON logs (`ExportLogsServiceRequest`) as Sentry log entries
-//! (Relay's `OurLog`), the format Rustrak already stores logs in. Resource
+//! (Relay's `OurLog`), the format Sen3 already stores logs in. Resource
 //! and scope are read as for traces, so a log and its span agree on release,
 //! environment and service.
 

@@ -9,7 +9,7 @@ const raw = {
   content: {
     title: 'feat(sourcemaps): pluggable storage backends',
     number: 42,
-    html_url: 'https://github.com/rustrak/rustrak/issues/42',
+    html_url: 'https://github.com/Itzfeminisce/sen3-observability/issues/42',
     closed_at: null,
   },
   fields: [
@@ -25,7 +25,7 @@ test('reads status, horizon and area from the project fields', () => {
     id: 1,
     title: 'Pluggable storage backends',
     number: 42,
-    url: 'https://github.com/rustrak/rustrak/issues/42',
+    url: 'https://github.com/Itzfeminisce/sen3-observability/issues/42',
     status: 'In progress',
     horizon: 'Now',
     area: 'Dashboard',

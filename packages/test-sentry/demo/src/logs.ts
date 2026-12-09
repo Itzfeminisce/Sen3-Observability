@@ -1,7 +1,7 @@
 /**
  * Emits structured logs through the REAL @sentry/node SDK so we exercise the
  * exact wire format the SDK produces (the `log` item container), not a
- * hand-rolled envelope. This is the true compatibility test: if Rustrak stores
+ * hand-rolled envelope. This is the true compatibility test: if Sen3 stores
  * what `@sentry/node` sends, a Sentry SDK can't tell the difference.
  *
  * Logs are emitted via `Sentry.logger.*`.

@@ -35,29 +35,29 @@ impl SecurityNotice {
     fn body(self, at: &str) -> String {
         match self {
             Self::TwoFactorOn => format!(
-                "Two-factor sign-in was turned on for your Rustrak account at {at}, \
+                "Two-factor sign-in was turned on for your Sen3 account at {at}, \
 and every other session was signed out.\n\n\
 If you did not do this, someone else knows your password: ask an admin to \
 reset your two-factor sign-in, then change your password."
             ),
             Self::TwoFactorOff => format!(
-                "Two-factor sign-in was turned off for your Rustrak account at {at}. \
+                "Two-factor sign-in was turned off for your Sen3 account at {at}. \
 Your password alone now signs you in.\n\n\
 If you did not do this, change your password and turn it on again."
             ),
             Self::TwoFactorReset => format!(
-                "An admin turned off two-factor sign-in for your Rustrak account at {at}, \
+                "An admin turned off two-factor sign-in for your Sen3 account at {at}, \
 and your sessions were ended. Your password alone signs you in until you turn \
 it on again.\n\n\
 If you did not ask for this, tell your admin."
             ),
             Self::RecoveryCodesRegenerated => format!(
-                "New recovery codes were made for your Rustrak account at {at}. \
+                "New recovery codes were made for your Sen3 account at {at}. \
 The old ones no longer work.\n\n\
 If you did not do this, change your password."
             ),
             Self::TooManyCodes => format!(
-                "Someone got past the first step of signing in to your Rustrak account \
+                "Someone got past the first step of signing in to your Sen3 account \
 (your password or your SSO provider) and then entered too many wrong \
 two-factor codes, at {at}. Codes are refused for the next 15 minutes.\n\n\
 If this was not you, change your password, or tell your admin if you sign \
@@ -85,7 +85,7 @@ pub fn message(
         .subject(notice.subject())
         .header(ContentType::TEXT_PLAIN)
         .body(format!(
-            "{}\n\n--\nAn automatic security notice from Rustrak.\n",
+            "{}\n\n--\nAn automatic security notice from Sen3.\n",
             notice.body(&at)
         ))
         .map_err(|e| e.to_string())

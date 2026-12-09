@@ -36,7 +36,7 @@ pub struct OnUptimeMonitor<T> {
 #[tool_router(router = uptime_tools, vis = "pub(super)")]
 impl RustrakMcp {
     #[tool(
-        description = "List the uptime monitors of a project (Sentry Uptime Monitoring): each URL Rustrak requests on an interval, with its config (header values masked), whether it is active or disabled, and its uptime_status: the monitor's health (failed after downtime_threshold failed checks in a row, ok again after recovery_threshold successful ones), not the state of its issue.",
+        description = "List the uptime monitors of a project (Sentry Uptime Monitoring): each URL Sen3 requests on an interval, with its config (header values masked), whether it is active or disabled, and its uptime_status: the monitor's health (failed after downtime_threshold failed checks in a row, ok again after recovery_threshold successful ones), not the state of its issue.",
         annotations(read_only_hint = true)
     )]
     async fn list_uptime_monitors(&self, Parameters(a): Parameters<ProjectArgs>) -> CallToolResult {
@@ -85,7 +85,7 @@ impl RustrakMcp {
     }
 
     #[tool(
-        description = "Create an uptime monitor: Rustrak requests the URL every interval_seconds (60, 300, 600, 1200, 1800 or 3600) and opens an issue after downtime_threshold consecutive failures (default 3), resolving it after recovery_threshold successes (default 1). url, interval_seconds and timeout_ms are required.",
+        description = "Create an uptime monitor: Sen3 requests the URL every interval_seconds (60, 300, 600, 1200, 1800 or 3600) and opens an issue after downtime_threshold consecutive failures (default 3), resolving it after recovery_threshold successes (default 1). url, interval_seconds and timeout_ms are required.",
         annotations(destructive_hint = false)
     )]
     async fn create_uptime_monitor(

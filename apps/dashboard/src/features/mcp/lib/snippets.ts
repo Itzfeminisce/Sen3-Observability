@@ -18,7 +18,7 @@ export const TOKEN_PLACEHOLDER = 'YOUR_TOKEN';
 
 /** VS Code's reference to the token it asks for: its syntax, not a template. */
 // biome-ignore lint/suspicious/noTemplateCurlyInString: VS Code input syntax, kept literal
-export const VSCODE_TOKEN_INPUT = '${input:rustrak-token}';
+export const VSCODE_TOKEN_INPUT = '${input:sen3-token}';
 
 export function mcpSnippet(
   method: ConnectMethod,
@@ -48,8 +48,8 @@ export function mcpSnippet(
             inputs: [
               {
                 type: 'promptString',
-                id: 'rustrak-token',
-                description: 'Rustrak API token',
+                id: 'sen3-token',
+                description: 'Sen3 API token',
                 password: true,
               },
             ],

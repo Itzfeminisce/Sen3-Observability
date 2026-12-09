@@ -22,23 +22,9 @@ use rustrak::services::grouping::DenormalizedFields;
 use rustrak::services::{
     AuthTokenService, EventService, IssueService, ProjectService, ReleaseService, UsersService,
 };
-use rustrak::telemetry::{ConfigFacts, Context, Counters, Report, Reporter, Sink, SinkError};
 use serde_json::{Value, json};
-use std::sync::Arc;
 use utoipa::OpenApi;
 use uuid::Uuid;
-
-struct Nowhere;
-
-#[async_trait::async_trait]
-impl Sink for Nowhere {
-    fn name(&self) -> &'static str {
-        "nowhere"
-    }
-    async fn send(&self, _: &Report) -> Result<(), SinkError> {
-        Ok(())
-    }
-}
 
 const EMAIL: &str = "contract@example.test";
 const PASSWORD: &str = "contract-test-password";
@@ -85,7 +71,7 @@ struct Seed {
 
 fn test_config() -> Config {
     Config {
-        public_url: Some("https://rustrak.example.com".to_string()),
+        public_url: Some("https://sen3.example.com".to_string()),
         ..crate::common::config()
     }
 }
@@ -313,7 +299,7 @@ fn param_value(name: &str, path: &str, schema: &Value, seed: &Seed) -> String {
         "slug" | "conversation_id" => "contract".into(),
         "release" | "version" => CONTRACT_RELEASE.into(),
         "project_slug" => seed.project_slug.clone(),
-        "org_slug" => "rustrak".into(),
+        "org_slug" => "sen3".into(),
         "key" => "level".into(),
         "page" if path.ends_with("/views") => "issues".into(),
         "vital" => "lcp".into(),
@@ -417,20 +403,7 @@ async fn every_get_matches_the_published_spec() {
     let db = TestDb::new().await;
     let (mut seed, token) = seed(&db).await;
     let spec = serde_json::to_value(rustrak::openapi::ApiDoc::openapi()).unwrap();
-    let reporter = Arc::new(Reporter::new(
-        db.pool.clone(),
-        Arc::new(Nowhere),
-        Box::leak(Box::new(Counters::new())),
-        Context {
-            dashboard_served: false,
-            config: ConfigFacts::default(),
-            sqlite_path: None,
-            ingest_dir: std::env::temp_dir(),
-        },
-    ));
-
     let mut state = crate::common::state(&db.pool, test_config()).await;
-    state.telemetry_reporter = web::Data::new(reporter);
     state.client_metadata = web::Data::new(contract_client());
     // A plugin, on every project: its settings are routes like any other.
     state

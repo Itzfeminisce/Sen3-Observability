@@ -1,18 +1,18 @@
 ---
-description: "Monitor cron jobs and scheduled tasks with Rustrak. Compatible with Sentry Crons check-ins and sentry-cli: get an issue when a run is missed or fails."
+description: "Monitor cron jobs and scheduled tasks with Sen3. Compatible with Sentry Crons check-ins and sentry-cli: get an issue when a run is missed or fails."
 ---
 
 # Crons
 
 Errors tell you when code breaks. They cannot tell you when code never ran: a nightly backup whose cron line was deleted, a worker that died, a job hung for six hours. Crons watches your scheduled jobs and opens an issue when a run is missed, fails or runs too long.
 
-It is compatible with Sentry Crons: the `check_in` item Sentry SDKs send, the HTTP check-in endpoint and `sentry-cli monitors run` all work against Rustrak unchanged.
+It is compatible with Sentry Crons: the `check_in` item Sentry SDKs send, the HTTP check-in endpoint and `sentry-cli monitors run` all work against Sen3 unchanged.
 
 ## How it works
 
 Each job has a monitor, named by a slug. Every run sends check-ins: `in_progress` when it starts, then `ok` or `error` when it ends, with the same check-in ID.
 
-From the monitor's schedule Rustrak knows when the next run is due. Once a minute it records what the job did not report itself:
+From the monitor's schedule Sen3 knows when the next run is due. Once a minute it records what the job did not report itself:
 
 | Status | Meaning |
 |---|---|
@@ -62,7 +62,7 @@ Sentry.withMonitor(
 Any job that can run `curl` can check in. The URL carries the project ID, the slug and the DSN's public key:
 
 ```bash
-RUSTRAK_CRONS="https://rustrak.example.com/api/<project_id>/cron/<monitor-slug>/<dsn_key>/"
+RUSTRAK_CRONS="https://sen3.example.com/api/<project_id>/cron/<monitor-slug>/<dsn_key>/"
 
 curl "$RUSTRAK_CRONS?status=in_progress"
 ./run-backup.sh && curl "$RUSTRAK_CRONS?status=ok" || curl "$RUSTRAK_CRONS?status=error"
@@ -83,7 +83,7 @@ If you pass your own `check_in_id`, use a random UUID (version 4), as the SDKs d
 `sentry-cli monitors run` wraps a command and reports its exit code:
 
 ```bash
-export SENTRY_DSN=https://<dsn_key>@rustrak.example.com/<project_id>
+export SENTRY_DSN=https://<dsn_key>@sen3.example.com/<project_id>
 sentry-cli monitors run --schedule "0 3 * * *" nightly-backup -- ./run-backup.sh
 ```
 

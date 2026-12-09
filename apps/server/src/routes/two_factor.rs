@@ -33,7 +33,7 @@ const SETUP_KEY: &str = "two_factor_setup";
 /// How long the code step stays open after the password.
 const PENDING_TTL_SECONDS: i64 = 5 * 60;
 /// The name an authenticator app lists the account under.
-const ISSUER: &str = "Rustrak";
+const ISSUER: &str = "Sen3";
 
 /// Signing in keeps the session's state under its new id, so a setup
 /// names its user: another account signed in in the same browser must not

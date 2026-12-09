@@ -24,7 +24,7 @@ import {
 import { useDataTableLabels } from './labels';
 import type { DataTableQuery } from './query';
 
-/** The table instance, with the Rustrak features baked into the type. */
+/** The table instance, with the Sen3 features baked into the type. */
 export type DataTableInstance<TData extends RowData> = ReactTable<
   DataTableFeatures,
   TData

@@ -38,9 +38,9 @@ impl Registry {
             "plugins": [{
                 "id": id,
                 "name": "Hello",
-                "description": "The smallest Rustrak plugin.",
+                "description": "The smallest Sen3 plugin.",
                 "icon": "star",
-                "author": "Rustrak",
+                "author": "Sen3",
                 "logo": { "url": "hello.svg", "sha256": hex::encode(Sha256::digest(logo)) },
                 "versions": [
                     { "version": version, "rustrak": ">=0.33.0", "url": "hello-0.1.0.rtp",
@@ -97,11 +97,11 @@ async fn a_published_plugin_installs_from_the_registry_as_verified() {
     assert_eq!(listing["available"], true, "{listing}");
     let hello = &listing["plugins"][0];
     assert_eq!(hello["id"], "hello");
-    // The newest version this Rustrak can run, not the newest published.
+    // The newest version this Sen3 can run, not the newest published.
     assert_eq!(hello["version"], "0.1.0");
     assert_eq!(hello["installed_version"], Value::Null);
 
-    // Its logo, before it is installed: through Rustrak, checked against
+    // Its logo, before it is installed: through Sen3, checked against
     // the signed index, inert like an installed one's.
     let logo = hello["logo"].as_str().expect("a logo").to_string();
     let resp = test::call_service(
@@ -210,36 +210,6 @@ async fn an_uploaded_package_installs_as_not_verified() {
         .to_request();
     let installed: Value = test::call_and_read_body_json(&app, req).await;
     assert_eq!(installed["verified"], false);
-}
-
-/// `tests/fixtures/official-registry` is a copy of rustrak/plugins'
-/// `registry/`, signed in that repository with the official key.
-#[actix_web::test]
-async fn the_official_keys_trust_the_official_registry() {
-    let mut config = common::config();
-    config.plugin_registry = Some(format!(
-        "file://{}/tests/fixtures/official-registry/index.json",
-        env!("CARGO_MANIFEST_DIR")
-    ));
-    config.plugin_registry_keys = rustrak::plugins::registry::OFFICIAL_KEYS
-        .iter()
-        .map(|k| k.to_string())
-        .collect();
-    let db = TestDb::new().await;
-    let state = common::state(&db.pool, config).await;
-    let app = common::app_with(&state).await;
-    let owner = common::create_test_token(&db.pool).await;
-
-    let req = test::TestRequest::get()
-        .uri("/api/settings/plugins/registry")
-        .insert_header(crate::common::bearer(&owner))
-        .to_request();
-    let listing: Value = test::call_and_read_body_json(&app, req).await;
-    assert_eq!(listing["available"], true, "{listing}");
-    assert!(
-        rustrak::plugins::registry::OFFICIAL_INDEX
-            .ends_with("rustrak/plugins/main/registry/index.json")
-    );
 }
 
 #[actix_web::test]

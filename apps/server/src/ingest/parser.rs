@@ -47,7 +47,7 @@ impl SizeLimit {
         const CONTAINER: usize = 12 * MIB;
         let single = |size| (size, size);
         let (total, per_item) = match headers.item_type.as_str() {
-            // Rustrak's relaxed ceiling, so the digest can trim a verbose
+            // Sen3's relaxed ceiling, so the digest can trim a verbose
             // event instead of the SDK losing it (see MAX_RAW_EVENT_SIZE).
             "event" => single(MAX_RAW_EVENT_SIZE),
             "transaction" | "feedback" | "security" | "raw_security" | "form_data"

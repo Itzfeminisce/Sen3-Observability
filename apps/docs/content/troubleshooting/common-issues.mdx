@@ -150,7 +150,7 @@ Check your token:
    says `Superuser created`, or that it skipped creation because users exist.
    Changing it later does not change an existing account's password.
 2. Check the email and password. The email is not case-sensitive.
-3. Clear the browser's cookies for the Rustrak address and try again.
+3. Clear the browser's cookies for the Sen3 address and try again.
 
 There is no password reset in the dashboard yet. If another admin can sign
 in, they can remove the account under **Settings → Members** and invite it again.
@@ -184,13 +184,13 @@ If events appear delayed, the digest phase might be backed up. Check server logs
 ## Stack traces still show minified code
 
 If errors show minified file names instead of your real source files, the source maps
-aren't reaching Rustrak. Source map upload is a **separate** channel from error
-reporting: your DSN sends **events** to Rustrak, but the build plugin decides where
+aren't reaching Sen3. Source map upload is a **separate** channel from error
+reporting: your DSN sends **events** to Sen3, but the build plugin decides where
 **source maps** go. The two most common causes:
 
 1. **The upload URL isn't set** → the Sentry build tooling defaults to its hosted
-   service (`sentry.io`). You must set the plugin's `url` option to your Rustrak
-   server. Pointing the DSN at Rustrak is not enough.
+   service (`sentry.io`). You must set the plugin's `url` option to your Sen3
+   server. Pointing the DSN at Sen3 is not enough.
 2. **No auth token** → without `authToken`, the upload is **silently skipped** and
    the build still succeeds.
 
@@ -209,4 +209,4 @@ See [Source Maps](/usage/source-maps) for full setup.
 
 - Check server logs: `docker logs rustrak`
 - Enable debug logging: `RUST_LOG=debug`
-- [Open an issue](https://github.com/rustrak/rustrak/issues)
+- [Open an issue](https://github.com/Itzfeminisce/sen3-observability/issues)

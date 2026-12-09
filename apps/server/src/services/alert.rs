@@ -715,7 +715,7 @@ impl AlertService {
                 event_count: issue.digested_event_count,
             },
             issue_url: Self::build_issue_url(dashboard_url, project.id, issue.id),
-            actor: "Rustrak".to_string(),
+            actor: "Sen3".to_string(),
         };
 
         log::info!(
@@ -1198,7 +1198,7 @@ mod tests {
             "issue": {"id": Uuid::new_v4().to_string(), "short_id": "PROJECT-1",
                 "title": "Issue", "level": "error", "first_seen": "2026-08-21T10:00:00Z",
                 "last_seen": "2026-08-21T10:00:00Z", "event_count": 1},
-            "issue_url": "http://localhost/issues/1", "actor": "Rustrak"
+            "issue_url": "http://localhost/issues/1", "actor": "Sen3"
         });
         let payload: AlertPayload = serde_json::from_value(stored.clone()).unwrap();
         assert_eq!(serde_json::to_value(payload).unwrap(), stored);

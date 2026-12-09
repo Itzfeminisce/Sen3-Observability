@@ -10,7 +10,7 @@ tags: [server, ingest, postgres, performance]
 
 PostgreSQL enforces column lengths and rejects NUL characters, and SQLite does
 neither. So a payload that SQLite stored without complaint failed the whole
-envelope on PostgreSQL, and the SDK got a 500 back. Rustrak now cleans those
+envelope on PostgreSQL, and the SDK got a 500 back. Sen3 now cleans those
 payloads the way Relay does:
 
 - NUL characters are stripped at ingest, and from event files queued by an

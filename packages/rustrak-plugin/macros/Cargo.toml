@@ -4,7 +4,7 @@ version = "0.38.2"
 edition = "2024"
 description = "The attribute macros of rustrak-plugin. Use them through that crate."
 license = "MIT"
-repository = "https://github.com/rustrak/rustrak"
+repository = "https://github.com/Itzfeminisce/sen3-observability"
 
 [lib]
 proc-macro = true

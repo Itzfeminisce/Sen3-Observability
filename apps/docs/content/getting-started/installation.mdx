@@ -1,10 +1,10 @@
 ---
-description: "Install Rustrak with Docker or Docker Compose: one container on port 8080 with the API, ingestion and dashboard, on SQLite or PostgreSQL."
+description: "Install Sen3 with Docker or Docker Compose: one container on port 8080 with the API, ingestion and dashboard, on SQLite or PostgreSQL."
 ---
 
 # Installation
 
-Rustrak is one container. It takes events, answers the API and serves the dashboard, all on port `8080`.
+Sen3 is one container. It takes events, answers the API and serves the dashboard, all on port `8080`.
 
 ## Docker
 
@@ -32,10 +32,10 @@ SQLite suits personal projects, small teams and up to about 1,000 events an hour
 
 ## Docker Compose
 
-The repository's [`docker-compose.yml`](https://github.com/rustrak/rustrak/blob/main/docker-compose.yml) runs the same setup. Download it and put a `.env` next to it:
+The repository's [`docker-compose.yml`](https://github.com/Itzfeminisce/sen3-observability/blob/main/docker-compose.yml) runs the same setup. Download it and put a `.env` next to it:
 
 ```bash
-curl -O https://raw.githubusercontent.com/rustrak/rustrak/main/docker-compose.yml
+curl -O https://raw.githubusercontent.com/Itzfeminisce/sen3-observability/main/docker-compose.yml
 cat > .env <<EOF
 SESSION_SECRET_KEY=$(openssl rand -hex 32)
 CREATE_SUPERUSER=admin@example.com:changeme123
@@ -56,10 +56,10 @@ Behind Traefik, nginx or Caddy on the same Docker network, delete the `ports` bl
 
 ## PostgreSQL
 
-For higher volume or concurrent writes, use the `postgres` image with a PostgreSQL database. [`docker-compose.postgres.yml`](https://github.com/rustrak/rustrak/blob/main/docker-compose.postgres.yml) runs both. Add a database password to the `.env` above and start it:
+For higher volume or concurrent writes, use the `postgres` image with a PostgreSQL database. [`docker-compose.postgres.yml`](https://github.com/Itzfeminisce/sen3-observability/blob/main/docker-compose.postgres.yml) runs both. Add a database password to the `.env` above and start it:
 
 ```bash
-curl -O https://raw.githubusercontent.com/rustrak/rustrak/main/docker-compose.postgres.yml
+curl -O https://raw.githubusercontent.com/Itzfeminisce/sen3-observability/main/docker-compose.postgres.yml
 echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)" >> .env
 docker compose -f docker-compose.postgres.yml up -d
 ```

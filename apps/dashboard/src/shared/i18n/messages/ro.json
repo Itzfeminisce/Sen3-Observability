@@ -20,15 +20,15 @@
     "clockSaveFailed": "Formatul orei nu a putut fi salvat."
   },
   "app": {
-    "title": "Rustrak - Sistem de urmărire a erorilor",
+    "title": "Sen3 - Sistem de urmărire a erorilor",
     "description": "Urmărire de erori ușoară, auto-găzduită, compatibilă cu SDK-urile Sentry"
   },
   "common": {
     "reload": "Reîncarcă",
     "copyAs": "Copiază ca",
     "clipboardUnavailable": "Clipboard indisponibil",
-    "clipboardUnavailableHint": "Selectează conținutul și copiază-l manual sau accesează Rustrak prin HTTPS.",
-    "clipboardLabelHint": "Selectează {label} și copiază-l manual sau accesează Rustrak prin HTTPS.",
+    "clipboardUnavailableHint": "Selectează conținutul și copiază-l manual sau accesează Sen3 prin HTTPS.",
+    "clipboardLabelHint": "Selectează {label} și copiază-l manual sau accesează Sen3 prin HTTPS.",
     "openSidebar": "Deschide bara laterală",
     "showSidebar": "Afișează bara laterală",
     "closeSidebar": "Închide bara laterală",
@@ -59,13 +59,6 @@
     "dark": "Întunecat",
     "system": "Sistem",
     "label": "Temă"
-  },
-  "update": {
-    "srAvailable": "Rustrak {version} este disponibil.",
-    "shapeTitle": "Forma notificării de actualizare",
-    "available": "disponibil",
-    "dismiss": "Ascunde notificarea de actualizare pentru versiunea {version}",
-    "viewChangelog": "Vezi jurnalul de modificări"
   },
   "platforms": {
     "searchPlaceholder": "Caută în toate platformele",
@@ -171,7 +164,7 @@
     "storageDescription": "Intervalele de retenție și curățarea fișierelor source map.",
     "accountDescription": "Profilul și parola ta.",
     "appearanceDescription": "Luminos, întunecat sau ce spune sistemul.",
-    "aboutDescription": "Ce versiune de Rustrak este aceasta.",
+    "aboutDescription": "Ce versiune de Sen3 este aceasta.",
     "noResultsFor": "Niciun rezultat pentru „{query}”",
     "resultsHeading": "Rezultate",
     "projectsHeading": "Proiecte",
@@ -213,7 +206,7 @@
   },
   "errorScreen": {
     "brandStatement": "Datele tale sunt în siguranță",
-    "brandDescription": "Nu s-a pierdut nimic și sesiunea ta este intactă. Acest ecran ține de accesarea Rustrak, nu de ceea ce este stocat în el."
+    "brandDescription": "Nu s-a pierdut nimic și sesiunea ta este intactă. Acest ecran ține de accesarea Sen3, nu de ceea ce este stocat în el."
   },
   "formErrors": {
     "required": "{subject} este un câmp obligatoriu.",
@@ -227,22 +220,22 @@
   },
   "error": {
     "describe": {
-      "networkTimeout": "API-ului Rustrak i-a luat prea mult timp să răspundă.",
-      "networkUnreachable": "API-ul Rustrak nu a putut fi contactat.",
-      "serverError": "API-ul Rustrak a eșuat în timp ce răspundea. Încearcă din nou într-un moment.",
+      "networkTimeout": "API-ului Sen3 i-a luat prea mult timp să răspundă.",
+      "networkUnreachable": "API-ul Sen3 nu a putut fi contactat.",
+      "serverError": "API-ul Sen3 a eșuat în timp ce răspundea. Încearcă din nou într-un moment.",
       "forbidden": "Contul tău nu are permisiunea de a face acest lucru.",
       "rateLimited": "Prea multe cereri. Încearcă din nou {window}.",
-      "invalidResponse": "API-ul Rustrak a răspuns cu date pe care acest panou nu le-a putut citi."
+      "invalidResponse": "API-ul Sen3 a răspuns cu date pe care acest panou nu le-a putut citi."
     },
     "guidance": {
       "network": "Ești încă autentificat. Reîncarcă pagina odată ce API-ul revine.",
-      "rateLimited": "Această limită vine de obicei de la un proxy din fața Rustrak, nu de la Rustrak însuși.",
+      "rateLimited": "Această limită vine de obicei de la un proxy din fața Sen3, nu de la Sen3 însuși.",
       "forbidden": "Întreabă un administrator dacă crezi că ar trebui să ai acces.",
       "invalidResponse": "Probabil panoul și API-ul rulează versiuni diferite. Reîncărcarea nu va ajuta.",
       "notFound": "Serverul a răspuns normal; pur și simplu nu avea nimic la acea adresă."
     },
     "headline": {
-      "network": "Rustrak nu răspunde",
+      "network": "Sen3 nu răspunde",
       "forbidden": "Nu ai acces",
       "rateLimited": "Prea multe cereri",
       "invalidResponse": "Acest panou nu a putut citi API-ul",
@@ -783,7 +776,7 @@
     "membersList": {
       "empty": "Încă nu există membri în echipă",
       "title": "Membri",
-      "description": "Persoanele cu acces la această instanță Rustrak"
+      "description": "Persoanele cu acces la această instanță Sen3"
     },
     "removeMember": {
       "title": "Elimini utilizatorul „{email}”?",
@@ -1001,7 +994,7 @@
       "switch": "Redirecționează evenimentele",
       "enabled": "Redirecționarea către Sentry este activă",
       "disabled": "Redirecționarea către Sentry este oprită. DSN-ul este păstrat.",
-      "switchDescription": "Trimite și către Sentry evenimentele primite de acest proiect, cât timp poate ține pasul, ca să poți încerca Rustrak fără să renunți la el. Dezactivarea păstrează DSN-ul."
+      "switchDescription": "Trimite și către Sentry evenimentele primite de acest proiect, cât timp poate ține pasul, ca să poți încerca Sen3 fără să renunți la el. Dezactivarea păstrează DSN-ul."
     }
   },
   "alerts": {
@@ -1128,7 +1121,7 @@
           "first_seen": "Când a apărut prima dată",
           "last_seen": "Când a apărut ultima dată"
         },
-        "issue_url": "Link către problemă în Rustrak",
+        "issue_url": "Link către problemă în Sen3",
         "project": {
           "name": "Numele proiectului",
           "slug": "Slugul proiectului",
@@ -1137,7 +1130,7 @@
         "alert_type": "Ce a declanșat alerta",
         "alert_id": "Id-ul acestei trimiteri",
         "triggered_at": "Când s-a declanșat alerta",
-        "actor": "Cine o trimite, mereu Rustrak"
+        "actor": "Cine o trimite, mereu Sen3"
       },
       "help": "Deschide documentația",
       "startFrom": "Pornește de la",
@@ -1220,7 +1213,7 @@
       "passwordLabel": "Parolă (opțional)",
       "passwordPlaceholder": "••••••••",
       "fromLabel": "Adresă expeditor",
-      "fromPlaceholder": "alerts@rustrak.local",
+      "fromPlaceholder": "alerts@sen3.local",
       "sendTestTitle": "Trimite un test",
       "testRecipientsAria": "Destinatarii testului",
       "testRecipientsPlaceholder": "test@example.com",
@@ -1298,7 +1291,7 @@
     "types": {
       "new_issue": {
         "name": "Problemă nouă",
-        "description": "Apare o eroare pe care Rustrak nu a mai văzut-o."
+        "description": "Apare o eroare pe care Sen3 nu a mai văzut-o."
       },
       "regression": {
         "name": "Regresie",
@@ -1423,8 +1416,8 @@
       "pausedToast": "Alertă în pauză"
     },
     "overview": {
-      "metaTitle": "Alerte | Rustrak",
-      "ruleMetaTitle": "{name} | Alerte | Rustrak",
+      "metaTitle": "Alerte | Sen3",
+      "ruleMetaTitle": "{name} | Alerte | Sen3",
       "title": "Alerte",
       "loadFailed": "Alertele nu au putut fi încărcate",
       "activeCount": "{count, plural, =0 {Nicio alertă activă} one {# alertă activă} few {# alerte active} other {# de alerte active}}",
@@ -1439,10 +1432,10 @@
       "deleteDescription": "Nu se mai trimite nimic pentru ea. Istoricul trimiterilor se păstrează.",
       "new": "Alertă nouă",
       "newSummary": "Ce detectează, pe cine anunță și cât de des.",
-      "newMetaTitle": "Alertă nouă | Rustrak",
+      "newMetaTitle": "Alertă nouă | Sen3",
       "edit": "Editează",
       "editTitle": "Editează {name}",
-      "editMetaTitle": "Editează {name} | Alerte | Rustrak",
+      "editMetaTitle": "Editează {name} | Alerte | Sen3",
       "emptyTitle": "Încă nu există alerte",
       "emptyDescription": "Alege despre ce vrei să afli ca să începi. Poți avea oricâte alerte: de exemplu, probleme noi din producție prin email și toate problemele noi pe Slack.",
       "noRules": "Nu există încă reguli de alertă.",
@@ -1503,8 +1496,8 @@
       "empty": "Nu sunt disponibile breadcrumb-uri",
       "viewMore": "Vezi încă {count}"
     },
-    "clipboardValueHint": "Selectează valoarea și copiaz-o manual sau accesează Rustrak prin HTTPS.",
-    "clipboardJsonHint": "Selectează JSON-ul și copiază-l manual sau accesează Rustrak prin HTTPS.",
+    "clipboardValueHint": "Selectează valoarea și copiaz-o manual sau accesează Sen3 prin HTTPS.",
+    "clipboardJsonHint": "Selectează JSON-ul și copiază-l manual sau accesează Sen3 prin HTTPS.",
     "context": {
       "empty": "Nu sunt disponibile date de context",
       "user": "Utilizator",
@@ -1800,7 +1793,7 @@
     },
     "conversations": {
       "title": "Conversații",
-      "metaTitle": "{conversation} | Conversații | Rustrak",
+      "metaTitle": "{conversation} | Conversații | Sen3",
       "empty": "Nicio conversație în această perioadă. Trimite gen_ai.conversation.id pe span-urile agenților pentru a le grupa rundele.",
       "pageOf": "Pagina {page} din {total}",
       "newer": "Conversații mai noi",
@@ -2040,11 +2033,11 @@
       "plugin": "Istoricul {plugin}"
     },
     "compaction": {
-      "title": "Această bază de date a fost creată de o versiune anterioară Rustrak",
+      "title": "Această bază de date a fost creată de o versiune anterioară Sen3",
       "description": "Bazele de date din versiunile anterioare nu eliberează niciodată pe disc spațiul datelor șterse: ce șterge retenția este reutilizat, dar fișierul nu se micșorează niciodată. O compactare o singură dată rezolvă asta definitiv; bazele create de această versiune nu au nevoie de ea. Acum s-ar elibera {size}.",
       "action": "Compactează baza de date",
       "dialogTitle": "Compactezi baza de date?",
-      "dialogDescription": "Rustrak rescrie fișierul o dată, așa cum sunt deja bazele create de această versiune, și eliberează {size}. De atunci, fiecare curățare eliberează spațiul pe disc, iar acest aviz dispare.",
+      "dialogDescription": "Sen3 rescrie fișierul o dată, așa cum sunt deja bazele create de această versiune, și eliberează {size}. De atunci, fiecare curățare eliberează spațiul pe disc, iar acest aviz dispare.",
       "disk": "Necesită {required} liberi pe disc · disponibili {free}",
       "diskUnknown": "Necesită {required} liberi pe disc",
       "pause": "Cât rulează, baza de date nu acceptă scrieri: erorile sunt păstrate și procesate după, dar logurile, trace-urile și sesiunile sosite între timp se pierd.",
@@ -2056,15 +2049,15 @@
       "description": "PostgreSQL refolosește spațiul eliberat de retenție în tabelele sale, dar nu îl redă aproape niciodată discului: baza de date rămâne la {size} după o curățare. Compactarea rescrie fiecare tabel pentru a-l reda.",
       "action": "Compactează tabelele",
       "dialogTitle": "Compactezi tabelele?",
-      "dialogDescription": "Rustrak rescrie cu VACUUM FULL fiecare tabel din care retenția șterge, de la cel mai mic la cel mai mare, și redă discului spațiul rândurilor șterse.",
+      "dialogDescription": "Sen3 rescrie cu VACUUM FULL fiecare tabel din care retenția șterge, de la cel mai mic la cel mai mare, și redă discului spațiul rândurilor șterse.",
       "tableSize": "{table} · {indexes} de indecși",
-      "disk": "Are nevoie de aproximativ {required} liberi pe discul serverului PostgreSQL cât rulează, dimensiunea celui mai mare tabel, și cam tot atât pentru WAL dacă se află pe același disc. Rustrak nu vede acel disc: verifică-l înainte.",
+      "disk": "Are nevoie de aproximativ {required} liberi pe discul serverului PostgreSQL cât rulează, dimensiunea celui mai mare tabel, și cam tot atât pentru WAL dacă se află pe același disc. Sen3 nu vede acel disc: verifică-l înainte.",
       "lock": "Fiecare tabel este blocat cât este rescris, câteva secunde pentru fiecare GB păstrat. Erorile sunt acceptate în continuare și sunt salvate după ce tabelul lor este gata. Tranzacțiile, span-urile și logurile trimise cât tabelul lor este rescris sunt refuzate și se pierd (SDK-urile nu le mai trimit timp de 10 secunde), iar paginile care afișează acel tabel dau eroare până se termină.",
       "duration": "Cel mai mare tabel durează cel mai mult. Rulează-l într-un moment liniștit sau folosește pg_repack, care blochează fiecare tabel doar scurt, la început și la sfârșit."
     },
     "plugins": {
       "title": "Pluginuri",
-      "description": "Datele proprii ale fiecărui plugin. Istoricul lui, tabelele cu created_at, este șters de aceeași curățare ca al Rustrak.",
+      "description": "Datele proprii ale fiecărui plugin. Istoricul lui, tabelele cu created_at, este șters de aceeași curățare ca al Sen3.",
       "none": "Niciun plugin instalat",
       "size": "{used} din {quota}",
       "history": "{rows} rânduri de istoric în {tables}",
@@ -2076,13 +2069,13 @@
   "errors": {
     "notFound": {
       "meta": {
-        "title": "Negăsit | Rustrak"
+        "title": "Negăsit | Sen3"
       },
       "brandStatement": "Nimic aici",
       "brandDescription": "Nimic nu a eșuat în drumul spre această pagină. Serverul a răspuns normal și pur și simplu nu avea nimic la această adresă.",
       "headline": "Pagina nu a fost găsită",
-      "description": "Această adresă nu corespunde vreunei pagini din această instanță Rustrak.",
-      "guidance": "Dacă ai urmat un link din interiorul Rustrak, este posibil ca proiectul, problema sau evenimentul indicat să fi fost șterse între timp."
+      "description": "Această adresă nu corespunde vreunei pagini din această instanță Sen3.",
+      "guidance": "Dacă ai urmat un link din interiorul Sen3, este posibil ca proiectul, problema sau evenimentul indicat să fi fost șterse între timp."
     },
     "goToProjects": "Mergi la Proiecte",
     "errorId": "ID eroare: {id}",
@@ -2099,7 +2092,7 @@
   },
   "auth": {
     "meta": {
-      "title": "Autentificare | Rustrak"
+      "title": "Autentificare | Sen3"
     },
     "form": {
       "title": "Autentificare",
@@ -2131,17 +2124,17 @@
       "waitHours": "{count, plural, =1 {# oră} few {# ore} other {# de ore}}"
     },
     "link": {
-      "metaTitle": "Asociază contul | Rustrak",
+      "metaTitle": "Asociază contul | Sen3",
       "title": "Asociază contul",
-      "description": "Ai deja un cont Rustrak cu {email}. Introdu parola lui o singură dată pentru a-l asocia cu {provider}. După aceea, {provider} îți ajunge pentru autentificare.",
+      "description": "Ai deja un cont Sen3 cu {email}. Introdu parola lui o singură dată pentru a-l asocia cu {provider}. După aceea, {provider} îți ajunge pentru autentificare.",
       "emailLabel": "Cont",
       "passwordLabel": "Parolă",
-      "passwordPlaceholder": "Parola ta Rustrak",
+      "passwordPlaceholder": "Parola ta Sen3",
       "passwordRequired": "Introdu parola",
       "submit": "Asociază și autentifică-te",
       "submitting": "Se asociază...",
       "invalidPassword": "Parola nu este corectă",
-      "alreadyLinked": "Acest cont {provider} este deja asociat cu alt cont Rustrak.",
+      "alreadyLinked": "Acest cont {provider} este deja asociat cu alt cont Sen3.",
       "failure": "Contul nu a putut fi asociat. Încearcă din nou.",
       "cancel": "Folosește alt cont",
       "expiredTitle": "Nimic de asociat",
@@ -2169,7 +2162,7 @@
   },
   "invite": {
     "meta": {
-      "title": "Acceptă invitația | Rustrak"
+      "title": "Acceptă invitația | Sen3"
     },
     "form": {
       "title": "Acceptă invitația",
@@ -2198,10 +2191,10 @@
     }
   },
   "projectPages": {
-    "projectTitle": "{project} | Rustrak",
+    "projectTitle": "{project} | Sen3",
     "projectsList": {
       "meta": {
-        "title": "Proiecte | Rustrak"
+        "title": "Proiecte | Sen3"
       },
       "title": "Proiecte",
       "subtitle": "Administrează proiectele tale de urmărire a erorilor",
@@ -2227,7 +2220,7 @@
     },
     "newProject": {
       "meta": {
-        "title": "Proiect nou | Rustrak"
+        "title": "Proiect nou | Sen3"
       },
       "backToProjects": "Înapoi la proiecte",
       "title": "Creează un proiect nou",
@@ -2293,7 +2286,7 @@
     },
     "logs": {
       "meta": {
-        "title": "Jurnale | {project} | Rustrak"
+        "title": "Jurnale | {project} | Sen3"
       },
       "title": "Jurnale",
       "emptyTitle": "Încă nu există jurnale",
@@ -2301,7 +2294,7 @@
     },
     "metrics": {
       "meta": {
-        "title": "Metrici | {project} | Rustrak"
+        "title": "Metrici | {project} | Sen3"
       },
       "title": "Metrici",
       "emptyTitle": "Încă nu există metrici",
@@ -2309,36 +2302,36 @@
     },
     "performance": {
       "meta": {
-        "title": "Performanță | {project} | Rustrak"
+        "title": "Performanță | {project} | Sen3"
       },
       "title": "Performanță"
     },
     "transaction": {
       "meta": {
-        "title": "{name} | Performanță | Rustrak",
-        "fallbackTitle": "Tranzacție | Rustrak"
+        "title": "{name} | Performanță | Sen3",
+        "fallbackTitle": "Tranzacție | Sen3"
       }
     },
     "summary": {
       "meta": {
-        "title": "{name} | Performanță | Rustrak",
+        "title": "{name} | Performanță | Sen3",
         "fallbackName": "Tranzacție"
       }
     },
     "releases": {
       "meta": {
-        "title": "Lansări | {project} | Rustrak"
+        "title": "Lansări | {project} | Sen3"
       },
       "title": "Lansări"
     },
     "releaseDetail": {
       "meta": {
-        "title": "{release} | {project} | Rustrak"
+        "title": "{release} | {project} | Sen3"
       }
     },
     "agents": {
       "meta": {
-        "title": "Agenți | {project} | Rustrak"
+        "title": "Agenți | {project} | Sen3"
       },
       "title": "Agenți",
       "loadFailed": "Activitatea agenților nu a putut fi încărcată",
@@ -2347,7 +2340,7 @@
     },
     "trace": {
       "meta": {
-        "title": "{traceId} | Agenți | Rustrak"
+        "title": "{traceId} | Agenți | Sen3"
       },
       "loadFailed": "Trace-ul nu a putut fi încărcat",
       "unnamed": "(agent fără nume)",
@@ -2357,7 +2350,7 @@
     },
     "event": {
       "meta": {
-        "noEvents": "Niciun eveniment | {issue} | Rustrak"
+        "noEvents": "Niciun eveniment | {issue} | Sen3"
       },
       "lastSeen": "Ultima apariție",
       "firstSeen": "Prima apariție",
@@ -2429,7 +2422,7 @@
     "spanCount": "{count, plural, one {# span} few {# span-uri} other {# de span-uri}}",
     "metricDetail": {
       "meta": {
-        "title": "{name} | Metrici | Rustrak"
+        "title": "{name} | Metrici | Sen3"
       }
     }
   },
@@ -2472,32 +2465,32 @@
     "notAuthorized": "Neautorizat",
     "general": {
       "meta": {
-        "title": "Setări generale | Rustrak"
+        "title": "Setări generale | Sen3"
       },
       "title": "Setări generale",
       "subtitle": "Configurează proiectul și vezi detaliile integrărilor."
     },
     "clientKeys": {
       "meta": {
-        "title": "Chei client | Rustrak"
+        "title": "Chei client | Sen3"
       },
       "title": "SDK",
       "subtitle": "Conectează o aplicație la acest proiect."
     },
     "alerts": {
       "meta": {
-        "title": "Setări alerte | Rustrak"
+        "title": "Setări alerte | Sen3"
       },
       "loadFailed": "Setările alertelor nu au putut fi încărcate"
     },
     "members": {
       "meta": {
-        "title": "Membrii proiectului | Rustrak"
+        "title": "Membrii proiectului | Sen3"
       }
     },
     "tokens": {
       "meta": {
-        "title": "Token-uri API | Rustrak"
+        "title": "Token-uri API | Sen3"
       },
       "title": "Token-uri API",
       "subtitle": "Administrează token-urile tale API pentru acces programatic",
@@ -2506,7 +2499,7 @@
     },
     "team": {
       "meta": {
-        "title": "Echipă | Rustrak"
+        "title": "Echipă | Sen3"
       },
       "title": "Membri",
       "subtitle": "Administrează membrii echipei și invitațiile",
@@ -2514,10 +2507,10 @@
     },
     "integrations": {
       "meta": {
-        "title": "Integrări | Rustrak"
+        "title": "Integrări | Sen3"
       },
       "title": "Integrări",
-      "subtitle": "Conectează Rustrak cu uneltele și serviciile tale pentru a automatiza fluxurile de lucru și a fi la curent cu erorile.",
+      "subtitle": "Conectează Sen3 cu uneltele și serviciile tale pentru a automatiza fluxurile de lucru și a fi la curent cu erorile.",
       "backToAlerts": "Înapoi la alerte",
       "backToProjects": "Înapoi la proiecte",
       "loadFailed": "Integrările nu au putut fi încărcate",
@@ -2525,7 +2518,7 @@
     },
     "mcp": {
       "meta": {
-        "title": "Asistenți AI | Rustrak"
+        "title": "Asistenți AI | Sen3"
       },
       "title": "Asistenți AI",
       "subtitle": "Lasă Claude, ChatGPT sau Cursor să citească și să trieze erorile tale.",
@@ -2546,13 +2539,13 @@
       "oauth": {
         "title": "Autentificare cu contul tău",
         "recommended": "Recomandat",
-        "description": "Asistentul deschide Rustrak, te autentifici și îl aprobi. Fără tokenuri de copiat sau reînnoit.",
+        "description": "Asistentul deschide Sen3, te autentifici și îl aprobi. Fără tokenuri de copiat sau reînnoit.",
         "clients": "Funcționează cu claude.ai, ChatGPT, Claude Code, Cursor și VS Code.",
         "step1": "Copiază URL-ul endpointului de mai sus.",
         "step2": "Adaugă-l în asistent ca server MCP sau conector personalizat.",
-        "step3": "Autentifică-te în Rustrak când ți se cere și aprobă accesul.",
+        "step3": "Autentifică-te în Sen3 când ți se cere și aprobă accesul.",
         "note": "Acționează cu permisiunile tale. Îl poți deconecta oricând din Asistenți conectați.",
-        "needsPublicUrl": "Autentificarea este dezactivată: setează DASHBOARD_URL sau PUBLIC_URL pe server la adresa la care îl accesează asistenții (de ex. https://rustrak.example.com) și repornește-l. Până atunci, folosește un token API."
+        "needsPublicUrl": "Autentificarea este dezactivată: setează DASHBOARD_URL sau PUBLIC_URL pe server la adresa la care îl accesează asistenții (de ex. https://sen3.example.com) și repornește-l. Până atunci, folosește un token API."
       },
       "token": {
         "title": "Token API",
@@ -2592,7 +2585,7 @@
         "offMember": "Cere unui administrator să-l pornească.",
         "enable": "Pornește",
         "connect": "Conectează un asistent",
-        "webHint": "Adaugă un conector personalizat și lipește URL-ul de mai sus. Te autentifici în Rustrak și aprobi.",
+        "webHint": "Adaugă un conector personalizat și lipește URL-ul de mai sus. Te autentifici în Sen3 și aprobi.",
         "tokenHint": "Acest server nu are nici DASHBOARD_URL, nici PUBLIC_URL, așa că asistenții se conectează cu un token API.",
         "help": "Cum funcționează",
         "helpTitle": "Două moduri de conectare",
@@ -2600,7 +2593,7 @@
         "oauthName": "Autentificare",
         "tokenName": "Token API",
         "oauth1": "claude.ai, ChatGPT, Claude Code, Cursor, VS Code",
-        "oauth2": "Te autentifici în Rustrak și aprobi",
+        "oauth2": "Te autentifici în Sen3 și aprobi",
         "oauth3": "Nimic de copiat sau reînnoit",
         "token1": "Scripturi, CI, clienți fără autentificare",
         "token2": "Lipești un token în client",
@@ -2611,16 +2604,16 @@
     },
     "storage": {
       "meta": {
-        "title": "Stocare | Rustrak"
+        "title": "Stocare | Sen3"
       },
       "title": "Stocare",
-      "subtitle": "Ce păstrează Rustrak și cât timp",
+      "subtitle": "Ce păstrează Sen3 și cât timp",
       "notAuthorizedDescription": "Accesul tău nu include stocarea. Contactează un proprietar pentru a-l solicita.",
       "loadFailed": "Nu s-a putut citi stocarea"
     },
     "account": {
       "meta": {
-        "title": "Cont | Rustrak"
+        "title": "Cont | Sen3"
       },
       "title": "Cont",
       "subtitle": "Administrează informațiile contului tău",
@@ -2630,7 +2623,7 @@
       "role": "Rol",
       "administrator": "Administrator",
       "regional": "Limbă și regiune",
-      "regionalDescription": "Cum citește Rustrak pentru tine, salvat în contul tău",
+      "regionalDescription": "Cum citește Sen3 pentru tine, salvat în contul tău",
       "password": {
         "title": "Parolă",
         "current": "Parola actuală",
@@ -2685,19 +2678,19 @@
     },
     "appearance": {
       "meta": {
-        "title": "Aspect | Rustrak"
+        "title": "Aspect | Sen3"
       },
       "title": "Aspect",
-      "subtitle": "Personalizează cum arată Rustrak pe dispozitivul tău",
+      "subtitle": "Personalizează cum arată Sen3 pe dispozitivul tău",
       "theme": "Temă",
       "themeDescription": "Alege schema de culori preferată"
     },
     "about": {
       "meta": {
-        "title": "Despre | Rustrak"
+        "title": "Despre | Sen3"
       },
       "title": "Despre",
-      "subtitle": "Informații despre instalarea ta Rustrak",
+      "subtitle": "Informații despre instalarea ta Sen3",
       "cardDescription": "Sistem de urmărire a erorilor cu amprentă redusă",
       "webviewVersion": "Versiune WebView",
       "serverVersion": "Versiune server",
@@ -2713,7 +2706,7 @@
     "products": {
       "title": "Produse",
       "subtitle": "Ce păstrează acest proiect și ordinea din bara sa laterală.",
-      "note": "Dezactivarea unui produs îl scoate din bara laterală și oprește stocarea datelor sale la sosire: SDK-ul le trimite în continuare, iar Rustrak le ignoră. Ce este deja stocat se păstrează și reapare dacă îl reactivezi.",
+      "note": "Dezactivarea unui produs îl scoate din bara laterală și oprește stocarea datelor sale la sosire: SDK-ul le trimite în continuare, iar Sen3 le ignoră. Ce este deja stocat se păstrează și reapare dacă îl reactivezi.",
       "alwaysOn": "Mereu activ",
       "saved": "Salvat",
       "saveFailed": "Produsele nu au putut fi salvate",
@@ -2737,14 +2730,14 @@
     },
     "preferences": {
       "title": "Preferințe",
-      "subtitle": "Cum îți afișează Rustrak lucrurile: limbă, fus orar și temă.",
+      "subtitle": "Cum îți afișează Sen3 lucrurile: limbă, fus orar și temă.",
       "display": "Afișare",
       "theme": "Temă",
       "themeDescription": "Luminoasă, întunecată sau cea a sistemului."
     },
     "instance": {
       "title": "Instanță",
-      "subtitle": "Ce rulează acest Rustrak și ce limite aplică.",
+      "subtitle": "Ce rulează acest Sen3 și ce limite aplică.",
       "version": "Versiune",
       "limits": "Limite de ingestie",
       "limitsDescription": "Limitele serverului pe proiect. Un proiect poate seta doar limite mai mici, în setările Date.",
@@ -2758,17 +2751,17 @@
     "workspaceNotAuthorizedDescription": "Accesul tău nu include această secțiune. Contactează un proprietar pentru a-l solicita.",
     "plugins": {
       "meta": {
-        "title": "Pluginuri | Rustrak"
+        "title": "Pluginuri | Sen3"
       },
       "title": "Pluginuri",
-      "subtitle": "Fă Rustrak pe măsura ta. Instalează ce îți trebuie dintr-un clic.",
+      "subtitle": "Fă Sen3 pe măsura ta. Instalează ce îți trebuie dintr-un clic.",
       "install": "Instalează din fișier",
       "installing": "Se instalează…",
       "installed": "{name} {version} a fost instalat",
       "installFailed": "Pluginul nu a putut fi instalat",
       "configureFailed": "Pluginul nu a putut fi actualizat",
       "empty": "Niciun plugin instalat",
-      "emptyHint": "Instalează unul dintr-un fișier .rtp pentru a adăuga pagini, widgeturi și funcții în Rustrak.",
+      "emptyHint": "Instalează unul dintr-un fișier .rtp pentru a adăuga pagini, widgeturi și funcții în Sen3.",
       "active": "Activ",
       "inactive": "Inactiv",
       "versionBy": "{version} · de {author}",
@@ -2869,7 +2862,7 @@
       },
       "local": {
         "title": "Instalezi un plugin dintr-un fișier?",
-        "description": "Un plugin instalat dintr-un fișier nu este verificat: Rustrak nu poate verifica cine l-a creat sau dacă a fost modificat. Codul său de server rulează izolat, dar instalează doar pluginuri în care ai încredere.",
+        "description": "Un plugin instalat dintr-un fișier nu este verificat: Sen3 nu poate verifica cine l-a creat sau dacă a fost modificat. Codul său de server rulează izolat, dar instalează doar pluginuri în care ai încredere.",
         "confirm": "Alege fișierul"
       }
     }
@@ -2883,7 +2876,7 @@
     "cancel": "Anulează",
     "connection": {
       "description": "Issues, commituri și responsabili de cod din depozitele tale",
-      "intro": "Rustrak creează o aplicație GitHub privată pentru acest server. GitHub îți cere să o confirmi, apoi alegi ce depozite poate vedea.",
+      "intro": "Sen3 creează o aplicație GitHub privată pentru acest server. GitHub îți cere să o confirmi, apoi alegi ce depozite poate vedea.",
       "organizationLabel": "Unde sunt depozitele tale? Lasă gol pentru contul personal sau scrie numele organizației. GitHub permite instalarea aplicației doar acolo.",
       "organizationPlaceholder": "Organizație (opțional)",
       "connect": "Conectează GitHub",
@@ -2898,7 +2891,7 @@
       "unreachable": "GitHub nu poate accesa {url}, deci închiderile, comentariile și commit-urile nu vor ajunge. Setează PUBLIC_URL la o adresă accesibilă din GitHub.",
       "disconnect": "Deconectează GitHub",
       "disconnectTitle": "Deconectezi GitHub?",
-      "disconnectDescription": "Rustrak uită aplicația și depozitul fiecărui proiect. Issue-urile legate își păstrează legăturile. Șterge aplicația și pe GitHub dacă nu mai ai nevoie de ea.",
+      "disconnectDescription": "Sen3 uită aplicația și depozitul fiecărui proiect. Issue-urile legate își păstrează legăturile. Șterge aplicația și pe GitHub dacă nu mai ai nevoie de ea.",
       "disconnectFailed": "GitHub nu a putut fi deconectat",
       "notInstalled": "Neinstalat"
     },
@@ -2915,7 +2908,7 @@
       "openOnGitHub": "Deschide pe GitHub · {branch}",
       "stackTraces": "Stack traces",
       "mappings": "Maparea căilor",
-      "mappingsDescription": "Transformă o cale din stack trace într-un fișier din depozit, de ex. /app/ → src/. Fără una, Rustrak o deduce din cale.",
+      "mappingsDescription": "Transformă o cale din stack trace într-un fișier din depozit, de ex. /app/ → src/. Fără una, Sen3 o deduce din cale.",
       "stackRoot": "Calea din stack trace",
       "sourceRoot": "Calea din depozit",
       "addMapping": "Adaugă",
@@ -2967,7 +2960,7 @@
     },
     "account": {
       "title": "Utilizator GitHub",
-      "description": "Când ți se atribuie un issue în Rustrak, ți se atribuie și issue-urile GitHub legate, și invers.",
+      "description": "Când ți se atribuie un issue în Sen3, ți se atribuie și issue-urile GitHub legate, și invers.",
       "saved": "Utilizatorul GitHub a fost salvat",
       "saveFailed": "Utilizatorul GitHub nu a putut fi salvat"
     },
@@ -2979,7 +2972,7 @@
       "organization": "Organizație",
       "organizationHint": "Lasă gol pentru contul personal. Aplicația poate fi instalată doar unde e creată.",
       "installTitle": "Alege depozitele",
-      "installDescription": "Instalează aplicația și alege depozitele pe care Rustrak le poate citi.",
+      "installDescription": "Instalează aplicația și alege depozitele pe care Sen3 le poate citi.",
       "linkTitle": "Leagă fiecare proiect de depozitul său",
       "linkDescription": "În setările fiecărui proiect, la GitHub.",
       "featuresTitle": "Ce aduce",
@@ -2998,7 +2991,7 @@
     },
     "template": {
       "section": "Șablon pentru issue-uri GitHub",
-      "instanceDescription": "Cu ce începe fiecare issue GitHub deschis de Rustrak, în toate proiectele. Un proiect își poate adăuga propriul șablon peste.",
+      "instanceDescription": "Cu ce începe fiecare issue GitHub deschis de Sen3, în toate proiectele. Un proiect își poate adăuga propriul șablon peste.",
       "projectDescription": "Se aplică peste șablonul instanței: aceste etichete se adaugă la ale sale, iar un prefix sau subsol setat aici îl înlocuiește pe al său.",
       "labels": "Etichete",
       "labelsDescription": "Separate prin virgulă. GitHub le creează pe cele care nu există încă.",
@@ -3019,10 +3012,10 @@
   },
   "crons": {
     "meta": {
-      "listTitle": "Crons | {project} | Rustrak",
-      "newTitle": "Monitor nou | {project} | Rustrak",
-      "editTitle": "Editează {monitor} | Crons | Rustrak",
-      "detailTitle": "{monitor} | Crons | Rustrak"
+      "listTitle": "Crons | {project} | Sen3",
+      "newTitle": "Monitor nou | {project} | Sen3",
+      "editTitle": "Editează {monitor} | Crons | Sen3",
+      "detailTitle": "{monitor} | Crons | Sen3"
     },
     "title": "Crons",
     "newMonitor": "Monitor nou",
@@ -3060,7 +3053,7 @@
     },
     "empty": {
       "title": "Monitorizează-ți sarcinile programate",
-      "description": "Rustrak te anunță când un cron nu rulează la timp, eșuează sau durează mai mult decât ar trebui. Adaugă un check-in în sarcina ta: monitorul ei se creează la prima rulare.",
+      "description": "Sen3 te anunță când un cron nu rulează la timp, eșuează sau durează mai mult decât ar trebui. Adaugă un check-in în sarcina ta: monitorul ei se creează la prima rulare.",
       "upsertNote": "Acest exemplu face check-in în monitorul my-job în fiecare oră și îl creează la prima rulare. Înlocuiește slug-ul și programarea cu cele ale sarcinii tale.",
       "orManual": "Preferi să îl configurezi manual?",
       "manual": "Creează un monitor",
@@ -3075,7 +3068,7 @@
         },
         "alert": {
           "title": "Primește notificări",
-          "description": "Rustrak te anunță când o rulare lipsește, eșuează sau durează prea mult."
+          "description": "Sen3 te anunță când o rulare lipsește, eșuează sau durează prea mult."
         }
       }
     },
@@ -3151,7 +3144,7 @@
     },
     "form": {
       "newTitle": "Monitor nou",
-      "newDescription": "Spune-i lui Rustrak când trebuie să ruleze sarcina ta și cât întârziere sau durată este prea mult.",
+      "newDescription": "Spune-i lui Sen3 când trebuie să ruleze sarcina ta și cât întârziere sau durată este prea mult.",
       "editTitle": "Editează {monitor}",
       "editDescription": "O programare nouă se aplică de la următorul check-in. O sarcină care își trimite propriul monitor_config suprascrie ce trimite.",
       "sectionMonitor": "Monitor",
@@ -3246,9 +3239,9 @@
   },
   "oauth": {
     "meta": {
-      "title": "Autorizează accesul | Rustrak"
+      "title": "Autorizează accesul | Sen3"
     },
-    "title": "{client} vrea să acceseze contul tău Rustrak",
+    "title": "{client} vrea să acceseze contul tău Sen3",
     "signedInAs": "Conectat ca {email}",
     "canDo": "Dacă aprobi, va putea:",
     "canRead": "Să citească problemele, evenimentele, datele de performanță și logurile proiectelor tale",
@@ -3260,7 +3253,7 @@
     "deny": "Refuză",
     "decideFailed": "Autorizarea nu a putut fi finalizată",
     "failedTitle": "Această cerere nu poate fi finalizată",
-    "failedDescription": "Asistentul a trimis o cerere de autorizare pe care Rustrak nu a putut-o verifica, deci nu s-a partajat nimic. Pornește din nou conexiunea din asistent."
+    "failedDescription": "Asistentul a trimis o cerere de autorizare pe care Sen3 nu a putut-o verifica, deci nu s-a partajat nimic. Pornește din nou conexiunea din asistent."
   },
   "performance": {
     "count": "{count, plural, one {# endpoint} few {# endpointuri} other {# de endpointuri}}",
@@ -3405,7 +3398,7 @@
   },
   "access": {
     "meta": {
-      "title": "Roluri | Rustrak"
+      "title": "Roluri | Sen3"
     },
     "title": "Roluri",
     "subtitle": "Seturi de permisiuni reutilizabile pentru a atribui același acces mai multor membri.",
@@ -3439,7 +3432,6 @@
       "github-app": "Aplicația GitHub",
       "storage": "Stocare și retenție",
       "mcp": "Asistenți AI (MCP)",
-      "telemetry": "Telemetrie",
       "issues": "Probleme și evenimente",
       "performance": "Performanță și agenți",
       "logs": "Jurnale",
@@ -3506,7 +3498,7 @@
       "deleted": "Rol șters",
       "deleteFailed": "Rolul nu a putut fi șters",
       "assignedTo": "{count, plural, =0 {Neatribuit} one {# atribuire} few {# atribuiri} other {# de atribuiri}}",
-      "meta": "{name} | Roluri | Rustrak",
+      "meta": "{name} | Roluri | Sen3",
       "descriptionPlaceholder": "Scopul acestui rol și accesul oferit.",
       "descriptionHint": "Afișat oriunde este atribuit acest rol.",
       "allProjects": "Toate proiectele",
@@ -3525,8 +3517,7 @@
       "integrations": "Slack, webhookuri și trimitere de e-mailuri pentru alerte și invitații.",
       "github-app": "Aplicația GitHub care leagă stack trace-urile și release-urile de repository-uri.",
       "storage": "Utilizarea discului și retenția: configurează perioadele de retenție, șterge sau compactează datele istorice.",
-      "mcp": "Activează sau dezactivează serverul MCP care oferă asistenților AI acces la Rustrak.",
-      "telemetry": "Vizualizează raportul anonim de utilizare trimis de Rustrak.",
+      "mcp": "Activează sau dezactivează serverul MCP care oferă asistenților AI acces la Sen3.",
       "issues": "Erori și evenimentele lor: vezi, rezolvă, ignoră, asignează, unește și șterge.",
       "performance": "Tranzacții, spanuri, endpointuri și trace-uri de agenți AI.",
       "logs": "Fluxul de jurnale al proiectului.",
@@ -3595,7 +3586,7 @@
     "workspace": "Spațiu de lucru",
     "allIssues": "Issues din toate proiectele",
     "install": "Instalează aplicația",
-    "installHint": "Deschide Rustrak de pe ecranul principal, pe tot ecranul",
+    "installHint": "Deschide Sen3 de pe ecranul principal, pe tot ecranul",
     "installIntro": "Safari instalează aplicațiile web din meniul de partajare. Durează trei atingeri.",
     "installStep1": "Atinge Partajează <share></share> în bara Safari",
     "installStep2": "Alege Adaugă pe ecranul principal",
@@ -3757,7 +3748,7 @@
     },
     "empty": {
       "title": "Află când un URL nu mai răspunde",
-      "description": "Rustrak cere un URL la un interval și deschide o problemă când eșuează de mai multe ori la rând. Adaugă unul cu Monitor nou."
+      "description": "Sen3 cere un URL la un interval și deschide o problemă când eșuează de mai multe ori la rând. Adaugă unul cu Monitor nou."
     },
     "status": {
       "up": "Funcțional",

@@ -10,7 +10,7 @@ use crate::routes::projects;
 #[tool_router(router = project_tools, vis = "pub(super)")]
 impl RustrakMcp {
     #[tool(
-        description = "List all Rustrak projects you have access to.",
+        description = "List all Sen3 projects you have access to.",
         annotations(read_only_hint = true)
     )]
     async fn list_projects(
@@ -24,7 +24,7 @@ impl RustrakMcp {
     }
 
     #[tool(
-        description = "Get details for a single Rustrak project.",
+        description = "Get details for a single Sen3 project.",
         annotations(read_only_hint = true)
     )]
     async fn get_project(&self, Parameters(a): Parameters<ProjectArgs>) -> CallToolResult {
@@ -38,7 +38,7 @@ impl RustrakMcp {
     }
 
     #[tool(
-        description = "Create a new Rustrak project.",
+        description = "Create a new Sen3 project.",
         annotations(destructive_hint = false)
     )]
     async fn create_project(&self, Parameters(a): Parameters<CreateProject>) -> CallToolResult {

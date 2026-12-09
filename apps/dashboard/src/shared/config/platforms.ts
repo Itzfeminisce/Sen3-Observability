@@ -237,7 +237,7 @@ export function platformLabel(id: string): string {
 //     recreate the exact upstream bug where a detected platform cannot be
 //     re-selected.
 //  2. Sentry appends gaming platforms separately and strips consoles when
-//     self-hosted. Rustrak is always self-hosted and has no console
+//     self-hosted. Sen3 is always self-hosted and has no console
 //     entitlements to check, so gaming is a plain category.
 // ---------------------------------------------------------------------------
 

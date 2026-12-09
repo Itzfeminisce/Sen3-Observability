@@ -24,7 +24,7 @@ A clear and concise description of what you expected to happen.
 If applicable, add screenshots to help explain your problem.
 
 **Environment (please complete the following information):**
- - Rustrak version: [Settings, About, e.g. 0.15.0]
+ - Sen3 version: [Settings, About, e.g. 0.15.0]
  - Image tag: [latest, postgres, a pinned version, or a custom build]
  - Database: [SQLite or PostgreSQL]
  - Dashboard: [served by the server, or by rustrak-ui on another host]

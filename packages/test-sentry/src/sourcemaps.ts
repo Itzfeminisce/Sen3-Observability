@@ -100,7 +100,7 @@ function buildZip(files: { name: string; data: Buffer }[]): Buffer {
 // Artifact bundle
 // ============================================================================
 
-const CODE_FILE = 'https://test.rustrak.local/static/app.min.js';
+const CODE_FILE = 'https://test.sen3.local/static/app.min.js';
 const SOURCE_FILE = 'src/lib/users.ts';
 const SOURCE_CONTENT = [
   'export async function getUser(id: string) {',
@@ -356,9 +356,7 @@ export async function testSourceMaps(
   } as any);
   console.log(`[testSourceMaps] Event sent: ${eventId}`);
   console.log('[testSourceMaps]');
-  console.log(
-    '[testSourceMaps] Open the Rustrak dashboard and find this issue.',
-  );
+  console.log('[testSourceMaps] Open the Sen3 dashboard and find this issue.');
   console.log('[testSourceMaps] The stack frame should show:');
   console.log(`[testSourceMaps]   ${SOURCE_FILE}:1  getUser`);
   console.log('[testSourceMaps] instead of:');

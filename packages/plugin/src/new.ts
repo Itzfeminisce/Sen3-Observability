@@ -12,13 +12,13 @@ import { basename, dirname, join } from 'node:path';
 import type { PluginConfig } from './config.ts';
 import { generate } from './generate.ts';
 
-/** The first Rustrak release with this world (scheduled tasks and jobs). */
+/** The first Sen3 release with this world (scheduled tasks and jobs). */
 const MIN_RUSTRAK = '>=0.38.2';
-/** `@rustrak/plugin`, `@rustrak/ui` and the `rustrak-plugin` crate share the Rustrak release's number. */
+/** `@rustrak/plugin`, `@rustrak/ui` and the `rustrak-plugin` crate share the Sen3 release's number. */
 export const RELEASE: string = createRequire(import.meta.url)(
   '../package.json',
 ).version;
-const RUSTRAK_PACKAGES = `^${RELEASE}`;
+const SEN3_PACKAGES = `^${RELEASE}`;
 
 /** An object as TypeScript source: unquoted keys, single quotes. */
 const asTs = (value: unknown) =>
@@ -79,13 +79,13 @@ export function scaffold(dir: string): number {
       {
         name: slug,
         version: '0.1.0',
-        description: `${title(slug)}, a Rustrak plugin.`,
+        description: `${title(slug)}, a Sen3 plugin.`,
         license: 'MIT',
         type: 'module',
         scripts: { build: 'rustrak-plugin build' },
         devDependencies: {
-          '@rustrak/plugin': RUSTRAK_PACKAGES,
-          '@rustrak/ui': RUSTRAK_PACKAGES,
+          '@rustrak/plugin': SEN3_PACKAGES,
+          '@rustrak/ui': SEN3_PACKAGES,
           '@tanstack/react-query': '^5.100.0',
           '@types/react': '^19.0.0',
           react: '^19.0.0',
@@ -123,7 +123,7 @@ serde = { version = "1", features = ["derive"] }
 `,
 
     'src/server/models/visit.rs': `//! A page view, kept in the plugin's own database. Its \`created_at\` makes
-//! it history: how long it is kept is the admin's choice, in Rustrak's
+//! it history: how long it is kept is the admin's choice, in Sen3's
 //! Storage page, not the plugin's.
 
 use rustrak_plugin::prelude::*;
@@ -360,7 +360,7 @@ export default function IssueVisits(_: WidgetProps<'issue.details.after'>) {
       2,
     )}\n`,
 
-    'migrations/0001_init.sql': `-- created_at (unix seconds) makes a table history: Rustrak's Storage
+    'migrations/0001_init.sql': `-- created_at (unix seconds) makes a table history: Sen3's Storage
 -- page clears its old rows with the retention the admin sets.
 CREATE TABLE visits (
     id INTEGER PRIMARY KEY,
@@ -382,7 +382,7 @@ CREATE TABLE daily_visits (
     // Its page in the catalog, one per language; English is the fallback.
     'readme/en.md': `# ${title(slug)}
 
-What this plugin does, for the Rustrak plugin catalog.
+What this plugin does, for the Sen3 plugin catalog.
 
 \`\`\`bash
 npm install
@@ -391,7 +391,7 @@ npm run build   # dist/${slug}-0.1.0.rtp
 `,
     'readme/es.md': `# ${title(slug)}
 
-Qué hace este plugin, para el catálogo de plugins de Rustrak.
+Qué hace este plugin, para el catálogo de plugins de Sen3.
 
 \`\`\`bash
 npm install
@@ -399,7 +399,7 @@ npm run build   # dist/${slug}-0.1.0.rtp
 \`\`\`
 `,
 
-    // Its mark wherever Rustrak shows it: replace with the plugin's own.
+    // Its mark wherever Sen3 shows it: replace with the plugin's own.
     'logo.svg': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#a3e635"/><text x="16" y="21.5" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#1a1a1a">${title(slug)[0]}</text></svg>\n`,
 
     '.gitignore': '/target\n/dist\n/node_modules\n/.rustrak\n',

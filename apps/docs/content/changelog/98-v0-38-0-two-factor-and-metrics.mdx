@@ -8,18 +8,18 @@ tags: [security, metrics, performance, uptime, alerts, mcp]
 
 ## Two-Factor Sign-In
 
-Turn on two-factor sign-in in **Settings → Profile** and Rustrak asks for the code from your authenticator app on every way in: a password login, single sign-on, and linking an SSO identity to your account ([@nasrulgunawan](https://github.com/nasrulgunawan)).
+Turn on two-factor sign-in in **Settings → Profile** and Sen3 asks for the code from your authenticator app on every way in: a password login, single sign-on, and linking an SSO identity to your account ([@nasrulgunawan](https://github.com/nasrulgunawan)).
 
 - Ten recovery codes, which you can replace at any time
 - An admin with `users:update` can reset it for someone who lost their phone
-- With email set up, Rustrak writes to you when it is turned on or off, reset, given new recovery codes, or after too many wrong codes
-- `OIDC_TRUST_PROVIDER_MFA=true` skips Rustrak's code after an SSO login the provider reports as multi-factor
+- With email set up, Sen3 writes to you when it is turned on or off, reset, given new recovery codes, or after too many wrong codes
+- `OIDC_TRUST_PROVIDER_MFA=true` skips Sen3's code after an SSO login the provider reports as multi-factor
 
 See [Two-factor authentication](/usage/two-factor/).
 
 ## Application Metrics
 
-Rustrak ingests the counters, gauges and distributions Sentry SDKs send as `trace_metric` items.
+Sen3 ingests the counters, gauges and distributions Sentry SDKs send as `trace_metric` items.
 
 - An overview per project, and a page per metric with aggregates over time, grouping by attribute, filters and the samples behind them
 - A sample opens what else its trace holds: errors, logs, spans and other metrics
@@ -30,7 +30,7 @@ See [Metrics](/usage/metrics/).
 
 ## N+1 Queries
 
-Rustrak finds N+1 queries in a transaction's spans the way Sentry does and raises them as performance issues, which fire your alerts like any other issue ([@Florian95](https://github.com/Florian95)). Queries are compared by shape, so `WHERE id = 7` and `WHERE id = 8` are one query, and loops of several queries are caught too. The thresholds default to Sentry's and are set with `RUSTRAK_N_PLUS_ONE_*` variables. See [N+1 queries](/usage/n-plus-one-queries/).
+Sen3 finds N+1 queries in a transaction's spans the way Sentry does and raises them as performance issues, which fire your alerts like any other issue ([@Florian95](https://github.com/Florian95)). Queries are compared by shape, so `WHERE id = 7` and `WHERE id = 8` are one query, and loops of several queries are caught too. The thresholds default to Sentry's and are set with `RUSTRAK_N_PLUS_ONE_*` variables. See [N+1 queries](/usage/n-plus-one-queries/).
 
 ## Uptime Assertions
 

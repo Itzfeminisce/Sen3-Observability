@@ -1,6 +1,6 @@
 // The manifest inside a `.rtp`: identity from package.json, the rest from
 // rustrak.config and src/ui/. Authors never see or write it. What the code
-// declares (its routes, its database) Rustrak reads from the component.
+// declares (its routes, its database) Sen3 reads from the component.
 
 import { icons } from '@rustrak/ui';
 import type { PluginConfig } from './config.ts';
@@ -19,7 +19,7 @@ export interface PackageJson {
   repository?: string | { url?: string };
 }
 
-/** Rustrak cannot tell a design-system icon; the dashboard draws it. */
+/** Sen3 cannot tell a design-system icon; the dashboard draws it. */
 export function checkIcon(icon: string | undefined, where: string): void {
   if (icon !== undefined && !Object.hasOwn(icons, icon)) {
     throw new Error(`${where}: ${icon} is not an icon of @rustrak/ui`);

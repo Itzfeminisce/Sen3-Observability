@@ -7,7 +7,7 @@
 //! `[null,null,null,null]` wastes bytes instead of saving them).
 //!
 //! Deliberately doesn't require a typed schema — walks `serde_json::Value`
-//! directly, matching how the rest of Rustrak's ingestion pipeline treats
+//! directly, matching how the rest of Sen3's ingestion pipeline treats
 //! event data as an opaque blob rather than a modeled protocol.
 
 /// Trims `value` in place to fit within `max_bytes`, never nesting deeper

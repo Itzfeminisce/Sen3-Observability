@@ -10,11 +10,11 @@ import SectionHead from './section-head.astro';
  * - 53 services: the `services:` keys in getsentry/self-hosted's
  *   docker-compose.yml (master, Nov 2026). Recount when it changes.
  * - Sentry's Team plan: $26/mo billed annually, sentry.io/pricing.
- * - Rustrak's memory: README's 20,000-event burst on 4 cores with SQLite.
+ * - Sen3's memory: README's 20,000-event burst on 4 cores with SQLite.
  */
 const SENTRY_SERVICES = 53;
 
-const COLUMNS = ['Rustrak', 'Self-hosted Sentry', 'Sentry cloud'];
+const COLUMNS = ['Sen3', 'Self-hosted Sentry', 'Sentry cloud'];
 
 const ROWS: { label: string; values: string[] }[] = [
   {
@@ -48,7 +48,7 @@ const BARS = [
     hatched: 16_384,
   },
   {
-    label: 'Rustrak, peak under a 20,000-event burst',
+    label: 'Sen3, peak under a 20,000-event burst',
     value: '< 60 MB',
     amount: 60,
     brand: true,
@@ -58,7 +58,7 @@ const MAX = 32_768;
 
 const SERVICES = [
   { label: 'Self-hosted Sentry', count: SENTRY_SERVICES },
-  { label: 'Rustrak', count: 1, brand: true },
+  { label: 'Sen3', count: 1, brand: true },
 ];
 
 const CARD =
@@ -70,7 +70,7 @@ const CARD =
     <SectionHead
       eyebrow="Compare"
       title="The same SDKs, a fraction of the machine."
-      lead="Sentry is a platform, and self-hosting it means running that platform. Rustrak is the part most teams use every day, built to run on the machine you already have."
+      lead="Sentry is a platform, and self-hosting it means running that platform. Sen3 is the part most teams use every day, built to run on the machine you already have."
     />
 
     <div class="mt-12 grid gap-4 lg:grid-cols-2">
@@ -213,12 +213,12 @@ const CARD =
     </Reveal>
     <p class="mt-4 text-fg-meta text-meta">
       Sentry figures from its self-hosted documentation, docker-compose.yml and
-      pricing page. Rustrak measured on a 4-core machine with SQLite.{' '}
+      pricing page. Sen3 measured on a 4-core machine with SQLite.{' '}
       <a
         href="/benchmarks"
         class="text-fg-subtle underline decoration-fg-ghost underline-offset-4 transition-colors hover:text-fg"
       >
-        Rustrak, Sentry, GlitchTip and Bugsink side by side →
+        Sen3, Sentry, GlitchTip and Bugsink side by side →
       </a>
     </p>
   </div>

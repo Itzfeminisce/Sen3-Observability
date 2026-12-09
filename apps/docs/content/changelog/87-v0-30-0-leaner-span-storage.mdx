@@ -6,7 +6,7 @@ date: 2026-11-20
 tags: [storage, performance, tracing, postgresql, sqlite]
 ---
 
-Everything in this release comes from the measurements [@janatjak](https://github.com/janatjak) shared in [#532](https://github.com/rustrak/rustrak/issues/532) and the issues that followed it.
+Everything in this release comes from the measurements [@janatjak](https://github.com/janatjak) shared in [#532](https://github.com/Itzfeminisce/sen3-observability/issues/532) and the issues that followed it.
 
 ## Upgrading
 
@@ -69,7 +69,7 @@ Deleting a project with 6M spans and 750k transactions on PostgreSQL:
 
 ## Streamed spans in Performance
 
-The JavaScript SDKs from version 11 send no transactions by default (`traceLifecycle: 'stream'`), so Performance was empty for them ([#552](https://github.com/rustrak/rustrak/issues/552), [@janatjak](https://github.com/janatjak)). Each segment's root span is now shown as a transaction and the rest of the segment as its waterfall. A Next.js 16 app with `@sentry/nextjs` 11 shows the same transactions and spans in both modes, with no SDK option.
+The JavaScript SDKs from version 11 send no transactions by default (`traceLifecycle: 'stream'`), so Performance was empty for them ([#552](https://github.com/Itzfeminisce/sen3-observability/issues/552), [@janatjak](https://github.com/janatjak)). Each segment's root span is now shown as a transaction and the rest of the segment as its waterfall. A Next.js 16 app with `@sentry/nextjs` 11 shows the same transactions and spans in both modes, with no SDK option.
 
 - A span that ends after its root, like a page's LCP, joins the transaction when it arrives
 - Status is `ok` or `error`; the specific one is in the root's `sentry.status.message` attribute, as in Sentry

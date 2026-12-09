@@ -1,6 +1,6 @@
 //! Storage stats & retention service.
 //!
-//! Surfaces how much data Rustrak is holding — row counts and on-disk weight,
+//! Surfaces how much data Sen3 is holding — row counts and on-disk weight,
 //! globally and per project — so an admin can see what's accumulating and reclaim
 //! space. Backs the Settings → Storage page.
 
@@ -177,8 +177,8 @@ pub struct CleanupJob {
     /// The table a Postgres compaction is rewriting (or queued to lock):
     /// ingest turns away what it would write into it.
     rewriting: Arc<Mutex<Option<String>>>,
-    /// Plugins' history goes with Rustrak's, in the same cleanup. `None`
-    /// cleans Rustrak's data alone.
+    /// Plugins' history goes with Sen3's, in the same cleanup. `None`
+    /// cleans Sen3's data alone.
     plugins: Option<Arc<crate::plugins::host::PluginHost>>,
 }
 

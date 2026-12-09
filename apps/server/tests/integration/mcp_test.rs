@@ -516,7 +516,7 @@ async fn a_legacy_client_initializes_then_lists_and_calls_tools() {
     );
     let body: Value = test::read_body_json(resp).await;
     assert_eq!(body["result"]["protocolVersion"], "2025-06-18", "{body}");
-    assert_eq!(body["result"]["serverInfo"]["name"], "rustrak", "{body}");
+    assert_eq!(body["result"]["serverInfo"]["name"], "sen3", "{body}");
 
     let body: Value = test::call_and_read_body_json(
         &app,

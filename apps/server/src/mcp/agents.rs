@@ -9,7 +9,7 @@ use crate::routes::agents;
 #[tool_router(router = agent_tools, vis = "pub(super)")]
 impl RustrakMcp {
     #[tool(
-        description = "Get a time-bucketed count of AI agent runs (gen_ai.operation.type:agent spans) for a Rustrak project — the \"Agent Runs\" AI Agent Monitoring widget.",
+        description = "Get a time-bucketed count of AI agent runs (gen_ai.operation.type:agent spans) for a Sen3 project — the \"Agent Runs\" AI Agent Monitoring widget.",
         annotations(read_only_hint = true)
     )]
     async fn get_agent_runs(
@@ -29,7 +29,7 @@ impl RustrakMcp {
     }
 
     #[tool(
-        description = "Get time-bucketed avg/p95 duration for agent runs and LLM calls (gen_ai.operation.type:agent/ai_client spans) for a Rustrak project — the \"Duration\" AI Agent Monitoring widget.",
+        description = "Get time-bucketed avg/p95 duration for agent runs and LLM calls (gen_ai.operation.type:agent/ai_client spans) for a Sen3 project — the \"Duration\" AI Agent Monitoring widget.",
         annotations(read_only_hint = true)
     )]
     async fn get_agent_duration(
@@ -49,7 +49,7 @@ impl RustrakMcp {
     }
 
     #[tool(
-        description = "Get the top LLM models by call count (gen_ai.operation.type:ai_client spans, grouped by response model) for a Rustrak project — the \"LLM Calls by Model\" AI Agent Monitoring widget.",
+        description = "Get the top LLM models by call count (gen_ai.operation.type:ai_client spans, grouped by response model) for a Sen3 project — the \"LLM Calls by Model\" AI Agent Monitoring widget.",
         annotations(read_only_hint = true)
     )]
     async fn get_agent_models_by_calls(
@@ -69,7 +69,7 @@ impl RustrakMcp {
     }
 
     #[tool(
-        description = "Get the top LLM models by total tokens used (gen_ai.operation.type:ai_client spans, grouped by response model) for a Rustrak project — the \"Tokens Used by Model\" AI Agent Monitoring widget.",
+        description = "Get the top LLM models by total tokens used (gen_ai.operation.type:ai_client spans, grouped by response model) for a Sen3 project — the \"Tokens Used by Model\" AI Agent Monitoring widget.",
         annotations(read_only_hint = true)
     )]
     async fn get_agent_models_by_tokens(
@@ -89,7 +89,7 @@ impl RustrakMcp {
     }
 
     #[tool(
-        description = "Get the top tools by call count (gen_ai.operation.type:tool spans, grouped by tool name) for a Rustrak project — the \"Tool Calls by Tool\" AI Agent Monitoring widget.",
+        description = "Get the top tools by call count (gen_ai.operation.type:tool spans, grouped by tool name) for a Sen3 project — the \"Tool Calls by Tool\" AI Agent Monitoring widget.",
         annotations(read_only_hint = true)
     )]
     async fn get_agent_tools(
@@ -109,7 +109,7 @@ impl RustrakMcp {
     }
 
     #[tool(
-        description = "List AI agent traces for a Rustrak project — one row per trace_id with its agents, duration, total tokens, LLM and tool call counts and error count, aggregated across every AI span in that trace (standalone or transaction-embedded). Offset-paginated, newest trace first unless sorted by another total. Narrow to the traces of one agent, model or tool, or to failing ones. This is the AI Agent Monitoring \"Traces\" table — use list_spans with trace_id to drill into one trace's individual spans.",
+        description = "List AI agent traces for a Sen3 project — one row per trace_id with its agents, duration, total tokens, LLM and tool call counts and error count, aggregated across every AI span in that trace (standalone or transaction-embedded). Offset-paginated, newest trace first unless sorted by another total. Narrow to the traces of one agent, model or tool, or to failing ones. This is the AI Agent Monitoring \"Traces\" table — use list_spans with trace_id to drill into one trace's individual spans.",
         annotations(read_only_hint = true)
     )]
     async fn list_agent_traces(

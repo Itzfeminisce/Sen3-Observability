@@ -70,7 +70,7 @@ function GitHubHeader() {
   const tGitHub = useTranslations('github');
   return (
     <>
-      <title>GitHub | Rustrak</title>
+      <title>GitHub | Sen3</title>
       <SettingsHeader
         title={
           <span className="flex min-w-0 items-center gap-3">

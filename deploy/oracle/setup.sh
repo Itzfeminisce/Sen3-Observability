@@ -34,7 +34,6 @@ set_env() {
 }
 set_env PUBLIC_URL "https://$domain"
 set_env SSL_PROXY true
-set_env RUSTRAK_TELEMETRY off
 # Written once and never printed: a new key would sign everyone out.
 if ! grep -q "^SESSION_SECRET_KEY=." .env; then
   set_env SESSION_SECRET_KEY "$(openssl rand -hex 32)"

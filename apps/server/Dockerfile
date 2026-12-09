@@ -3,7 +3,7 @@ ARG FEATURES=sqlite
 # ── Stage 1: the toolchain, with cargo-chef already installed ────────────────
 # The prebuilt cargo-chef image is the rust:<version>-slim-bookworm image plus
 # the chef binary. Installing chef with `cargo install` instead compiled it
-# from source on every release build, two minutes before a line of Rustrak
+# from source on every release build, two minutes before a line of Sen3
 # was compiled; the same two minutes on each of the four release images. The
 # digest is the multi-platform index the tag pointed at when it was reviewed
 # (`docker buildx imagetools inspect`), so a retargeted tag cannot change the
@@ -33,14 +33,8 @@ COPY .cargo .cargo
 RUN cargo chef cook --release --locked --no-default-features --features ${FEATURES} --recipe-path recipe.json
 
 # Build the application binary.
-#
-# The anonymous telemetry key is a BuildKit secret rather than a build arg so
-# it never lands in the image metadata. A build without it (a local build, a
-# fork) compiles a binary whose telemetry is off and says so at startup.
 COPY . .
-RUN --mount=type=secret,id=rustrak_telemetry_key \
-    RUSTRAK_TELEMETRY_KEY="$(cat /run/secrets/rustrak_telemetry_key 2>/dev/null || true)" \
-    cargo build --release --locked --no-default-features --features ${FEATURES}
+RUN cargo build --release --locked --no-default-features --features ${FEATURES}
 
 # Create /data directories for SQLite storage and source map storage
 RUN mkdir -p /data /data/sourcemaps && chown -R 65532:65532 /data
@@ -67,7 +61,7 @@ COPY --chown=65532:65532 --from=builder /data /data
 # replayed by the next container instead of lost with the old one (#359).
 ENV INGEST_DIR=/data/ingest
 # Installed plugins and their databases, writable by nonroot and kept too.
-ENV RUSTRAK_PLUGINS_DIR=/data/plugins
+ENV SEN3_PLUGINS_DIR=/data/plugins
 VOLUME /data
 EXPOSE 8080
 # Distroless has no shell or curl, so the binary probes its own /health.

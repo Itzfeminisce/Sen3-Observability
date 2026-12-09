@@ -10,7 +10,7 @@ describe('unreachableFromGitHub', () => {
       '192.168.1.20',
       '172.16.0.1',
       '172.31.255.1',
-      'rustrak.local',
+      'sen3.local',
       '[::1]',
     ]) {
       expect(unreachableFromGitHub(`http://${host}/api/github/webhook`)).toBe(

@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Rustrak",
-  "short_name": "Rustrak",
+  "name": "Sen3",
+  "short_name": "Sen3",
   "description": "Self-hosted error tracking compatible with Sentry SDKs",
   "start_url": "/",
   "scope": "/",

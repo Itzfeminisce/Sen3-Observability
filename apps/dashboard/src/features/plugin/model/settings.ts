@@ -1,5 +1,5 @@
 /**
- * The settings form Rustrak draws for every plugin, from the schema in its
+ * The settings form Sen3 draws for every plugin, from the schema in its
  * manifest: which fields go where, how they are labelled, and what a save
  * sends.
  */

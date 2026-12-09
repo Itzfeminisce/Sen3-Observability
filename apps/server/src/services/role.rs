@@ -82,7 +82,7 @@ impl Role {
     }
 }
 
-/// A stored row: one of Rustrak's permissions, or a plugin's.
+/// A stored row: one of Sen3's permissions, or a plugin's.
 enum Row {
     Core(Resource, Action),
     Plugin(PluginGrant),
@@ -101,7 +101,7 @@ fn parse_row(resource: &str, action: &str) -> Option<Row> {
     }))
 }
 
-/// Stored rows as Rustrak's permissions and the plugins'.
+/// Stored rows as Sen3's permissions and the plugins'.
 fn split_rows<'a>(
     rows: impl IntoIterator<Item = (&'a str, &'a str)>,
 ) -> (Vec<Permission>, Vec<PluginGrant>) {
@@ -499,7 +499,7 @@ impl RoleService {
         Ok(())
     }
 
-    /// The permissions a user was given directly: Rustrak's, and plugins'.
+    /// The permissions a user was given directly: Sen3's, and plugins'.
     pub async fn personal_permissions(
         pool: &DbPool,
         user_id: i32,

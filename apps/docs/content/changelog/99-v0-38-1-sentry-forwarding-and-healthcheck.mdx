@@ -8,10 +8,10 @@ tags: [sentry, projects, docker]
 
 ## Forward to Sentry
 
-A project can send every event it receives on to a Sentry DSN, so you can try Rustrak without leaving Sentry. Set it in the project's **Settings → SDK**.
+A project can send every event it receives on to a Sentry DSN, so you can try Sen3 without leaving Sentry. Set it in the project's **Settings → SDK**.
 
 - Sentry stores the same event the SDK would have sent: the items go unchanged, and the client's IP, browser and OS still describe the client
-- Events Rustrak drops for quotas, event limits or turned-off products still reach Sentry
+- Events Sen3 drops for quotas, event limits or turned-off products still reach Sentry
 - Best effort: the SDK never waits for it, failures are only logged, and at most 32 MB is in flight to Sentry
 - A Sentry on `localhost` or a private network is refused unless `RUSTRAK_ALERTS_ALLOW_PRIVATE_NETWORKS=on`
 - The Sentry DSN is guarded like the project's own: reading or changing it needs `client-keys` read

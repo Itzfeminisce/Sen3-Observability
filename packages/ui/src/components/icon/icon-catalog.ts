@@ -98,7 +98,7 @@ import type { IconComponent } from './icon';
  * The system's icon catalogue.
  *
  * Components and applications import from here, never from the library. The
- * name says what the icon *means* in Rustrak -- `issue`, `release`, `mute`,
+ * name says what the icon *means* in Sen3 -- `issue`, `release`, `mute`,
  * `overflow` -- not what it draws, so changing the glyph does not force anyone
  * who uses it to change anything.
  *
@@ -231,7 +231,7 @@ export const EnvironmentIcon = fromHugeicons('EnvironmentIcon', Server);
 export const MemberIcon = fromHugeicons('MemberIcon', User);
 export const TeamIcon = fromHugeicons('TeamIcon', Users);
 export const IntegrationsIcon = fromHugeicons('IntegrationsIcon', Plug);
-/** A plugin: what extends Rustrak from inside, where an integration connects out. */
+/** A plugin: what extends Sen3 from inside, where an integration connects out. */
 export const PluginsIcon = fromHugeicons('PluginsIcon', Puzzle);
 export const StorageIcon = fromHugeicons('StorageIcon', HardDrive);
 /** An API token: what lets something other than a person in. */

@@ -28,7 +28,7 @@ function declare(
   const named = (entry: string, name: string) => {
     if (name === 'mod' || name === 'lib') {
       throw new Error(
-        `${shown}/${entry}: Rustrak declares the modules of src/server; remove it`,
+        `${shown}/${entry}: Sen3 declares the modules of src/server; remove it`,
       );
     }
     if (!MODULE.test(name))

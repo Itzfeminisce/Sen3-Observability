@@ -36,14 +36,14 @@ pub struct Config {
     pub public_url: Option<String>,
     /// Directory where assembled source map files are stored on disk (CAS layout).
     pub sourcemap_storage_path: String,
-    /// `RUSTRAK_PLUGINS_DIR`: installed plugin packages, their compiled code
+    /// `SEN3_PLUGINS_DIR`: installed plugin packages, their compiled code
     /// and each plugin's own SQLite file. State to back up, like the database.
     pub plugins_dir: PathBuf,
-    /// The signed index of published plugins (`RUSTRAK_PLUGIN_REGISTRY`;
-    /// `off` turns it off). `https://` or `file://`.
+    /// The signed index of published plugins (`SEN3_PLUGIN_REGISTRY`,
+    /// `https://` or `file://`). None unless the operator sets one.
     pub plugin_registry: Option<String>,
-    /// Keys an index's signature may be made with (minisign, base64): the
-    /// official one, and any in `RUSTRAK_PLUGIN_REGISTRY_KEYS`.
+    /// Keys an index's signature may be made with (minisign, base64), from
+    /// `SEN3_PLUGIN_REGISTRY_KEYS`.
     pub plugin_registry_keys: Vec<String>,
     /// Budget for parsed source maps kept in memory across events, in bytes.
     pub sourcemap_cache_bytes: usize,
@@ -53,11 +53,10 @@ pub struct Config {
     /// Max distinct (release, environment) pairs tracked per project before folding into <overflow>.
     pub session_cardinality_cap: usize,
     pub dashboard: DashboardConfig,
-    pub telemetry: TelemetryConfig,
     /// The Prometheus scrape at `/metrics`. Off unless switched on: anyone who
     /// can reach the port can read it.
     pub metrics_enabled: bool,
-    /// `RUSTRAK_ALERTS_ALLOW_PRIVATE_NETWORKS`: alerts may reach loopback and
+    /// `SEN3_ALERTS_ALLOW_PRIVATE_NETWORKS`: alerts may reach loopback and
     /// private addresses. Off, since whoever configures an integration picks
     /// the URL the server calls (#504).
     pub alerts_allow_private_networks: bool,
@@ -67,11 +66,11 @@ pub struct Config {
     pub n_plus_one: NPlusOneConfig,
     /// `None` when SSO is not configured.
     pub oidc: Option<OidcConfig>,
-    /// `RUSTRAK_BOOTSTRAP_TOKEN`: the first API token of an empty install.
+    /// `SEN3_BOOTSTRAP_TOKEN`: the first API token of an empty install.
     pub bootstrap_token: Option<Secret>,
     /// `CREATE_SUPERUSER`, `email:password`.
     pub create_superuser: Option<Secret>,
-    /// `RUSTRAK_CONFIG`: the path of `rustrak.toml`, the declarative bootstrap
+    /// `SEN3_CONFIG`: the path of `rustrak.toml`, the declarative bootstrap
     /// file. None when unset or blank.
     pub config_file: Option<std::path::PathBuf>,
     /// `SEN3_SELF_DSN`: report this server's own failures to a project on it.
@@ -80,16 +79,6 @@ pub struct Config {
     pub self_environment: Option<String>,
     /// GitHub's REST API, or a GitHub Enterprise Server's.
     pub github_api_url: String,
-}
-
-/// The anonymous telemetry switches. Whether anything is actually sent is
-/// decided in `crate::telemetry`, which also needs to know whether a key was
-/// compiled into the binary.
-#[derive(Debug, Clone)]
-pub struct TelemetryConfig {
-    pub enabled: bool,
-    /// `DO_NOT_TRACK`, the cross-tool convention from consoledonottrack.com.
-    pub do_not_track: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -195,7 +184,7 @@ pub struct OidcConfig {
     /// Refuse password sign-in so SSO is the only way in. Startup rejects the
     /// switch when SSO is not configured: it would lock everyone out.
     pub disable_password_login: bool,
-    /// Skip Rustrak's own two-factor step after an SSO login whose ID token
+    /// Skip Sen3's own two-factor step after an SSO login whose ID token
     /// says the provider asked for several factors (`amr` holds `mfa`,
     /// RFC 8176). Off by default: then an account with two-factor sign-in on
     /// is asked for its code after SSO too.
@@ -275,19 +264,19 @@ impl std::fmt::Debug for OidcConfig {
 /// Sentry's defaults for its N+1 Query issue type.
 #[derive(Debug, Clone, PartialEq)]
 pub struct NPlusOneConfig {
-    /// `RUSTRAK_N_PLUS_ONE_DETECTION`: off, transactions are stored and nothing is
+    /// `SEN3_N_PLUS_ONE_DETECTION`: off, transactions are stored and nothing is
     /// looked for in them.
     pub enabled: bool,
-    /// `RUSTRAK_N_PLUS_ONE_MIN_REPEATS`: how many times in a row one query must run
+    /// `SEN3_N_PLUS_ONE_MIN_REPEATS`: how many times in a row one query must run
     /// (Sentry's `n_plus_one_db.count_threshold`).
     pub min_repeats: usize,
-    /// `RUSTRAK_N_PLUS_ONE_MIN_CYCLE_REPEATS`: how many times a loop of several
+    /// `SEN3_N_PLUS_ONE_MIN_CYCLE_REPEATS`: how many times a loop of several
     /// queries must run (Sentry's MN+1 `minimum_occurrences_of_pattern`).
     pub min_cycle_repeats: usize,
-    /// `RUSTRAK_N_PLUS_ONE_MIN_DURATION_MS`: the time the repeated spans must take
+    /// `SEN3_N_PLUS_ONE_MIN_DURATION_MS`: the time the repeated spans must take
     /// together (Sentry's `n_plus_one_db.duration_threshold`).
     pub min_duration_ms: f64,
-    /// `RUSTRAK_N_PLUS_ONE_MAX_EVENTS_PER_HOUR`: occurrences stored per issue and
+    /// `SEN3_N_PLUS_ONE_MAX_EVENTS_PER_HOUR`: occurrences stored per issue and
     /// hour. Past it the transaction is still stored, the occurrence is not,
     /// so a busy endpoint does not fill the events table.
     pub max_events_per_hour: u32,
@@ -308,7 +297,7 @@ impl Default for NPlusOneConfig {
 impl NPlusOneConfig {
     pub fn from_env() -> Result<Self, ConfigError> {
         let defaults = Self::default();
-        const MIN_DURATION_MS: &str = "RUSTRAK_N_PLUS_ONE_MIN_DURATION_MS";
+        const MIN_DURATION_MS: &str = "SEN3_N_PLUS_ONE_MIN_DURATION_MS";
         let min_duration_ms = env_number(MIN_DURATION_MS, defaults.min_duration_ms)?;
         // `NaN` and `inf` parse: one would turn the threshold off, the other
         // put it out of reach.
@@ -319,17 +308,17 @@ impl NPlusOneConfig {
             });
         }
         Ok(Self {
-            enabled: env_bool("RUSTRAK_N_PLUS_ONE_DETECTION", defaults.enabled)?,
+            enabled: env_bool("SEN3_N_PLUS_ONE_DETECTION", defaults.enabled)?,
             // Below two nothing repeats.
-            min_repeats: env_number("RUSTRAK_N_PLUS_ONE_MIN_REPEATS", defaults.min_repeats)?.max(2),
+            min_repeats: env_number("SEN3_N_PLUS_ONE_MIN_REPEATS", defaults.min_repeats)?.max(2),
             min_cycle_repeats: env_number(
-                "RUSTRAK_N_PLUS_ONE_MIN_CYCLE_REPEATS",
+                "SEN3_N_PLUS_ONE_MIN_CYCLE_REPEATS",
                 defaults.min_cycle_repeats,
             )?
             .max(2),
             min_duration_ms: min_duration_ms.max(0.0),
             max_events_per_hour: env_number(
-                "RUSTRAK_N_PLUS_ONE_MAX_EVENTS_PER_HOUR",
+                "SEN3_N_PLUS_ONE_MAX_EVENTS_PER_HOUR",
                 defaults.max_events_per_hour,
             )?,
         })
@@ -366,11 +355,8 @@ impl Default for Config {
             public_url: None,
             sourcemap_storage_path: "/data/sourcemaps".to_string(),
             plugins_dir: PathBuf::from("./plugin-data"),
-            plugin_registry: Some(crate::plugins::registry::OFFICIAL_INDEX.to_string()),
-            plugin_registry_keys: crate::plugins::registry::OFFICIAL_KEYS
-                .iter()
-                .map(|k| k.to_string())
-                .collect(),
+            plugin_registry: None,
+            plugin_registry_keys: Vec::new(),
             sourcemap_cache_bytes: DEFAULT_SOURCEMAP_CACHE_BYTES,
             max_chunk_size_bytes: 10 * 1024 * 1024,
             session_flush_interval_secs: 30,
@@ -379,10 +365,6 @@ impl Default for Config {
                 dir: "./static".to_string(),
                 enabled: true,
                 url: None,
-            },
-            telemetry: TelemetryConfig {
-                enabled: true,
-                do_not_track: false,
             },
             metrics_enabled: false,
             alerts_allow_private_networks: false,
@@ -428,10 +410,10 @@ impl Config {
             digest_memory_bytes: defaults.digest_memory_bytes,
             sourcemap_storage_path: env::var("SOURCEMAP_STORAGE_PATH")
                 .unwrap_or(defaults.sourcemap_storage_path),
-            plugins_dir: non_empty("RUSTRAK_PLUGINS_DIR")
+            plugins_dir: non_empty("SEN3_PLUGINS_DIR")
                 .map(PathBuf::from)
                 .unwrap_or(defaults.plugins_dir),
-            plugin_registry: match non_empty("RUSTRAK_PLUGIN_REGISTRY") {
+            plugin_registry: match non_empty("SEN3_PLUGIN_REGISTRY") {
                 Some(off) if off.eq_ignore_ascii_case("off") => None,
                 Some(url) => Some(url),
                 None => defaults.plugin_registry,
@@ -440,7 +422,7 @@ impl Config {
                 .plugin_registry_keys
                 .into_iter()
                 .chain(
-                    non_empty("RUSTRAK_PLUGIN_REGISTRY_KEYS")
+                    non_empty("SEN3_PLUGIN_REGISTRY_KEYS")
                         .into_iter()
                         .flat_map(|keys| {
                             keys.split(',')
@@ -469,18 +451,14 @@ impl Config {
                 defaults.session_cardinality_cap,
             )?,
             dashboard: DashboardConfig::from_env()?,
-            telemetry: TelemetryConfig::from_env()?,
-            metrics_enabled: env_bool("RUSTRAK_METRICS", false)?,
-            alerts_allow_private_networks: env_bool(
-                "RUSTRAK_ALERTS_ALLOW_PRIVATE_NETWORKS",
-                false,
-            )?,
+            metrics_enabled: env_bool("SEN3_METRICS", false)?,
+            alerts_allow_private_networks: env_bool("SEN3_ALERTS_ALLOW_PRIVATE_NETWORKS", false)?,
             smtp: SmtpSettings::from_env()?,
             n_plus_one: NPlusOneConfig::from_env()?,
             oidc: OidcConfig::from_env()?,
-            bootstrap_token: env::var("RUSTRAK_BOOTSTRAP_TOKEN").ok().map(Secret),
+            bootstrap_token: env::var("SEN3_BOOTSTRAP_TOKEN").ok().map(Secret),
             create_superuser: env::var("CREATE_SUPERUSER").ok().map(Secret),
-            config_file: non_empty("RUSTRAK_CONFIG").map(std::path::PathBuf::from),
+            config_file: non_empty("SEN3_CONFIG").map(std::path::PathBuf::from),
             self_dsn: non_empty("SEN3_SELF_DSN").map(Secret),
             self_environment: non_empty("SEN3_SELF_ENVIRONMENT"),
             github_api_url: non_empty("GITHUB_API_URL").unwrap_or(defaults.github_api_url),
@@ -519,25 +497,14 @@ impl Config {
     }
 }
 
-/// `RUSTRAK_LOG_TIMEZONE`, the IANA zone log timestamps are shown in.
+/// `SEN3_LOG_TIMEZONE`, the IANA zone log timestamps are shown in.
 /// Display-only: event and issue timestamps stay UTC. Read apart from
 /// [`Config::from_env`] because the logger starts before the configuration
 /// loads. `Err` holds a name that is not an IANA zone.
 pub fn log_timezone() -> Result<Option<Tz>, String> {
-    match env::var("RUSTRAK_LOG_TIMEZONE") {
+    match env::var("SEN3_LOG_TIMEZONE") {
         Ok(name) => Tz::from_str(&name).map(Some).map_err(|_| name),
         Err(_) => Ok(None),
-    }
-}
-
-impl TelemetryConfig {
-    pub fn from_env() -> Result<Self, ConfigError> {
-        Ok(Self {
-            enabled: env_bool("RUSTRAK_TELEMETRY", false)?,
-            // The convention is "set means opt out": a spelling we do not know
-            // still opts out rather than stopping the server.
-            do_not_track: env_bool("DO_NOT_TRACK", false).unwrap_or(true),
-        })
     }
 }
 
@@ -625,12 +592,11 @@ impl DatabaseConfig {
 impl DashboardConfig {
     pub fn from_env() -> Result<Self, ConfigError> {
         Ok(Self {
-            dir: non_empty("RUSTRAK_DASHBOARD_DIR")
-                .unwrap_or_else(|| Config::default().dashboard.dir),
+            dir: non_empty("SEN3_DASHBOARD_DIR").unwrap_or_else(|| Config::default().dashboard.dir),
             // A typo is refused rather than defaulted: one that silently left
             // the dashboard on would expose a UI the operator meant to keep
             // off the box.
-            enabled: env_bool("RUSTRAK_DASHBOARD", true)?,
+            enabled: env_bool("SEN3_DASHBOARD", true)?,
             url: url_from_env("DASHBOARD_URL"),
         })
     }
@@ -641,7 +607,7 @@ pub const DEFAULT_SOURCEMAP_CACHE_BYTES: usize = 64 * 1024 * 1024;
 
 /// The sender used when none is configured or the configured one does not
 /// parse.
-pub const DEFAULT_FROM: &str = "alerts@rustrak.local";
+pub const DEFAULT_FROM: &str = "alerts@sen3.local";
 
 /// How the connection to the SMTP server is encrypted (`SMTP_TLS`), like
 /// Sentry's `mail.use-tls` and `mail.use-ssl`.

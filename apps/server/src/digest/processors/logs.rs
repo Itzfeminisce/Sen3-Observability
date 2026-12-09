@@ -11,7 +11,7 @@ use uuid::Uuid;
 /// Expands the item container (`{"items":[OurLog, ...]}`) into individual rows
 /// in the dedicated `logs` table. Mirrors Relay's `LogsProcessor`, minus the
 /// Relay-only concerns (dynamic sampling, PII scrubbing, metric extraction) —
-/// Rustrak is the terminal store, not a forwarding Relay.
+/// Sen3 is the terminal store, not a forwarding Relay.
 pub struct LogsProcessor;
 
 /// Rows per INSERT: 12 binds each, far under SQLite's 32766 and Postgres's

@@ -1,5 +1,5 @@
 ---
-description: "Create and manage Rustrak projects: one per application, each with its own DSN, issues, logs, platform and settings."
+description: "Create and manage Sen3 projects: one per application, each with its own DSN, issues, logs, platform and settings."
 ---
 
 # Projects
@@ -10,14 +10,14 @@ A project is one application you monitor: a web app, an API, a worker. Each has 
 
 Go to **Projects → New Project**, pick the platform, give it a name and click **Create Project**. The slug is generated from the name; click **Edit slug** to choose your own. Two projects cannot share a slug.
 
-Rustrak then opens **Settings → SDK** with the DSN, the install command and a setup snippet for the platform you picked.
+Sen3 then opens **Settings → SDK** with the DSN, the install command and a setup snippet for the platform you picked.
 
 ## The DSN
 
 The DSN is the address a Sentry SDK sends to. It holds the project's public key and ID:
 
 ```text
-http://32159c3edfd340c28869ce39e4faaa48@rustrak.example.com/4
+http://32159c3edfd340c28869ce39e4faaa48@sen3.example.com/4
 ```
 
 The host comes from the server's [`PUBLIC_URL`](/configuration/environment#public_url). Find the DSN any time under the project's **Settings → SDK**.
@@ -39,7 +39,7 @@ The slug is in every issue's short ID (`STOREFRONT-1`), so renaming it renames t
 
 ## Turn products off
 
-**Settings → Data → Products** lists what the project keeps: User Feedback, Releases, Performance, Logs, Metrics, Crons and Agents. Issues are always on. Turning a product off removes it from the sidebar and drops its data as it arrives: the SDK keeps sending, Rustrak stops storing. What is already stored stays and shows again when you turn it back on. Turning Performance off turns Agents off too, since AI spans travel inside performance data.
+**Settings → Data → Products** lists what the project keeps: User Feedback, Releases, Performance, Logs, Metrics, Crons and Agents. Issues are always on. Turning a product off removes it from the sidebar and drops its data as it arrives: the SDK keeps sending, Sen3 stops storing. What is already stored stays and shows again when you turn it back on. Turning Performance off turns Agents off too, since AI spans travel inside performance data.
 
 Drag the products, or use the arrows, to set the order the sidebar lists them in.
 
@@ -47,7 +47,7 @@ Drag the products, or use the arrows, to set the order the sidebar lists them in
 
 ## Event limits
 
-**Settings → Data → Event limits** caps how many events the project stores per minute and per hour. Past a limit, Rustrak answers `429` and the SDK waits before sending more. Leave a field empty to use the server's limit, set in **Settings → Instance**; a project's limit can only be lower than the server's. The page also counts the events dropped by a limit.
+**Settings → Data → Event limits** caps how many events the project stores per minute and per hour. Past a limit, Sen3 answers `429` and the SDK waits before sending more. Leave a field empty to use the server's limit, set in **Settings → Instance**; a project's limit can only be lower than the server's. The page also counts the events dropped by a limit.
 
 ## Remove a project
 

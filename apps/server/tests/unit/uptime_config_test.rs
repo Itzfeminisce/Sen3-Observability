@@ -271,7 +271,7 @@ fn removing_a_repeated_header_needs_the_others_again() {
     assert_eq!(resent.headers[0].1, "b");
 }
 
-/// Rustrak sends its own `sentry-trace`; a second one would split the trace.
+/// Sen3 sends its own `sentry-trace`; a second one would split the trace.
 #[test]
 fn a_sentry_trace_header_is_refused() {
     let mut v = minimal();

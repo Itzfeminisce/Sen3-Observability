@@ -1,15 +1,15 @@
 {
   "name": "@rustrak/client",
   "version": "0.38.2",
-  "description": "Type-safe TypeScript client for the Rustrak self-hosted error tracking API",
-  "homepage": "https://rustrak.dev/sdks/client",
+  "description": "Type-safe TypeScript client for the Sen3 self-hosted error tracking API",
+  "homepage": "https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/sdks/client.mdx",
   "repository": {
     "type": "git",
-    "url": "https://github.com/rustrak/rustrak.git",
+    "url": "https://github.com/Itzfeminisce/sen3-observability.git",
     "directory": "packages/client"
   },
   "bugs": {
-    "url": "https://github.com/rustrak/rustrak/issues"
+    "url": "https://github.com/Itzfeminisce/sen3-observability/issues"
   },
   "publishConfig": {
     "access": "public"
@@ -33,7 +33,7 @@
   "scripts": {
     "build": "tsdown",
     "generate": "openapi-ts && node scripts/generate.ts",
-    "generate:check": "export RUSTRAK_CLIENT_OUT=node_modules/.cache/generated-check && openapi-ts && node scripts/generate.ts --check && diff -r $RUSTRAK_CLIENT_OUT src/generated",
+    "generate:check": "export SEN3_CLIENT_OUT=node_modules/.cache/generated-check && openapi-ts && node scripts/generate.ts --check && diff -r $SEN3_CLIENT_OUT src/generated",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "check-types": "tsc --noEmit",

@@ -9,7 +9,7 @@ use crate::routes::sessions;
 #[tool_router(router = session_tools, vis = "pub(super)")]
 impl RustrakMcp {
     #[tool(
-        description = "Get per-release health stats for a Rustrak project: crash-free session rate, crash-free user rate, and error/crash/abnormal counts. Paginated, ordered by session volume.",
+        description = "Get per-release health stats for a Sen3 project: crash-free session rate, crash-free user rate, and error/crash/abnormal counts. Paginated, ordered by session volume.",
         annotations(read_only_hint = true)
     )]
     async fn get_release_health(

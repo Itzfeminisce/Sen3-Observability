@@ -910,7 +910,7 @@ mod level2 {
 // Relay drops any attribute whose declared `type` disagrees with its `value`,
 // rather than repairing it (`normalize_attribute_types`,
 // relay-event-normalization/src/eap/mod.rs). Its own comment gives the reason:
-// downstream consumers require consistent shapes. Rustrak has such a consumer
+// downstream consumers require consistent shapes. Sen3 has such a consumer
 // (`models::transaction::span_attributes`), so it drops them too.
 
 #[test]

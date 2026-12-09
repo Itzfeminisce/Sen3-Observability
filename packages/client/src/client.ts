@@ -4,7 +4,7 @@ import type { ClientConfig } from './config.js';
 import type { RustrakError } from './errors.js';
 import { BINARY } from './generated/binary.gen.js';
 import { createClient, createConfig } from './generated/client/index.js';
-import { Rustrak } from './generated/sdk.gen.js';
+import { Sen3 } from './generated/sdk.gen.js';
 import { Err, Ok, type Result } from './result.js';
 import {
   createFetch,
@@ -50,11 +50,11 @@ type Resource<T, Name extends string> = {
  * Generated in `src/generated/`; this file only changes what a call returns.
  */
 export type RustrakClient = {
-  readonly [R in keyof Rustrak]: Resource<Rustrak[R], R & string>;
+  readonly [R in keyof Sen3]: Resource<Sen3[R], R & string>;
 };
 
 /**
- * Main Rustrak API client. Every method returns a `Result`; nothing throws for
+ * Main Sen3 API client. Every method returns a `Result`; nothing throws for
  * an expected failure.
  *
  * @example
@@ -78,7 +78,7 @@ export const RustrakClient = class {
 ) => RustrakClient;
 
 function createApi(config: ClientConfig): RustrakClient {
-  const sdk = new Rustrak({
+  const sdk = new Sen3({
     client: createClient(
       createConfig({
         baseUrl: config.baseUrl,
@@ -99,9 +99,9 @@ function createApi(config: ClientConfig): RustrakClient {
   });
 
   const api: Record<string, Record<string, unknown>> = {};
-  for (const name of Object.getOwnPropertyNames(Rustrak.prototype)) {
+  for (const name of Object.getOwnPropertyNames(Sen3.prototype)) {
     if (name === 'constructor') continue;
-    const resource = sdk[name as keyof Rustrak] as unknown as Record<
+    const resource = sdk[name as keyof Sen3] as unknown as Record<
       string,
       (options: object) => Promise<Outcome>
     >;

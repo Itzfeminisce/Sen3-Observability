@@ -150,7 +150,7 @@ mod level2 {
     #[tokio::test]
     async fn test_transaction_normalizes_trace_context_to_columns() {
         // Relay denormalizes contexts.trace.{op,status,span_id} and the trace_id
-        // into queryable columns. Rustrak must do the same so the list view can
+        // into queryable columns. Sen3 must do the same so the list view can
         // filter by op/status without parsing JSON on every row.
         let db = TestDb::new().await;
         let project = ProjectService::create(
@@ -314,7 +314,7 @@ mod level2 {
     #[tokio::test]
     async fn test_transaction_spans_extracted_to_indexed_rows() {
         // Relay extracts each span in the `spans` array into a standalone indexed
-        // row (DataCategory::SpanIndexed). Rustrak stores them in the `spans`
+        // row (DataCategory::SpanIndexed). Sen3 stores them in the `spans`
         // table, linked to the transaction, individually queryable by op/trace.
         let db = TestDb::new().await;
         let project = ProjectService::create(

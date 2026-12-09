@@ -11,8 +11,8 @@ export const GET: APIRoute = async ({
   site = new URL('https://rustrak.dev'),
 }) =>
   rss({
-    title: 'Rustrak Changelog',
-    description: 'Release notes and version history for the Rustrak project.',
+    title: 'Sen3 Changelog',
+    description: 'Release notes and version history for the Sen3 project.',
     site,
     // The canonical URLs end in one: GitHub Pages serves each page as a folder.
     trailingSlash: true,

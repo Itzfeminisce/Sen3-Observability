@@ -1,14 +1,14 @@
 ---
 version: v0.19.0
 title: Built-in MCP Server
-description: Rustrak serves MCP at /mcp, with OAuth sign-in for web assistants, and a client generated from the OpenAPI spec
+description: Sen3 serves MCP at /mcp, with OAuth sign-in for web assistants, and a client generated from the OpenAPI spec
 date: 2026-10-19
 tags: [server, dashboard, mcp, client]
 ---
 
 ## MCP at /mcp
 
-Rustrak now answers MCP clients itself. Claude, Cursor, VS Code and other
+Sen3 now answers MCP clients itself. Claude, Cursor, VS Code and other
 assistants connect to `https://<your-rustrak>/mcp`, with no package to install
 next to them.
 
@@ -16,7 +16,7 @@ next to them.
   While it is off, `/mcp` is a 404
 - The same tools `@rustrak/mcp` served, with the same names, acting with the
   permissions of whoever connected
-- Connect with an API token, or sign in to Rustrak and approve the assistant.
+- Connect with an API token, or sign in to Sen3 and approve the assistant.
   Web assistants such as claude.ai and ChatGPT use sign-in, which needs
   `PUBLIC_URL` set on the server
 - The settings page lists connected assistants and disconnects them

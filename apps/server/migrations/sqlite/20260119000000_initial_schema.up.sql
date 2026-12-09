@@ -1,4 +1,4 @@
--- Rustrak SQLite Schema
+-- Sen3 SQLite Schema
 -- Single migration covering the full schema (SQLite compatible)
 
 -- Schema info table for tracking metadata

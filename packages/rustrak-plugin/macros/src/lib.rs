@@ -294,7 +294,7 @@ pub fn task(attr: TokenStream, item: TokenStream) -> TokenStream {
 fn task_impl(args: &Args, func: &ItemFn) -> syn::Result<Tokens> {
     placed("task", "tasks")?;
     args.only(&[], &["setting"])?;
-    // Rustrak parses either at install; here each only has to fit the JSON
+    // Sen3 parses either at install; here each only has to fit the JSON
     // line.
     let fits =
         |s: &str| !(s.trim().is_empty() || s.contains(['"', '\\']) || s.contains(char::is_control));
@@ -369,7 +369,7 @@ fn task_impl(args: &Args, func: &ItemFn) -> syn::Result<Tokens> {
     })
 }
 
-/// `#[job]`: a function Rustrak runs after `ctx.enqueue("name", &payload)`,
+/// `#[job]`: a function Sen3 runs after `ctx.enqueue("name", &payload)`,
 /// in the project it was queued from. It takes `&Ctx` and `Json<T>` (the
 /// payload), in any order, and returns `Result<()>`.
 #[proc_macro_attribute]
@@ -428,7 +428,7 @@ const EVENT_KINDS: &[&str] = &[
 ];
 const EVENT_VERSION: u32 = 1;
 
-/// `#[on_event("issue.created")]`: a function Rustrak calls when that
+/// `#[on_event("issue.created")]`: a function Sen3 calls when that
 /// happens in a project the plugin is active in. It takes `&Ctx` and
 /// `Json<T>` (the event's data, `rustrak_plugin::events`) or `Body`, in any
 /// order, and returns `Result<()>`; an error has the event delivered again.

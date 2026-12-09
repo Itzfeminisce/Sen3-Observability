@@ -1,5 +1,5 @@
 //! Sends a project's incoming envelopes on to a Sentry DSN (#714), so someone
-//! trying Rustrak keeps their Sentry until they decide to switch.
+//! trying Sen3 keeps their Sentry until they decide to switch.
 //!
 //! Best effort: the SDK never waits for it and a failure is only logged.
 //! Relay accepts a forwarded envelope only with one auth, the target's key,
@@ -26,8 +26,8 @@ const FLOOR: usize = BUDGET / 32;
 const MAX_HEADER_SIZE: usize = 8 * 1024;
 
 /// Set on every forward. A request carrying it is never forwarded, so a DSN
-/// that leads back to a Rustrak cannot send an event round forever.
-pub const FORWARDED_HEADER: &str = "X-Rustrak-Forwarded";
+/// that leads back to a Sen3 cannot send an event round forever.
+pub const FORWARDED_HEADER: &str = "X-Sen3-Forwarded";
 
 /// Where a DSN's envelopes go, and the key they go with.
 pub struct Target {

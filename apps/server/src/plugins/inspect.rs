@@ -28,7 +28,7 @@ pub fn inspect(wasm: &[u8]) -> Result<Code, InspectError> {
     let mut code = Code::default();
     for payload in Parser::new(0).parse_all(wasm) {
         let payload =
-            payload.map_err(|e| InspectError(format!("not a Rustrak plugin component: {e}")))?;
+            payload.map_err(|e| InspectError(format!("not a Sen3 plugin component: {e}")))?;
         match payload {
             Payload::CustomSection(section) if section.name() == "rustrak:routes" => {
                 code.routes.extend(lines(section.name(), section.data())?);

@@ -52,7 +52,7 @@ pub const VALID_PLATFORMS: &[&str] = &[
 /// list is that one plus the 10 `VALID_PLATFORMS` entries Sentry omits from
 /// it (`perl`, `cfml`, `as3`, ...). Sentry's omission means auto-detection
 /// can write a platform its own settings picker then refuses to re-select;
-/// including them here keeps the invariant that anything Rustrak can
+/// including them here keeps the invariant that anything Sen3 can
 /// auto-detect stays selectable.
 pub const SELECTABLE_PLATFORMS: &[&str] = &[
     "android",

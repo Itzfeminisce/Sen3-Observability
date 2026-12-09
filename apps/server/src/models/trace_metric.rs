@@ -330,7 +330,7 @@ pub struct Arrival {
 const MIN_CLOCK_DRIFT: chrono::Duration = chrono::Duration::minutes(55);
 /// Relay's `max_secs_in_future`: a timestamp further ahead is read as drift.
 const MAX_IN_FUTURE: chrono::Duration = chrono::Duration::seconds(60);
-/// Relay rejects a timestamp older than the retention. Rustrak's retention
+/// Relay rejects a timestamp older than the retention. Sen3's retention
 /// counts from arrival, so this is the longest window anything reads
 /// metrics over: older than that, nothing could ever show it.
 const MAX_IN_PAST: chrono::Duration =

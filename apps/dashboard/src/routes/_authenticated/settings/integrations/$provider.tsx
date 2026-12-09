@@ -32,7 +32,7 @@ export const Route = createFileRoute(
   component: ProviderPage,
 });
 
-/** The provider the address names, if Rustrak has one by that name. */
+/** The provider the address names, if Sen3 has one by that name. */
 function useProvider() {
   const { provider } = Route.useParams();
   return alertProviders.find((p) => p.type === provider);
@@ -63,7 +63,7 @@ function Provider() {
 
   return (
     <>
-      <title>{`${provider.name} | Rustrak`}</title>
+      <title>{`${provider.name} | Sen3`}</title>
       <ProviderSettings
         provider={provider.type as ProviderType}
         name={provider.name}
@@ -94,7 +94,7 @@ function ProviderLoading() {
     <PageLoading>
       {provider ? (
         <>
-          <title>{`${provider.name} | Rustrak`}</title>
+          <title>{`${provider.name} | Sen3`}</title>
           <SettingsHeader
             title={provider.name}
             description={tAlerts(

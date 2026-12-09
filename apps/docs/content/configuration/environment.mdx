@@ -1,10 +1,10 @@
 ---
-description: "Every environment variable the Rustrak server reads, with defaults: database, PUBLIC_URL, SESSION_SECRET_KEY, email, retention and more."
+description: "Every environment variable the Sen3 server reads, with defaults: database, PUBLIC_URL, SESSION_SECRET_KEY, email, retention and more."
 ---
 
 # Environment Variables
 
-All configuration options for the Rustrak server. None is needed to start it
+All configuration options for the Sen3 server. None is needed to start it
 except `SESSION_SECRET_KEY` in production: the defaults run SQLite, serve the
 dashboard and listen on `8080`.
 
@@ -34,11 +34,11 @@ HOST=127.0.0.1  # loopback only, e.g. for local dev behind a local proxy
 
 ### PUBLIC_URL
 
-The address your SDKs and your team reach the server on. Rustrak writes it into every DSN and, unless `DASHBOARD_URL` says otherwise, into the issue links in alert notifications. Must include the scheme (`http://` or `https://`). Trailing slashes are stripped automatically.
+The address your SDKs and your team reach the server on. Sen3 writes it into every DSN and, unless `DASHBOARD_URL` says otherwise, into the issue links in alert notifications. Must include the scheme (`http://` or `https://`). Trailing slashes are stripped automatically.
 
 ```bash
 # Production (behind reverse proxy)
-PUBLIC_URL=https://rustrak.example.com
+PUBLIC_URL=https://sen3.example.com
 
 # Self-hosted with custom port
 PUBLIC_URL=http://192.168.1.10:9090
@@ -140,8 +140,8 @@ and troubleshooting.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `OIDC_ISSUER_URL` | *(disabled)* | Provider issuer URL used for discovery |
-| `OIDC_CLIENT_ID` | *(required)* | Client ID issued to Rustrak |
-| `OIDC_CLIENT_SECRET` | *(required)* | Client secret issued to Rustrak |
+| `OIDC_CLIENT_ID` | *(required)* | Client ID issued to Sen3 |
+| `OIDC_CLIENT_SECRET` | *(required)* | Client secret issued to Sen3 |
 | `OIDC_REDIRECT_URL` | *(required)* | Exact callback URL, ending in `/auth/sso/callback` |
 | `OIDC_PROVIDER_NAME` | `SSO` | Label on the login button |
 | `OIDC_SCOPES` | `openid email profile` | Space-separated scopes |
@@ -154,7 +154,7 @@ and troubleshooting.
 | `OIDC_GROUP_ROLES` | *(none)* | `;`-separated `<group>=<role>[@<project slug>]` entries that give roles from groups. See [Project roles from provider groups](/configuration/sso#project-roles-from-provider-groups) |
 | `OIDC_ADDITIONAL_TRUSTED_AUDIENCES` | *(none)* | Comma-separated audiences an ID token may carry besides the client ID |
 | `OIDC_DISABLE_PASSWORD_LOGIN` | `false` | Refuse password sign-in, leaving SSO as the only way in |
-| `OIDC_TRUST_PROVIDER_MFA` | `false` | Skip Rustrak's two-factor code after an SSO login the provider reports as multi-factor (`amr` holds `mfa`) |
+| `OIDC_TRUST_PROVIDER_MFA` | `false` | Skip Sen3's two-factor code after an SSO login the provider reports as multi-factor (`amr` holds `mfa`) |
 
 ## Database
 
@@ -292,7 +292,7 @@ it (a constraint, a value out of range, a value too big). Anything else (a
 busy, unreachable or read-only database, a full disk, a file that cannot be
 read right now, a missing table or permission) is retried for as long as it
 takes, so neither an outage nor a broken upgrade moves the backlog. A file
-whose record was written by another Rustrak version, or that the server is
+whose record was written by another Sen3 version, or that the server is
 not allowed to open, is left where it is, logged once and no longer counted
 as waiting. The count is kept in memory, so a
 restart gives each file five more tries.
@@ -304,7 +304,7 @@ event over the rate limit, counted in the project's `rate_limited_event_count`.
 
 ### SOURCEMAP_STORAGE_PATH
 
-Where Rustrak stores source map chunks uploaded by Sentry SDKs. The default is inside the `/data` volume, so with `-v rustrak_data:/data` they persist with no setting. Chunks are stored in a content-addressable layout: a SHA-1 hash like `abc123...` is written to `{SOURCEMAP_STORAGE_PATH}/ab/c123....map`.
+Where Sen3 stores source map chunks uploaded by Sentry SDKs. The default is inside the `/data` volume, so with `-v rustrak_data:/data` they persist with no setting. Chunks are stored in a content-addressable layout: a SHA-1 hash like `abc123...` is written to `{SOURCEMAP_STORAGE_PATH}/ab/c123....map`.
 
 ```bash
 SOURCEMAP_STORAGE_PATH=/var/lib/rustrak/sourcemaps
@@ -312,7 +312,7 @@ SOURCEMAP_STORAGE_PATH=/var/lib/rustrak/sourcemaps
 
 ### SOURCEMAP_CACHE_MB
 
-Once a source map has been read and parsed for one event, Rustrak keeps the parsed form in memory so the next event that hits the same file skips both steps. This budget caps that memory, measured as the size of the source map files it holds, and the least recently used map is dropped first. A map larger than the whole budget is never kept.
+Once a source map has been read and parsed for one event, Sen3 keeps the parsed form in memory so the next event that hits the same file skips both steps. This budget caps that memory, measured as the size of the source map files it holds, and the least recently used map is dropped first. A map larger than the whole budget is never kept.
 
 ```bash
 SOURCEMAP_CACHE_MB=64
@@ -331,7 +331,7 @@ Global SMTP settings for email notifications and team invitations. Alert channel
 | `SMTP_TLS` | by port | `starttls`, `tls` (SSL) or `none`. Unset: `tls` on port 465, `starttls` elsewhere. `none` is for a relay on a trusted network or a local test server |
 | `SMTP_USERNAME` | - | SMTP username |
 | `SMTP_PASSWORD` | - | SMTP password |
-| `SMTP_FROM` | `alerts@rustrak.local` | Default sender address |
+| `SMTP_FROM` | `alerts@sen3.local` | Default sender address |
 
 ## Bootstrap
 
@@ -372,7 +372,7 @@ curl http://localhost:8080/metrics
 |----------|---------|-------------|
 | `RUSTRAK_ALERTS_ALLOW_PRIVATE_NETWORKS` | `off` | `on` lets alerts reach loopback and private addresses |
 
-Webhook and Slack alerts only go to addresses on the public internet. A URL that is, or resolves to, a loopback, private, link-local (cloud metadata) or reserved address fails with "Destination not allowed", and redirects are not followed. Alerts connect directly and ignore `HTTP_PROXY`, `HTTPS_PROXY` and `ALL_PROXY`, since a proxy would resolve the host where Rustrak cannot check it. Whoever configures an integration picks the URL the server calls, so without this check they could reach services on the server's own network.
+Webhook and Slack alerts only go to addresses on the public internet. A URL that is, or resolves to, a loopback, private, link-local (cloud metadata) or reserved address fails with "Destination not allowed", and redirects are not followed. Alerts connect directly and ignore `HTTP_PROXY`, `HTTPS_PROXY` and `ALL_PROXY`, since a proxy would resolve the host where Sen3 cannot check it. Whoever configures an integration picks the URL the server calls, so without this check they could reach services on the server's own network.
 
 If your chat server or automation tool runs on your own network, for example an internal Mattermost or n8n, turn this on:
 
@@ -417,7 +417,7 @@ Either variable on its own is enough to turn it off. What the report contains, f
 
 ```bash
 SESSION_SECRET_KEY=generate-your-own-with-openssl-rand-hex-32
-PUBLIC_URL=https://rustrak.example.com
+PUBLIC_URL=https://sen3.example.com
 SSL_PROXY=true
 ```
 
@@ -433,7 +433,7 @@ SSL_PROXY=true
 SESSION_SECRET_KEY=generate-your-own-with-openssl-rand-hex-32
 
 # Server: SDKs, the dashboard and alert links all use this address
-PUBLIC_URL=https://rustrak.example.com
+PUBLIC_URL=https://sen3.example.com
 RUST_LOG=info
 
 # Database Pool

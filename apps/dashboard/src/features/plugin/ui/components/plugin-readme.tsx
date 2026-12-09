@@ -5,7 +5,7 @@ import remarkGfm from 'remark-gfm';
 /**
  * A plugin's README, as its page in the catalog. It comes from a package
  * someone else wrote: no raw HTML is rendered (react-markdown's default),
- * links open away from Rustrak, and images show their text instead of
+ * links open away from Sen3, and images show their text instead of
  * fetching from wherever the README points.
  */
 export function PluginReadme({

@@ -39,7 +39,7 @@ function DataSettingsPage() {
 
   return (
     <>
-      <title>{`${t('data.title')} | Rustrak`}</title>
+      <title>{`${t('data.title')} | Sen3`}</title>
       <SettingsHeader
         title={t('data.title')}
         description={t('data.subtitle')}
@@ -68,7 +68,7 @@ function DataSettingsLoading() {
   const tLimits = useTranslations('projects.rateLimits');
   return (
     <PageLoading>
-      <title>{`${t('data.title')} | Rustrak`}</title>
+      <title>{`${t('data.title')} | Sen3`}</title>
       <SettingsHeader
         title={t('data.title')}
         description={t('data.subtitle')}

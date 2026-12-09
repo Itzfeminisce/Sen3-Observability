@@ -1,5 +1,5 @@
 ---
-description: "Call other services from a Rustrak plugin with ctx.fetch: read an API and store the result, the hosts it may call, hosts the admin adds, redirects, timeouts and size limits."
+description: "Call other services from a Sen3 plugin with ctx.fetch: read an API and store the result, the hosts it may call, hosts the admin adds, redirects, timeouts and size limits."
 ---
 
 # Outbound HTTP
@@ -83,7 +83,7 @@ fn send_report(ctx: &Ctx, report: Json<Report>) -> Result<()> {
 }
 ```
 
-Returning an `Error` makes Rustrak try the job again, 1 minute and then 4 minutes later. A `4xx` or `5xx` is still a response, so the job checks `status` itself.
+Returning an `Error` makes Sen3 try the job again, 1 minute and then 4 minutes later. A `4xx` or `5xx` is still a response, so the job checks `status` itself.
 
 ### In a task
 
@@ -130,7 +130,7 @@ capabilities.allowed_hosts "https://api.example.com" must be a host, *.domain or
 
 An IPv6 address cannot be named. Only `*` reaches one.
 
-Rustrak checks the host by its name, before it connects, and does not look at the address the name resolves to. It does not block private networks either: a plugin allowed `*`, or `10.0.0.5`, reaches your internal services.
+Sen3 checks the host by its name, before it connects, and does not look at the address the name resolves to. It does not block private networks either: a plugin allowed `*`, or `10.0.0.5`, reaches your internal services.
 
 Installing a plugin grants its hosts, with no prompt. Once it is installed, its page in **Settings → Plugins** lists them under **Access**, as **Calls out to**. Uninstall a plugin whose list you do not want.
 
@@ -157,7 +157,7 @@ status.example.com, *.example.org
 api.internal.example
 ```
 
-Rustrak checks each host when the form is saved and refuses the value, on that field, if one is not a host: `https://status.example.com is not a host, *.domain or *: no scheme, port or path`. It reads the setting at every request, so a host added or removed applies from the plugin's next call.
+Sen3 checks each host when the form is saved and refuses the value, on that field, if one is not a host: `https://status.example.com is not a host, *.domain or *: no scheme, port or path`. It reads the setting at every request, so a host added or removed applies from the plugin's next call.
 
 The setting must be a `text` setting with `scope: 'instance'`, the default. A project setting or another type is refused when the plugin is installed. Fixed hosts and settings can go in the same list: `allowedHosts: ['api.example.com', { setting: 'extraHosts' }]`.
 
@@ -175,7 +175,7 @@ Until the admin writes a host, every request of a plugin with no fixed hosts fai
 | `.timeout(duration)` | How long to wait for the whole response |
 | `.send()` | Sends it and reads the whole response |
 
-The URL must be `http` or `https`. Rustrak sends no cookies, credentials or `user-agent` of its own: set the headers the other service expects, such as an API key.
+The URL must be `http` or `https`. Sen3 sends no cookies, credentials or `user-agent` of its own: set the headers the other service expects, such as an API key.
 
 ## The response
 
@@ -190,7 +190,7 @@ The URL must be `http` or `https`. Rustrak sends no cookies, credentials or `use
 | `text()` | The body as a `String`. Invalid UTF-8 is replaced |
 | `json::<T>()` | The body parsed as `T`. A body that does not parse is an `Error` |
 
-Rustrak follows up to 10 redirects. Each one is checked like the first request, so a server cannot send the plugin to a host it does not allow. If `api.example.com` redirects to `cdn.example.net` and only the first is allowed, the request ends in an error.
+Sen3 follows up to 10 redirects. Each one is checked like the first request, so a server cannot send the plugin to a host it does not allow. If `api.example.com` redirects to `cdn.example.net` and only the first is allowed, the request ends in an error.
 
 ## Errors
 
@@ -198,14 +198,14 @@ A request that gets no response returns a `FetchError`. Its message says why:
 
 | Message | When |
 |---|---|
-| `<host> is not among the hosts this plugin allows` | The host, or a redirect's, is not allowed. Rustrak never connected to it |
+| `<host> is not among the hosts this plugin allows` | The host, or a redirect's, is not allowed. Sen3 never connected to it |
 | `this plugin declares no hosts it may call` | The config has no `network` |
 | `the request timed out` | The timeout, or the call's own time, ran out |
 | `the response is over 5 MB` | The body is larger than 5 MB |
 | The URL, method or header, and what is wrong with it | The request is not a valid one |
 | The reason | No connection: DNS, TLS or a reset |
 
-`is_timeout()` and `is_connection()` tell the cases apart in code. With `?`, a `FetchError` becomes a `500`, and its message goes to Rustrak's log, not to the caller. Match on it when the failure is what you are measuring, as an uptime check does:
+`is_timeout()` and `is_connection()` tell the cases apart in code. With `?`, a `FetchError` becomes a `500`, and its message goes to Sen3's log, not to the caller. Match on it when the failure is what you are measuring, as an uptime check does:
 
 ```rust
 let outcome = match ctx.fetch("GET", url).timeout(Duration::from_secs(10)).send() {
@@ -230,4 +230,4 @@ Tasks and jobs run one at a time across every plugin. A task waiting on a slow s
 | Redirects | 10 |
 | Time | What is left of the call: 2 seconds in a route, 30 in a task or job |
 
-Outbound HTTP needs Rustrak 0.37.0 or later, like [scheduled tasks](/plugins/tasks) and [background jobs](/plugins/jobs).
+Outbound HTTP needs Sen3 0.37.0 or later, like [scheduled tasks](/plugins/tasks) and [background jobs](/plugins/jobs).

@@ -31,7 +31,7 @@ const RINGS = [
 ];
 
 /**
- * The SDKs that report to Rustrak, circling it and striking it with light
+ * The SDKs that report to Sen3, circling it and striking it with light
  * (`login-strikes.ts`). Each ring turns as one, and each tile turns back at the
  * same speed so its logo stays upright.
  */

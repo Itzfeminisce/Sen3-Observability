@@ -5,7 +5,6 @@ use rustrak::bootstrap::{self, file::BootstrapFile};
 use rustrak::config;
 use rustrak::db;
 use rustrak::services::AuthTokenService;
-use rustrak::telemetry::TelemetryStatus;
 
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
@@ -36,7 +35,7 @@ fn main() -> std::io::Result<()> {
         .init();
     if let Err(name) = log_timezone {
         log::warn!(
-            "RUSTRAK_LOG_TIMEZONE=\"{name}\" is not a recognized IANA timezone name; falling back to UTC"
+            "SEN3_LOG_TIMEZONE=\"{name}\" is not a recognized IANA timezone name; falling back to UTC"
         );
     }
 
@@ -66,7 +65,7 @@ async fn serve(
 ) -> std::io::Result<()> {
     // Held for the life of the server: dropping it flushes pending reports.
     let _self_report = rustrak::self_report::init(&config);
-    log::info!("Starting Rustrak server on {}:{}", config.host, config.port);
+    log::info!("Starting Sen3 server on {}:{}", config.host, config.port);
     rustrak::services::notification::allow_private_destinations(
         config.alerts_allow_private_networks,
     );
@@ -90,10 +89,10 @@ async fn serve(
     #[cfg(feature = "sqlite")]
     match rustrak::db::maintenance::compaction(&db_pool).await {
         Ok(compaction) if compaction.needed => log::warn!(
-            "This SQLite database was created by an earlier version of Rustrak and \
+            "This SQLite database was created by an earlier version of Sen3 and \
              never gives deleted data's space back to the disk ({} MiB could be freed \
              now). Compact it once from Settings > Storage; databases created by this \
-             version never need it. https://rustrak.dev/configuration/database",
+             version never need it.",
             compaction.reclaimable_bytes.unwrap_or(0) / (1024 * 1024)
         ),
         Ok(_) => {}
@@ -148,21 +147,9 @@ async fn serve(
     match &state.dashboard {
         Some(found) => log::info!("Serving the dashboard from {}", found.root().display()),
         None if !dashboard_enabled => {
-            log::info!("Dashboard switched off by RUSTRAK_DASHBOARD — serving the API only")
+            log::info!("Dashboard switched off by SEN3_DASHBOARD — serving the API only")
         }
         None => log::info!("No dashboard build at {dashboard_dir} — serving the API only"),
-    }
-    match **state.telemetry_status {
-        TelemetryStatus::Enabled { .. } => {
-            let instance = rustrak::telemetry::instance_id(&db_pool)
-                .await
-                .unwrap_or_else(|_| "unknown".to_string());
-            log::info!(
-                "Anonymous telemetry is on (instance {instance}). Unset RUSTRAK_TELEMETRY to disable it. \
-                 https://rustrak.dev/configuration/telemetry"
-            );
-        }
-        TelemetryStatus::Disabled(why) => log::info!("Telemetry is off: {why}."),
     }
     if metrics_enabled {
         log::info!("Prometheus metrics enabled at /metrics");
@@ -254,7 +241,7 @@ async fn stop_signal() -> i32 {
     }
 }
 
-/// Reads `rustrak.toml` when `RUSTRAK_CONFIG` names one, before the database
+/// Reads `rustrak.toml` when `SEN3_CONFIG` names one, before the database
 /// is opened: a mistake in it stops the server before anything is written.
 fn load_bootstrap_file(config: &config::Config) -> std::io::Result<Option<BootstrapFile>> {
     let Some(path) = &config.config_file else {

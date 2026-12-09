@@ -43,7 +43,7 @@ The migration fills the new column for the last two days of events only, since t
 
 **The problem.** Eight issue lists loaded at the same time were about nine times slower than one. A profile showed the server's threads asleep in `__psynch_mutexwait`, waiting for a *mutex*: a lock only one thread can hold at a time.
 
-The locks were inside SQLite. Rustrak uses the SQLite bundled with `sqlx`, and that build is compiled with two features that each put a global lock on a hot path: `SQLITE_ENABLE_MEMORY_MANAGEMENT`, which puts every connection's page cache behind one lock, and memory statistics, which takes another lock on every allocation. Both exist so an application can ask SQLite to free memory across connections. Rustrak never does.
+The locks were inside SQLite. Sen3 uses the SQLite bundled with `sqlx`, and that build is compiled with two features that each put a global lock on a hot path: `SQLITE_ENABLE_MEMORY_MANAGEMENT`, which puts every connection's page cache behind one lock, and memory statistics, which takes another lock on every allocation. Both exist so an application can ask SQLite to free memory across connections. Sen3 never does.
 
 **The fix.** Compile the bundled SQLite without them, in `apps/server/.cargo/config.toml`:
 

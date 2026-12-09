@@ -1,6 +1,6 @@
 # Hello
 
-The smallest Rustrak plugin. It counts hits per project and is the fixture
+The smallest Sen3 plugin. It counts hits per project and is the fixture
 the server's plugin tests run against.
 
 ## What it adds
@@ -12,7 +12,7 @@ the server's plugin tests run against.
 ## Sending a hit
 
 ```bash
-curl -X POST "https://rustrak.example.com/api/projects/1/plugins/hello/hit?sentry_key=<key>" \
+curl -X POST "https://sen3.example.com/api/projects/1/plugins/hello/hit?sentry_key=<key>" \
   --data '/pricing'
 ```
 
@@ -24,4 +24,4 @@ curl -X POST "https://rustrak.example.com/api/projects/1/plugins/hello/hit?sentr
 | Signing token | Instance | not set |
 | Longest path | Each project | `200` |
 
-> Hits are kept: the retention on Rustrak's Storage page does not reach a plugin's own data.
+> Hits are kept: the retention on Sen3's Storage page does not reach a plugin's own data.

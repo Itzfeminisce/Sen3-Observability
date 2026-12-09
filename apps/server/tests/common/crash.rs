@@ -84,21 +84,20 @@ fn spawn(dir: &Path, failpoint: Option<&str>) -> Server {
         .current_dir(dir)
         .env("DATABASE_URL", database_url(dir))
         .env("INGEST_DIR", dir.join("ingest"))
-        .env("RUSTRAK_PLUGINS_DIR", dir.join("plugins"))
+        .env("SEN3_PLUGINS_DIR", dir.join("plugins"))
         .env("HOST", "127.0.0.1")
         .env("PORT", port.to_string())
-        .env("RUSTRAK_TELEMETRY", "false")
-        .env("RUSTRAK_DASHBOARD", "off")
+        .env("SEN3_DASHBOARD", "off")
         .env("RUST_LOG", "warn")
         // The alert case's webhook listens on loopback.
-        .env("RUSTRAK_ALERTS_ALLOW_PRIVATE_NETWORKS", "true")
-        .env_remove("RUSTRAK_FAILPOINT")
+        .env("SEN3_ALERTS_ALLOW_PRIVATE_NETWORKS", "true")
+        .env_remove("SEN3_FAILPOINT")
         .stdout(Stdio::null())
         .stderr(log);
     if let Some(name) = failpoint {
         command
-            .env("RUSTRAK_FAILPOINT", name)
-            .env("RUSTRAK_FAILPOINT_HIT", hit(name).to_string());
+            .env("SEN3_FAILPOINT", name)
+            .env("SEN3_FAILPOINT_HIT", hit(name).to_string());
     }
     Server {
         child: command.spawn().expect("spawn the server binary"),

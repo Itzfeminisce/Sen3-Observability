@@ -292,7 +292,7 @@ export function MobileHeading({
   }
 
   return (
-    <Link href="/projects" aria-label="Rustrak" className="flex items-center">
+    <Link href="/projects" aria-label="Sen3" className="flex items-center">
       <Wordmark still className="h-wordmark w-auto text-fg" />
     </Link>
   );

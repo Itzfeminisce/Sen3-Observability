@@ -78,7 +78,7 @@ pub struct GitHubStatus {
     pub issue_template: IssueTemplate,
 }
 
-/// What a GitHub issue Rustrak opens starts with. A project's template goes
+/// What a GitHub issue Sen3 opens starts with. A project's template goes
 /// on top of the instance's: its labels add to them, and its title prefix
 /// and body footer replace theirs unless empty.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -86,7 +86,7 @@ pub struct GitHubStatus {
 pub struct IssueTemplate {
     #[serde(default)]
     pub labels: Vec<String>,
-    /// Put before the Rustrak issue's title, e.g. `[Rustrak] `.
+    /// Put before the Sen3 issue's title, e.g. `[Sen3] `.
     #[serde(default)]
     pub title_prefix: String,
     /// Markdown appended to the body, e.g. `cc @acme/oncall`. At most 10000
@@ -244,7 +244,7 @@ pub struct IssueGitHub {
 #[derive(Debug, Default, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct CreateGitHubIssue {
-    /// Defaults to the Rustrak issue's title.
+    /// Defaults to the Sen3 issue's title.
     #[serde(default)]
     pub title: Option<String>,
     /// Defaults to a link back, the latest event's exceptions (else its
@@ -255,7 +255,7 @@ pub struct CreateGitHubIssue {
     /// Defaults to the templates' labels; `[]` sends none.
     #[serde(default)]
     pub labels: Option<Vec<String>>,
-    /// A GitHub login. Defaults to the Rustrak assignee's; `""` sends none.
+    /// A GitHub login. Defaults to the Sen3 assignee's; `""` sends none.
     #[serde(default)]
     pub assignee: Option<String>,
 }
@@ -268,7 +268,7 @@ pub struct GitHubIssueDraft {
     pub title: String,
     pub body: String,
     pub labels: Vec<String>,
-    /// The Rustrak assignee's GitHub login, if they set one.
+    /// The Sen3 assignee's GitHub login, if they set one.
     #[cfg_attr(feature = "openapi", schema(required))]
     pub assignee: Option<String>,
     /// The logins GitHub lets the repository's issues be assigned to.

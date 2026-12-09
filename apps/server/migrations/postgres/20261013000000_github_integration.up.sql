@@ -1,6 +1,6 @@
 -- GitHub integration. One GitHub App per instance (created through the
 -- manifest flow), its installations, the repository each project points at,
--- the GitHub issues linked to Rustrak issues, and the commits seen on push.
+-- the GitHub issues linked to Sen3 issues, and the commits seen on push.
 CREATE TABLE github_app (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     app_id BIGINT NOT NULL,
@@ -66,5 +66,5 @@ CREATE TABLE repo_commits (
 );
 CREATE INDEX idx_repo_commits_time ON repo_commits(repo_full_name, committed_at DESC);
 
--- Lets GitHub assignees and Rustrak users find each other.
+-- Lets GitHub assignees and Sen3 users find each other.
 ALTER TABLE users ADD COLUMN github_login TEXT;

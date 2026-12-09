@@ -4,7 +4,7 @@
 //! `monitors/logic/incidents.py` (thresholds and recovery) and
 //! `monitors/clock_tasks/check_missed.py` / `check_timeout.py` (the sweep).
 //! Sentry drives the sweep from a Kafka-timestamp clock to survive ingest
-//! backlogs across partitions; one Rustrak process ingests synchronously, so
+//! backlogs across partitions; one Sen3 process ingests synchronously, so
 //! the wall clock is the clock.
 
 use chrono::{DateTime, Duration, DurationRound, Utc};

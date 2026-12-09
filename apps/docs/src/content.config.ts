@@ -12,7 +12,7 @@ const blog = defineCollection({
     title: z.string(),
     description: z.string(),
     date: z.coerce.date(),
-    author: z.string().default('Rustrak Team'),
+    author: z.string().default('Sen3 Team'),
     tags: z.array(z.string()).default([]),
     draft: z.boolean().default(false),
   }),

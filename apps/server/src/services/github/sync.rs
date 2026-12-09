@@ -1,8 +1,8 @@
-//! What Rustrak does on GitHub: open and link issues, and mirror status,
-//! comments and assignees onto the GitHub issues linked to a Rustrak issue.
+//! What Sen3 does on GitHub: open and link issues, and mirror status,
+//! comments and assignees onto the GitHub issues linked to a Sen3 issue.
 //!
 //! The mirroring runs off the request path: a slow or unreachable GitHub must
-//! never fail or delay the change a person made in Rustrak.
+//! never fail or delay the change a person made in Sen3.
 
 use std::collections::HashSet;
 use std::future::Future;
@@ -60,7 +60,7 @@ pub async fn draft(
 ) -> AppResult<GitHubIssueDraft> {
     let template = GitHubService::effective_issue_template(pool, project.id).await?;
     let url = AlertService::build_issue_url(dashboard_url, project.id, issue.id);
-    let header = format!("Rustrak Issue: [{}]({url})", issue.short_id(&project.slug));
+    let header = format!("Sen3 Issue: [{}]({url})", issue.short_id(&project.slug));
     let mut text = EventService::latest_for_issue(pool, issue.id)
         .await?
         .map(|event| event_text(&event.data))
@@ -133,7 +133,7 @@ pub async fn create_issue(
     record_link(pool, issue.id, user_id, &link, "created").await;
     // A status change made while GitHub was answering found no link to
     // mirror onto. Only that one: an issue opened for an already resolved
-    // Rustrak issue stays open, as it was asked for.
+    // Sen3 issue stays open, as it was asked for.
     let now = crate::services::IssueService::get_by_id(pool, issue.id).await?;
     if now.status != issue.status {
         spawn("status sync", mirror_status(pool.clone(), issue.id));
@@ -174,7 +174,7 @@ pub async fn link_issue(
     record_link(pool, issue.id, user_id, &link, "linked").await;
     let url = AlertService::build_issue_url(dashboard_url, project.id, issue.id);
     let note = format!(
-        "Linked to Rustrak issue [{}]({url}).",
+        "Linked to Sen3 issue [{}]({url}).",
         issue.short_id(&project.slug)
     );
     if let Err(e) = client
@@ -217,7 +217,7 @@ async fn mirror_targets(
         .map(|(app, installation_id, _)| (app, installation_id, links)))
 }
 
-/// Closes (or reopens) the linked GitHub issues to match the Rustrak issue's
+/// Closes (or reopens) the linked GitHub issues to match the Sen3 issue's
 /// status as it is now. Ignored issues leave GitHub alone.
 ///
 /// A change made while GitHub was answering may have been skipped by its own
@@ -275,7 +275,7 @@ async fn github_login(pool: &DbPool, user_id: i32) -> AppResult<Option<String>> 
     Ok(login.and_then(|(l,)| l).filter(|l| !l.is_empty()))
 }
 
-/// Copies a Rustrak comment onto the linked GitHub issues. The author shows
+/// Copies a Sen3 comment onto the linked GitHub issues. The author shows
 /// as their GitHub login, never their email: linked repositories can be public.
 pub async fn mirror_comment(
     pool: DbPool,
@@ -290,9 +290,9 @@ pub async fn mirror_comment(
         Some(id) => github_login(&pool, id).await?.map(|l| format!("@{l}")),
         None => None,
     }
-    .unwrap_or_else(|| "A Rustrak user".to_string());
+    .unwrap_or_else(|| "A Sen3 user".to_string());
     let client = GitHubClient::new(&app);
-    let body = format!("**{author}** commented in Rustrak:\n\n{text}");
+    let body = format!("**{author}** commented in Sen3:\n\n{text}");
     for link in &links {
         skip_failed(
             link,
@@ -304,7 +304,7 @@ pub async fn mirror_comment(
     Ok(())
 }
 
-/// Assigns the linked GitHub issues to the Rustrak assignee's GitHub login,
+/// Assigns the linked GitHub issues to the Sen3 assignee's GitHub login,
 /// or clears them when the issue is unassigned. An assignee without a GitHub
 /// login set leaves GitHub alone, and so does one that is not a user, and so
 /// does `except`, the GitHub issue the change came from.
@@ -358,7 +358,7 @@ pub async fn mirror_assignee(
     }
 }
 
-/// The Rustrak issues an `auto_create` is opening a GitHub issue for right now.
+/// The Sen3 issues an `auto_create` is opening a GitHub issue for right now.
 // ponytail: in memory, fine for one process per database (the only deployment).
 static OPENING: LazyLock<Mutex<HashSet<Uuid>>> = LazyLock::new(Default::default);
 
@@ -374,7 +374,7 @@ fn claim_opening(issue_id: Uuid) -> Option<DropGuard<Uuid, impl FnOnce(Uuid)>> {
     })
 }
 
-/// Opens a GitHub issue for a new Rustrak issue when the project asked for it
+/// Opens a GitHub issue for a new Sen3 issue when the project asked for it
 /// and the event passes the project's filters. An issue that already has one
 /// keeps it: a replayed event must not open a second, nor one that arrives
 /// while the first run is still waiting for GitHub.
@@ -415,7 +415,7 @@ pub async fn auto_create(
     let client = GitHubClient::new(&app);
     let started = Utc::now() - chrono::Duration::minutes(1);
     // Hidden in the body and new to this run, so only the issue this run
-    // opened carries it; a pasted link to the Rustrak issue does not.
+    // opened carries it; a pasted link to the Sen3 issue does not.
     let marker = format!("<!-- rustrak:{} -->", Uuid::new_v4());
     // Only this event reaches the count, so a failure is retried here rather
     // than left for a later event. GitHub has no idempotency key and a failed

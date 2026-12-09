@@ -15,7 +15,7 @@ import { SavableRow } from './general-settings-form/savable-row';
 
 /**
  * A Sentry DSN that also gets every event this project receives, so someone
- * trying Rustrak keeps their Sentry. The switch pauses it and keeps the DSN;
+ * trying Sen3 keeps their Sentry. The switch pauses it and keeps the DSN;
  * empty removes it. The server says when the value is not a DSN.
  */
 export function ForwardSettings({

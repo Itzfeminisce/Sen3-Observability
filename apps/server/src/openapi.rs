@@ -24,7 +24,7 @@ impl Modify for SecurityAddon {
 
 #[derive(OpenApi)]
 #[openapi(
-    info(title = "Rustrak", version = env!("CARGO_PKG_VERSION")),
+    info(title = "Sen3", version = env!("CARGO_PKG_VERSION")),
     paths(
         crate::routes::projects::list_projects,
         crate::routes::projects::get_project,
@@ -262,7 +262,6 @@ impl Modify for SecurityAddon {
         crate::routes::storage::get_age,
         crate::routes::storage::preview_source_map_gc,
         crate::routes::storage::gc_source_maps,
-        crate::routes::telemetry::preview,
         crate::routes::github::status,
         crate::routes::github::disconnect,
         crate::routes::github::manifest,
@@ -516,7 +515,6 @@ impl Modify for SecurityAddon {
         crate::models::CommitResponse,
         crate::models::CommitAuthor,
         crate::models::StorageSummary,
-        crate::routes::telemetry::TelemetryPreview,
         crate::models::SourceMapStorage,
         crate::models::ProjectStorage,
         crate::models::CleanupCounts,

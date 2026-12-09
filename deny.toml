@@ -4,12 +4,12 @@ db-path = "~/.cargo/advisory-db"
 db-urls = ["https://github.com/rustsec/advisory-db"]
 ignore = [
     # SQLite before 3.54.0 can return stale page-cache bytes when it opens a
-    # database together with a crafted `-wal` of another page size. Rustrak
+    # database together with a crafted `-wal` of another page size. Sen3
     # only opens the database it writes itself; the fix (`libsqlite3-sys`
     # 0.39) is not reachable until sqlx moves past 0.9.0. Drop then.
     { id = "RUSTSEC-2026-0459", reason = "only the server's own database and WAL are ever opened" },
     # Marvin Attack in `rsa`, a required dependency of `openidconnect`. It leaks
-    # private-key operations through timing; Rustrak only verifies ID token
+    # private-key operations through timing; Sen3 only verifies ID token
     # signatures with the provider's public key and never holds an RSA private
     # key. No patched release exists yet: drop this once `rsa` ships one.
     { id = "RUSTSEC-2023-0071", reason = "only RSA public-key verification is used (OIDC ID tokens)" },
@@ -20,13 +20,13 @@ ignore = [
     { id = "RUSTSEC-2026-0543", reason = "unmaintained, no alternative reachable: required by sqlx, openidconnect, rmcp, croner" },
     { id = "RUSTSEC-2026-0555", reason = "unmaintained, no fixed release; timezone handling would move to jiff together with chrono" },
     # `cookie` 0.16, pinned by actix-web 4.20 (`^0.16`): private cookie nonces
-    # can repeat in a process that calls fork(). Rustrak never forks; actix
+    # can repeat in a process that calls fork(). Sen3 never forks; actix
     # workers are threads. The fix is cookie 0.18.3: drop this once actix-web
     # moves to it.
     { id = "RUSTSEC-2026-0594", reason = "the server never forks; actix-web pins cookie ^0.16" },
     # `zip` 7, pulled in by `symbolic-debuginfo` (up to 13.9 it requires ^7.2):
     # all four are in `ZipArchive::extract` / `ZipStreamReader::extract`,
-    # which neither symbolic nor Rustrak calls; both only read entries. Rustrak's
+    # which neither symbolic nor Sen3 calls; both only read entries. Sen3's
     # own `zip` is 9. Drop these once symbolic moves to zip 9.
     { id = "RUSTSEC-2026-0367", reason = "zip 7 extract() is never called (symbolic-debuginfo reads entries only)" },
     { id = "RUSTSEC-2026-0368", reason = "zip 7 extract() is never called (symbolic-debuginfo reads entries only)" },
@@ -42,7 +42,7 @@ ignore = [
     # 14.0-alpha it requires ^0.13.1), which only calls `zstd::bulk::decompress`
     # on compressed ELF sections. 0391 is `with_context` stream reuse, 0398
     # needs the `seekable` feature (not enabled), and 0403's own text exempts
-    # the bulk API. Rustrak's own `zstd` is 0.14.3. Drop these once symbolic
+    # the bulk API. Sen3's own `zstd` is 0.14.3. Drop these once symbolic
     # moves to zstd 0.14.
     { id = "RUSTSEC-2026-0391", reason = "zstd 0.13 is only used through the bulk API (symbolic-debuginfo); no with_context streams" },
     { id = "RUSTSEC-2026-0398", reason = "zstd-safe 7 seekable feature is not enabled" },

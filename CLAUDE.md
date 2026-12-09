@@ -1,11 +1,11 @@
-# Rustrak
+# Sen3
 
 Self-hosted error tracking, compatible with Sentry SDKs. A Rust API server with
 a small memory footprint, which also hands out an optional dashboard compiled
 to static files.
 
 ```
-Sentry SDK  ──▶  Rustrak server  ──▶  SQLite (default)
+Sentry SDK  ──▶  Sen3 server  ──▶  SQLite (default)
 (any app)        (Rust/Actix-web)       or PostgreSQL
                   serves /api and, if
                   one was built, / too
@@ -109,7 +109,7 @@ CREATE_SUPERUSER="admin@example.com:password" cargo run
 `rustrak-plugin` crates follow it through `scripts/sync-version.sh`. Every
 release publishes client, ui and plugin to npm and the crates to crates.io
 (`docker-publish.yml`). They always share one number, even
-when a package has no changes, because that number identifies the **Rustrak
+when a package has no changes, because that number identifies the **Sen3
 release** rather than the semver of any single artifact. It is what lets someone
 answer "which version am I running?" and makes `@rustrak/client@X.Y.Z`
 known-compatible with server `X.Y.Z` without a compatibility matrix.

@@ -3,7 +3,7 @@
 //! One engine, many jobs: what varies is the work, so that is the trait;
 //! when to run, what to record and how to recover from downtime is the
 //! engine's, written once. State lives in `scheduled_jobs` so a restart
-//! neither skips nor repeats a run. Rustrak is a single process, so an
+//! neither skips nor repeats a run. Sen3 is a single process, so an
 //! in-memory set is enough to keep a job from overlapping itself.
 
 use std::collections::HashSet;

@@ -1,7 +1,7 @@
 /**
  * Generates `src/generated/` from the server's `openapi.json`.
  *
- * The SDK is one `Rustrak` class with a property per resource. Each handler
+ * The SDK is one `Sen3` class with a property per resource. Each handler
  * names its method in Rust, `operation_id = "issues.list"`, and hey-api splits
  * that id on the dot: `client.issues.list()`. Nothing here derives a name.
  */
@@ -15,7 +15,7 @@ export default defineConfig({
   // `generate:check` writes elsewhere and diffs, so it never rewrites the
   // files a parallel build or test is reading.
   output: {
-    path: process.env.RUSTRAK_CLIENT_OUT ?? './src/generated',
+    path: process.env.SEN3_CLIENT_OUT ?? './src/generated',
     importFileExtension: '.js',
   },
   plugins: [
@@ -30,7 +30,7 @@ export default defineConfig({
       validator: 'zod',
       operations: {
         strategy: 'single',
-        containerName: 'Rustrak',
+        containerName: 'Sen3',
         methods: 'instance',
       },
     },

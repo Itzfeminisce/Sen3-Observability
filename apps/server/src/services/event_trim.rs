@@ -230,7 +230,7 @@ mod tests {
         // Relay's schema has no size/count limit on pre_context/post_context
         // (verified: no #[metastructure(max_bytes/max_depth)] on those
         // fields in relay-event-schema/src/protocol/stacktrace.rs) — so
-        // Rustrak shouldn't invent one either.
+        // Sen3 shouldn't invent one either.
         let pre: Vec<String> = (0..500).map(|i| format!("line{i}")).collect();
         let mut event = json!({
             "exception": { "values": [{ "type": "Error", "value": "boom", "stacktrace": { "frames": [{

@@ -124,7 +124,7 @@ async function main() {
   const flushed = await Sentry.flush(10000);
   console.log(`Flush: ${flushed ? 'success' : 'timeout'}`);
   console.log('\n=== Done ===');
-  console.log('Check the Rustrak dashboard → Project → Release Health');
+  console.log('Check the Sen3 dashboard → Project → Release Health');
 }
 
 main().catch((error) => {

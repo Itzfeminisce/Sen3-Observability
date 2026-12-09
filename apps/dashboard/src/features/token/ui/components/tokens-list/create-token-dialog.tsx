@@ -89,7 +89,7 @@ export function CreateTokenDialog({
     if (!canSubmit) return;
     onCreate({
       description: trimmed || undefined,
-      // The editor's one list goes as the API keeps it: Rustrak's, and plugins'.
+      // The editor's one list goes as the API keeps it: Sen3's, and plugins'.
       ...(permissions === null
         ? { permissions }
         : splitPermissions(permissions)),

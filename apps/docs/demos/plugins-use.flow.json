@@ -7,7 +7,7 @@
     {
       "action": "click",
       "target": { "role": "link", "name": "Overview", "exact": true, "nth": 1 },
-      "tooltip": "A plugin's pages sit in the project's sidebar, beside Rustrak's own"
+      "tooltip": "A plugin's pages sit in the project's sidebar, beside Sen3's own"
     },
     { "action": "wait", "for": { "role": "heading", "name": "Web traffic" } },
     {

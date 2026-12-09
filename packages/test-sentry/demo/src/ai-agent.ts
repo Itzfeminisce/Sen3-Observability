@@ -1,8 +1,8 @@
 /**
- * Exercises Rustrak's AI Agent Monitoring (GH #180) end-to-end with the REAL
+ * Exercises Sen3's AI Agent Monitoring (GH #180) end-to-end with the REAL
  * `@sentry/node` `vercelAIIntegration()` and the REAL Vercel AI SDK
  * (`generateText` with a tool + a multi-step agent loop) — not a hand-rolled
- * envelope. This is the true compatibility test: if Rustrak's gen_ai.*
+ * envelope. This is the true compatibility test: if Sen3's gen_ai.*
  * normalization (services/gen_ai.rs) recognizes what the real SDKs emit, a
  * production AI agent can't tell the difference.
  *

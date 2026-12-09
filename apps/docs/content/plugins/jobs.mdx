@@ -1,10 +1,10 @@
 ---
-description: "Hand work off from a Rustrak plugin with ctx.enqueue and run it later with #[job]: payloads, delays, the project it runs in, retries and limits."
+description: "Hand work off from a Sen3 plugin with ctx.enqueue and run it later with #[job]: payloads, delays, the project it runs in, retries and limits."
 ---
 
 # Background jobs
 
-A route has 2 seconds to answer. Work that takes longer, or that the caller should not wait for, goes to a job: the route queues it with `ctx.enqueue` and answers, and Rustrak runs the job right after, outside the request.
+A route has 2 seconds to answer. Work that takes longer, or that the caller should not wait for, goes to a job: the route queues it with `ctx.enqueue` and answers, and Sen3 runs the job right after, outside the request.
 
 The plugin `new` creates does this to clear a project's visits. `DELETE /visits` answers `204` at once, and a job does the delete:
 
@@ -49,7 +49,7 @@ Jobs go in `src/server/jobs/`, and a job's name is its function's name. Put `#[j
 | `ctx.enqueue(name, &payload)` | The job `name`, to run as soon as possible |
 | `ctx.enqueue_after(delay, name, &payload)` | The job `name`, to run once `delay` has passed. Whole seconds, 30 days at most |
 
-The payload is any value that implements `serde::Serialize`. Rustrak stores it as JSON, in its own database, before `enqueue` returns, so a queued job survives a restart. A route, a [task](/plugins/tasks) and another job can all queue one.
+The payload is any value that implements `serde::Serialize`. Sen3 stores it as JSON, in its own database, before `enqueue` returns, so a queued job survives a restart. A route, a [task](/plugins/tasks) and another job can all queue one.
 
 `enqueue` returns an error, and queues nothing, when:
 
@@ -68,11 +68,11 @@ A job takes `&Ctx` and `Json<T>`, the payload, in any order, and returns `Result
 
 It runs in the project of the call that queued it: `ctx.project_id()` is that project, and `Settings::get(ctx)` reads its values. A job queued from a task or an instance route has no project.
 
-Rustrak runs a job within a few seconds of its time. A job can call other services with [`ctx.fetch`](/plugins/network), with the same hosts as the rest of the plugin.
+Sen3 runs a job within a few seconds of its time. A job can call other services with [`ctx.fetch`](/plugins/network), with the same hosts as the rest of the plugin.
 
 ## Failures and retries
 
-A job that returns an `Error`, panics or runs out of time is tried again 1 minute later, then 4 minutes after that. After the third failure Rustrak drops it. Both go to Rustrak's log under the `rustrak::plugin` target:
+A job that returns an `Error`, panics or runs out of time is tried again 1 minute later, then 4 minutes after that. After the third failure Sen3 drops it. Both go to Sen3's log under the `rustrak::plugin` target:
 
 ```text
 [my-plugin] job clear_visits failed, attempt 1 of 3: the plugin ran past its time budget
@@ -95,4 +95,4 @@ Uninstalling a plugin drops the jobs it has waiting.
 | Jobs waiting, per plugin | 10,000 |
 | Attempts | 3 |
 
-Jobs need Rustrak 0.37.0 or later, like [scheduled tasks](/plugins/tasks).
+Jobs need Sen3 0.37.0 or later, like [scheduled tasks](/plugins/tasks).

@@ -269,7 +269,7 @@ fn test_extract_reads_cached_input_tokens_under_the_current_name() {
 #[test]
 fn test_extract_falls_back_to_the_retired_cached_spelling() {
     // Spans ingested before the rename still carry the old attribute, and
-    // Sentry's own frontend reads both. So does Rustrak.
+    // Sentry's own frontend reads both. So does Sen3.
     let mut data = json!({
         "gen_ai.operation.type": "ai_client",
         "gen_ai.usage.input_tokens": 1000,

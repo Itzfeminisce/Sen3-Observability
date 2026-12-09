@@ -4,7 +4,7 @@ description: "Tag events with a release to see, per version of your app, crash-f
 
 # Releases
 
-A release is a version of your app. Tag your events with it and Rustrak tells you, per version, how many sessions crashed and which issues it brought.
+A release is a version of your app. Tag your events with it and Sen3 tells you, per version, how many sessions crashed and which issues it brought.
 
 ## Tag events with a release
 
@@ -62,7 +62,7 @@ curl -X PUT "$RUSTRAK_URL/api/0/projects/_/storefront/releases/storefront@2.16.0
   -d '{"dateReleased": "2026-11-01T20:00:00Z"}'
 ```
 
-`sentry-cli` works too, with the same token. Point it at Rustrak and name the project; the organization is required by sentry-cli but ignored by Rustrak:
+`sentry-cli` works too, with the same token. Point it at Sen3 and name the project; the organization is required by sentry-cli but ignored by Sen3:
 
 ```bash
 export SENTRY_URL="$RUSTRAK_URL" SENTRY_AUTH_TOKEN="$RUSTRAK_TOKEN"
@@ -74,6 +74,6 @@ sentry-cli releases finalize storefront@2.16.0
 sentry-cli releases deploys storefront@2.16.0 new -e production
 ```
 
-`releases list`, `info`, `delete` and `deploys list` work as well. Rustrak lists no repositories to sentry-cli, so `set-commits` always reads the commits from the local git checkout: sentry-cli ignores `--auto`, `--commit` and `--clear` when there are none. Like Sentry, `delete` refuses a release an issue started in or that has session data. For uploading source maps, see [Source maps](/usage/source-maps).
+`releases list`, `info`, `delete` and `deploys list` work as well. Sen3 lists no repositories to sentry-cli, so `set-commits` always reads the commits from the local git checkout: sentry-cli ignores `--auto`, `--commit` and `--clear` when there are none. Like Sentry, `delete` refuses a release an issue started in or that has session data. For uploading source maps, see [Source maps](/usage/source-maps).
 
 A release also drives [Resolve in next release](/usage/issues#resolve-archive-reopen): an issue resolved that way reopens when an event arrives from a different release, or from any release once a newer one is created.

@@ -51,7 +51,7 @@ function TokensPage() {
           <p className="mt-3 text-meta text-fg-subtle">
             {t('tokens.apiReferenceDescription')}{' '}
             <a
-              href="https://rustrak.dev/api-reference"
+              href="https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/server/openapi.json"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-fg-brand hover:underline"

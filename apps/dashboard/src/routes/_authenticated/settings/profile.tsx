@@ -22,7 +22,7 @@ function ProfilePage() {
 
   return (
     <>
-      <title>{`${t('profile.title')} | Rustrak`}</title>
+      <title>{`${t('profile.title')} | Sen3`}</title>
       <SettingsHeader
         title={t('profile.title')}
         description={t('profile.subtitle')}

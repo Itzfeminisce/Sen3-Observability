@@ -1,10 +1,10 @@
 ---
-description: "How Rustrak groups error events into issues, and how to triage them: short IDs, stack traces, resolve, auto resolve, archive, assign, regressions, and every project's issues on one page."
+description: "How Sen3 groups error events into issues, and how to triage them: short IDs, stack traces, resolve, auto resolve, archive, assign, regressions, and every project's issues on one page."
 ---
 
 # Issues
 
-Every error an SDK sends is an event. Rustrak groups events caused by the same bug into one issue, so a crash that happens 500 times is one row with a count of 500, not 500 rows.
+Every error an SDK sends is an event. Sen3 groups events caused by the same bug into one issue, so a crash that happens 500 times is one row with a count of 500, not 500 rows.
 
 Each issue has a short ID: the project slug in capitals and a number, such as `STOREFRONT-1`. Click it on the issue page to copy it.
 
@@ -52,7 +52,7 @@ curl -H "Authorization: Bearer $RUSTRAK_TOKEN" \
 
 Each issue in the response carries its `project_id`. The other parameters are the project list's (`filter`, `q`, `sort`, `page` and so on), listed in the [API reference](/api-reference).
 
-Tools built for Sentry can use Sentry's organization endpoint, `GET /api/0/organizations/{org}/issues/`. It takes `project` repeated, Sentry's way (`?project=1&project=2`), and `project=-1` or no `project` means every project. Rustrak has one organization, so `{org}` can be anything.
+Tools built for Sentry can use Sentry's organization endpoint, `GET /api/0/organizations/{org}/issues/`. It takes `project` repeated, Sentry's way (`?project=1&project=2`), and `project=-1` or no `project` means every project. Sen3 has one organization, so `{org}` can be anything.
 
 ## The issue page
 
@@ -112,7 +112,7 @@ Turn it on per project in **Settings → General → Auto resolve**, under **Tim
 
 <InteractiveDemo src="/demos/issues-auto-resolve.openshowcase" />
 
-Rustrak checks every 10 minutes. Each check resolves the project's unresolved issues whose last event is older than the time you picked, so the first check after you turn it on resolves every issue that is already that old. Nothing undoes it, so reopen by hand any issue you still want open.
+Sen3 checks every 10 minutes. Each check resolves the project's unresolved issues whose last event is older than the time you picked, so the first check after you turn it on resolves every issue that is already that old. Nothing undoes it, so reopen by hand any issue you still want open.
 
 - It is a plain resolve, with no release: the next event, from any release, reopens the issue as **Regressed**.
 - The issue's activity says why: `resolved this issue after 7 days of inactivity`.
@@ -135,7 +135,7 @@ A new issue takes its priority from the event's level: `fatal` and `error` are *
 
 Two events land in the same issue when they get the same grouping key. By default the key is the exception's type and message, for every exception in a chained error, plus the transaction name. An event without an exception uses its message instead.
 
-Before comparing messages, Rustrak replaces the parts that change from one occurrence to the next (numbers, dates, hex values, UUIDs and similar) with placeholders. `Order 1234 not found` and `Order 5678 not found` are one issue. The issue title keeps the real text.
+Before comparing messages, Sen3 replaces the parts that change from one occurrence to the next (numbers, dates, hex values, UUIDs and similar) with placeholders. `Order 1234 not found` and `Order 5678 not found` are one issue. The issue title keeps the real text.
 
 The stack trace does not take part. The same error thrown from two places is one issue; two different errors from the same line are two.
 
@@ -157,6 +157,6 @@ Sentry.captureException(error, {
 });
 ```
 
-`{{ default }}` is the only variable Rustrak understands. Sentry's `{{ transaction }}`, `{{ type }}` and the rest are taken as literal text, so pass the value yourself instead. An empty fingerprint falls back to default grouping.
+`{{ default }}` is the only variable Sen3 understands. Sentry's `{{ transaction }}`, `{{ type }}` and the rest are taken as literal text, so pass the value yourself instead. An empty fingerprint falls back to default grouping.
 
 Fingerprints only affect events sent after you add them. Issues that already exist keep their events.

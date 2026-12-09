@@ -365,7 +365,7 @@ async fn test_chunk_upload_empty_multipart_returns_400() {
 #[actix_web::test]
 async fn test_chunk_upload_sha1_field_name_accepted() {
     // sentry-cli sends chunks with SHA1 hash as the multipart field name, not "file".
-    // Rustrak must accept any non-empty field name.
+    // Sen3 must accept any non-empty field name.
     let db = TestDb::new().await;
     let token = create_test_token(&db.pool).await;
     let config = crate::common::config();

@@ -1,13 +1,13 @@
 ---
-description: "Create a Rustrak plugin with npx @rustrak/plugin new, build it into a .rtp, install it and send it data. Plugins are in beta."
+description: "Create a Sen3 plugin with npx @rustrak/plugin new, build it into a .rtp, install it and send it data. Plugins are in beta."
 steps: true
 ---
 
 # Create a plugin
 
-Scaffold a plugin, build it and see it running in your Rustrak in about five minutes. The project `new` writes builds as it is: it records page views sent with a project's DSN key, counts them on a page in each project and under every issue, adds them up per day on a schedule, and clears them in a background job.
+Scaffold a plugin, build it and see it running in your Sen3 in about five minutes. The project `new` writes builds as it is: it records page views sent with a project's DSN key, counts them on a page in each project and under every issue, adds them up per day on a schedule, and clears them in a background job.
 
-> Plugins are in beta. The SDK can change between minor versions while Rustrak is on `0.x`.
+> Plugins are in beta. The SDK can change between minor versions while Sen3 is on `0.x`.
 
 ## Get the tools
 
@@ -15,7 +15,7 @@ You need:
 
 - Node.js 22.18 or newer. `rustrak.config.ts` loads through Node's own type stripping.
 - Rust, with the `wasm32-wasip2` target: `rustup target add wasm32-wasip2`.
-- A Rustrak server on 0.37.0 or newer, where you are an owner.
+- A Sen3 server on 0.37.0 or newer, where you are an owner.
 
 ## Scaffold the project
 
@@ -33,7 +33,7 @@ What you get:
 
 ```text
 my-plugin/
-├── rustrak.config.ts             name, Rustrak versions, settings, permissions
+├── rustrak.config.ts             name, Sen3 versions, settings, permissions
 ├── package.json                  the plugin's id and version
 ├── Cargo.toml                    the Rust crate
 ├── migrations/0001_init.sql      the visits and daily_visits tables
@@ -65,11 +65,11 @@ npm run build
 
 `npm run build` runs `rustrak-plugin build`. It checks the migrations, compiles `src/server/` to WebAssembly, builds the pages and packs everything into `dist/my-plugin-0.1.0.rtp`. The first build downloads and compiles the Rust dependencies, so it takes longer than the ones after.
 
-It warns about each language Rustrak speaks that the plugin has no texts or readme for, such as `No texts in zh, fr, ro: those readers see English`. Readers in those languages see English. The warnings do not stop the build.
+It warns about each language Sen3 speaks that the plugin has no texts or readme for, such as `No texts in zh, fr, ro: those readers see English`. Readers in those languages see English. The warnings do not stop the build.
 
 ## Install it
 
-1. In Rustrak, open **Settings → Plugins** and press **Install from file**.
+1. In Sen3, open **Settings → Plugins** and press **Install from file**.
 2. Press **Choose file** and pick `dist/my-plugin-0.1.0.rtp`.
 3. Open the plugin, go to **Configuration → Projects** and turn it on in a project with **Run in &lt;project&gt;**.
 
@@ -77,14 +77,14 @@ The project's sidebar now has **My Plugin**. The page shows **Visits** with 0.
 
 ## Send it a visit
 
-The `POST /visit` route is public: it takes the project's DSN key instead of a session, as `?sentry_key=` or the `X-Rustrak-Key` header. The key is the part of the DSN between `//` and `@`, and the project id is the number at its end.
+The `POST /visit` route is public: it takes the project's DSN key instead of a session, as `?sentry_key=` or the `X-Sen3-Key` header. The key is the part of the DSN between `//` and `@`, and the project id is the number at its end.
 
 ```bash
-curl -X POST "https://rustrak.example.com/api/projects/<project id>/plugins/my-plugin/visit?sentry_key=<key>" \
+curl -X POST "https://sen3.example.com/api/projects/<project id>/plugins/my-plugin/visit?sentry_key=<key>" \
   --data '/pricing?utm_source=newsletter'
 ```
 
-Rustrak answers `204`. Reload the plugin's page and **Visits** counts it. Open any issue in that project and the same number sits under its charts.
+Sen3 answers `204`. Reload the plugin's page and **Visits** counts it. Open any issue in that project and the same number sits under its charts.
 
 The project's **Keep query strings** setting, off by default, decides whether the plugin stores `?utm_source=newsletter` with the path. You find it in **Configuration → Projects**, opening the project.
 

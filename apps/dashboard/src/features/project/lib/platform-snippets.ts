@@ -25,7 +25,7 @@ export interface PlatformSnippet {
    * Absent for platforms whose only documented install path is Sentry's
    * `sentry-wizard`. That tool takes `--org` and `--project` slugs and
    * configures against a Sentry backend, so it cannot set a project up against
-   * Rustrak. Sentry's own "Manual Configuration" section for those platforms
+   * Sen3. Sentry's own "Manual Configuration" section for those platforms
    * contains no snippet either: it shows the DSN and links to the docs, which
    * is what we do.
    */

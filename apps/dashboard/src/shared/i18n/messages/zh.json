@@ -20,15 +20,15 @@
     "clockSaveFailed": "无法保存时钟设置。"
   },
   "app": {
-    "title": "Rustrak - 错误跟踪系统",
+    "title": "Sen3 - 错误跟踪系统",
     "description": "轻量级、可自托管的错误跟踪系统，兼容 Sentry SDK"
   },
   "common": {
     "reload": "重新加载",
     "copyAs": "另存为",
     "clipboardUnavailable": "剪贴板不可用",
-    "clipboardUnavailableHint": "请手动选择内容进行复制，或通过 HTTPS 访问 Rustrak。",
-    "clipboardLabelHint": "请手动选择{label}进行复制，或通过 HTTPS 访问 Rustrak。",
+    "clipboardUnavailableHint": "请手动选择内容进行复制，或通过 HTTPS 访问 Sen3。",
+    "clipboardLabelHint": "请手动选择{label}进行复制，或通过 HTTPS 访问 Sen3。",
     "openSidebar": "打开侧边栏",
     "showSidebar": "显示侧边栏",
     "closeSidebar": "关闭侧边栏",
@@ -59,13 +59,6 @@
     "dark": "深色",
     "system": "跟随系统",
     "label": "主题"
-  },
-  "update": {
-    "srAvailable": "Rustrak {version} 有新版本可用。",
-    "shapeTitle": "更新通知形状",
-    "available": "可用",
-    "dismiss": "关闭 {version} 版本的更新通知",
-    "viewChangelog": "查看更新日志"
   },
   "platforms": {
     "searchPlaceholder": "搜索所有平台",
@@ -171,7 +164,7 @@
     "storageDescription": "保留期与源映射清理。",
     "accountDescription": "您的个人资料与密码。",
     "appearanceDescription": "浅色、深色或跟随系统。",
-    "aboutDescription": "当前 Rustrak 的版本信息。",
+    "aboutDescription": "当前 Sen3 的版本信息。",
     "noResultsFor": "没有 “{query}” 的相关结果",
     "resultsHeading": "搜索结果",
     "projectsHeading": "项目",
@@ -213,7 +206,7 @@
   },
   "errorScreen": {
     "brandStatement": "您的数据是安全的",
-    "brandDescription": "没有任何数据丢失，您的会话也保持完整。此页面与能否访问 Rustrak 有关，与存储的数据无关。"
+    "brandDescription": "没有任何数据丢失，您的会话也保持完整。此页面与能否访问 Sen3 有关，与存储的数据无关。"
   },
   "formErrors": {
     "required": "{subject}是必填项。",
@@ -227,22 +220,22 @@
   },
   "error": {
     "describe": {
-      "networkTimeout": "Rustrak API 响应超时。",
-      "networkUnreachable": "无法连接到 Rustrak API。",
-      "serverError": "Rustrak API 处理请求时出错，请稍后再试。",
+      "networkTimeout": "Sen3 API 响应超时。",
+      "networkUnreachable": "无法连接到 Sen3 API。",
+      "serverError": "Sen3 API 处理请求时出错，请稍后再试。",
       "forbidden": "您的账户没有执行此操作的权限。",
       "rateLimited": "请求过于频繁，请{window}重试。",
-      "invalidResponse": "Rustrak API 返回了本仪表盘无法解析的数据。"
+      "invalidResponse": "Sen3 API 返回了本仪表盘无法解析的数据。"
     },
     "guidance": {
       "network": "您仍处于登录状态，API 恢复后请重新加载页面。",
-      "rateLimited": "此限制通常来自 Rustrak 前面的代理，而非 Rustrak 本身。",
+      "rateLimited": "此限制通常来自 Sen3 前面的代理，而非 Sen3 本身。",
       "forbidden": "如果您认为自己应有访问权限，请联系管理员。",
       "invalidResponse": "仪表盘与 API 可能运行着不同版本，重新加载无法解决。",
       "notFound": "服务器响应正常，只是该地址下没有内容。"
     },
     "headline": {
-      "network": "Rustrak 无响应",
+      "network": "Sen3 无响应",
       "forbidden": "您没有访问权限",
       "rateLimited": "请求过于频繁",
       "invalidResponse": "仪表盘无法读取 API",
@@ -783,7 +776,7 @@
     "membersList": {
       "empty": "还没有团队成员",
       "title": "成员",
-      "description": "可以访问此 Rustrak 实例的人员"
+      "description": "可以访问此 Sen3 实例的人员"
     },
     "removeMember": {
       "title": "移除 “{email}”？",
@@ -1001,7 +994,7 @@
       "switch": "转发事件",
       "enabled": "已开启转发到 Sentry",
       "disabled": "已关闭转发到 Sentry,DSN 已保留。",
-      "switchDescription": "尽可能将此项目收到的事件也发送到 Sentry,让你无需离开 Sentry 即可试用 Rustrak。关闭后保留 DSN。"
+      "switchDescription": "尽可能将此项目收到的事件也发送到 Sentry,让你无需离开 Sentry 即可试用 Sen3。关闭后保留 DSN。"
     }
   },
   "alerts": {
@@ -1128,7 +1121,7 @@
           "first_seen": "首次出现时间",
           "last_seen": "最近出现时间"
         },
-        "issue_url": "在 Rustrak 中的问题链接",
+        "issue_url": "在 Sen3 中的问题链接",
         "project": {
           "name": "项目名称",
           "slug": "项目标识",
@@ -1137,7 +1130,7 @@
         "alert_type": "触发这条告警的原因",
         "alert_id": "本次投递编号",
         "triggered_at": "告警触发时间",
-        "actor": "发送方，始终是 Rustrak"
+        "actor": "发送方，始终是 Sen3"
       },
       "help": "打开文档",
       "startFrom": "从模板开始",
@@ -1220,7 +1213,7 @@
       "passwordLabel": "密码（可选）",
       "passwordPlaceholder": "••••••••",
       "fromLabel": "发件地址",
-      "fromPlaceholder": "alerts@rustrak.local",
+      "fromPlaceholder": "alerts@sen3.local",
       "sendTestTitle": "发送测试",
       "testRecipientsAria": "测试收件人",
       "testRecipientsPlaceholder": "test@example.com",
@@ -1298,7 +1291,7 @@
     "types": {
       "new_issue": {
         "name": "新问题",
-        "description": "出现 Rustrak 从未见过的错误。"
+        "description": "出现 Sen3 从未见过的错误。"
       },
       "regression": {
         "name": "回归",
@@ -1423,8 +1416,8 @@
       "pausedToast": "告警已暂停"
     },
     "overview": {
-      "metaTitle": "告警 | Rustrak",
-      "ruleMetaTitle": "{name} | 告警 | Rustrak",
+      "metaTitle": "告警 | Sen3",
+      "ruleMetaTitle": "{name} | 告警 | Sen3",
       "title": "告警",
       "loadFailed": "无法加载告警",
       "activeCount": "{count, plural, =0 {没有启用的告警} other {# 个告警已启用}}",
@@ -1439,10 +1432,10 @@
       "deleteDescription": "它将不再发送任何内容。其发送历史会保留。",
       "new": "新建告警",
       "newSummary": "检测什么、通知谁、多久一次。",
-      "newMetaTitle": "新建告警 | Rustrak",
+      "newMetaTitle": "新建告警 | Sen3",
       "edit": "编辑",
       "editTitle": "编辑 {name}",
-      "editMetaTitle": "编辑 {name} | 告警 | Rustrak",
+      "editMetaTitle": "编辑 {name} | 告警 | Sen3",
       "emptyTitle": "还没有告警",
       "emptyDescription": "选择你想获知的内容开始。告警数量不限：例如生产环境的新问题发邮件，所有新问题发到 Slack。",
       "noRules": "暂无告警规则。",
@@ -1503,8 +1496,8 @@
       "empty": "没有可用的面包屑",
       "viewMore": "查看更多 {count} 条"
     },
-    "clipboardValueHint": "请手动选择该值进行复制，或通过 HTTPS 访问 Rustrak。",
-    "clipboardJsonHint": "请手动选择 JSON 进行复制，或通过 HTTPS 访问 Rustrak。",
+    "clipboardValueHint": "请手动选择该值进行复制，或通过 HTTPS 访问 Sen3。",
+    "clipboardJsonHint": "请手动选择 JSON 进行复制，或通过 HTTPS 访问 Sen3。",
     "context": {
       "empty": "没有可用的上下文数据",
       "user": "用户",
@@ -1800,7 +1793,7 @@
     },
     "conversations": {
       "title": "对话",
-      "metaTitle": "{conversation} | 对话 | Rustrak",
+      "metaTitle": "{conversation} | 对话 | Sen3",
       "empty": "此时间范围内没有对话。在智能体 span 上发送 gen_ai.conversation.id 以将其轮次分组。",
       "pageOf": "第 {page} 页，共 {total} 页",
       "newer": "较新的对话",
@@ -2040,11 +2033,11 @@
       "plugin": "{plugin} 的历史记录"
     },
     "compaction": {
-      "title": "此数据库由旧版 Rustrak 创建",
+      "title": "此数据库由旧版 Sen3 创建",
       "description": "旧版本创建的数据库从不将已删除数据的空间归还给磁盘：保留策略删除的空间会被复用，但文件永远不会缩小。压缩一次即可永久解决；由此版本创建的数据库无需此操作。现在可释放 {size}。",
       "action": "压缩数据库",
       "dialogTitle": "压缩数据库？",
-      "dialogDescription": "Rustrak 会重写一次文件（与此版本创建的数据库相同）并释放 {size}。此后每次清理都会将空间归还给磁盘，此提示也会消失。",
+      "dialogDescription": "Sen3 会重写一次文件（与此版本创建的数据库相同）并释放 {size}。此后每次清理都会将空间归还给磁盘，此提示也会消失。",
       "disk": "需要 {required} 磁盘可用空间 · 当前可用 {free}",
       "diskUnknown": "需要 {required} 磁盘可用空间",
       "pause": "运行期间数据库不接受写入：错误会被保留并稍后处理，但期间到达的日志、追踪和会话会丢失。",
@@ -2056,15 +2049,15 @@
       "description": "PostgreSQL 会在表内复用保留策略释放的空间，但几乎不会将其归还给磁盘：清理后数据库仍占用 {size}。压缩会重写每张表，归还这部分空间。",
       "action": "压缩数据表",
       "dialogTitle": "压缩数据表？",
-      "dialogDescription": "Rustrak 使用 VACUUM FULL 从小到大依次重写保留策略会删除数据的每张表，并将已删除行占用的空间归还给磁盘。",
+      "dialogDescription": "Sen3 使用 VACUUM FULL 从小到大依次重写保留策略会删除数据的每张表，并将已删除行占用的空间归还给磁盘。",
       "tableSize": "{table} · 索引 {indexes}",
-      "disk": "运行期间 PostgreSQL 服务器磁盘上大约需要 {required} 可用空间，即最大一张表的大小；如果预写日志（WAL）在同一磁盘上，还需要大致相同的空间。Rustrak 无法查看该磁盘：请先确认。",
+      "disk": "运行期间 PostgreSQL 服务器磁盘上大约需要 {required} 可用空间，即最大一张表的大小；如果预写日志（WAL）在同一磁盘上，还需要大致相同的空间。Sen3 无法查看该磁盘：请先确认。",
       "lock": "每张表在重写期间会被锁定，每保留 1 GB 数据约需数秒。错误事件仍会被接收，并在其所在表完成后保存。在其所在表重写期间发送的事务、span 和日志会被拒绝并丢失（SDK 会暂停发送这些数据 10 秒），显示该表的页面在完成前会报错。",
       "duration": "最大的表耗时最长。请在空闲时段运行，或使用 pg_repack，它只在开始和结束时短暂锁表。"
     },
     "plugins": {
       "title": "插件",
-      "description": "每个插件自己的数据。其历史记录（含 created_at 的表）由与 Rustrak 相同的清理任务清除。",
+      "description": "每个插件自己的数据。其历史记录（含 created_at 的表）由与 Sen3 相同的清理任务清除。",
       "none": "尚未安装插件",
       "size": "{used} / {quota}",
       "history": "{tables} 中有 {rows} 行历史记录",
@@ -2076,13 +2069,13 @@
   "errors": {
     "notFound": {
       "meta": {
-        "title": "未找到 | Rustrak"
+        "title": "未找到 | Sen3"
       },
       "brandStatement": "这里什么都没有",
       "brandDescription": "到达此页面的过程中没有发生任何故障。服务器响应正常，只是这个地址下没有内容。",
       "headline": "页面未找到",
-      "description": "此地址与当前 Rustrak 实例中的任何页面都不匹配。",
-      "guidance": "如果您是从 Rustrak 内部的链接跳转过来的，它所指向的项目、问题或事件可能已被删除。"
+      "description": "此地址与当前 Sen3 实例中的任何页面都不匹配。",
+      "guidance": "如果您是从 Sen3 内部的链接跳转过来的，它所指向的项目、问题或事件可能已被删除。"
     },
     "goToProjects": "前往项目",
     "errorId": "错误 ID：{id}",
@@ -2099,7 +2092,7 @@
   },
   "auth": {
     "meta": {
-      "title": "登录 | Rustrak"
+      "title": "登录 | Sen3"
     },
     "form": {
       "title": "登录",
@@ -2131,17 +2124,17 @@
       "waitHours": "{count} 小时"
     },
     "link": {
-      "metaTitle": "关联你的账户 | Rustrak",
+      "metaTitle": "关联你的账户 | Sen3",
       "title": "关联你的账户",
-      "description": "你已经有一个使用 {email} 的 Rustrak 账户。输入一次该账户的密码，即可将其与 {provider} 关联。之后只需 {provider} 即可登录。",
+      "description": "你已经有一个使用 {email} 的 Sen3 账户。输入一次该账户的密码，即可将其与 {provider} 关联。之后只需 {provider} 即可登录。",
       "emailLabel": "账户",
       "passwordLabel": "密码",
-      "passwordPlaceholder": "你的 Rustrak 密码",
+      "passwordPlaceholder": "你的 Sen3 密码",
       "passwordRequired": "请输入密码",
       "submit": "关联并登录",
       "submitting": "正在关联...",
       "invalidPassword": "密码不正确",
-      "alreadyLinked": "此 {provider} 账户已关联到另一个 Rustrak 账户。",
+      "alreadyLinked": "此 {provider} 账户已关联到另一个 Sen3 账户。",
       "failure": "无法关联账户，请重试。",
       "cancel": "使用其他账户",
       "expiredTitle": "没有需要关联的内容",
@@ -2169,7 +2162,7 @@
   },
   "invite": {
     "meta": {
-      "title": "接受邀请 | Rustrak"
+      "title": "接受邀请 | Sen3"
     },
     "form": {
       "title": "接受邀请",
@@ -2198,10 +2191,10 @@
     }
   },
   "projectPages": {
-    "projectTitle": "{project} | Rustrak",
+    "projectTitle": "{project} | Sen3",
     "projectsList": {
       "meta": {
-        "title": "项目 | Rustrak"
+        "title": "项目 | Sen3"
       },
       "title": "项目",
       "subtitle": "管理您的错误跟踪项目",
@@ -2227,7 +2220,7 @@
     },
     "newProject": {
       "meta": {
-        "title": "新建项目 | Rustrak"
+        "title": "新建项目 | Sen3"
       },
       "backToProjects": "返回项目列表",
       "title": "创建新项目",
@@ -2293,7 +2286,7 @@
     },
     "logs": {
       "meta": {
-        "title": "日志 | {project} | Rustrak"
+        "title": "日志 | {project} | Sen3"
       },
       "title": "日志",
       "emptyTitle": "暂无日志",
@@ -2301,7 +2294,7 @@
     },
     "metrics": {
       "meta": {
-        "title": "指标 | {project} | Rustrak"
+        "title": "指标 | {project} | Sen3"
       },
       "title": "指标",
       "emptyTitle": "还没有指标",
@@ -2309,36 +2302,36 @@
     },
     "performance": {
       "meta": {
-        "title": "性能 | {project} | Rustrak"
+        "title": "性能 | {project} | Sen3"
       },
       "title": "性能"
     },
     "transaction": {
       "meta": {
-        "title": "{name} | 性能 | Rustrak",
-        "fallbackTitle": "事务 | Rustrak"
+        "title": "{name} | 性能 | Sen3",
+        "fallbackTitle": "事务 | Sen3"
       }
     },
     "summary": {
       "meta": {
-        "title": "{name} | 性能 | Rustrak",
+        "title": "{name} | 性能 | Sen3",
         "fallbackName": "事务"
       }
     },
     "releases": {
       "meta": {
-        "title": "版本 | {project} | Rustrak"
+        "title": "版本 | {project} | Sen3"
       },
       "title": "版本"
     },
     "releaseDetail": {
       "meta": {
-        "title": "{release} | {project} | Rustrak"
+        "title": "{release} | {project} | Sen3"
       }
     },
     "agents": {
       "meta": {
-        "title": "智能体 | {project} | Rustrak"
+        "title": "智能体 | {project} | Sen3"
       },
       "title": "智能体",
       "loadFailed": "无法加载智能体活动",
@@ -2347,7 +2340,7 @@
     },
     "trace": {
       "meta": {
-        "title": "{traceId} | 智能体 | Rustrak"
+        "title": "{traceId} | 智能体 | Sen3"
       },
       "loadFailed": "无法加载追踪",
       "unnamed": "（未命名智能体）",
@@ -2357,7 +2350,7 @@
     },
     "event": {
       "meta": {
-        "noEvents": "无事件 | {issue} | Rustrak"
+        "noEvents": "无事件 | {issue} | Sen3"
       },
       "lastSeen": "最后出现",
       "firstSeen": "首次出现",
@@ -2429,7 +2422,7 @@
     "spanCount": "{count} 个跨度",
     "metricDetail": {
       "meta": {
-        "title": "{name} | 指标 | Rustrak"
+        "title": "{name} | 指标 | Sen3"
       }
     }
   },
@@ -2472,32 +2465,32 @@
     "notAuthorized": "未授权",
     "general": {
       "meta": {
-        "title": "常规设置 | Rustrak"
+        "title": "常规设置 | Sen3"
       },
       "title": "常规设置",
       "subtitle": "配置您的项目并查看集成详情。"
     },
     "clientKeys": {
       "meta": {
-        "title": "客户端密钥 | Rustrak"
+        "title": "客户端密钥 | Sen3"
       },
       "title": "SDK",
       "subtitle": "将应用连接到该项目。"
     },
     "alerts": {
       "meta": {
-        "title": "告警设置 | Rustrak"
+        "title": "告警设置 | Sen3"
       },
       "loadFailed": "无法加载告警设置"
     },
     "members": {
       "meta": {
-        "title": "项目成员 | Rustrak"
+        "title": "项目成员 | Sen3"
       }
     },
     "tokens": {
       "meta": {
-        "title": "API 令牌 | Rustrak"
+        "title": "API 令牌 | Sen3"
       },
       "title": "API 令牌",
       "subtitle": "管理用于程序化访问的 API 令牌",
@@ -2506,7 +2499,7 @@
     },
     "team": {
       "meta": {
-        "title": "团队 | Rustrak"
+        "title": "团队 | Sen3"
       },
       "title": "成员",
       "subtitle": "管理您的团队成员和邀请",
@@ -2514,10 +2507,10 @@
     },
     "integrations": {
       "meta": {
-        "title": "集成 | Rustrak"
+        "title": "集成 | Sen3"
       },
       "title": "集成",
-      "subtitle": "将 Rustrak 与您的工具和服务集成，以自动化工作流并及时掌握错误动态。",
+      "subtitle": "将 Sen3 与您的工具和服务集成，以自动化工作流并及时掌握错误动态。",
       "backToAlerts": "返回告警",
       "backToProjects": "返回项目列表",
       "loadFailed": "无法加载集成",
@@ -2525,7 +2518,7 @@
     },
     "mcp": {
       "meta": {
-        "title": "AI 助手 | Rustrak"
+        "title": "AI 助手 | Sen3"
       },
       "title": "AI 助手",
       "subtitle": "让 Claude、ChatGPT 或 Cursor 读取并处理你的错误。",
@@ -2546,13 +2539,13 @@
       "oauth": {
         "title": "使用你的账户登录",
         "recommended": "推荐",
-        "description": "助手会打开 Rustrak，你登录并批准即可。无需复制或轮换令牌。",
+        "description": "助手会打开 Sen3，你登录并批准即可。无需复制或轮换令牌。",
         "clients": "适用于 claude.ai、ChatGPT、Claude Code、Cursor 和 VS Code。",
         "step1": "复制上方的端点 URL。",
         "step2": "将其作为 MCP 服务器或自定义连接器添加到你的助手中。",
-        "step3": "在提示时登录 Rustrak 并批准访问。",
+        "step3": "在提示时登录 Sen3 并批准访问。",
         "note": "它以你的权限执行操作。你可以随时在“已连接的助手”中断开它。",
-        "needsPublicUrl": "登录方式已关闭：请在服务器上将 DASHBOARD_URL 或 PUBLIC_URL 设置为助手访问它的地址（例如 https://rustrak.example.com）并重启。在此之前，请使用 API 令牌。"
+        "needsPublicUrl": "登录方式已关闭：请在服务器上将 DASHBOARD_URL 或 PUBLIC_URL 设置为助手访问它的地址（例如 https://sen3.example.com）并重启。在此之前，请使用 API 令牌。"
       },
       "token": {
         "title": "API 令牌",
@@ -2592,7 +2585,7 @@
         "offMember": "请让管理员开启。",
         "enable": "开启",
         "connect": "连接助手",
-        "webHint": "添加自定义连接器并粘贴上面的 URL。你登录 Rustrak 并批准即可。",
+        "webHint": "添加自定义连接器并粘贴上面的 URL。你登录 Sen3 并批准即可。",
         "tokenHint": "此服务器未设置 DASHBOARD_URL 或 PUBLIC_URL，助手需使用 API 令牌连接。",
         "help": "工作原理",
         "helpTitle": "两种连接方式",
@@ -2600,7 +2593,7 @@
         "oauthName": "登录",
         "tokenName": "API 令牌",
         "oauth1": "claude.ai、ChatGPT、Claude Code、Cursor、VS Code",
-        "oauth2": "登录 Rustrak 并批准",
+        "oauth2": "登录 Sen3 并批准",
         "oauth3": "无需复制或续期",
         "token1": "脚本、CI 及无法登录的客户端",
         "token2": "在客户端中粘贴令牌",
@@ -2611,16 +2604,16 @@
     },
     "storage": {
       "meta": {
-        "title": "存储 | Rustrak"
+        "title": "存储 | Sen3"
       },
       "title": "存储",
-      "subtitle": "Rustrak 保存了哪些数据以及保存多久",
+      "subtitle": "Sen3 保存了哪些数据以及保存多久",
       "notAuthorizedDescription": "你的访问权限不包含存储。请联系所有者申请。",
       "loadFailed": "无法读取存储信息"
     },
     "account": {
       "meta": {
-        "title": "账户 | Rustrak"
+        "title": "账户 | Sen3"
       },
       "title": "账户",
       "subtitle": "管理您的账户信息",
@@ -2630,7 +2623,7 @@
       "role": "角色",
       "administrator": "管理员",
       "regional": "语言与地区",
-      "regionalDescription": "Rustrak 以何种方式呈现给您，已保存到您的账户",
+      "regionalDescription": "Sen3 以何种方式呈现给您，已保存到您的账户",
       "password": {
         "title": "密码",
         "current": "当前密码",
@@ -2685,19 +2678,19 @@
     },
     "appearance": {
       "meta": {
-        "title": "外观 | Rustrak"
+        "title": "外观 | Sen3"
       },
       "title": "外观",
-      "subtitle": "自定义 Rustrak 在此设备上的外观",
+      "subtitle": "自定义 Sen3 在此设备上的外观",
       "theme": "主题",
       "themeDescription": "选择您偏好的配色方案"
     },
     "about": {
       "meta": {
-        "title": "关于 | Rustrak"
+        "title": "关于 | Sen3"
       },
       "title": "关于",
-      "subtitle": "有关您的 Rustrak 安装的信息",
+      "subtitle": "有关您的 Sen3 安装的信息",
       "cardDescription": "轻量级错误跟踪系统",
       "webviewVersion": "WebView 版本",
       "serverVersion": "服务器版本",
@@ -2713,7 +2706,7 @@
     "products": {
       "title": "产品",
       "subtitle": "此项目保存哪些数据，以及侧边栏中的显示顺序。",
-      "note": "关闭某个产品会将其从侧边栏移除，并在数据到达时停止保存：SDK 仍会发送，Rustrak 会丢弃。已保存的数据会保留，重新开启后会再次显示。",
+      "note": "关闭某个产品会将其从侧边栏移除，并在数据到达时停止保存：SDK 仍会发送，Sen3 会丢弃。已保存的数据会保留，重新开启后会再次显示。",
       "alwaysOn": "始终开启",
       "saved": "已保存",
       "saveFailed": "无法保存产品设置",
@@ -2737,14 +2730,14 @@
     },
     "preferences": {
       "title": "偏好设置",
-      "subtitle": "Rustrak 如何向你展示：语言、时区和主题。",
+      "subtitle": "Sen3 如何向你展示：语言、时区和主题。",
       "display": "显示",
       "theme": "主题",
       "themeDescription": "浅色、深色或跟随系统。"
     },
     "instance": {
       "title": "实例",
-      "subtitle": "此 Rustrak 运行的版本及其限制。",
+      "subtitle": "此 Sen3 运行的版本及其限制。",
       "version": "版本",
       "limits": "接收限制",
       "limitsDescription": "服务器对每个项目的限制。项目只能在其数据设置中设置更低的限制。",
@@ -2758,17 +2751,17 @@
     "workspaceNotAuthorizedDescription": "你的访问权限不包含此部分。请联系所有者申请。",
     "plugins": {
       "meta": {
-        "title": "插件 | Rustrak"
+        "title": "插件 | Sen3"
       },
       "title": "插件",
-      "subtitle": "打造属于你的 Rustrak，一键安装你需要的功能。",
+      "subtitle": "打造属于你的 Sen3，一键安装你需要的功能。",
       "install": "从文件安装",
       "installing": "正在安装…",
       "installed": "已安装 {name} {version}",
       "installFailed": "无法安装该插件",
       "configureFailed": "无法更新该插件",
       "empty": "尚未安装插件",
-      "emptyHint": "从 .rtp 文件安装一个插件，为 Rustrak 添加页面、组件和功能。",
+      "emptyHint": "从 .rtp 文件安装一个插件，为 Sen3 添加页面、组件和功能。",
       "active": "已启用",
       "inactive": "未启用",
       "versionBy": "{version} · 作者 {author}",
@@ -2869,7 +2862,7 @@
       },
       "local": {
         "title": "从文件安装插件？",
-        "description": "从文件安装的插件未经验证：Rustrak 无法确认其作者，也无法确认它是否被修改过。它的服务端代码在沙箱中运行，但请只安装你信任的插件。",
+        "description": "从文件安装的插件未经验证：Sen3 无法确认其作者，也无法确认它是否被修改过。它的服务端代码在沙箱中运行，但请只安装你信任的插件。",
         "confirm": "选择文件"
       }
     }
@@ -2883,7 +2876,7 @@
     "cancel": "取消",
     "connection": {
       "description": "来自代码仓库的 Issue、提交和代码负责人",
-      "intro": "Rustrak 会为此服务器创建一个私有 GitHub App。GitHub 会请你确认，然后由你选择它能访问的仓库。",
+      "intro": "Sen3 会为此服务器创建一个私有 GitHub App。GitHub 会请你确认，然后由你选择它能访问的仓库。",
       "organizationLabel": "你的仓库在哪里？个人账户请留空，组织请填写组织名称。GitHub 只允许将应用安装在那里。",
       "organizationPlaceholder": "组织（可选）",
       "connect": "连接 GitHub",
@@ -2898,7 +2891,7 @@
       "unreachable": "GitHub 无法访问 {url}，因此关闭、评论和提交不会同步过来。请将 PUBLIC_URL 设置为 GitHub 可以访问的地址。",
       "disconnect": "断开 GitHub",
       "disconnectTitle": "断开 GitHub？",
-      "disconnectDescription": "Rustrak 将忘记该应用及每个项目的仓库。已关联的 Issue 保留其链接。如不再需要，也请在 GitHub 上删除该应用。",
+      "disconnectDescription": "Sen3 将忘记该应用及每个项目的仓库。已关联的 Issue 保留其链接。如不再需要，也请在 GitHub 上删除该应用。",
       "disconnectFailed": "无法断开 GitHub",
       "notInstalled": "未安装"
     },
@@ -2915,7 +2908,7 @@
       "openOnGitHub": "在 GitHub 上打开 · {branch}",
       "stackTraces": "堆栈跟踪",
       "mappings": "路径映射",
-      "mappingsDescription": "将堆栈跟踪中的路径转换为仓库中的文件，例如 /app/ → src/。未设置时，Rustrak 会根据路径推断。",
+      "mappingsDescription": "将堆栈跟踪中的路径转换为仓库中的文件，例如 /app/ → src/。未设置时，Sen3 会根据路径推断。",
       "stackRoot": "堆栈跟踪中的路径",
       "sourceRoot": "仓库中的路径",
       "addMapping": "添加映射",
@@ -2967,7 +2960,7 @@
     },
     "account": {
       "title": "GitHub 用户名",
-      "description": "在 Rustrak 中分配给你的 Issue，其关联的 GitHub Issue 也会分配给你，反之亦然。",
+      "description": "在 Sen3 中分配给你的 Issue，其关联的 GitHub Issue 也会分配给你，反之亦然。",
       "saved": "已保存 GitHub 用户名",
       "saveFailed": "无法保存你的 GitHub 用户名"
     },
@@ -2979,7 +2972,7 @@
       "organization": "组织",
       "organizationHint": "留空则使用个人账户。应用只能安装在创建它的地方。",
       "installTitle": "选择仓库",
-      "installDescription": "安装应用并选择 Rustrak 可以读取的仓库。",
+      "installDescription": "安装应用并选择 Sen3 可以读取的仓库。",
       "linkTitle": "将每个项目关联到其仓库",
       "linkDescription": "在每个项目的设置中，GitHub 下。",
       "featuresTitle": "带来的功能",
@@ -2998,7 +2991,7 @@
     },
     "template": {
       "section": "GitHub issue 模板",
-      "instanceDescription": "Rustrak 在所有项目中打开的每个 GitHub issue 的开头内容。项目可以在此之上添加自己的模板。",
+      "instanceDescription": "Sen3 在所有项目中打开的每个 GitHub issue 的开头内容。项目可以在此之上添加自己的模板。",
       "projectDescription": "叠加在实例模板之上：这里的标签会与实例标签合并，这里设置的标题前缀或页脚会替换实例的设置。",
       "labels": "标签",
       "labelsDescription": "用逗号分隔。尚不存在的标签会由 GitHub 创建。",
@@ -3019,10 +3012,10 @@
   },
   "crons": {
     "meta": {
-      "listTitle": "Crons | {project} | Rustrak",
-      "newTitle": "新建监控 | {project} | Rustrak",
-      "editTitle": "编辑 {monitor} | Crons | Rustrak",
-      "detailTitle": "{monitor} | Crons | Rustrak"
+      "listTitle": "Crons | {project} | Sen3",
+      "newTitle": "新建监控 | {project} | Sen3",
+      "editTitle": "编辑 {monitor} | Crons | Sen3",
+      "detailTitle": "{monitor} | Crons | Sen3"
     },
     "title": "Crons",
     "newMonitor": "新建监控",
@@ -3060,7 +3053,7 @@
     },
     "empty": {
       "title": "监控你的定时任务",
-      "description": "当 cron 任务没有按时运行、失败或运行时间过长时，Rustrak 会通知你。在任务中添加签到：首次运行时会自动创建监控。",
+      "description": "当 cron 任务没有按时运行、失败或运行时间过长时，Sen3 会通知你。在任务中添加签到：首次运行时会自动创建监控。",
       "upsertNote": "此示例每小时向 my-job 监控签到，并在首次运行时创建它。请将 slug 和计划替换为你的任务的。",
       "orManual": "想手动设置？",
       "manual": "创建监控",
@@ -3075,7 +3068,7 @@
         },
         "alert": {
           "title": "接收通知",
-          "description": "当任务错过运行、失败或耗时过长时，Rustrak 会通知你。"
+          "description": "当任务错过运行、失败或耗时过长时，Sen3 会通知你。"
         }
       }
     },
@@ -3151,7 +3144,7 @@
     },
     "form": {
       "newTitle": "新建监控",
-      "newDescription": "告诉 Rustrak 你的任务应在何时运行，以及多晚或多久算异常。",
+      "newDescription": "告诉 Sen3 你的任务应在何时运行，以及多晚或多久算异常。",
       "editTitle": "编辑 {monitor}",
       "editDescription": "新的计划将从下一次签到开始生效。任务若自行发送 monitor_config，会覆盖其发送的配置。",
       "sectionMonitor": "监控",
@@ -3246,9 +3239,9 @@
   },
   "oauth": {
     "meta": {
-      "title": "授权访问 | Rustrak"
+      "title": "授权访问 | Sen3"
     },
-    "title": "{client} 想要访问你的 Rustrak 账户",
+    "title": "{client} 想要访问你的 Sen3 账户",
     "signedInAs": "已登录为 {email}",
     "canDo": "如果你批准，它将能够：",
     "canRead": "读取你的项目中的问题、事件、性能数据和日志",
@@ -3260,7 +3253,7 @@
     "deny": "拒绝",
     "decideFailed": "无法完成授权",
     "failedTitle": "无法完成此请求",
-    "failedDescription": "助手发送的授权请求无法被 Rustrak 验证，因此没有共享任何内容。请从助手重新发起连接。"
+    "failedDescription": "助手发送的授权请求无法被 Sen3 验证，因此没有共享任何内容。请从助手重新发起连接。"
   },
   "performance": {
     "count": "{count} 个端点",
@@ -3405,7 +3398,7 @@
   },
   "access": {
     "meta": {
-      "title": "角色 | Rustrak"
+      "title": "角色 | Sen3"
     },
     "title": "角色",
     "subtitle": "可复用的权限集合，用于为多位成员分配一致的访问权限。",
@@ -3439,7 +3432,6 @@
       "github-app": "GitHub 应用",
       "storage": "存储与保留",
       "mcp": "AI 助手（MCP）",
-      "telemetry": "遥测",
       "issues": "问题与事件",
       "performance": "性能与智能体",
       "logs": "日志",
@@ -3506,7 +3498,7 @@
       "deleted": "角色已删除",
       "deleteFailed": "无法删除角色",
       "assignedTo": "{count, plural, =0 {未分配} other {# 项分配}}",
-      "meta": "{name} | 角色 | Rustrak",
+      "meta": "{name} | 角色 | Sen3",
       "descriptionPlaceholder": "此角色的用途及其提供的访问权限。",
       "descriptionHint": "在分配此角色的位置显示。",
       "allProjects": "所有项目",
@@ -3525,8 +3517,7 @@
       "integrations": "用于告警和邀请的 Slack、Webhook 和邮件发送。",
       "github-app": "将堆栈跟踪和版本关联到代码仓库的 GitHub 应用。",
       "storage": "磁盘用量和数据保留：配置保留期限，并删除或压缩历史数据。",
-      "mcp": "启用或禁用让 AI 助手访问 Rustrak 的 MCP 服务器。",
-      "telemetry": "查看 Rustrak 发送的匿名使用情况报告。",
+      "mcp": "启用或禁用让 AI 助手访问 Sen3 的 MCP 服务器。",
       "issues": "错误及其事件：查看、解决、忽略、指派、合并和删除。",
       "performance": "事务、Span、端点和 AI 代理追踪。",
       "logs": "项目日志流。",
@@ -3595,7 +3586,7 @@
     "workspace": "工作区",
     "allIssues": "所有项目的问题",
     "install": "安装应用",
-    "installHint": "从主屏幕全屏打开 Rustrak",
+    "installHint": "从主屏幕全屏打开 Sen3",
     "installIntro": "Safari 通过分享菜单安装网页应用，只需三步。",
     "installStep1": "点按 Safari 工具栏中的分享 <share></share>",
     "installStep2": "选择“添加到主屏幕”",
@@ -3757,7 +3748,7 @@
     },
     "empty": {
       "title": "在 URL 无响应时第一时间知道",
-      "description": "Rustrak 定期请求一个 URL，连续多次失败时会创建一个问题。点击新建监控添加一个。"
+      "description": "Sen3 定期请求一个 URL，连续多次失败时会创建一个问题。点击新建监控添加一个。"
     },
     "status": {
       "up": "正常",

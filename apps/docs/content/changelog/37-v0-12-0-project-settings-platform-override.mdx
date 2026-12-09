@@ -16,7 +16,7 @@ Project configuration used to live in modal dialogs launched from the project he
 
 ## Manual platform override
 
-Rustrak infers a project's platform from incoming events. That inference is right most of the time and wrong in a way you could not correct. Projects can now have their platform set explicitly.
+Sen3 infers a project's platform from incoming events. That inference is right most of the time and wrong in a way you could not correct. Projects can now have their platform set explicitly.
 
 - `PATCH /api/projects/{id}` accepts a `platform` field, validated server-side against the known platform list
 - A manual override wins over event-based detection, so digest no longer overwrites a deliberate choice
@@ -25,6 +25,6 @@ Rustrak infers a project's platform from incoming events. That inference is righ
 
 ## Improvements
 
-- Lockstep versioning: `@rustrak/server`, `webview-ui`, `@rustrak/client`, `@rustrak/mcp` and `docs` now share a single version number, so "which version of Rustrak am I running?" has one answer
+- Lockstep versioning: `@rustrak/server`, `webview-ui`, `@rustrak/client`, `@rustrak/mcp` and `docs` now share a single version number, so "which version of Sen3 am I running?" has one answer
 - Releases now publish as a single unified GitHub release with the changelog entry as its body, tagged atomically instead of in a separate step
 - Release titles containing colons are no longer truncated

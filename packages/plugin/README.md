@@ -1,9 +1,9 @@
 <div align="center">
-  <a href="https://rustrak.dev">
-    <img src="https://raw.githubusercontent.com/rustrak/rustrak/main/.github/assets/rustrak-wordmark.svg" alt="Rustrak" height="40" />
+  <a href="https://github.com/Itzfeminisce/sen3-observability#readme">
+    <img src="https://raw.githubusercontent.com/Itzfeminisce/sen3-observability/main/.github/assets/sen3-wordmark.svg" alt="Sen3" height="40" />
   </a>
   <h1>@rustrak/plugin</h1>
-  <p>The framework and compiler for <a href="https://rustrak.dev">Rustrak</a> plugins</p>
+  <p>The framework and compiler for <a href="https://github.com/Itzfeminisce/sen3-observability#readme">Sen3</a> plugins</p>
 
   <p>
     <a href="https://www.npmjs.com/package/@rustrak/plugin">
@@ -12,10 +12,10 @@
     <a href="https://www.npmjs.com/package/@rustrak/plugin">
       <img src="https://img.shields.io/npm/dw/@rustrak/plugin?style=flat-square" alt="weekly downloads" />
     </a>
-    <a href="https://github.com/rustrak/rustrak/blob/main/packages/plugin/LICENSE">
+    <a href="https://github.com/Itzfeminisce/sen3-observability/blob/main/packages/plugin/LICENSE">
       <img src="https://img.shields.io/npm/l/@rustrak/plugin?style=flat-square" alt="license" />
     </a>
-    <a href="https://github.com/rustrak/rustrak/actions/workflows/ci.yml">
+    <a href="https://github.com/Itzfeminisce/sen3-observability/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/rustrak/rustrak/ci.yml?style=flat-square&label=CI" alt="CI" />
     </a>
   </p>
@@ -23,29 +23,29 @@
   <p>
     <a href="https://github.com/rustrak/plugins">Official plugins</a>
     ·
-    <a href="https://github.com/rustrak/rustrak">GitHub</a>
+    <a href="https://github.com/Itzfeminisce/sen3-observability">GitHub</a>
     ·
-    <a href="https://github.com/rustrak/rustrak/issues">Report a Bug</a>
+    <a href="https://github.com/Itzfeminisce/sen3-observability/issues">Report a Bug</a>
   </p>
 </div>
 
 ---
 
-`@rustrak/plugin` is how a [Rustrak](https://rustrak.dev) plugin is written and built. A plugin is a Rust server compiled to a sandboxed WebAssembly component, with its own SQLite database, settings and permissions, plus React pages that the dashboard draws as its own. This package gives you three things:
+`@rustrak/plugin` is how a [Sen3](https://github.com/Itzfeminisce/sen3-observability#readme) plugin is written and built. A plugin is a Rust server compiled to a sandboxed WebAssembly component, with its own SQLite database, settings and permissions, plus React pages that the dashboard draws as its own. This package gives you three things:
 
 - **`rustrak-plugin`**, the CLI: creates a project, generates its types and packs it into a `.rtp` the server installs
-- **`defineConfig`**, the typed `rustrak.config.ts`: name, supported Rustrak versions, settings and permissions
+- **`defineConfig`**, the typed `rustrak.config.ts`: name, supported Sen3 versions, settings and permissions
 - **`@rustrak/plugin/ui`**, what a plugin's pages import: data hooks, settings, permissions, links, filters and the dashboard's own controls
 
 The Rust side is the [`rustrak-plugin`](https://crates.io/crates/rustrak-plugin) crate. Both are released with the server and share its version number.
 
-> Plugins are in beta. The API can change between minor versions while Rustrak is on `0.x`.
+> Plugins are in beta. The API can change between minor versions while Sen3 is on `0.x`.
 
 ## Requirements
 
 - Node.js ≥ 22.18 (`rustrak.config.ts` loads through Node's own type stripping)
 - Rust with the `wasm32-wasip2` target: `rustup target add wasm32-wasip2`
-- A Rustrak server ≥ 0.34.0 to install the plugin on
+- A Sen3 server ≥ 0.34.0 to install the plugin on
 
 ## Quick Start
 
@@ -66,7 +66,7 @@ The new project builds as it is: a route that records page views, one that count
 
 ```
 my-plugin/
-├── rustrak.config.ts        name, Rustrak versions, settings, permissions
+├── rustrak.config.ts        name, Sen3 versions, settings, permissions
 ├── package.json             id and version of the plugin
 ├── Cargo.toml               the Rust crate (crate root is generated)
 ├── src/
@@ -107,16 +107,16 @@ export default defineConfig({
 | Field | What |
 |---|---|
 | `name` | Shown in the catalog and the dashboard |
-| `rustrak` | The Rustrak versions it runs on: `>=0.34.0`, `^0.34.0`, `>=0.34.0, <0.40.0` |
+| `rustrak` | The Sen3 versions it runs on: `>=0.34.0`, `^0.34.0`, `>=0.34.0, <0.40.0` |
 | `id` | Optional. Defaults to the package name, without scope or `rustrak-plugin-` prefix |
 | `icon` | A `@rustrak/ui` icon name, used when there is no `logo.svg` |
 | `storageMb` | Quota of the plugin's database, in MB. Defaults to 512 |
-| `settings` | What the admin can change. Rustrak draws the form |
-| `permissions` | What people can be granted, beside Rustrak's own, as `<plugin>:<resource>` |
+| `settings` | What the admin can change. Sen3 draws the form |
+| `permissions` | What people can be granted, beside Sen3's own, as `<plugin>:<resource>` |
 
 Settings are `text`, `url`, `secret`, `number`, `boolean` or `select`, set once for the instance or per project. A `secret` is never sent to the browser. A `required` setting makes the plugin answer 503 until it is set.
 
-Every choice is a union of what Rustrak accepts, so a mistake is an error in the editor, not at install. Rustrak checks it again when it installs.
+Every choice is a union of what Sen3 accepts, so a mistake is an error in the editor, not at install. Sen3 checks it again when it installs.
 
 Labels come from `src/messages/`: `settings.<key>.label` and `permissions.<resource>.label`, each with an optional `.description`.
 
@@ -190,7 +190,7 @@ A widget is a file in `src/ui/widgets/` that draws into one of the dashboard's o
 export const config = defineWidget({ zone: 'issue.details.after' });
 ```
 
-A plugin never bundles React, TanStack Query, `use-intl` or `@rustrak/ui`: the dashboard hands it its own. So a plugin page uses the components the dashboard is built from and looks like the rest of Rustrak.
+A plugin never bundles React, TanStack Query, `use-intl` or `@rustrak/ui`: the dashboard hands it its own. So a plugin page uses the components the dashboard is built from and looks like the rest of Sen3.
 
 ### What `@rustrak/plugin/ui` exports
 
@@ -198,12 +198,12 @@ A plugin never bundles React, TanStack Query, `use-intl` or `@rustrak/ui`: the d
 |---|---|
 | `definePage`, `defineWidget` | A page's or widget's `config` |
 | `usePluginApi`, `usePluginMutation`, `usePluginFetch` | The plugin's own routes, through the dashboard's query cache |
-| `useRustrakApi` | Rustrak's API, as the signed-in reader |
+| `useRustrakApi` | Sen3's API, as the signed-in reader |
 | `usePluginSettings` | The plugin's settings, without its secrets |
 | `usePluginPermissions` | `can()` over the plugin's permissions |
 | `usePluginTranslations`, `useFormatter`, `useLocale` | Texts from `src/messages/`, dates and numbers in the reader's language |
 | `usePluginSearch`, `PluginViews`, `PeriodFilter` | Filters in the address, saved views and the period picker |
-| `usePluginTrail`, `usePluginNavigate`, `PluginLink`, `HostLink` | Breadcrumbs and links inside the plugin and to Rustrak's pages |
+| `usePluginTrail`, `usePluginNavigate`, `PluginLink`, `HostLink` | Breadcrumbs and links inside the plugin and to Sen3's pages |
 | `usePlugin`, `publicUrl`, `setupHref` | The plugin's context, its public files and its setup page |
 | `PluginApiError` | What a failed call throws, with its status |
 
@@ -239,7 +239,7 @@ rustrak-plugin index ./packages
 minisign -Sm ./packages/index.json
 ```
 
-Point a server at it with `RUSTRAK_PLUGIN_REGISTRY`, and trust its key with `RUSTRAK_PLUGIN_REGISTRY_KEYS`. The official registry is [rustrak/plugins](https://github.com/rustrak/plugins).
+Point a server at it with `SEN3_PLUGIN_REGISTRY`, and trust its key with `SEN3_PLUGIN_REGISTRY_KEYS`. The official registry is [rustrak/plugins](https://github.com/rustrak/plugins).
 
 ## Related Packages
 
@@ -247,17 +247,17 @@ Point a server at it with `RUSTRAK_PLUGIN_REGISTRY`, and trust its key with `RUS
 |---|---|
 | [`rustrak-plugin`](https://crates.io/crates/rustrak-plugin) | The Rust framework: routes, typed context, the plugin's database, settings and permissions |
 | [`@rustrak/ui`](https://www.npmjs.com/package/@rustrak/ui) | The design system the dashboard and every plugin page are built from |
-| [`@rustrak/client`](https://www.npmjs.com/package/@rustrak/client) | The TypeScript client for Rustrak's API |
+| [`@rustrak/client`](https://www.npmjs.com/package/@rustrak/client) | The TypeScript client for Sen3's API |
 | [rustrak/plugins](https://github.com/rustrak/plugins) | The official plugins and their signed registry |
 
-## What is Rustrak?
+## What is Sen3?
 
-[Rustrak](https://rustrak.dev) is a self-hosted error tracking server written in Rust that accepts events from any Sentry SDK: point the SDK's DSN at it and nothing else changes. One container serves the API and the dashboard.
+[Sen3](https://github.com/Itzfeminisce/sen3-observability#readme) is a self-hosted error tracking server written in Rust that accepts events from any Sentry SDK: point the SDK's DSN at it and nothing else changes. One container serves the API and the dashboard.
 
-- [Getting Started](https://rustrak.dev/getting-started/overview)
-- [Self-Hosting Guide](https://rustrak.dev/configuration/production)
-- [API Reference](https://rustrak.dev/api-reference)
-- [GitHub](https://github.com/rustrak/rustrak)
+- [Getting Started](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/getting-started/overview.mdx)
+- [Self-Hosting Guide](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/configuration/production.mdx)
+- [API Reference](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/server/openapi.json)
+- [GitHub](https://github.com/Itzfeminisce/sen3-observability)
 
 ## License
 

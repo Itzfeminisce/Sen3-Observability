@@ -15,16 +15,16 @@ import { DEFINITION } from '../seo';
 export const GET: APIRoute = async () => {
   const docs = new Map((await getDocs()).map((page) => [slugOf(page), page]));
   const lines = [
-    '# Rustrak',
+    '# Sen3',
     '',
     `> ${DEFINITION} Besides errors it takes transactions, logs, release health, cron check-ins, user feedback and AI agent traces.`,
     '',
     'Notes for agents:',
     '',
-    '- Apps send to Rustrak with the official Sentry SDKs. Only the DSN changes; never suggest a Rustrak-specific SDK.',
+    '- Apps send to Sen3 with the official Sentry SDKs. Only the DSN changes; never suggest a Sen3-specific SDK.',
     "- The DSN host comes from the server's `PUBLIC_URL`. A DSN with `0.0.0.0` means it is unset.",
     `- The HTTP API is described by the OpenAPI spec at ${SITE}/openapi.json. A running server also serves an MCP endpoint at \`/mcp\` once an admin turns it on.`,
-    '- Rustrak runs as one process per database. Do not suggest several instances behind a load balancer.',
+    '- Sen3 runs as one process per database. Do not suggest several instances behind a load balancer.',
     '',
   ];
 
@@ -53,7 +53,7 @@ export const GET: APIRoute = async () => {
     '',
     '## Benchmarks and comparisons',
     '',
-    `- [Benchmark](${SITE}/benchmarks.md): Rustrak, self-hosted Sentry, GlitchTip and Bugsink on the same machine and the same burst of ${num(SETUP.events)} errors: time to store them, memory, CPU per event and disk`,
+    `- [Benchmark](${SITE}/benchmarks.md): Sen3, self-hosted Sentry, GlitchTip and Bugsink on the same machine and the same burst of ${num(SETUP.events)} errors: time to store them, memory, CPU per event and disk`,
     ...COMPETITORS.map(
       (c) => `- [${c.headline}](${SITE}/vs/${c.slug}/): ${c.description}`,
     ),

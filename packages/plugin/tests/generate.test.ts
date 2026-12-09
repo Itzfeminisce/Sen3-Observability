@@ -123,10 +123,10 @@ describe('the server module tree', () => {
     expect(lib).toContain('#[path = "../src/server/models"]\npub mod models {');
   });
 
-  it('refuses a lib.rs or mod.rs: Rustrak writes the tree', () => {
+  it('refuses a lib.rs or mod.rs: Sen3 writes the tree', () => {
     const dir = server(['routes/mod.rs', 'routes/hits.rs']);
     expect(() => generate(dir, config)).toThrow(
-      /src\/server\/routes\/mod\.rs: Rustrak declares the modules/,
+      /src\/server\/routes\/mod\.rs: Sen3 declares the modules/,
     );
   });
 

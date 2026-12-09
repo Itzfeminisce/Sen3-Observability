@@ -34,7 +34,7 @@ pub struct UpdateRetentionArgs {
 #[tool_router(router = storage_tools, vis = "pub(super)")]
 impl RustrakMcp {
     #[tool(
-        description = "Get the instance-wide Rustrak storage summary (needs storage:read): total database size, row counts for events, transactions, spans, logs, metrics, uptime checks and cron check-ins, and the exact source-map weight. Use this to see what is consuming storage before cleaning up.",
+        description = "Get the instance-wide Sen3 storage summary (needs storage:read): total database size, row counts for events, transactions, spans, logs, metrics, uptime checks and cron check-ins, and the exact source-map weight. Use this to see what is consuming storage before cleaning up.",
         annotations(read_only_hint = true)
     )]
     async fn get_storage_summary(&self, Parameters(_): Parameters<NoArgs>) -> CallToolResult {
@@ -43,7 +43,7 @@ impl RustrakMcp {
     }
 
     #[tool(
-        description = "Get the per-project Rustrak storage breakdown (needs storage:read): event/transaction/span/source-map counts and estimated bytes for every project. Use this to find which project is accumulating the most data.",
+        description = "Get the per-project Sen3 storage breakdown (needs storage:read): event/transaction/span/source-map counts and estimated bytes for every project. Use this to find which project is accumulating the most data.",
         annotations(read_only_hint = true)
     )]
     async fn get_storage_by_project(&self, Parameters(_): Parameters<NoArgs>) -> CallToolResult {
@@ -52,7 +52,7 @@ impl RustrakMcp {
     }
 
     #[tool(
-        description = "Dry-run a Rustrak retention cleanup (needs storage:read): report how many events, transactions, spans, logs, metrics, uptime checks, cron check-ins and issues would be removed if data older than `older_than_days` were deleted, optionally scoped to one project and to specific data categories. Mutates nothing — always run this before execute_storage_cleanup.",
+        description = "Dry-run a Sen3 retention cleanup (needs storage:read): report how many events, transactions, spans, logs, metrics, uptime checks, cron check-ins and issues would be removed if data older than `older_than_days` were deleted, optionally scoped to one project and to specific data categories. Mutates nothing — always run this before execute_storage_cleanup.",
         annotations(read_only_hint = true)
     )]
     async fn preview_storage_cleanup(
@@ -69,7 +69,7 @@ impl RustrakMcp {
     }
 
     #[tool(
-        description = "DESTRUCTIVE (needs storage:delete): permanently delete Rustrak data older than `older_than_days` (optionally scoped to one project and to specific data categories) and remove the issues it leaves with zero events. This cannot be undone. You MUST set confirm=true to proceed; without it the tool refuses and returns an error. Always run preview_storage_cleanup first and show the user the counts before confirming. The cleanup runs in the background: this returns the started job at once, and get_storage_cleanup_status reports its progress and final counts. Only one cleanup runs at a time; starting another while one runs is refused with a conflict.",
+        description = "DESTRUCTIVE (needs storage:delete): permanently delete Sen3 data older than `older_than_days` (optionally scoped to one project and to specific data categories) and remove the issues it leaves with zero events. This cannot be undone. You MUST set confirm=true to proceed; without it the tool refuses and returns an error. Always run preview_storage_cleanup first and show the user the counts before confirming. The cleanup runs in the background: this returns the started job at once, and get_storage_cleanup_status reports its progress and final counts. Only one cleanup runs at a time; starting another while one runs is refused with a conflict.",
         annotations(destructive_hint = true)
     )]
     async fn execute_storage_cleanup(
@@ -94,7 +94,7 @@ impl RustrakMcp {
     }
 
     #[tool(
-        description = "Get the progress of the running Rustrak storage cleanup, or the outcome of the last one (needs storage:read): its state (idle, running, completed, failed), the rows removed so far, and when it started and finished. Use it after execute_storage_cleanup to tell the user when the deletion is done.",
+        description = "Get the progress of the running Sen3 storage cleanup, or the outcome of the last one (needs storage:read): its state (idle, running, completed, failed), the rows removed so far, and when it started and finished. Use it after execute_storage_cleanup to tell the user when the deletion is done.",
         annotations(read_only_hint = true)
     )]
     async fn get_storage_cleanup_status(
@@ -105,7 +105,7 @@ impl RustrakMcp {
     }
 
     #[tool(
-        description = "Dry-run a Rustrak source-map garbage collection (needs storage:read): report how many orphaned source-map files would be removed and how many bytes reclaimed, without deleting anything. Mutates nothing — always run this before gc_storage_source_maps.",
+        description = "Dry-run a Sen3 source-map garbage collection (needs storage:read): report how many orphaned source-map files would be removed and how many bytes reclaimed, without deleting anything. Mutates nothing — always run this before gc_storage_source_maps.",
         annotations(read_only_hint = true)
     )]
     async fn preview_storage_source_maps_gc(
@@ -116,7 +116,7 @@ impl RustrakMcp {
     }
 
     #[tool(
-        description = "DESTRUCTIVE (needs storage:delete): permanently remove orphaned Rustrak source-map files no longer referenced by any upload (e.g. left behind by deleted projects), from the database and disk. This cannot be undone. You MUST set confirm=true to proceed; without it the tool refuses and returns an error. Always run preview_storage_source_maps_gc first and show the user the counts before confirming.",
+        description = "DESTRUCTIVE (needs storage:delete): permanently remove orphaned Sen3 source-map files no longer referenced by any upload (e.g. left behind by deleted projects), from the database and disk. This cannot be undone. You MUST set confirm=true to proceed; without it the tool refuses and returns an error. Always run preview_storage_source_maps_gc first and show the user the counts before confirming.",
         annotations(destructive_hint = true)
     )]
     async fn gc_storage_source_maps(

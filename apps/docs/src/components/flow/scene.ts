@@ -5,7 +5,7 @@ import { ICONS, PLATFORMS } from './icons';
  *
  * Left of centre, a grid of apps. Each reporting app sends streaks of light
  * to the wall in the middle of the section, in its own colour; they hit the
- * wall at their own height with a lime flash, and leave as Rustrak's lime
+ * wall at their own height with a lime flash, and leave as Sen3's lime
  * through the narrow bundle under the words. The tile flashes as its streak
  * leaves (`flow-ping` in site.css, on the same clock as the canvas). Every
  * second and a half one app goes quiet and another starts near it.
@@ -38,7 +38,7 @@ const LAND_STEP = 10;
 export const BEAM_Y = MID;
 
 /** What arrives: errors, warnings and noise. Never the brand: that is what
- * Rustrak makes of them, on the other side of the wall. */
+ * Sen3 makes of them, on the other side of the wall. */
 const TONES = ['error', 'warning', 'neutral'] as const;
 type Tone = (typeof TONES)[number];
 

@@ -1,10 +1,10 @@
 # The standalone dashboard: the compiled SPA served by nginx, with the API
-# proxied to a Rustrak server somewhere else.
+# proxied to a Sen3 server somewhere else.
 #
 # This is what `vite dev` does in development, in production form. The
 # browser only ever talks to this origin, so the session cookie stays
 # first-party and there is no CORS between the dashboard and the server, which
-# is the same property the server-embedded dashboard has. `RUSTRAK_API_URL`
+# is the same property the server-embedded dashboard has. `SEN3_API_URL`
 # is read at container start (nginx's entrypoint runs envsubst over
 # /etc/nginx/templates/), so one image serves any server.
 #
@@ -25,7 +25,7 @@ server {
     # resolver; the entrypoint exports the container's own as
     # NGINX_LOCAL_RESOLVERS. `valid=30s` is what lets the server container
     # restart with a new address without restarting this one.
-    set $rustrak_api "${RUSTRAK_API_URL}";
+    set $rustrak_api "${SEN3_API_URL}";
     resolver ${NGINX_LOCAL_RESOLVERS} valid=30s;
 
     # nginx has no `proxy_pass` inside a shared snippet without `include`, so

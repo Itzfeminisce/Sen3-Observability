@@ -2,7 +2,7 @@ name: Dashboard E2E
 
 # The dashboard driven in a real Chromium against the real server: the compiled
 # `dist/` served by a debug build of `apps/server` on a fresh SQLite file, the
-# way Rustrak ships. Its own workflow, rather than a fifth job in ci.yml, so the
+# way Sen3 ships. Its own workflow, rather than a fifth job in ci.yml, so the
 # README can carry its badge; it runs on the same events and in parallel.
 #
 # The server is a debug build: the release profile is ten minutes of fat LTO

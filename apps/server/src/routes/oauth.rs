@@ -75,7 +75,7 @@ async fn protected_resource(config: web::Data<Config>) -> AppResult<HttpResponse
         "resource": mcp_resource(base),
         "authorization_servers": [base],
         "bearer_methods_supported": ["header"],
-        "resource_name": "Rustrak",
+        "resource_name": "Sen3",
     })))
 }
 

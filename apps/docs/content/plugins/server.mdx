@@ -1,5 +1,5 @@
 ---
-description: "Write a Rustrak plugin's HTTP routes in Rust with the rustrak-plugin crate: route macros, public and instance routes, permissions, extractors, responses and errors."
+description: "Write a Sen3 plugin's HTTP routes in Rust with the rustrak-plugin crate: route macros, public and instance routes, permissions, extractors, responses and errors."
 ---
 
 # Server routes
@@ -24,7 +24,7 @@ Keep routes in `routes/` and the queries they share in `models/`, as `new` lays 
 
 ## Where a route answers
 
-`#[get]`, `#[post]`, `#[put]`, `#[patch]` and `#[delete]` take the route's path first. A path starts with `/` and has no placeholders: Rustrak matches the method and the whole path exactly. Pass an id in the query string or the body instead.
+`#[get]`, `#[post]`, `#[put]`, `#[patch]` and `#[delete]` take the route's path first. A path starts with `/` and has no placeholders: Sen3 matches the method and the whole path exactly. Pass an id in the query string or the body instead.
 
 Where the route lives, and who may call it, depends on its flags:
 
@@ -32,16 +32,16 @@ Where the route lives, and who may call it, depends on its flags:
 |---|---|---|
 | `#[get("/stats")]` | `/api/projects/<project id>/plugins/<plugin>/stats` | A signed-in person or an API token that can see the project |
 | `#[get("/stats", requires = Perm::Stats.read())]` | Same | The same, holding `<plugin>:stats` `read` |
-| `#[post("/visit", public)]` | `/api/projects/<project id>/plugins/<plugin>/visit` | Anyone with the project's DSN key, as `?sentry_key=<key>` or `X-Rustrak-Key: <key>` |
+| `#[post("/visit", public)]` | `/api/projects/<project id>/plugins/<plugin>/visit` | Anyone with the project's DSN key, as `?sentry_key=<key>` or `X-Sen3-Key: <key>` |
 | `#[get("/report", instance)]` | `/api/plugins/<plugin>/report` | A signed-in person or an API token. Not tied to a project |
 
 `instance` takes `requires` too. `public` takes neither: a public route has no user to check, and it always belongs to a project.
 
-Rustrak checks all of this before your code runs. A project route also answers only in projects the plugin is turned on in, and only once its required settings are set. API tokens call routes with `Authorization: Bearer <token>`, like the rest of the API.
+Sen3 checks all of this before your code runs. A project route also answers only in projects the plugin is turned on in, and only once its required settings are set. API tokens call routes with `Authorization: Bearer <token>`, like the rest of the API.
 
 ## Arguments
 
-A route takes `&Ctx` and any of these, in any order. Rustrak builds each from the request and answers `400` when it cannot.
+A route takes `&Ctx` and any of these, in any order. Sen3 builds each from the request and answers `400` when it cannot.
 
 | Type | What it holds |
 |---|---|
@@ -74,10 +74,10 @@ fn list(ctx: &Ctx, page: Query<Page>) -> Result<Json<Vec<Hit>>> {
 | `ctx.project_id()` | `Option<u64>`: the project, on project routes |
 | `ctx.project()` | The project id, or `Error::NotFound` outside one |
 | `ctx.header(name)` | A request header, matched case-insensitively |
-| `ctx.client_ip()` | The caller's address as Rustrak sees it, after its trusted proxies |
+| `ctx.client_ip()` | The caller's address as Sen3 sees it, after its trusted proxies |
 | `ctx.settings::<T>()` | The settings as `T`. Use the generated `Settings::get(ctx)` instead |
 
-The plugin never sees `Cookie`, `Authorization` or `X-Rustrak-Key`.
+The plugin never sees `Cookie`, `Authorization` or `X-Sen3-Key`.
 
 ## Responses
 
@@ -94,19 +94,19 @@ The value inside `Json` and `Created` is anything that implements `serde::Serial
 
 ## Errors
 
-Return an `Error` and Rustrak answers with its status and a JSON body, `{"detail": "..."}`:
+Return an `Error` and Sen3 answers with its status and a JSON body, `{"detail": "..."}`:
 
 | Variant | Status | `detail` |
 |---|---|---|
 | `Error::BadRequest(message)` | `400` | `message` |
 | `Error::Forbidden` | `403` | `Forbidden` |
 | `Error::NotFound` | `404` | `Not found` |
-| `Error::Internal(message)` | `500` | `Internal error`. `message` goes to Rustrak's log, not to the caller |
+| `Error::Internal(message)` | `500` | `Internal error`. `message` goes to Sen3's log, not to the caller |
 | `Error::Unavailable(message)` | `503` | `message` |
 
 A database error turns into `Error::Internal` with `?`, so a failed query is a `500` and its message lands in the log.
 
-Some answers come from Rustrak, not from your code. They use Rustrak's own error body, `{"error": {"type": "...", "message": "..."}}`, except the `504`, which carries `detail`:
+Some answers come from Sen3, not from your code. They use Sen3's own error body, `{"error": {"type": "...", "message": "..."}}`, except the `504`, which carries `detail`:
 
 | Status | When |
 |---|---|
@@ -119,7 +119,7 @@ Some answers come from Rustrak, not from your code. They use Rustrak's own error
 
 ## Logs
 
-What the plugin writes as an internal error goes to Rustrak's log under the target `rustrak::plugin`, prefixed with the plugin's id:
+What the plugin writes as an internal error goes to Sen3's log under the target `rustrak::plugin`, prefixed with the plugin's id:
 
 ```text
 [my-plugin] the plugin's storage is full

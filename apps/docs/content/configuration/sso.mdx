@@ -1,23 +1,23 @@
 ---
-description: "Sign in to self-hosted Rustrak with OpenID Connect (OIDC) through Pocket ID, Authentik, Keycloak, Google or any other OIDC provider."
+description: "Sign in to self-hosted Sen3 with OpenID Connect (OIDC) through Pocket ID, Authentik, Keycloak, Google or any other OIDC provider."
 ---
 
 # Single Sign-On (OIDC)
 
-Rustrak can sign people in through an OpenID Connect provider such as
+Sen3 can sign people in through an OpenID Connect provider such as
 [Pocket ID](https://pocket-id.org), Authentik, Keycloak or Google. Instead of
-keeping a separate password for Rustrak, people press **Continue with
+keeping a separate password for Sen3, people press **Continue with
 Pocket ID** on the login page, prove who they are to the provider, and come
 back signed in.
 
 Why run it this way:
 
-- **One login for everything you host.** The same account opens Rustrak,
+- **One login for everything you host.** The same account opens Sen3,
   Grafana, Immich or anything else connected to the provider.
 - **One place to remove access.** Disable someone at the provider and they
-  can no longer sign in to Rustrak, or to anything else.
+  can no longer sign in to Sen3, or to anything else.
 - **Stronger sign-in for free.** Passkeys, two-factor and password rules are
-  the provider's job, and Rustrak inherits them.
+  the provider's job, and Sen3 inherits them.
 
 SSO is optional and sits beside password login: both keep working, and
 nothing changes until `OIDC_ISSUER_URL` is set.
@@ -25,7 +25,7 @@ nothing changes until `OIDC_ISSUER_URL` is set.
 ## How a login works
 
 ```text
- Browser                     Rustrak                       Provider
+ Browser                     Sen3                       Provider
     │  Continue with Pocket ID   │                             │
     │ ─────────────────────────▶ │  state, nonce and PKCE      │
     │                            │  kept in the session cookie │
@@ -45,20 +45,20 @@ Each piece guards against something specific:
 |---|---|
 | `state` | A forged callback that would sign you in to someone else's session |
 | `nonce` | An ID token issued for a different login being replayed into this one |
-| PKCE | A stolen authorization code being exchanged by anyone but Rustrak |
+| PKCE | A stolen authorization code being exchanged by anyone but Sen3 |
 | Signature check | A token that did not come from your provider |
 
-All three one-time values live in Rustrak's encrypted session cookie and are
+All three one-time values live in Sen3's encrypted session cookie and are
 erased as soon as the callback reads them, so a callback URL cannot be used
 twice.
 
-Rustrak remembers each person by the provider's **issuer and subject**, an
+Sen3 remembers each person by the provider's **issuer and subject**, an
 identifier that never changes. If someone's email changes at the provider,
-their next login still reaches the same Rustrak account.
+their next login still reaches the same Sen3 account.
 
 ## Set up Pocket ID
 
-These steps assume Rustrak is served at `https://rustrak.example.com` and
+These steps assume Sen3 is served at `https://sen3.example.com` and
 Pocket ID at `https://id.example.com`. Replace both with your own addresses.
 
 ### 1. Create the client in Pocket ID
@@ -66,10 +66,10 @@ Pocket ID at `https://id.example.com`. Replace both with your own addresses.
 In Pocket ID go to **Settings → Administration → OIDC Clients → Add OIDC
 Client** and fill in:
 
-- **Name:** `Rustrak`. This is what people see on Pocket ID's consent screen.
-- **Callback URL:** `https://rustrak.example.com/auth/sso/callback`, exactly.
-  It is the address Rustrak is reached at followed by `/auth/sso/callback`.
-- **PKCE:** on. Rustrak always sends it, so requiring it costs nothing.
+- **Name:** `Sen3`. This is what people see on Pocket ID's consent screen.
+- **Callback URL:** `https://sen3.example.com/auth/sso/callback`, exactly.
+  It is the address Sen3 is reached at followed by `/auth/sso/callback`.
+- **PKCE:** on. Sen3 always sends it, so requiring it costs nothing.
 
 Save, then open the client's **Credentials** tab and add a client secret.
 Copy the **Client ID** and the **secret**.
@@ -77,37 +77,37 @@ Copy the **Client ID** and the **secret**.
 ### 2. Let people use the client
 
 Open the client's **Allowed User Groups** tab. A new client admits nobody:
-either choose the groups that may use Rustrak, or press **Unrestricted** to
+either choose the groups that may use Sen3, or press **Unrestricted** to
 let every Pocket ID user through. Skipping this step shows *"You are not
 allowed to access this service"* on Pocket ID after signing in.
 
 ### 3. Check each user's email is verified
 
-Rustrak only trusts an email the provider marks as verified. In Pocket ID,
+Sen3 only trusts an email the provider marks as verified. In Pocket ID,
 open **Users**, edit each person and use the **Mark as verified** button next
 to the email. An unverified email is refused at login (see
 [Troubleshooting](#troubleshooting)).
 
-### 4. Configure Rustrak
+### 4. Configure Sen3
 
 ```bash
 OIDC_ISSUER_URL=https://id.example.com
 OIDC_CLIENT_ID=<client-id-from-pocket-id>
 OIDC_CLIENT_SECRET=<client-secret-from-pocket-id>
-OIDC_REDIRECT_URL=https://rustrak.example.com/auth/sso/callback
+OIDC_REDIRECT_URL=https://sen3.example.com/auth/sso/callback
 OIDC_PROVIDER_NAME="Pocket ID"
 # Your Pocket ID decides who has an account, so let new people in.
 OIDC_AUTO_PROVISION=true
 ```
 
-Restart Rustrak. The log confirms it found the provider:
+Restart Sen3. The log confirms it found the provider:
 
 ```text
 INFO rustrak::auth::oidc] OpenID Connect SSO enabled (Pocket ID)
 ```
 
 and the login page shows **Continue with Pocket ID** above the password form.
-If the provider cannot be reached, Rustrak keeps serving (error ingest and
+If the provider cannot be reached, Sen3 keeps serving (error ingest and
 password login do not depend on it) and retries the discovery in the
 background with backoff. The log says why, and the login page shows the
 provider button once discovery succeeds, without a restart.
@@ -121,7 +121,7 @@ the first.
 
 **An account already has their email.** This is the usual case: you set up
 SSO on an instance where people, the administrator at least, already sign in
-with a password. Rustrak shows a **Link your account** page and asks for that
+with a password. Sen3 shows a **Link your account** page and asks for that
 account's password once. Given correctly, the SSO identity is attached and
 from then on the provider alone is enough. Asking for the password proves the
 account belongs to the person signing in, so this is safe whatever the
@@ -152,7 +152,7 @@ sign in first as a member of an admin group.
 - **`OIDC_AUTO_PROVISION`** lets in anyone the provider vouches for. That is
   exactly what you want when you control who has an account at the provider,
   and exactly what you do not want with a provider anyone can sign up to.
-  Rustrak logs a warning at startup when it is on without a domain allowlist.
+  Sen3 logs a warning at startup when it is on without a domain allowlist.
 - **`OIDC_ALLOWED_DOMAINS`** limits SSO to emails at the listed domains, for
   example `example.com,subsidiary.example`. It applies to every login,
   including people already linked.
@@ -197,7 +197,7 @@ that holds `users:create`. An AI assistant connected over [MCP](/sdks/mcp)
 uses the `create_team_member` tool.
 
 ```bash
-curl -X POST https://rustrak.example.com/api/team \
+curl -X POST https://sen3.example.com/api/team \
   -H "Authorization: Bearer $RUSTRAK_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{ "email": "ada@example.com", "role": "member" }'
@@ -216,7 +216,7 @@ Every account SSO creates, ahead of time or at its first sign-in with
 two-factor settings would be, since both ask for the current password. Its
 second factor is whatever the provider asks for.
 
-Accounts provisioned by earlier versions of Rustrak got a random password
+Accounts provisioned by earlier versions of Sen3 got a random password
 nobody knows. They still show those two settings, and both fail.
 
 ## Roles from provider groups
@@ -259,7 +259,7 @@ A provider that reports groups in `roles`, `memberOf` or anything else needs
 so a provider that puts them in the UserInfo response instead will need to
 move them (or use a client scope that copies them into the token).
 
-Rustrak asks for `openid email profile` by default. If your provider only
+Sen3 asks for `openid email profile` by default. If your provider only
 releases groups behind a requestable scope, add it to `OIDC_SCOPES`, for
 example `OIDC_SCOPES="openid email profile groups"`; others need a
 provider-specific client scope or claim mapping instead. A claim the provider
@@ -304,7 +304,7 @@ Worth knowing:
   project extends to it, are replaced on the next SSO login.
 - The group ends at the last `=` and the project slug starts at the last `@`,
   so a group such as `cn=devs,ou=groups` or a role name with a comma works.
-  A malformed entry stops Rustrak at startup.
+  A malformed entry stops Sen3 at startup.
 - Groups come from the same claim as `OIDC_ADMIN_GROUPS`, with the same
   caveats: ID token only, compared exactly.
 
@@ -323,7 +323,7 @@ Worth knowing:
 
 ## Two-factor sign-in
 
-An account with [two-factor sign-in](/usage/two-factor) on is asked for its code after the provider too, and so is confirming a link to it. An account [without a password](#accounts-without-a-password) cannot turn it on: its second factor is the provider's. When the provider already asks for a second factor, `OIDC_TRUST_PROVIDER_MFA=true` lets an SSO login through without Rustrak's code, but only when the ID token's `amr` claim holds `mfa` (RFC 8176). A login the provider reports as password only still gets the code step.
+An account with [two-factor sign-in](/usage/two-factor) on is asked for its code after the provider too, and so is confirming a link to it. An account [without a password](#accounts-without-a-password) cannot turn it on: its second factor is the provider's. When the provider already asks for a second factor, `OIDC_TRUST_PROVIDER_MFA=true` lets an SSO login through without Sen3's code, but only when the ID token's `amr` claim holds `mfa` (RFC 8176). A login the provider reports as password only still gets the code step.
 
 ## SSO-only login
 
@@ -344,7 +344,7 @@ through the provider. The password they chose is what confirms the link
 between their SSO identity and that account, unless
 `OIDC_LINK_EXISTING_ACCOUNTS` links it on the provider's word.
 
-Rustrak refuses to start when the switch is on without `OIDC_ISSUER_URL`,
+Sen3 refuses to start when the switch is on without `OIDC_ISSUER_URL`,
 because that combination could not sign anyone in at all.
 
 ## Other providers
@@ -367,13 +367,13 @@ The issuer is the address that serves
 way to check you have the right one: its `issuer` field must match
 `OIDC_ISSUER_URL` exactly.
 
-Rustrak asks for the `openid email profile` scopes. The provider has to
+Sen3 asks for the `openid email profile` scopes. The provider has to
 return an `email` claim, and an `email_verified` claim set to true unless you
 set `OIDC_REQUIRE_EMAIL_VERIFIED=false`.
 
 ### Audiences besides the client ID
 
-Rustrak signs someone in only when the ID token's `aud` claim contains
+Sen3 signs someone in only when the ID token's `aud` claim contains
 `OIDC_CLIENT_ID`. Any other value in `aud` must be listed in
 `OIDC_ADDITIONAL_TRUSTED_AUDIENCES`, so a token meant for another service is
 never enough to sign in. When `aud` holds more than one value, the token must
@@ -392,7 +392,7 @@ The values to list are the ones the provider puts into `aud` next to the
 client ID, and the log line for a rejected login names each one. For example:
 
 - **Zitadel** always adds the project ID and the client ID of every other
-  application in the project. A project of its own for Rustrak keeps the list
+  application in the project. A project of its own for Sen3 keeps the list
   to the project ID.
 - **Keycloak** adds a value when the client has an *Audience* mapper with
   *Add to ID token* turned on.
@@ -402,8 +402,8 @@ client ID, and the log line for a rejected login names each one. For example:
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `OIDC_ISSUER_URL` | *(disabled)* | Provider issuer URL used for discovery. Setting it turns SSO on |
-| `OIDC_CLIENT_ID` | *(required)* | Client ID issued to Rustrak |
-| `OIDC_CLIENT_SECRET` | *(required)* | Client secret issued to Rustrak |
+| `OIDC_CLIENT_ID` | *(required)* | Client ID issued to Sen3 |
+| `OIDC_CLIENT_SECRET` | *(required)* | Client secret issued to Sen3 |
 | `OIDC_REDIRECT_URL` | *(required)* | Exact callback URL, ending in `/auth/sso/callback` |
 | `OIDC_PROVIDER_NAME` | `SSO` | Label on the login button |
 | `OIDC_SCOPES` | `openid email profile` | Space-separated scopes |
@@ -416,10 +416,10 @@ client ID, and the log line for a rejected login names each one. For example:
 | `OIDC_GROUP_ROLES` | *(none)* | `;`-separated `<group>=<role>[@<project slug>]` entries; see [Project roles from provider groups](#project-roles-from-provider-groups) |
 | `OIDC_ADDITIONAL_TRUSTED_AUDIENCES` | *(none)* | Comma-separated audiences an ID token may carry besides the client ID. See [Audiences besides the client ID](#audiences-besides-the-client-id) |
 | `OIDC_DISABLE_PASSWORD_LOGIN` | `false` | Refuse password sign-in; the first account stays as break-glass |
-| `OIDC_TRUST_PROVIDER_MFA` | `false` | Skip Rustrak's two-factor code after an SSO login whose `amr` holds `mfa` |
+| `OIDC_TRUST_PROVIDER_MFA` | `false` | Skip Sen3's two-factor code after an SSO login whose `amr` holds `mfa` |
 
 The booleans accept `true/false`, `1/0`, `yes/no` and `on/off`. An empty value
-means unset. Anything else stops Rustrak at startup instead of silently
+means unset. Anything else stops Sen3 at startup instead of silently
 falling back to the default.
 
 The issuer and every endpoint it advertises must use HTTPS. The one exception
@@ -429,40 +429,40 @@ may use plain HTTP.
 ## Troubleshooting
 
 When an SSO login fails, the login page only says it failed, so it tells a
-stranger nothing about your accounts. The reason is in Rustrak's log, on a
+stranger nothing about your accounts. The reason is in Sen3's log, on a
 line that starts with `SSO browser callback failed:`.
 
 | Log message | Cause | Fix |
 |---|---|---|
 | `SSO provider did not verify the email address` | The provider did not send `email_verified: true` | Verify the email at the provider. In Pocket ID: **Users → edit → Mark as verified** |
-| `No Rustrak account is linked to this SSO identity` | Nobody has this email and provisioning is off | [Create their account ahead](#accounts-created-ahead-of-the-first-sign-in), invite them, or set `OIDC_AUTO_PROVISION=true` |
-| `Rustrak has no owner yet` | The installation has no account and the person is in no `OIDC_ADMIN_GROUPS` group | Create the first owner with `CREATE_SUPERUSER` or the bootstrap file, or sign in first as a member of an admin group |
+| `No Sen3 account is linked to this SSO identity` | Nobody has this email and provisioning is off | [Create their account ahead](#accounts-created-ahead-of-the-first-sign-in), invite them, or set `OIDC_AUTO_PROVISION=true` |
+| `Sen3 has no owner yet` | The installation has no account and the person is in no `OIDC_ADMIN_GROUPS` group | Create the first owner with `CREATE_SUPERUSER` or the bootstrap file, or sign in first as a member of an admin group |
 | `Email domain is not allowed to use SSO` | The email is outside `OIDC_ALLOWED_DOMAINS` | Add the domain, or use an account at an allowed one |
 | `SSO provider did not supply an email address` | The provider returned no `email` claim | Make sure `OIDC_SCOPES` includes `email` and the provider releases it |
 | `SSO session expired; please try again` | The callback arrived without the values `/auth/sso/start` stored | See below |
 | `SSO callback state did not match` | The callback belongs to a different login attempt | Start again from the login page |
 | `SSO authorization was denied` | The provider returned an error, for example the person declined consent | Try again, and check the provider's own log |
 | `SSO authentication failed` | The provider refused the code exchange, usually a wrong client secret | Check `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`. A line starting `OIDC code exchange failed` carries the provider's answer |
-| `SSO identity token is invalid` | The ID token failed its checks: wrong audience, issuer or signature | Check `OIDC_CLIENT_ID` and that `OIDC_ISSUER_URL` matches the `issuer` in the discovery document. A line `OIDC ID token validation failed: Invalid audiences: ... is not a trusted audience` names an audience Rustrak does not trust, and `its azp claim must be the client ID` means a token with several audiences was issued to another client: see [Audiences besides the client ID](#audiences-besides-the-client-id) |
-| `Account is disabled` | The matching Rustrak account is deactivated | Reactivate it in Rustrak |
+| `SSO identity token is invalid` | The ID token failed its checks: wrong audience, issuer or signature | Check `OIDC_CLIENT_ID` and that `OIDC_ISSUER_URL` matches the `issuer` in the discovery document. A line `OIDC ID token validation failed: Invalid audiences: ... is not a trusted audience` names an audience Sen3 does not trust, and `its azp claim must be the client ID` means a token with several audiences was issued to another client: see [Audiences besides the client ID](#audiences-besides-the-client-id) |
+| `Account is disabled` | The matching Sen3 account is deactivated | Reactivate it in Sen3 |
 | `Password login is disabled; sign in through SSO` | `OIDC_DISABLE_PASSWORD_LOGIN=true` and the account is not the first one | Sign in through the provider; the first account is the break-glass |
 | `OIDC_DISABLE_PASSWORD_LOGIN is on, but SSO is not configured` (at startup) | `OIDC_DISABLE_PASSWORD_LOGIN=true` without `OIDC_ISSUER_URL` | Configure SSO, or turn the switch off |
-| `OIDC discovery failed, retrying in ...s` | The provider is unreachable or its discovery document is invalid | Rustrak keeps serving and retries with backoff; check the URL and reachability. See below |
+| `OIDC discovery failed, retrying in ...s` | The provider is unreachable or its discovery document is invalid | Sen3 keeps serving and retries with backoff; check the URL and reachability. See below |
 | `SSO is not configured or unreachable` (404 from `/auth/sso/*`) | SSO is off, or discovery has not succeeded yet | Wait for discovery, or check the log line above |
 
 **`SSO session expired`** almost always means the browser did not send
-Rustrak's session cookie back on the callback. Check that:
+Sen3's session cookie back on the callback. Check that:
 
-- `OIDC_REDIRECT_URL` uses the **same host** you open Rustrak on. A dashboard
+- `OIDC_REDIRECT_URL` uses the **same host** you open Sen3 on. A dashboard
   opened at `http://127.0.0.1:8080` with a redirect to
   `http://localhost:8080/...` loses the cookie, because the browser treats
   them as different sites.
-- `SESSION_SECRET_KEY` is set. Without it Rustrak makes a new key at every
+- `SESSION_SECRET_KEY` is set. Without it Sen3 makes a new key at every
   start, and a restart between leaving for the provider and coming back
   invalidates the cookie.
 - The link was not opened twice. A callback URL works exactly once.
 
-**Errors shown by the provider, not by Rustrak:**
+**Errors shown by the provider, not by Sen3:**
 
 - *"You are not allowed to access this service"* (Pocket ID): the client has
   no allowed user groups. See [step 2](#2-let-people-use-the-client).
@@ -470,7 +470,7 @@ Rustrak's session cookie back on the callback. Check that:
   provider differs from `OIDC_REDIRECT_URL`. They must match character for
   character, including `http` versus `https` and any trailing slash.
 
-**Rustrak will not start:**
+**Sen3 will not start:**
 
 - `OIDC_CLIENT_ID is required when OIDC_ISSUER_URL is configured`: set all
   four of `OIDC_ISSUER_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` and
@@ -484,17 +484,17 @@ Rustrak's session cookie back on the callback. Check that:
 
 **SSO is not offered on the login page:**
 
-- `OIDC discovery failed, retrying in ...s`: Rustrak could not read
+- `OIDC discovery failed, retrying in ...s`: Sen3 could not read
   `<OIDC_ISSUER_URL>/.well-known/openid-configuration`, or a discovery
   attempt timed out. It keeps serving ingest and password login, and retries
   with a growing delay (30 seconds, then up to 15 minutes), so the provider
-  coming back needs no restart. Check the URL and that the Rustrak container
+  coming back needs no restart. Check the URL and that the Sen3 container
   can reach the provider over the network; the log line repeats until it
   succeeds. `/auth/sso/config` reports `enabled: false` while discovery is
   failing, and the login page hides the provider button.
 - `OIDC SSO is off: ... must use HTTPS`: the provider advertises a plain-HTTP
   authorization or token endpoint. This is checked during discovery, after
-  startup, so Rustrak keeps running with SSO off; the entry is logged once and
+  startup, so Sen3 keeps running with SSO off; the entry is logged once and
   not retried, because no retry can fix it. Fix the provider, then restart.
 
 ## Try it locally
@@ -516,7 +516,7 @@ docker run -d --name pocket-id -p 1411:1411 \
    you need one.
 2. Follow [Set up Pocket ID](#set-up-pocket-id) with
    `http://localhost:8080/auth/sso/callback` as the callback URL.
-3. Start Rustrak with `OIDC_ISSUER_URL=http://localhost:1411`,
+3. Start Sen3 with `OIDC_ISSUER_URL=http://localhost:1411`,
    `OIDC_REDIRECT_URL=http://localhost:8080/auth/sso/callback` and the client
    ID and secret, then open `http://localhost:8080/login`. Use `localhost`,
    not `127.0.0.1`, for the reason in [Troubleshooting](#troubleshooting).

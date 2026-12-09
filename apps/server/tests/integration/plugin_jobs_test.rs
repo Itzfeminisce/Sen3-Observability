@@ -1,4 +1,4 @@
-//! Background jobs: a plugin queues work with `ctx.enqueue`, and Rustrak runs
+//! Background jobs: a plugin queues work with `ctx.enqueue`, and Sen3 runs
 //! its `#[job]` later, in the project it was queued from, retrying a failure
 //! a few times before it drops it.
 

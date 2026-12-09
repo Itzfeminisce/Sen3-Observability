@@ -1,10 +1,10 @@
 ---
-description: "Send counters, gauges and distributions from Sentry SDKs to Rustrak, chart them per project split by their attributes, and open an issue when one crosses a threshold."
+description: "Send counters, gauges and distributions from Sentry SDKs to Sen3, chart them per project split by their attributes, and open an issue when one crosses a threshold."
 ---
 
 # Metrics
 
-Metrics are the numbers your app counts as it runs: orders placed, queue depth, how long a checkout took. Rustrak keeps every sample the SDK sends, charts them per project under **Metrics**, and can open an issue when a number crosses a line you draw.
+Metrics are the numbers your app counts as it runs: orders placed, queue depth, how long a checkout took. Sen3 keeps every sample the SDK sends, charts them per project under **Metrics**, and can open an issue when a number crosses a line you draw.
 
 ## Send metrics
 
@@ -34,7 +34,7 @@ sentry_sdk.metrics.distribution("checkout.duration", 245.7, unit="millisecond")
 
 The SDK sends metrics in batches, so they show up a few seconds later. In a script, call `Sentry.flush()` before it exits. Each call is stored as its own sample, with its value, timestamp, attributes and the trace it was recorded in, the way Sentry keeps them.
 
-Rustrak checks each metric the way Sentry does:
+Sen3 checks each metric the way Sentry does:
 
 - A name keeps letters, digits, `_` and `.`. Any other run of characters becomes one `_`, so `orders created` is stored as `orders_created`.
 - A unit Sentry knows (`millisecond`, `byte`, `percent` and the like) is kept. Any other unit is dropped and the value kept.
@@ -42,9 +42,9 @@ Rustrak checks each metric the way Sentry does:
 
 Name, type and unit together make one metric: `checkout.duration` sent once in `millisecond` and once in `second` is two metrics.
 
-The SDK adds `sentry.environment` and `sentry.release` to every metric. Rustrak reads the environment into a field of its own, so every page can be narrowed to one.
+The SDK adds `sentry.environment` and `sentry.release` to every metric. Sen3 reads the environment into a field of its own, so every page can be narrowed to one.
 
-A project that does not want metrics can turn them off in **Settings → Data → Products**. The SDK keeps sending and Rustrak stops storing.
+A project that does not want metrics can turn them off in **Settings → Data → Products**. The SDK keeps sending and Sen3 stops storing.
 
 ## See what a project sends
 
@@ -98,7 +98,7 @@ A metric monitor reads a metric over a window and opens an issue when the value 
 3. Under **Condition**, pick **above** or **below**, the threshold, and the window, from 5 minutes to 1 day.
 4. Check the sentence under **Summary** and click **Create monitor**.
 
-Rustrak reads the window that just ended every minute for windows under 30 minutes, and less often for longer ones, up to every 15 minutes for a day. When the value crosses the threshold, Rustrak opens an issue called `Metric monitor: <name>` with what it read, for example `p95 of checkout.duration was 2240, above 1500 over the last 15 minutes`. When the value comes back, Rustrak resolves the issue; the next breach reopens it as a regression. A window with no samples reads 0 for a sum, a count or a rate; for anything else it has no value and leaves the monitor as it was.
+Sen3 reads the window that just ended every minute for windows under 30 minutes, and less often for longer ones, up to every 15 minutes for a day. When the value crosses the threshold, Sen3 opens an issue called `Metric monitor: <name>` with what it read, for example `p95 of checkout.duration was 2240, above 1500 over the last 15 minutes`. When the value comes back, Sen3 resolves the issue; the next breach reopens it as a regression. A window with no samples reads 0 for a sum, a count or a rate; for anything else it has no value and leaves the monitor as it was.
 
 The issue goes through your [alerts](/usage/alerts) like any other, so a **New issue** alert notifies about the first breach and a **Regression** alert about the next ones. Resolving the issue by hand while the metric is still over the line does not stick: the next read reopens it.
 

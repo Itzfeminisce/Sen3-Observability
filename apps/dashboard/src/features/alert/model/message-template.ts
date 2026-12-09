@@ -1,7 +1,7 @@
 /**
  * What the Custom Webhook's message-body editor offers the reader.
  *
- * No provider shapes live in code paths. Rustrak posts whatever body you write
+ * No provider shapes live in code paths. Sen3 posts whatever body you write
  * and judges the delivery by the HTTP status, the way Grafana's Custom Payload,
  * Uptime Kuma's Custom Body and Alertmanager's webhook receiver all do. The
  * shapes particular services expect are starting points here, in
@@ -18,14 +18,14 @@
  * template on its own, rather than a paragraph in the alerts page.
  */
 export const TEMPLATE_DOCS_URL =
-  'https://rustrak.dev/usage/alerts/message-body-template';
+  'https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/usage/alerts/message-body-template.mdx';
 
 /**
  * The editor's placeholder: a minimal body, not copy. Held here rather than
  * in the message dictionaries because braces are configuration, and ICU
  * would read them as argument markers.
  */
-export const templatePlaceholder = '{"text": "Rustrak: {{ issue.title }}"}';
+export const templatePlaceholder = '{"text": "Sen3: {{ issue.title }}"}';
 
 /** Which part of the payload a field belongs to; the insert menu groups by it. */
 export type TemplateVariableGroup = 'issue' | 'project' | 'alert';
@@ -73,7 +73,7 @@ export const TEMPLATE_VARIABLES: readonly TemplateVariable[] = [
     'issue',
     'issue_url',
     'string',
-    'https://rustrak.example/issues/sample',
+    'https://sen3.example/issues/sample',
   ),
   variable(
     'issue',
@@ -94,7 +94,7 @@ export const TEMPLATE_VARIABLES: readonly TemplateVariable[] = [
     '00000000-0000-0000-0000-000000000000',
   ),
   variable('alert', 'triggered_at', 'timestamp', '2026-01-01T00:00:00Z'),
-  variable('alert', 'actor', 'string', 'Rustrak'),
+  variable('alert', 'actor', 'string', 'Sen3'),
 ];
 
 /** The groups in display order, each with its i18n key under `customWebhook.groups`. */
@@ -143,7 +143,7 @@ export const TEMPLATE_PRESETS: readonly TemplatePreset[] = [
     'minimal',
     'Minimal',
     `{
-  "text": "Rustrak: {{ issue.title }} ({{ issue.short_id }})\\n{{ issue_url }}"
+  "text": "Sen3: {{ issue.title }} ({{ issue.short_id }})\\n{{ issue_url }}"
 }`,
   ),
   preset(
@@ -219,7 +219,7 @@ export const TEMPLATE_PRESETS: readonly TemplatePreset[] = [
     `{
   "msgtype": "text",
   "text": {
-    "content": "Rustrak: {{ issue.title }} ({{ issue.short_id }})\\n{{ issue_url }}"
+    "content": "Sen3: {{ issue.title }} ({{ issue.short_id }})\\n{{ issue_url }}"
   }
 }`,
   ),
@@ -239,7 +239,7 @@ export const TEMPLATE_PRESETS: readonly TemplatePreset[] = [
     `{
   "msgtype": "text",
   "text": {
-    "content": "Rustrak: {{ issue.title }} ({{ issue.short_id }})\\n{{ issue_url }}"
+    "content": "Sen3: {{ issue.title }} ({{ issue.short_id }})\\n{{ issue_url }}"
   }
 }`,
   ),
@@ -249,7 +249,7 @@ export const TEMPLATE_PRESETS: readonly TemplatePreset[] = [
     `{
   "msg_type": "text",
   "content": {
-    "text": "Rustrak: {{ issue.title }} ({{ issue.short_id }})\\n{{ issue_url }}"
+    "text": "Sen3: {{ issue.title }} ({{ issue.short_id }})\\n{{ issue_url }}"
   }
 }`,
   ),
@@ -257,7 +257,7 @@ export const TEMPLATE_PRESETS: readonly TemplatePreset[] = [
     'structured',
     'Structured JSON',
     `{
-  "source": "rustrak",
+  "source": "sen3",
   "event": {{ alert_type }},
   "severity": {{ issue.level }},
   "title": {{ issue.title }},

@@ -39,7 +39,7 @@ pub struct Manifest {
     pub events: Vec<EventSpec>,
     #[serde(default)]
     pub permissions: Vec<PermissionSpec>,
-    /// What the admin can change; Rustrak draws the form.
+    /// What the admin can change; Sen3 draws the form.
     #[serde(default)]
     pub settings: Vec<super::settings::SettingSpec>,
     #[serde(default)]
@@ -53,7 +53,7 @@ pub struct PluginInfo {
     pub name: String,
     pub version: Version,
     pub description: Option<String>,
-    /// The Rustrak versions this plugin runs on.
+    /// The Sen3 versions this plugin runs on.
     pub rustrak: VersionReq,
     /// The `rustrak:plugin` world it implements.
     pub world: Version,
@@ -333,7 +333,7 @@ impl Manifest {
             return Ok(());
         }
         fail(format!(
-            "{} {} needs Rustrak {}, this is {host}",
+            "{} {} needs Sen3 {}, this is {host}",
             self.plugin.id, self.plugin.version, self.plugin.rustrak
         ))
     }
@@ -382,7 +382,7 @@ impl Manifest {
             }
             if !super::events::supports(&event.kind, event.version) {
                 return fail(format!(
-                    "event {} version {} is not one this Rustrak sends",
+                    "event {} version {} is not one this Sen3 sends",
                     event.kind, event.version
                 ));
             }

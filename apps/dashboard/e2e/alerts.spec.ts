@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { createProject, expect, sendError, test, unique } from './support';
 
-/** An HTTP endpoint that records what Rustrak POSTs to it. */
+/** An HTTP endpoint that records what Sen3 POSTs to it. */
 async function webhookReceiver() {
   const bodies: string[] = [];
   const server = createServer((req, res) => {

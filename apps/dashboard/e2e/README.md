@@ -1,7 +1,7 @@
 # Dashboard end-to-end tests
 
 Playwright drives the compiled dashboard in Chromium against the real Rust
-server, on a fresh SQLite file, served from one origin the way Rustrak ships
+server, on a fresh SQLite file, served from one origin the way Sen3 ships
 (`start-server.sh`). Nothing is mocked: a test goes red when the page, the API
 or the contract between them breaks.
 

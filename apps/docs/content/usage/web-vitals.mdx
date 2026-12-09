@@ -20,9 +20,9 @@ Sentry.init({
 });
 ```
 
-The SDK measures each page load and attaches the vitals to it. Rustrak reads them whichever way the SDK sends them: on the page load transaction, as standalone spans for LCP, CLS and each interaction's INP, or as [streamed spans](/usage/performance#sdks-that-stream-spans). No option is needed on either side.
+The SDK measures each page load and attaches the vitals to it. Sen3 reads them whichever way the SDK sends them: on the page load transaction, as standalone spans for LCP, CLS and each interaction's INP, or as [streamed spans](/usage/performance#sdks-that-stream-spans). No option is needed on either side.
 
-Rustrak stores vitals from the moment it is on v0.32.0. Page loads ingested before that have none.
+Sen3 stores vitals from the moment it is on v0.32.0. Page loads ingested before that have none.
 
 ## The five vitals
 
@@ -60,7 +60,7 @@ Filter everything by environment, device (mobile or desktop), browser and window
 
 Each measurement gets a score from 0 to 1 on a curve set per vital and per browser. A page's score weighs its vitals: LCP and INP 30% each, CLS and FCP 15% each, TTFB 10%. A vital with no data is left out of the weighting. The score reads as good from 90 and as poor below 50.
 
-This is Relay's performance score with Sentry's browser profiles, so a page scores the same in Rustrak as in Sentry. Phones are scored on a more lenient curve than computers.
+This is Relay's performance score with Sentry's browser profiles, so a page scores the same in Sen3 as in Sentry. Phones are scored on a more lenient curve than computers.
 
 ## A vital's page
 

@@ -1,10 +1,10 @@
 ---
-description: "Collect user feedback from inside your app with the Sentry SDK feedback widget and read it in Rustrak next to the issues it relates to."
+description: "Collect user feedback from inside your app with the Sentry SDK feedback widget and read it in Sen3 next to the issues it relates to."
 ---
 
 # User Feedback
 
-User feedback is what people using your app write to you from inside it: "the page went blank when I paid". Rustrak collects it per project under **User Feedback**, next to **Issues**.
+User feedback is what people using your app write to you from inside it: "the page went blank when I paid". Sen3 collects it per project under **User Feedback**, next to **Issues**.
 
 ## Sending feedback
 
@@ -28,7 +28,7 @@ Sentry.captureFeedback({
 });
 ```
 
-Rustrak also takes the older formats: the `user_report` envelope item and `POST /api/0/projects/{org}/{project}/user-feedback/`. The endpoint needs the `event_id` of the error the report is about and answers 400 without one; for feedback with no error, use `Sentry.captureFeedback()`. The crash-report dialog that `Sentry.showReportDialog()` opens is not supported.
+Sen3 also takes the older formats: the `user_report` envelope item and `POST /api/0/projects/{org}/{project}/user-feedback/`. The endpoint needs the `event_id` of the error the report is about and answers 400 without one; for feedback with no error, use `Sentry.captureFeedback()`. The crash-report dialog that `Sentry.showReportDialog()` opens is not supported.
 
 A feedback needs a message of at most 4,096 characters. One with an empty or longer message is dropped. Screenshots are kept up to 10 MB each.
 

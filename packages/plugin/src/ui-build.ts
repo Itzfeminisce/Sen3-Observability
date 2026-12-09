@@ -93,7 +93,7 @@ export async function buildUi(
         .slice(0, -1);
       if (!SCOPES.includes(scope as Scope)) {
         throw new Error(
-          `${shown}: pages live in src/ui/routes/project or src/ui/routes/instance (a plugin's settings page is Rustrak's, drawn from rustrak.config.ts)`,
+          `${shown}: pages live in src/ui/routes/project or src/ui/routes/instance (a plugin's settings page is Sen3's, drawn from rustrak.config.ts)`,
         );
       }
       return {
@@ -192,7 +192,7 @@ export async function buildUi(
   const manifestPages = registered.pages.map((p) =>
     manifestPage(p, known, granted),
   );
-  // Which zones exist, `Zone` types; Rustrak checks it again at install.
+  // Which zones exist, `Zone` types; Sen3 checks it again at install.
   const manifestWidgets = registered.widgets.map((w) => {
     if (!w.zone) {
       throw new Error(

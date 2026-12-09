@@ -145,11 +145,11 @@ fn an_unset_maximum_is_never_below_the_minimum() {
 }
 
 const N_PLUS_ONE_VARS: [&str; 5] = [
-    "RUSTRAK_N_PLUS_ONE_DETECTION",
-    "RUSTRAK_N_PLUS_ONE_MIN_REPEATS",
-    "RUSTRAK_N_PLUS_ONE_MIN_CYCLE_REPEATS",
-    "RUSTRAK_N_PLUS_ONE_MIN_DURATION_MS",
-    "RUSTRAK_N_PLUS_ONE_MAX_EVENTS_PER_HOUR",
+    "SEN3_N_PLUS_ONE_DETECTION",
+    "SEN3_N_PLUS_ONE_MIN_REPEATS",
+    "SEN3_N_PLUS_ONE_MIN_CYCLE_REPEATS",
+    "SEN3_N_PLUS_ONE_MIN_DURATION_MS",
+    "SEN3_N_PLUS_ONE_MAX_EVENTS_PER_HOUR",
 ];
 
 #[test]
@@ -173,11 +173,11 @@ fn n_plus_one_detection_defaults_to_sentrys_thresholds() {
 #[test]
 fn n_plus_one_thresholds_are_kept_where_they_mean_something() {
     let mut env = EnvGuard::new();
-    env.set("RUSTRAK_N_PLUS_ONE_DETECTION", "false");
-    env.set("RUSTRAK_N_PLUS_ONE_MIN_REPEATS", "1");
-    env.set("RUSTRAK_N_PLUS_ONE_MIN_CYCLE_REPEATS", "0");
-    env.set("RUSTRAK_N_PLUS_ONE_MIN_DURATION_MS", "-5");
-    env.set("RUSTRAK_N_PLUS_ONE_MAX_EVENTS_PER_HOUR", "0");
+    env.set("SEN3_N_PLUS_ONE_DETECTION", "false");
+    env.set("SEN3_N_PLUS_ONE_MIN_REPEATS", "1");
+    env.set("SEN3_N_PLUS_ONE_MIN_CYCLE_REPEATS", "0");
+    env.set("SEN3_N_PLUS_ONE_MIN_DURATION_MS", "-5");
+    env.set("SEN3_N_PLUS_ONE_MAX_EVENTS_PER_HOUR", "0");
 
     let config = NPlusOneConfig::from_env().unwrap();
 
@@ -192,7 +192,7 @@ fn n_plus_one_thresholds_are_kept_where_they_mean_something() {
 fn an_n_plus_one_duration_that_is_not_finite_is_refused() {
     let mut env = EnvGuard::new();
     for value in ["NaN", "inf"] {
-        env.set("RUSTRAK_N_PLUS_ONE_MIN_DURATION_MS", value);
+        env.set("SEN3_N_PLUS_ONE_MIN_DURATION_MS", value);
         assert!(NPlusOneConfig::from_env().is_err(), "{value}");
     }
 }
@@ -386,11 +386,11 @@ fn test_ssl_proxy_still_requires_a_session_secret() {
     );
 }
 
-/// Runs `body` with `DATABASE_URL` set and `RUSTRAK_DASHBOARD` as given.
+/// Runs `body` with `DATABASE_URL` set and `SEN3_DASHBOARD` as given.
 fn with_dashboard_env<T>(value: Option<&str>, body: impl FnOnce() -> T) -> T {
     let mut env = EnvGuard::new();
     env.set("DATABASE_URL", "postgres://test:test@localhost/test")
-        .set_opt("RUSTRAK_DASHBOARD", value);
+        .set_opt("SEN3_DASHBOARD", value);
     body()
 }
 
@@ -418,7 +418,7 @@ fn the_dashboard_switch_reads_the_usual_spellings() {
             let config = Config::from_env().expect("Config::from_env() should succeed");
             assert_eq!(
                 config.dashboard.enabled, expected,
-                "RUSTRAK_DASHBOARD={value:?}"
+                "SEN3_DASHBOARD={value:?}"
             );
         });
     }
@@ -432,83 +432,11 @@ fn the_dashboard_switch_refuses_what_it_does_not_recognise() {
     with_dashboard_env(Some("of"), || {
         let error = Config::from_env().expect_err("a typo must not be read as on or off");
         assert!(
-            matches!(error, rustrak::config::ConfigError::InvalidBoolean { ref name, ref value } if name == "RUSTRAK_DASHBOARD" && value == "of"),
+            matches!(error, rustrak::config::ConfigError::InvalidBoolean { ref name, ref value } if name == "SEN3_DASHBOARD" && value == "of"),
             "got {error:?}"
         );
-        assert!(error.to_string().contains("RUSTRAK_DASHBOARD"), "{error}");
+        assert!(error.to_string().contains("SEN3_DASHBOARD"), "{error}");
     });
-}
-
-/// Runs `body` with `DATABASE_URL` set and the telemetry variables as given.
-fn with_telemetry_env<T>(
-    switch: Option<&str>,
-    do_not_track: Option<&str>,
-    body: impl FnOnce() -> T,
-) -> T {
-    let mut env = EnvGuard::new();
-    env.set("DATABASE_URL", "postgres://test:test@localhost/test")
-        .set_opt("RUSTRAK_TELEMETRY", switch)
-        .set_opt("DO_NOT_TRACK", do_not_track);
-    body()
-}
-
-#[test]
-fn telemetry_is_off_unless_switched_on() {
-    with_telemetry_env(None, None, || {
-        let config = Config::from_env().expect("Config::from_env() should succeed");
-        assert!(!config.telemetry.enabled);
-        assert!(!config.telemetry.do_not_track);
-    });
-}
-
-#[test]
-fn the_telemetry_switch_reads_the_usual_spellings() {
-    for (value, expected) in [
-        ("off", false),
-        ("false", false),
-        ("0", false),
-        ("OFF", false),
-        (" off ", false),
-        ("on", true),
-        ("true", true),
-        ("1", true),
-    ] {
-        with_telemetry_env(Some(value), None, || {
-            let config = Config::from_env().expect("Config::from_env() should succeed");
-            assert_eq!(
-                config.telemetry.enabled, expected,
-                "RUSTRAK_TELEMETRY={value:?}"
-            );
-        });
-    }
-}
-
-/// Same asymmetry as the dashboard switch: a typo must not be read as "on"
-/// when the operator meant to keep data from leaving the box.
-#[test]
-fn the_telemetry_switch_refuses_what_it_does_not_recognise() {
-    with_telemetry_env(Some("of"), None, || {
-        let error = Config::from_env().expect_err("a typo must not be read as on or off");
-        assert!(
-            matches!(error, rustrak::config::ConfigError::InvalidBoolean { ref name, ref value } if name == "RUSTRAK_TELEMETRY" && value == "of"),
-            "got {error:?}"
-        );
-        assert!(error.to_string().contains("RUSTRAK_TELEMETRY"), "{error}");
-    });
-}
-
-/// `DO_NOT_TRACK=1` is the cross-tool convention from consoledonottrack.com.
-#[test]
-fn do_not_track_is_read_from_the_conventional_variable() {
-    for (value, expected) in [("1", true), ("true", true), ("0", false), ("", false)] {
-        with_telemetry_env(None, Some(value), || {
-            let config = Config::from_env().expect("Config::from_env() should succeed");
-            assert_eq!(
-                config.telemetry.do_not_track, expected,
-                "DO_NOT_TRACK={value:?}"
-            );
-        });
-    }
 }
 
 /// Runs `body` with `DASHBOARD_URL` and `PUBLIC_URL` as given, bound to
@@ -541,9 +469,9 @@ fn an_empty_port_keeps_the_default() {
 /// people open: without `DASHBOARD_URL`, alert links follow `PUBLIC_URL`.
 #[test]
 fn alert_links_follow_public_url_when_dashboard_url_is_unset() {
-    with_link_env(None, Some("https://rustrak.example.com/"), || {
+    with_link_env(None, Some("https://sen3.example.com/"), || {
         let config = Config::from_env().expect("Config::from_env() should succeed");
-        assert_eq!(config.dashboard_url(), "https://rustrak.example.com");
+        assert_eq!(config.dashboard_url(), "https://sen3.example.com");
     });
 }
 
@@ -606,7 +534,7 @@ fn test_oidc_config_defaults_and_domain_allowlist() {
     env.set("OIDC_CLIENT_SECRET", "secret");
     env.set(
         "OIDC_REDIRECT_URL",
-        "https://rustrak.example.com/auth/sso/callback",
+        "https://sen3.example.com/auth/sso/callback",
     );
     env.set("OIDC_ALLOWED_DOMAINS", "Example.com, staff.example.org ");
 
@@ -633,7 +561,7 @@ fn test_oidc_account_linking_and_provisioning_can_be_enabled() {
     env.set("OIDC_CLIENT_SECRET", "secret");
     env.set(
         "OIDC_REDIRECT_URL",
-        "https://rustrak.example.com/auth/sso/callback",
+        "https://sen3.example.com/auth/sso/callback",
     );
     env.set("OIDC_AUTO_PROVISION", "true");
     env.set("OIDC_LINK_EXISTING_ACCOUNTS", "true");
@@ -655,7 +583,7 @@ fn test_oidc_group_mapping_defaults_to_the_groups_claim() {
     env.set("OIDC_CLIENT_SECRET", "secret");
     env.set(
         "OIDC_REDIRECT_URL",
-        "https://rustrak.example.com/auth/sso/callback",
+        "https://sen3.example.com/auth/sso/callback",
     );
 
     let config = OidcConfig::from_env().unwrap().unwrap();
@@ -714,7 +642,7 @@ fn test_oidc_group_roles_are_read_from_the_environment() {
     env.set("OIDC_CLIENT_SECRET", "secret");
     env.set(
         "OIDC_REDIRECT_URL",
-        "https://rustrak.example.com/auth/sso/callback",
+        "https://sen3.example.com/auth/sso/callback",
     );
 
     let config = OidcConfig::from_env().unwrap().unwrap();
@@ -741,7 +669,7 @@ fn test_oidc_trusts_only_the_client_id_unless_told_otherwise() {
     env.set("OIDC_CLIENT_SECRET", "secret");
     env.set(
         "OIDC_REDIRECT_URL",
-        "https://rustrak.example.com/auth/sso/callback",
+        "https://sen3.example.com/auth/sso/callback",
     );
 
     let config = OidcConfig::from_env().unwrap().unwrap();
@@ -777,7 +705,7 @@ fn test_oidc_password_login_can_only_be_disabled_with_sso() {
     env.set("OIDC_CLIENT_SECRET", "secret");
     env.set(
         "OIDC_REDIRECT_URL",
-        "https://rustrak.example.com/auth/sso/callback",
+        "https://sen3.example.com/auth/sso/callback",
     );
     env.set("OIDC_DISABLE_PASSWORD_LOGIN", "true");
 
@@ -801,7 +729,7 @@ fn test_oidc_rejects_an_unrecognized_boolean_instead_of_using_the_default() {
     env.set("OIDC_CLIENT_SECRET", "secret");
     env.set(
         "OIDC_REDIRECT_URL",
-        "https://rustrak.example.com/auth/sso/callback",
+        "https://sen3.example.com/auth/sso/callback",
     );
 
     // Falling back to the default on a typo would silently pick a value the
@@ -851,7 +779,7 @@ fn test_oidc_reports_when_any_provider_account_can_join() {
     env.set("OIDC_CLIENT_SECRET", "secret");
     env.set(
         "OIDC_REDIRECT_URL",
-        "https://rustrak.example.com/auth/sso/callback",
+        "https://sen3.example.com/auth/sso/callback",
     );
 
     let closed = OidcConfig::from_env().unwrap().unwrap();
@@ -874,17 +802,17 @@ fn alerts_reach_private_networks_only_when_switched_on() {
     for (value, expected) in [(None, false), (Some("true"), true), (Some("false"), false)] {
         let mut env = EnvGuard::new();
         env.set("DATABASE_URL", "postgres://test:test@localhost/test")
-            .set_opt("RUSTRAK_ALERTS_ALLOW_PRIVATE_NETWORKS", value);
+            .set_opt("SEN3_ALERTS_ALLOW_PRIVATE_NETWORKS", value);
 
         let config = Config::from_env().expect("Config::from_env() should succeed");
         assert_eq!(
             config.alerts_allow_private_networks, expected,
-            "RUSTRAK_ALERTS_ALLOW_PRIVATE_NETWORKS={value:?}"
+            "SEN3_ALERTS_ALLOW_PRIVATE_NETWORKS={value:?}"
         );
     }
 }
 
-/// `RUSTRAK_CONFIG` names the declarative bootstrap file; unset or blank, there is none.
+/// `SEN3_CONFIG` names the declarative bootstrap file; unset or blank, there is none.
 #[test]
 fn rustrak_config_names_the_bootstrap_file() {
     for (value, expected) in [
@@ -897,7 +825,7 @@ fn rustrak_config_names_the_bootstrap_file() {
     ] {
         let mut env = EnvGuard::new();
         env.set("DATABASE_URL", "postgres://test:test@localhost/test")
-            .set_opt("RUSTRAK_CONFIG", value);
+            .set_opt("SEN3_CONFIG", value);
 
         let config = Config::from_env().expect("Config::from_env() should succeed");
 

@@ -18,13 +18,19 @@ export const Route = createFileRoute('/_authenticated/settings/instance')({
 });
 
 const LINKS = [
-  { key: 'githubRepository', href: 'https://github.com/rustrak/rustrak' },
-  { key: 'reportAnIssue', href: 'https://github.com/rustrak/rustrak/issues' },
+  {
+    key: 'githubRepository',
+    href: 'https://github.com/Itzfeminisce/sen3-observability',
+  },
+  {
+    key: 'reportAnIssue',
+    href: 'https://github.com/Itzfeminisce/sen3-observability/issues',
+  },
   { key: 'sentryDocs', href: 'https://docs.sentry.io/platforms/' },
 ] as const;
 
 /**
- * What this Rustrak is: the versions it runs, and the limits it applies to
+ * What this Sen3 is: the versions it runs, and the limits it applies to
  * every project. It is what someone needs in front of them when they report
  * a bug or wonder why a burst of events was refused.
  */
@@ -41,7 +47,7 @@ function InstancePage() {
 
   return (
     <>
-      <title>{`${t('instance.title')} | Rustrak`}</title>
+      <title>{`${t('instance.title')} | Sen3`}</title>
       <SettingsHeader
         title={t('instance.title')}
         description={t('instance.subtitle')}

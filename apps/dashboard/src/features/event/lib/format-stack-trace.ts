@@ -58,7 +58,7 @@ export interface FrameContextLine {
  * Mirrors `is_newest_frame_first()` in the Sentry monolith
  * (src/sentry/interfaces/stacktrace.py) — minus the per-user
  * `stacktrace_order` preference override, which has no equivalent in
- * Rustrak today.
+ * Sen3 today.
  */
 const OLDEST_FRAME_FIRST_PLATFORMS = new Set(['python']);
 

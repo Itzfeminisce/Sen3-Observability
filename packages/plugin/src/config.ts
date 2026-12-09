@@ -1,6 +1,6 @@
 // `rustrak.config.ts`: what a plugin says about itself beyond its code. Typed
 // so a mistake is an error in the editor, not at install: every choice is a
-// union of what Rustrak accepts. Rustrak checks it again when it installs.
+// union of what Sen3 accepts. Sen3 checks it again when it installs.
 
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -91,7 +91,7 @@ export interface PluginConfig<
   id?: Lowercase<string>;
   /** Shown in the catalog and the dashboard. */
   name: string;
-  /** The Rustrak versions it runs on. */
+  /** The Sen3 versions it runs on. */
   rustrak: VersionRange;
   /** Its mark when it has no `logo.svg`: a `@rustrak/ui` icon name. */
   icon?: keyof typeof icons;
@@ -107,14 +107,14 @@ export interface PluginConfig<
     allowedHosts: readonly (string | { setting: keyof S & string })[];
   };
   /**
-   * What the admin can change, drawn by Rustrak as the plugin's settings
+   * What the admin can change, drawn by Sen3 as the plugin's settings
    * form. Labelled by `settings.<key>.label` (and `.description`) in
    * src/messages/; read with `Settings::get(ctx)` in Rust and
    * `usePluginSettings()` in React.
    */
   settings?: S & Checked<S>;
   /**
-   * What people can be granted, beside Rustrak's own. Labelled by
+   * What people can be granted, beside Sen3's own. Labelled by
    * `permissions.<resource>.label` in src/messages/; required by routes as
    * `Perm::<Resource>.read()`, asked in React with
    * `usePluginPermissions().can()`.

@@ -67,8 +67,8 @@ function jsonSchedule(schedule: Schedule): string {
 function curl({ dsn, slug, schedule }: GuideInput): string {
   const url = cronCheckInUrl(dsn, slug) ?? '<check-in url>';
   const start = schedule
-    ? `# 🟡 Notify Rustrak your job is running (and create the monitor):
-curl -X POST "$RUSTRAK_CRONS" \\
+    ? `# 🟡 Notify Sen3 your job is running (and create the monitor):
+curl -X POST "$SEN3_CRONS" \\
     --header 'Content-Type: application/json' \\
     --data-raw '{
       "monitor_config": {
@@ -76,20 +76,20 @@ curl -X POST "$RUSTRAK_CRONS" \\
       },
       "status": "in_progress"
     }'`
-    : `# 🟡 Notify Rustrak your job is running:
-curl "$RUSTRAK_CRONS?status=in_progress"`;
-  return `RUSTRAK_CRONS="${url}"
+    : `# 🟡 Notify Sen3 your job is running:
+curl "$SEN3_CRONS?status=in_progress"`;
+  return `SEN3_CRONS="${url}"
 
 ${start}
 
 # Execute your scheduled task here, then report exactly one result:
 if ./run-your-task.sh; then
-  # 🟢 Notify Rustrak your job has completed successfully:
-  curl "$RUSTRAK_CRONS?status=ok"
+  # 🟢 Notify Sen3 your job has completed successfully:
+  curl "$SEN3_CRONS?status=ok"
 else
   status=$?
-  # 🔴 Notify Rustrak your job has failed, and still fail:
-  curl "$RUSTRAK_CRONS?status=error"
+  # 🔴 Notify Sen3 your job has failed, and still fail:
+  curl "$SEN3_CRONS?status=error"
   exit "$status"
 fi`;
 }

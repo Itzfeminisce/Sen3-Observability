@@ -114,7 +114,7 @@ export function PluginPage({
       setTrail={setTrail}
       components={components}
     >
-      <title>{`${title} | Rustrak`}</title>
+      <title>{`${title} | Sen3`}</title>
       <PluginBoundary
         key={`${pluginId}:${projectId ?? ''}:${at}`}
         pluginId={pluginId}

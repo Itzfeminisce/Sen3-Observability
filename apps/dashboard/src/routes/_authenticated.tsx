@@ -9,7 +9,6 @@ import { session } from '@/shared/api/session';
 import { OutageScreen } from '@/shared/ui/components/outage-screen';
 import { PullToRefresh } from '@/shared/ui/components/pull-to-refresh';
 import { TableLabels } from '@/shared/ui/components/table-labels';
-import { UpdateBannerSlot } from '@/shared/ui/components/update-banner-slot';
 import {
   AppBreadcrumbs,
   AppSidebar,
@@ -96,8 +95,6 @@ function AuthenticatedLayout() {
             <Outlet />
           </TableLabels>
         </PullToRefresh>
-        {/* Fixed-positioned, so arriving late shifts nothing. */}
-        <UpdateBannerSlot />
       </AppShell>
     </MobileNav>
   );

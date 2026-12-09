@@ -1,5 +1,5 @@
 /**
- * Sends rich performance transactions to a local Rustrak server.
+ * Sends rich performance transactions to a local Sen3 server.
  *
  * Builds the Sentry envelope by hand (instead of going through @sentry/node)
  * so each transaction carries a realistic span tree, web-vital measurements,

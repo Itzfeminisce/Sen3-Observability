@@ -1,7 +1,7 @@
 //! The installed plugins: installing a package, loading them at boot, where
 //! each one is active, and running one call on the blocking pool.
 //!
-//! On disk, under `RUSTRAK_PLUGINS_DIR`:
+//! On disk, under `SEN3_PLUGINS_DIR`:
 //!
 //! ```text
 //! <id>/<version>/plugin.rtp     the verified package, as installed
@@ -76,7 +76,7 @@ static BACKGROUND: Semaphore = Semaphore::const_new(1);
 /// The largest payload a job is queued with.
 const MAX_JOB_PAYLOAD: usize = 64 * 1024;
 /// Jobs one plugin may have queued at once: a plugin that queues faster
-/// than its jobs run is refused, not left to fill Rustrak's database.
+/// than its jobs run is refused, not left to fill Sen3's database.
 const MAX_QUEUED_JOBS: i64 = 10_000;
 /// The longest a job may be delayed.
 const MAX_JOB_DELAY: u32 = 30 * 86_400;
@@ -150,7 +150,7 @@ struct StoredSettings {
     projects: HashMap<i32, Map<String, Value>>,
 }
 
-/// One plugin's settings at one level, for the form Rustrak draws.
+/// One plugin's settings at one level, for the form Sen3 draws.
 #[derive(Debug, serde::Serialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct PluginSettingsView {
@@ -307,7 +307,7 @@ pub struct PluginHost {
     /// Woken when a job is queued, so the worker runs it without waiting
     /// for its next poll.
     jobs_queued: Arc<tokio::sync::Notify>,
-    /// Where Rustrak's events are published, and who takes them.
+    /// Where Sen3's events are published, and who takes them.
     events: PluginEvents,
 }
 
@@ -332,7 +332,7 @@ impl PluginHost {
         self
     }
 
-    /// Where Rustrak's events are published.
+    /// Where Sen3's events are published.
     pub fn events(&self) -> &PluginEvents {
         &self.events
     }
@@ -721,7 +721,7 @@ impl PluginHost {
             .collect()
     }
 
-    /// The Rustrak version plugins are checked against.
+    /// The Sen3 version plugins are checked against.
     pub fn host_version(&self) -> &Version {
         &self.host_version
     }

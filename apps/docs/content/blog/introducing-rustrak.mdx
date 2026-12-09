@@ -1,6 +1,6 @@
 ---
-title: "Introducing Rustrak: Self-Hosted Error Tracking for the Paranoid"
-description: "Why we built another error tracker, how it works, and what makes Rustrak different from the cloud options you're already paying too much for."
+title: "Introducing Sen3: Self-Hosted Error Tracking for the Paranoid"
+description: "Why we built another error tracker, how it works, and what makes Sen3 different from the cloud options you're already paying too much for."
 date: "2026-01-22"
 author: "Abian Suarez"
 tags: ["release", "rust", "architecture"]
@@ -16,24 +16,24 @@ Sentry is excellent. Their open-source self-hosted version is also excellent —
 
 The lightweight alternatives either abandoned the Sentry SDK ecosystem (forcing you to rewrite your instrumentation) or they're still cloud-only.
 
-## What Rustrak Does
+## What Sen3 Does
 
-Rustrak is an API server written in Rust that accepts events from any Sentry SDK and stores them in PostgreSQL. That's it.
+Sen3 is an API server written in Rust that accepts events from any Sentry SDK and stores them in PostgreSQL. That's it.
 
 ```
 ┌─────────────────┐     ┌─────────────────┐     ┌──────────────┐
-│   Your App      │────▶│  Rustrak Server │────▶│  PostgreSQL  │
+│   Your App      │────▶│  Sen3 Server │────▶│  PostgreSQL  │
 │ (Sentry SDK)    │     │  (Rust/Actix)   │     │              │
 └─────────────────┘     └─────────────────┘     └──────────────┘
 ```
 
-You point your existing `SENTRY_DSN` at a Rustrak instance and it works. No SDK changes. No vendor lock-in. Your existing error tracking code stays exactly as-is.
+You point your existing `SENTRY_DSN` at a Sen3 instance and it works. No SDK changes. No vendor lock-in. Your existing error tracking code stays exactly as-is.
 
 ## Architecture: Two-Phase Ingestion
 
 One design decision we're particularly happy with is the two-phase ingestion model:
 
-**Phase 1 — Ingest (synchronous, &lt;50ms):** The SDK sends an event envelope. Rustrak parses it, validates the DSN and auth token, stores the raw event, and returns `200 OK`. This phase is intentionally minimal — we prioritize acknowledging the event over processing it.
+**Phase 1 — Ingest (synchronous, &lt;50ms):** The SDK sends an event envelope. Sen3 parses it, validates the DSN and auth token, stores the raw event, and returns `200 OK`. This phase is intentionally minimal — we prioritize acknowledging the event over processing it.
 
 **Phase 2 — Digest (asynchronous):** A background worker picks up the raw event, calculates its fingerprint, finds or creates the corresponding issue, and updates all the counters. This happens out of band and doesn't affect the SDK's experience.
 
@@ -52,7 +52,7 @@ The same error happening 1,000 times shows up as one Issue with a count of 1,000
 
 ## Memory Footprint
 
-One of our goals was a server that runs comfortably in constrained environments. At idle, Rustrak sits at around 30–50MB of RAM. Under load (hundreds of events/second), it stays well under 100MB. The async runtime (Tokio) and the lightweight HTTP framework (Actix-web) make this possible without any manual tuning.
+One of our goals was a server that runs comfortably in constrained environments. At idle, Sen3 sits at around 30–50MB of RAM. Under load (hundreds of events/second), it stays well under 100MB. The async runtime (Tokio) and the lightweight HTTP framework (Actix-web) make this possible without any manual tuning.
 
 For comparison: the minimum recommended RAM for Sentry's self-hosted stack is 3GB.
 

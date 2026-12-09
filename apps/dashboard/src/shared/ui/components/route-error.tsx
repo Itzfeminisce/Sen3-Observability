@@ -17,7 +17,7 @@ import { LoadFailure } from '@/shared/ui/components/load-failure';
  * a render that threw.
  *
  * No brand panel here, unlike the router's default: this boundary renders
- * *below* the header, which already carries the Rustrak mark and the
+ * *below* the header, which already carries the Sen3 mark and the
  * navigation, so a second brand panel would compete with it and strand the
  * user in a screen that looks like a logout.
  */

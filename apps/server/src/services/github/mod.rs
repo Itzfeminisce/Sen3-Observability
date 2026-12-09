@@ -40,7 +40,7 @@ impl GitHubService {
     /// The app, or the error every GitHub action answers without one.
     pub async fn require_app(pool: &DbPool) -> AppResult<GitHubApp> {
         Self::app(pool).await?.ok_or_else(|| {
-            AppError::Validation("GitHub is not connected to this Rustrak instance".into())
+            AppError::Validation("GitHub is not connected to this Sen3 instance".into())
         })
     }
 
@@ -401,9 +401,9 @@ impl GitHubService {
         Ok(())
     }
 
-    /// The Rustrak issues linked to one GitHub issue, in projects still
+    /// The Sen3 issues linked to one GitHub issue, in projects still
     /// connected to GitHub. A project disconnected since keeps its links as a
-    /// record, but GitHub no longer changes it, as Rustrak no longer changes
+    /// record, but GitHub no longer changes it, as Sen3 no longer changes
     /// GitHub for it.
     pub async fn links_to_remote(
         pool: &DbPool,
@@ -443,8 +443,8 @@ impl GitHubService {
         Ok(())
     }
 
-    /// Records a state Rustrak set on GitHub. The title is left alone: a
-    /// rename the webhook stored meanwhile is newer than any Rustrak holds.
+    /// Records a state Sen3 set on GitHub. The title is left alone: a
+    /// rename the webhook stored meanwhile is newer than any Sen3 holds.
     pub async fn set_remote_state(
         pool: &DbPool,
         repo_full_name: &str,

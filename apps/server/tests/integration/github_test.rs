@@ -1,5 +1,5 @@
 //! The GitHub integration over HTTP, against a fake GitHub API that runs on
-//! loopback inside the test and records every call Rustrak makes to it.
+//! loopback inside the test and records every call Sen3 makes to it.
 
 use crate::common::TestDb;
 use actix_web::{App, HttpRequest, HttpResponse, HttpServer, test, web};
@@ -52,7 +52,7 @@ impl FakeGitHub {
         self.calls.lock().unwrap().clone()
     }
 
-    /// Waits for a call Rustrak makes in the background.
+    /// Waits for a call Sen3 makes in the background.
     async fn wait_for(&self, method: &str, path: &str) -> Call {
         crate::common::eventually(|| async {
             self.calls()
@@ -140,7 +140,7 @@ async fn answer(
             HttpResponse::BadGateway().json(json!({ "message": "Server Error" }))
         }
         ("GET", "/repos/acme/flaky/issues") => HttpResponse::Ok().json(json!([])),
-        // Opens the issue, then loses the answer: GitHub has it, Rustrak does not.
+        // Opens the issue, then loses the answer: GitHub has it, Sen3 does not.
         ("POST", "/repos/acme/lost/issues") => {
             HttpResponse::BadGateway().json(json!({ "message": "Server Error" }))
         }
@@ -151,7 +151,7 @@ async fn answer(
                     continue;
                 }
                 let body = c.body["body"].as_str().unwrap_or_default();
-                // Someone pasted the Rustrak link into another issue since.
+                // Someone pasted the Sen3 link into another issue since.
                 let link = body
                     .split("](")
                     .nth(1)
@@ -232,7 +232,7 @@ async fn answer(
 
 fn test_config() -> Config {
     Config {
-        public_url: Some("https://rustrak.example.com".to_string()),
+        public_url: Some("https://sen3.example.com".to_string()),
         ..crate::common::config()
     }
 }
@@ -336,7 +336,7 @@ async fn status_reports_no_app_until_one_is_connected() {
     assert_eq!(body["app"], Value::Null);
     assert_eq!(
         body["webhook_url"],
-        "https://rustrak.example.com/api/github/webhook"
+        "https://sen3.example.com/api/github/webhook"
     );
 
     let project = project(&db).await;
@@ -380,11 +380,11 @@ async fn manifest_flow_creates_the_app() {
     let manifest: Value = serde_json::from_str(body["manifest"].as_str().unwrap()).unwrap();
     assert_eq!(
         manifest["hook_attributes"]["url"],
-        "https://rustrak.example.com/api/github/webhook"
+        "https://sen3.example.com/api/github/webhook"
     );
     assert_eq!(
         manifest["redirect_url"],
-        "https://rustrak.example.com/api/github/callback"
+        "https://sen3.example.com/api/github/callback"
     );
 
     // A callback whose state is not the one handed out is refused, and
@@ -511,7 +511,7 @@ async fn manifest_sends_the_browser_to_the_dashboard_host() {
     );
     assert_eq!(
         manifest["hook_attributes"]["url"],
-        "https://rustrak.example.com/api/github/webhook"
+        "https://sen3.example.com/api/github/webhook"
     );
 }
 
@@ -1104,7 +1104,7 @@ async fn creating_a_github_issue_links_it() {
     let body = sent.body["body"].as_str().unwrap();
     assert!(body.contains("WEB-1"), "{body}");
     assert!(body.contains(&format!(
-        "https://rustrak.example.com/projects/{}/issues/{}",
+        "https://sen3.example.com/projects/{}/issues/{}",
         project.id, issue.id
     )));
 
@@ -1128,7 +1128,7 @@ async fn templates(db: &TestDb, project_id: i32, project_template: Value) {
         .uri("/api/github/issue-template")
         .insert_header(crate::common::bearer(&token))
         .set_json(json!({
-            "labels": ["bug"], "title_prefix": "[Rustrak] ", "body_footer": "  cc @acme/oncall\n",
+            "labels": ["bug"], "title_prefix": "[Sen3] ", "body_footer": "  cc @acme/oncall\n",
         }))
         .to_request();
     let body: Value = test::call_and_read_body_json(&app, req).await;
@@ -1219,12 +1219,12 @@ async fn the_draft_carries_the_event_and_both_templates() {
         .insert_header(crate::common::bearer(&token))
         .to_request();
     let draft: Value = test::call_and_read_body_json(&app, req).await;
-    assert_eq!(draft["title"], "[Rustrak] TypeError: x is undefined");
+    assert_eq!(draft["title"], "[Sen3] TypeError: x is undefined");
     assert_eq!(draft["labels"], json!(["bug", "web"]));
     let body = draft["body"].as_str().unwrap();
     assert!(
         body.starts_with(&format!(
-            "Rustrak Issue: [WEB-1](https://rustrak.example.com/projects/{}/issues/{})",
+            "Sen3 Issue: [WEB-1](https://sen3.example.com/projects/{}/issues/{})",
             project.id, issue.id
         )),
         "{body}"
@@ -1234,7 +1234,7 @@ async fn the_draft_carries_the_event_and_both_templates() {
         "{body}"
     );
     assert!(body.ends_with("cc @acme/oncall"), "{body}");
-    // The Rustrak assignee's login, among those GitHub lets the issue have.
+    // The Sen3 assignee's login, among those GitHub lets the issue have.
     assert_eq!(draft["assignee"], "alice");
     assert_eq!(draft["assignees"], json!(["alice", "octocat"]));
 }
@@ -1454,7 +1454,7 @@ async fn comments_reach_github_without_the_authors_email() {
     );
     let body = posted("first").await;
     assert!(!body.contains("octo@acme.dev"), "{body}");
-    assert!(body.contains("A Rustrak user"), "{body}");
+    assert!(body.contains("A Sen3 user"), "{body}");
 
     sqlx::query("UPDATE users SET github_login = 'octocat' WHERE id = $1")
         .bind(user.id)
@@ -2026,7 +2026,7 @@ async fn github_comments_and_assignees_come_back_into_rustrak() {
     comment["comment"] = json!({ "body": "Looking into it", "user": { "login": "ana" },
                                  "html_url": "https://github.com/acme/web/issues/12#c1" });
     test::call_service(&app, webhook("issue_comment", &comment, "whs").to_request()).await;
-    // Rustrak's own comments come back as the app's bot and are not copied twice.
+    // Sen3's own comments come back as the app's bot and are not copied twice.
     comment["sender"]["login"] = json!("rustrak-test[bot]");
     test::call_service(&app, webhook("issue_comment", &comment, "whs").to_request()).await;
     // GitHub redelivers webhooks; the same comment is not copied twice.
@@ -2052,7 +2052,7 @@ async fn github_comments_and_assignees_come_back_into_rustrak() {
     let stored = IssueService::get_by_id(&db.pool, issue.id).await.unwrap();
     assert_eq!(stored.assigned_to, Some(user.id));
 
-    // Someone else leaving the GitHub issue keeps the Rustrak assignee, the
+    // Someone else leaving the GitHub issue keeps the Sen3 assignee, the
     // way Sentry reads `issue.assignees` rather than the one that changed.
     let mut unassigned = github_issue_event("unassigned", "ana");
     unassigned["assignee"] = json!({ "login": "ana" });
@@ -2307,7 +2307,7 @@ async fn an_automatic_github_issue_uses_the_templates() {
     digest(&db, project.id, "production").await;
 
     let sent = github.wait_for("POST", "/repos/acme/web/issues").await;
-    assert_eq!(sent.body["title"], "[Rustrak] TypeError: x is undefined");
+    assert_eq!(sent.body["title"], "[Sen3] TypeError: x is undefined");
     assert_eq!(sent.body["labels"], json!(["bug", "web"]));
     let body = sent.body["body"].as_str().unwrap();
     assert!(body.contains("TypeError: x is undefined\n```"), "{body}");

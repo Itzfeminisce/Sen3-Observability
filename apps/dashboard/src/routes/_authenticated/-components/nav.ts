@@ -72,7 +72,7 @@ type WorkspaceGroup = 'access' | 'connections' | 'system';
 const GROUPS: { group: WorkspaceGroup; label: string }[] = [
   // Who gets in and what they may do.
   { group: 'access', label: 'groupAccess' },
-  // What connects to Rustrak or extends it.
+  // What connects to Sen3 or extends it.
   { group: 'connections', label: 'groupConnections' },
   // The instance itself.
   { group: 'system', label: 'groupSystem' },
@@ -504,7 +504,8 @@ export function isSettingsPath(pathname: string): boolean {
 }
 
 /** Where the docs live, linked from the sidebar's foot and from More. */
-export const DOCS_URL = 'https://rustrak.dev';
+export const DOCS_URL =
+  'https://github.com/Itzfeminisce/sen3-observability#readme';
 
 /** The page the URL is in. Overview only on its exact path. */
 export function activePage(

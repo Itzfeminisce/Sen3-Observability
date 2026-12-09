@@ -1,5 +1,5 @@
-//! A plugin's permissions in Rustrak's RBAC: listed in the catalog beside
-//! Rustrak's own, put in roles and personal permissions, and what lets
+//! A plugin's permissions in Sen3's RBAC: listed in the catalog beside
+//! Sen3's own, put in roles and personal permissions, and what lets
 //! someone through a plugin route that requires one.
 
 use actix_web::http::StatusCode;
@@ -442,7 +442,7 @@ async fn a_token_can_be_limited_to_a_plugins_permission() {
     );
     let token = created["token"].as_str().unwrap();
 
-    // The plugin's permission, and none of Rustrak's.
+    // The plugin's permission, and none of Sen3's.
     let (_, me) = crate::call_json!(
         &app,
         test::TestRequest::get()
@@ -456,7 +456,7 @@ async fn a_token_can_be_limited_to_a_plugins_permission() {
     assert_eq!(me["projects"], json!([]));
     assert_eq!(me["instance"], json!([]));
 
-    // It reaches the plugin's route, and none of Rustrak's on the project.
+    // It reaches the plugin's route, and none of Sen3's on the project.
     let (status, _) = crate::call_json!(
         &app,
         test::TestRequest::get()

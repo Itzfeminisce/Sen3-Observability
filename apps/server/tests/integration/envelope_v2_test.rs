@@ -61,10 +61,10 @@ fn error_envelope(event_id: &str) -> Vec<u8> {
     .into_bytes()
 }
 
-/// A lock Rustrak did not take (a manual `VACUUM FULL`, pg_repack's swap):
+/// A lock Sen3 did not take (a manual `VACUUM FULL`, pg_repack's swap):
 /// ingest writes a transaction inline and spools an error for the digest, so
 /// both wait for the lock instead of failing, and nothing sent meanwhile is
-/// lost once the tables are released. Rustrak's own compaction turns the
+/// lost once the tables are released. Sen3's own compaction turns the
 /// inline writes away instead (`storage_api_test`).
 #[cfg(feature = "postgres")]
 #[actix_web::test]
@@ -615,7 +615,7 @@ async fn new_issue_alert_links_to_the_dashboard_the_processors_were_given() {
             ingest_dir: temp_dir.path().to_path_buf(),
             rate_limit: config.rate_limit,
             dashboard: rustrak::config::DashboardConfig {
-                url: Some("https://rustrak.example.com".to_string()),
+                url: Some("https://sen3.example.com".to_string()),
                 ..crate::common::config().dashboard
             },
             ..crate::common::config()
@@ -638,7 +638,7 @@ async fn new_issue_alert_links_to_the_dashboard_the_processors_were_given() {
     let issue_url = payload["issue_url"].as_str().unwrap();
     assert!(
         issue_url.starts_with(&format!(
-            "https://rustrak.example.com/projects/{project}/issues/"
+            "https://sen3.example.com/projects/{project}/issues/"
         )),
         "issue_url was {issue_url}"
     );

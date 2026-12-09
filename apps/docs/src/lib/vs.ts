@@ -17,7 +17,7 @@ const bugsinkLite = run('bugsink-sqlite');
 export type Stat = {
   value: string;
   label: string;
-  /** The two figures the value compares, Rustrak first. */
+  /** The two figures the value compares, Sen3 first. */
   others: [string, string][];
 };
 
@@ -67,16 +67,16 @@ export const RUSTRAK_FACTS: Record<FactKey, string> = {
   containers: '1 (2 with PostgreSQL)',
 };
 
-const R = `Rustrak (${rustrak.variant})`;
+const R = `Sen3 (${rustrak.variant})`;
 
 export const COMPETITORS: Competitor[] = [
   {
     slug: 'sentry',
     name: 'Sentry',
-    title: 'Rustrak vs self-hosted Sentry: memory, speed and setup',
-    description: `Self-hosted Sentry vs Rustrak on the same 4 cores and 20,000 errors: ${mb(sentry.ram.peak)} vs ${mb(rustrak.ram.peak)} of memory, ${sentry.containers} containers vs 1, ${sentry.storedSecs} s vs ${rustrak.storedSecs} s to store them.`,
-    headline: 'Rustrak vs self-hosted Sentry',
-    lead: `Both accept events from the official Sentry SDKs. Self-hosted Sentry runs as ${sentry.containers} containers in its smallest profile; Rustrak runs as one. We gave both the same ${num(SETUP.events)} errors on the same four CPU cores.`,
+    title: 'Sen3 vs self-hosted Sentry: memory, speed and setup',
+    description: `Self-hosted Sentry vs Sen3 on the same 4 cores and 20,000 errors: ${mb(sentry.ram.peak)} vs ${mb(rustrak.ram.peak)} of memory, ${sentry.containers} containers vs 1, ${sentry.storedSecs} s vs ${rustrak.storedSecs} s to store them.`,
+    headline: 'Sen3 vs self-hosted Sentry',
+    lead: `Both accept events from the official Sentry SDKs. Self-hosted Sentry runs as ${sentry.containers} containers in its smallest profile; Sen3 runs as one. We gave both the same ${num(SETUP.events)} errors on the same four CPU cores.`,
     against: 'sentry-errors',
     runs: ['rustrak', 'rustrak-pg', 'sentry-errors', 'sentry'],
     stats: [
@@ -110,16 +110,16 @@ export const COMPETITORS: Competitor[] = [
         visual: 'fit',
         name: 'Server size',
         title: 'Peak memory against server size',
-        lead: `Peak memory under the same burst, as a share of the server it would run on. Sentry's errors-only profile needs a 16 GB server. Rustrak uses less than a tenth of a 1 GB one.`,
+        lead: `Peak memory under the same burst, as a share of the server it would run on. Sentry's errors-only profile needs a 16 GB server. Sen3 uses less than a tenth of a 1 GB one.`,
         caption:
           "The whole stack's peak memory in our run. Sentry's documentation asks for 16 GB of RAM plus 16 GB of swap.",
       },
       {
         visual: 'howmany',
         name: 'Memory',
-        title: `${Math.floor(sentry.ram.peak / rustrak.ram.peak)} Rustrak instances in the memory of one Sentry`,
+        title: `${Math.floor(sentry.ram.peak / rustrak.ram.peak)} Sen3 instances in the memory of one Sentry`,
         caption:
-          'Each square is one Rustrak instance at the busiest second of the same run.',
+          'Each square is one Sen3 instance at the busiest second of the same run.',
       },
     ],
     facts: {
@@ -131,30 +131,30 @@ export const COMPETITORS: Competitor[] = [
     },
     faq: [
       {
-        q: 'Can Rustrak replace self-hosted Sentry?',
-        a: 'For errors, tracing, logs, crons, releases, source maps and user feedback, yes: it accepts the same SDKs, and you switch by changing the DSN. Uptime checks are there too, though they need no SDK: you create the monitors again in Rustrak. Rustrak has no session replay, profiling or attachments.',
+        q: 'Can Sen3 replace self-hosted Sentry?',
+        a: 'For errors, tracing, logs, crons, releases, source maps and user feedback, yes: it accepts the same SDKs, and you switch by changing the DSN. Uptime checks are there too, though they need no SDK: you create the monitors again in Sen3. Sen3 has no session replay, profiling or attachments.',
       },
       {
         q: 'How much memory does self-hosted Sentry need?',
-        a: `Sentry's documentation asks for 16 GB of RAM plus 16 GB of swap. In our run its errors-only profile peaked at ${mb(sentry.ram.peak)} and the full one at ${mb(sentryFull.ram.peak)}. Rustrak peaked at ${mb(rustrak.ram.peak)} under the same load.`,
+        a: `Sentry's documentation asks for 16 GB of RAM plus 16 GB of swap. In our run its errors-only profile peaked at ${mb(sentry.ram.peak)} and the full one at ${mb(sentryFull.ram.peak)}. Sen3 peaked at ${mb(rustrak.ram.peak)} under the same load.`,
       },
       {
         q: 'Do my existing events come with me?',
-        a: 'No. Once the SDKs point at Rustrak, it records from the next event on. Keep Sentry running read-only for as long as you need its history.',
+        a: 'No. Once the SDKs point at Sen3, it records from the next event on. Keep Sentry running read-only for as long as you need its history.',
       },
       {
-        q: 'Is Rustrak made by Sentry?',
-        a: 'No. Rustrak implements the protocol the open-source Sentry SDKs speak. Sentry is a trademark of Functional Software, Inc.',
+        q: 'Is Sen3 made by Sentry?',
+        a: 'No. Sen3 implements the protocol the open-source Sentry SDKs speak. Sentry is a trademark of Functional Software, Inc.',
       },
     ],
   },
   {
     slug: 'glitchtip',
     name: 'GlitchTip',
-    title: 'Rustrak vs GlitchTip: memory, speed and setup compared',
-    description: `GlitchTip 7 vs Rustrak on the same 4 cores and 20,000 errors: ${mb(glitchtip.ram.peak)} vs ${mb(rustrak.ram.peak)} at peak, ${glitchtip.storedSecs} s vs ${rustrak.storedSecs} s to store them, ${glitchtip.cpuMsPerEvent} vs ${rustrak.cpuMsPerEvent} ms of CPU per event.`,
-    headline: 'Rustrak vs GlitchTip',
-    lead: `Both accept events from the Sentry SDKs and both are lightweight next to Sentry. GlitchTip is a Django application on PostgreSQL and Valkey; Rustrak is a single Rust process on SQLite. We gave both the same ${num(SETUP.events)} errors on the same four CPU cores.`,
+    title: 'Sen3 vs GlitchTip: memory, speed and setup compared',
+    description: `GlitchTip 7 vs Sen3 on the same 4 cores and 20,000 errors: ${mb(glitchtip.ram.peak)} vs ${mb(rustrak.ram.peak)} at peak, ${glitchtip.storedSecs} s vs ${rustrak.storedSecs} s to store them, ${glitchtip.cpuMsPerEvent} vs ${rustrak.cpuMsPerEvent} ms of CPU per event.`,
+    headline: 'Sen3 vs GlitchTip',
+    lead: `Both accept events from the Sentry SDKs and both are lightweight next to Sentry. GlitchTip is a Django application on PostgreSQL and Valkey; Sen3 is a single Rust process on SQLite. We gave both the same ${num(SETUP.events)} errors on the same four CPU cores.`,
     against: 'glitchtip',
     runs: ['rustrak', 'rustrak-pg', 'glitchtip'],
     stats: [
@@ -188,7 +188,7 @@ export const COMPETITORS: Competitor[] = [
         visual: 'replay',
         name: 'Time to store',
         title: `Time to store ${num(SETUP.events)} errors`,
-        lead: `GlitchTip stored errors as it received them, about ${num(glitchtip.storedPerS)} a second, and had the last one after ${glitchtip.storedSecs} seconds. Rustrak had stored all of them after ${rustrak.storedSecs}.`,
+        lead: `GlitchTip stored errors as it received them, about ${num(glitchtip.storedPerS)} a second, and had the last one after ${glitchtip.storedSecs} seconds. Sen3 had stored all of them after ${rustrak.storedSecs}.`,
         caption:
           'Replayed at twice the real speed from our measurements: counts every 2 seconds, straight lines between them.',
         speed: 2,
@@ -203,15 +203,15 @@ export const COMPETITORS: Competitor[] = [
     },
     faq: [
       {
-        q: 'Which uses less memory, GlitchTip or Rustrak?',
-        a: `Rustrak. Under the same 20,000-error burst it peaked at ${mb(rustrak.ram.peak)}; GlitchTip, with PostgreSQL and Valkey, peaked at ${mb(glitchtip.ram.peak)}.`,
+        q: 'Which uses less memory, GlitchTip or Sen3?',
+        a: `Sen3. Under the same 20,000-error burst it peaked at ${mb(rustrak.ram.peak)}; GlitchTip, with PostgreSQL and Valkey, peaked at ${mb(glitchtip.ram.peak)}.`,
       },
       {
-        q: 'Do I need PostgreSQL to run Rustrak?',
-        a: 'No. By default Rustrak stores everything in a single SQLite file. PostgreSQL is supported, with its own image.',
+        q: 'Do I need PostgreSQL to run Sen3?',
+        a: 'No. By default Sen3 stores everything in a single SQLite file. PostgreSQL is supported, with its own image.',
       },
       {
-        q: 'How do I move from GlitchTip to Rustrak?',
+        q: 'How do I move from GlitchTip to Sen3?',
         a: 'Change the DSN in your applications. Both speak the Sentry protocol, so the SDK code stays as it is. Past events remain in GlitchTip.',
       },
     ],
@@ -219,9 +219,9 @@ export const COMPETITORS: Competitor[] = [
   {
     slug: 'bugsink',
     name: 'Bugsink',
-    title: 'Rustrak vs Bugsink: memory, speed and setup compared',
-    description: `Bugsink vs Rustrak, both one container on SQLite, same 4 cores and 20,000 errors: ${bugsinkLite.storedSecs} s vs ${rustrak.storedSecs} s to store them, ${bugsinkLite.cpuMsPerEvent} vs ${rustrak.cpuMsPerEvent} ms of CPU per event.`,
-    headline: 'Rustrak vs Bugsink',
+    title: 'Sen3 vs Bugsink: memory, speed and setup compared',
+    description: `Bugsink vs Sen3, both one container on SQLite, same 4 cores and 20,000 errors: ${bugsinkLite.storedSecs} s vs ${rustrak.storedSecs} s to store them, ${bugsinkLite.cpuMsPerEvent} vs ${rustrak.cpuMsPerEvent} ms of CPU per event.`,
+    headline: 'Sen3 vs Bugsink',
     lead: 'Both install as a single container on SQLite and accept events from the Sentry SDKs. We ran both that way on the same four CPU cores, then ran Bugsink again on PostgreSQL from its own Compose file.',
     against: 'bugsink-sqlite',
     runs: ['rustrak', 'rustrak-pg', 'bugsink-sqlite', 'bugsink'],
@@ -256,7 +256,7 @@ export const COMPETITORS: Competitor[] = [
         visual: 'core',
         name: 'CPU',
         title: 'Errors stored per second of CPU',
-        lead: `One second of CPU divided by what each error cost. Rustrak stores ${num(Math.round(1000 / rustrak.cpuMsPerEvent))} errors with it; Bugsink on the same SQLite, ${num(Math.round(1000 / bugsinkLite.cpuMsPerEvent))}.`,
+        lead: `One second of CPU divided by what each error cost. Sen3 stores ${num(Math.round(1000 / rustrak.cpuMsPerEvent))} errors with it; Bugsink on the same SQLite, ${num(Math.round(1000 / bugsinkLite.cpuMsPerEvent))}.`,
         caption:
           'From the CPU per error we measured, the whole stack counted. One dot is ten errors.',
       },
@@ -264,7 +264,7 @@ export const COMPETITORS: Competitor[] = [
         visual: 'replay',
         name: 'Time to store',
         title: `Time to store ${num(SETUP.events)} errors`,
-        lead: `On SQLite, Bugsink had stored the last error after ${bugsinkLite.storedSecs} seconds; on PostgreSQL, after ${bugsink.storedSecs}. Rustrak had stored all of them after ${rustrak.storedSecs}.`,
+        lead: `On SQLite, Bugsink had stored the last error after ${bugsinkLite.storedSecs} seconds; on PostgreSQL, after ${bugsink.storedSecs}. Sen3 had stored all of them after ${rustrak.storedSecs}.`,
         caption:
           'Replayed at ten times the real speed from our measurements: counts every 2 seconds, straight lines between them.',
         speed: 10,
@@ -280,14 +280,14 @@ export const COMPETITORS: Competitor[] = [
     faq: [
       {
         q: 'Is Bugsink open source?',
-        a: 'Bugsink is published under the PolyForm Shield License 1.0.0, which is source-available and not an OSI-approved open-source license. Rustrak is AGPL-3.0.',
+        a: 'Bugsink is published under the PolyForm Shield License 1.0.0, which is source-available and not an OSI-approved open-source license. Sen3 is AGPL-3.0.',
       },
       {
-        q: 'Which is faster, Bugsink or Rustrak?',
-        a: `Both on SQLite, Rustrak stored a burst of 20,000 errors in ${rustrak.storedSecs} seconds and Bugsink in ${bugsinkLite.storedSecs}, using ${rustrak.cpuMsPerEvent} ms and ${bugsinkLite.cpuMsPerEvent} ms of CPU per error.`,
+        q: 'Which is faster, Bugsink or Sen3?',
+        a: `Both on SQLite, Sen3 stored a burst of 20,000 errors in ${rustrak.storedSecs} seconds and Bugsink in ${bugsinkLite.storedSecs}, using ${rustrak.cpuMsPerEvent} ms and ${bugsinkLite.cpuMsPerEvent} ms of CPU per error.`,
       },
       {
-        q: 'Does Rustrak do more than error tracking?',
+        q: 'Does Sen3 do more than error tracking?',
         a: 'Yes: tracing, logs, cron monitors, releases with crash-free sessions and user feedback, all from the Sentry SDK you already send errors with.',
       },
     ],

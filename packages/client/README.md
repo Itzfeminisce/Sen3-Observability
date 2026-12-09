@@ -1,9 +1,9 @@
 <div align="center">
-  <a href="https://rustrak.dev">
-    <img src="https://raw.githubusercontent.com/rustrak/rustrak/main/.github/assets/rustrak-wordmark.svg" alt="Rustrak" height="40" />
+  <a href="https://github.com/Itzfeminisce/sen3-observability#readme">
+    <img src="https://raw.githubusercontent.com/Itzfeminisce/sen3-observability/main/.github/assets/sen3-wordmark.svg" alt="Sen3" height="40" />
   </a>
   <h1>@rustrak/client</h1>
-  <p>Official TypeScript client for the <a href="https://rustrak.dev">Rustrak</a> self-hosted error tracking API</p>
+  <p>Official TypeScript client for the <a href="https://github.com/Itzfeminisce/sen3-observability#readme">Sen3</a> self-hosted error tracking API</p>
 
   <p>
     <a href="https://www.npmjs.com/package/@rustrak/client">
@@ -15,26 +15,26 @@
     <a href="https://bundlephobia.com/package/@rustrak/client">
       <img src="https://img.shields.io/bundlephobia/minzip/@rustrak/client?style=flat-square&label=bundle" alt="bundle size" />
     </a>
-    <a href="https://github.com/rustrak/rustrak/blob/main/packages/client/LICENSE">
+    <a href="https://github.com/Itzfeminisce/sen3-observability/blob/main/packages/client/LICENSE">
       <img src="https://img.shields.io/npm/l/@rustrak/client?style=flat-square" alt="license" />
     </a>
-    <a href="https://github.com/rustrak/rustrak/actions/workflows/ci.yml">
+    <a href="https://github.com/Itzfeminisce/sen3-observability/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/rustrak/rustrak/ci.yml?style=flat-square&label=CI" alt="CI" />
     </a>
   </p>
 
   <p>
-    <a href="https://rustrak.dev/sdks/client">Documentation</a>
+    <a href="https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/sdks/client.mdx">Documentation</a>
     ·
-    <a href="https://github.com/rustrak/rustrak">GitHub</a>
+    <a href="https://github.com/Itzfeminisce/sen3-observability">GitHub</a>
     ·
-    <a href="https://github.com/rustrak/rustrak/issues">Report a Bug</a>
+    <a href="https://github.com/Itzfeminisce/sen3-observability/issues">Report a Bug</a>
   </p>
 </div>
 
 ---
 
-`@rustrak/client` is the official TypeScript client for [Rustrak](https://rustrak.dev) — an ultra-lightweight, self-hosted error tracking system compatible with any Sentry SDK. It is generated from the server's OpenAPI spec, so it covers every endpoint the server documents, and wraps each one with runtime validation, retries and structured errors. No runtime dependency besides Zod; HTTP is the platform's `fetch`.
+`@rustrak/client` is the official TypeScript client for [Sen3](https://github.com/Itzfeminisce/sen3-observability#readme) — an ultra-lightweight, self-hosted error tracking system compatible with any Sentry SDK. It is generated from the server's OpenAPI spec, so it covers every endpoint the server documents, and wraps each one with runtime validation, retries and structured errors. No runtime dependency besides Zod; HTTP is the platform's `fetch`.
 
 ## Installation
 
@@ -55,7 +55,7 @@ import { RustrakClient } from '@rustrak/client';
 
 const client = new RustrakClient({
   baseUrl: 'https://your-rustrak-instance.example.com',
-  token: process.env.RUSTRAK_API_TOKEN!,
+  token: process.env.SEN3_API_TOKEN!,
 });
 
 // Every method returns a Result. Nothing throws for an expected failure.
@@ -79,7 +79,7 @@ const resolved = await client.issues.update({
 });
 ```
 
-**[Full documentation →](https://rustrak.dev/sdks/client)**
+**[Full documentation →](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/sdks/client.mdx)**
 
 ## Features
 
@@ -94,7 +94,7 @@ const resolved = await client.issues.update({
 
 ```typescript
 const client = new RustrakClient({
-  baseUrl: 'https://rustrak.example.com', // required
+  baseUrl: 'https://sen3.example.com', // required
   token: 'your-bearer-token',             // optional: omit to use the session cookie
   timeout: 30000,                         // optional, ms per attempt (default: 30000)
   maxRetries: 2,                          // optional (default: 2)
@@ -297,7 +297,7 @@ Every method, grouped as it hangs off the client (`client.issues.list(...)`).
 | `auth.logout()` | `POST /auth/logout` | Clear session |
 | `auth.regenerateRecoveryCodes({ body })` | `POST /auth/me/two-factor/recovery-codes` | Replace the current user's recovery codes. |
 | `auth.setupTwoFactor({ body })` | `POST /auth/me/two-factor/setup` | Start turning two-factor sign-in on: a new secret for the authenticator app, kept in this session until `POST /auth/me/two-factor/enable` confirms a code from it. |
-| `auth.ssoCallback({ query? })` | `GET /auth/sso/callback` | Validate the provider response, resolve or provision the local account, and establish the normal Rustrak session. |
+| `auth.ssoCallback({ query? })` | `GET /auth/sso/callback` | Validate the provider response, resolve or provision the local account, and establish the normal Sen3 session. |
 | `auth.ssoConfig()` | `GET /auth/sso/config` | Public, non-sensitive information used to render the login page. |
 | `auth.ssoLink()` | `GET /auth/sso/link` | The account an SSO login matched, shown while its owner confirms. |
 | `auth.ssoStart()` | `POST /auth/sso/start` | Create a one-time OIDC authorization request and retain its protections in the session. |
@@ -505,7 +505,7 @@ Every method, grouped as it hangs off the client (`client.issues.list(...)`).
 | `sentry.listOrganizations()` | `GET /api/0/organizations/` | The organizations the token belongs to (Sentry's `OrganizationIndexEndpoint`): always the one synthetic org. |
 | `sentry.listProjects({ query? })` | `GET /api/0/projects/` | The projects the token can see, newest first (Sentry's `ProjectIndexEndpoint`, `core/endpoints/project_index.py`). |
 | `sentry.listRepos({ path })` | `GET /api/0/organizations/{org_slug}/repos/` | The code repositories connected to the organization (Sentry's `OrganizationRepositoriesEndpoint`). |
-| `sentry.openIssue({ path })` | `GET /{org_slug}/{project_slug}/issues/{issue_id}` | The issue page GitLab's "View in Sentry" opens: Sentry redirects this legacy path to the issue (`static/app/router/routes.tsx`), Rustrak to its dashboard. |
+| `sentry.openIssue({ path })` | `GET /{org_slug}/{project_slug}/issues/{issue_id}` | The issue page GitLab's "View in Sentry" opens: Sentry redirects this legacy path to the issue (`static/app/router/routes.tsx`), Sen3 to its dashboard. |
 | `sentry.submitUserFeedback({ path, body })` | `POST /api/0/projects/{org_slug}/{project_slug}/user-feedback/` | Submit a user report about an error event (Sentry's `ProjectUserReportsEndpoint`, `feedback/endpoints/project_user_reports.py`). |
 | `sentry.updateIssue({ path, body })` | `PUT /api/0/issues/{issue_id}/` | Sets an issue's status and returns the issue (Sentry's `GroupDetailsEndpoint.put`). |
 
@@ -587,12 +587,6 @@ Every method, grouped as it hangs off the client (`client.issues.list(...)`).
 | `team.resetTwoFactor({ path })` | `DELETE /api/team/{user_id}/two-factor` | Turn off a user's two-factor sign-in, for someone who lost their authenticator and recovery codes (needs `users:update`). |
 | `team.updateRole({ path, body })` | `PATCH /api/team/{user_id}/role` | Change a user's global role (needs `users:update`) |
 
-### Telemetry
-
-| Method | Endpoint | Description |
-|---|---|---|
-| `telemetry.preview()` | `GET /api/telemetry/preview` | Shows the exact anonymous telemetry report this instance would send. |
-
 ### Tokens
 
 | Method | Endpoint | Description |
@@ -652,10 +646,10 @@ Every method, grouped as it hangs off the client (`client.issues.list(...)`).
 |---|---|---|
 | `plugins.configure({ path, body })` | `PUT /api/settings/plugins/{plugin}` | Chooses where an installed plugin runs. |
 | `plugins.install({ body })` | `POST /api/settings/plugins` | Installs a plugin package, or replaces the installed version of it. |
-| `plugins.installFromRegistry({ path })` | `POST /api/settings/plugins/registry/{plugin}` | Installs a published plugin, its newest version this Rustrak runs, verified against the signed index. |
+| `plugins.installFromRegistry({ path })` | `POST /api/settings/plugins/registry/{plugin}` | Installs a published plugin, its newest version this Sen3 runs, verified against the signed index. |
 | `plugins.list()` | `GET /api/plugins` | Lists the installed plugins and what each adds to the dashboard. |
 | `plugins.projectSettings({ path })` | `GET /api/projects/{project_id}/plugin-settings/{plugin}` | Reads a plugin's settings in one project, without its secrets. |
-| `plugins.registry()` | `GET /api/settings/plugins/registry` | Lists the plugins the signed registry publishes, with the version this Rustrak runs. |
+| `plugins.registry()` | `GET /api/settings/plugins/registry` | Lists the plugins the signed registry publishes, with the version this Sen3 runs. |
 | `plugins.registryReadme({ path })` | `GET /api/settings/plugins/registry/{plugin}/readme` | Reads a published plugin's README before it is installed, from the package the signed index lists. |
 | `plugins.setProjectSettings({ path, body })` | `PUT /api/projects/{project_id}/plugin-settings/{plugin}` | Writes a plugin's settings in one project: only its project settings. |
 | `plugins.setSettings({ path, body })` | `PUT /api/settings/plugins/{plugin}/settings` | Writes a plugin's settings for the whole instance, checked against its schema. |
@@ -668,16 +662,16 @@ Every method, grouped as it hangs off the client (`client.issues.list(...)`).
 
 | Package | Description |
 |---|---|
-| [MCP server](https://rustrak.dev/sdks/mcp) | Built into the Rustrak server at `/mcp` — gives Claude, Cursor and other MCP clients direct access to your instance |
+| [MCP server](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/sdks/mcp.mdx) | Built into the Sen3 server at `/mcp` — gives Claude, Cursor and other MCP clients direct access to your instance |
 
-## What is Rustrak?
+## What is Sen3?
 
-[Rustrak](https://rustrak.dev) is a self-hosted error tracking server written in Rust that accepts events from any Sentry SDK: point the SDK's DSN at it and nothing else changes. One container serves the API and the dashboard.
+[Sen3](https://github.com/Itzfeminisce/sen3-observability#readme) is a self-hosted error tracking server written in Rust that accepts events from any Sentry SDK: point the SDK's DSN at it and nothing else changes. One container serves the API and the dashboard.
 
-- [Getting Started](https://rustrak.dev/getting-started/overview)
-- [Self-Hosting Guide](https://rustrak.dev/configuration/production)
-- [API Reference](https://rustrak.dev/api-reference)
-- [GitHub](https://github.com/rustrak/rustrak)
+- [Getting Started](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/getting-started/overview.mdx)
+- [Self-Hosting Guide](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/configuration/production.mdx)
+- [API Reference](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/server/openapi.json)
+- [GitHub](https://github.com/Itzfeminisce/sen3-observability)
 
 ## License
 

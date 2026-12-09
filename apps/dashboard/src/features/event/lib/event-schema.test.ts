@@ -27,7 +27,7 @@ function crumbs(timestamps: [unknown, unknown]) {
 }
 
 describe('breadcrumb timestamps', () => {
-  // Captured from sentry-python 2.69.2 against a Rustrak server: the SDK
+  // Captured from sentry-python 2.69.2 against a Sen3 server: the SDK
   // serializes every `datetime` with `strftime("%Y-%m-%dT%H:%M:%S.%fZ")` and
   // wraps the list in `values`.
   it('reads the RFC 3339 strings sentry-python sends into epoch seconds', () => {

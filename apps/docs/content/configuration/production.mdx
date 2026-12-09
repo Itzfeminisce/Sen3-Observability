@@ -24,7 +24,7 @@ openssl rand -base64 24
 
 ### 2. Use HTTPS
 
-Put Rustrak behind a reverse proxy that terminates SSL. See
+Put Sen3 behind a reverse proxy that terminates SSL. See
 [Reverse proxy](#reverse-proxy) below for the routing.
 
 ### 3. Enable SSL_PROXY
@@ -63,7 +63,7 @@ on `8080`.
 **One container answers both the dashboard and the API**, so there is only one
 upstream and only one address to get right:
 
-- **`PUBLIC_URL` is public.** It is the host Rustrak writes into every DSN, so
+- **`PUBLIC_URL` is public.** It is the host Sen3 writes into every DSN, so
   it has to be an address your SDKs can reach from outside.
 
 There is no internal dashboard-to-server address to configure. The dashboard
@@ -82,7 +82,7 @@ services:
     environment:
       - SESSION_SECRET_KEY=${SESSION_SECRET_KEY:?generate one with openssl rand -hex 32}
       - SSL_PROXY=true
-      - PUBLIC_URL=https://rustrak.example.com
+      - PUBLIC_URL=https://sen3.example.com
     volumes:
       - rustrak_data:/data
     networks: [proxy]
@@ -102,7 +102,7 @@ With PostgreSQL it is the same service on the `postgres` image, plus a
 ```nginx
 server {
     listen 443 ssl http2;
-    server_name rustrak.example.com;
+    server_name sen3.example.com;
 
     location / {
         proxy_pass http://server:8080;
@@ -132,13 +132,13 @@ one your team opens, so alert links land on the dashboard:
 
 ```bash
 PUBLIC_URL=https://ingest.example.com
-DASHBOARD_URL=https://rustrak.example.com
+DASHBOARD_URL=https://sen3.example.com
 ```
 
 ```nginx
 server {
     listen 443 ssl http2;
-    server_name rustrak.example.com;   # the team
+    server_name sen3.example.com;   # the team
     location / { proxy_pass http://server:8080; }
 }
 
@@ -172,7 +172,7 @@ the dashboard host:
 ```bash
 RUSTRAK_DASHBOARD=off
 PUBLIC_URL=https://ingest.example.com
-DASHBOARD_URL=https://rustrak.example.com
+DASHBOARD_URL=https://sen3.example.com
 ```
 
 On the dashboard host:
@@ -327,7 +327,7 @@ database. Back up that volume too.
 - [ ] Secure secrets generated (`SESSION_SECRET_KEY`)
 - [ ] HTTPS configured (reverse proxy)
 - [ ] `SSL_PROXY=true` set
-- [ ] `PUBLIC_URL` set to your public domain (e.g. `https://rustrak.example.com`)
+- [ ] `PUBLIC_URL` set to your public domain (e.g. `https://sen3.example.com`)
 - [ ] A named volume mounted at `/data`
 - [ ] Telemetry left on or turned off (`RUSTRAK_TELEMETRY=off`), deliberately
 - [ ] Dashboard served (the default) or `RUSTRAK_DASHBOARD=off` if this server should answer the API only

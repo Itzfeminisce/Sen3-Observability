@@ -1,4 +1,4 @@
-export const GITHUB = 'https://github.com/rustrak/rustrak';
+export const GITHUB = 'https://github.com/Itzfeminisce/sen3-observability';
 export const START = '/getting-started/overview';
 
 /** Shared measure for every section: one column, generous gutters. */

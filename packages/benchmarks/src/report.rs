@@ -78,7 +78,7 @@ pub struct ErrorMetrics {
 
 /// Digest pipeline metrics.
 ///
-/// Rustrak acknowledges an event as soon as it is written to the filesystem and
+/// Sen3 acknowledges an event as soon as it is written to the filesystem and
 /// does the database work afterwards in a spawned task. HTTP latency therefore
 /// measures the acknowledgement, not the storage — these figures measure the
 /// storage.

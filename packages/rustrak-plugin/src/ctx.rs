@@ -39,7 +39,7 @@ impl Ctx {
     }
 
     /// Queues the job `name`, a `#[job]` function, with `payload`, to run
-    /// after this call, in its project. Rustrak stores it first, so it
+    /// after this call, in its project. Sen3 stores it first, so it
     /// survives a restart.
     pub fn enqueue<T: serde::Serialize>(&self, name: &str, payload: &T) -> Result<(), Error> {
         self.enqueue_after(std::time::Duration::ZERO, name, payload)
@@ -69,7 +69,7 @@ impl Ctx {
         self.project_id().ok_or(Error::NotFound)
     }
 
-    /// The client's address as Rustrak saw it.
+    /// The client's address as Sen3 saw it.
     pub fn client_ip(&self) -> Option<&str> {
         self.request.client_ip.as_deref()
     }

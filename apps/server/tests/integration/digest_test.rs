@@ -924,7 +924,7 @@ async fn test_issue_title_follows_the_latest_event() {
 #[actix_web::test]
 async fn test_placeholder_title_does_not_overwrite_a_real_one() {
     // Sentry keeps the existing title when the incoming one is a placeholder
-    // (`_get_updated_group_title`). Rustrak's placeholders are "Unknown", for an
+    // (`_get_updated_group_title`). Sen3's placeholders are "Unknown", for an
     // event with neither exception nor message, and a bare "Error".
     let db = TestDb::new().await;
     let project = create_test_project(&db.pool, "Placeholder Title").await;

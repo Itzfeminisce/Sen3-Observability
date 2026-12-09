@@ -1,18 +1,18 @@
 ---
-description: "Connect Rustrak to GitHub: link each project to a repository and jump from any stack frame to the exact line of code behind the error."
+description: "Connect Sen3 to GitHub: link each project to a repository and jump from any stack frame to the exact line of code behind the error."
 ---
 
 # GitHub integration
 
-Connect Rustrak to GitHub and the code behind every error is one click away.
+Connect Sen3 to GitHub and the code behind every error is one click away.
 For each project you choose a repository, and from then on:
 
 - **Every stack frame of your app links to its line on GitHub.**
-- **Issues link to GitHub issues.** Open one from Rustrak, or link one that
+- **Issues link to GitHub issues.** Open one from Sen3, or link one that
   already exists. Resolving, reopening, commenting and assigning stay in sync
   both ways.
 - **Commits resolve issues.** A commit on the default branch whose message
-  says `Fixes WEB-12` resolves Rustrak issue `WEB-12`.
+  says `Fixes WEB-12` resolves Sen3 issue `WEB-12`.
 - **Suspect commits.** An issue lists the recent commits that touched the file
   it broke in, shortly before it first appeared.
 - **Code owners.** The repository's `CODEOWNERS` file names who owns each issue.
@@ -22,16 +22,16 @@ For each project you choose a repository, and from then on:
 
 ## How it connects
 
-Rustrak creates its own **private GitHub App** for your server. No shared app
-and no token sit between your Rustrak and GitHub: the app belongs to you, and
+Sen3 creates its own **private GitHub App** for your server. No shared app
+and no token sit between your Sen3 and GitHub: the app belongs to you, and
 it only sees the repositories you pick.
 
-1. In Rustrak, open **Settings → Integrations → GitHub** and press **Connect GitHub**.
+1. In Sen3, open **Settings → Integrations → GitHub** and press **Connect GitHub**.
    Type an organization name first to create the app there instead of under
    your own account.
 2. GitHub shows its **Create GitHub App** page, already filled in. Confirm it.
    You can rename the app there if the name is taken.
-3. Back in Rustrak, press **Choose repositories** and install the app on the
+3. Back in Sen3, press **Choose repositories** and install the app on the
    account or organization whose repositories you want.
 4. In each project, open **Settings → Repository** and pick its repository.
 
@@ -41,22 +41,22 @@ a project's repository takes `project-github:update` on that project. See
 
 ## What GitHub must be able to reach
 
-Rustrak calls GitHub to open issues, comment and read `CODEOWNERS`, so those
-work wherever Rustrak runs.
+Sen3 calls GitHub to open issues, comment and read `CODEOWNERS`, so those
+work wherever Sen3 runs.
 
-The other direction, GitHub telling Rustrak that an issue was closed or that
+The other direction, GitHub telling Sen3 that an issue was closed or that
 commits were pushed, uses **webhooks**, and GitHub has to be able to reach
 your server for them. Set `PUBLIC_URL` to the address people and GitHub use
 before connecting:
 
 ```bash
-PUBLIC_URL=https://rustrak.example.com
+PUBLIC_URL=https://sen3.example.com
 ```
 
 The app is created with its webhook pointing at
 `$PUBLIC_URL/api/github/webhook`. **Settings → Integrations** shows when the
 last webhook arrived, so you can tell at a glance whether GitHub reaches you.
-Behind a firewall, everything but the GitHub-to-Rustrak sync keeps working.
+Behind a firewall, everything but the GitHub-to-Sen3 sync keeps working.
 
 ## Stack traces and path mapping
 
@@ -69,7 +69,7 @@ becomes the other:
 |---|---|
 | `/app/` | `src/` |
 
-The first mapping whose prefix matches a frame wins. Without any, Rustrak
+The first mapping whose prefix matches a frame wins. Without any, Sen3
 drops bundler prefixes such as `webpack:///` or `app:///` and a leading `/`,
 which is right for many projects. Links point at the default branch.
 
@@ -91,12 +91,12 @@ resolves issues of projects connected to the repository it was pushed to.
 ## Assignees
 
 Each person sets their GitHub username under **Settings → Integrations → GitHub**. Assign
-them an issue in Rustrak and its linked GitHub issues are assigned to them;
-assign them on GitHub and the Rustrak issue follows.
+them an issue in Sen3 and its linked GitHub issues are assigned to them;
+assign them on GitHub and the Sen3 issue follows.
 
 ## Automatic issues
 
-In the project's **Settings → Repository**, **Open GitHub issues automatically** opens one GitHub issue per new Rustrak issue. Without filters that is every new error, so narrow it:
+In the project's **Settings → Repository**, **Open GitHub issues automatically** opens one GitHub issue per new Sen3 issue. Without filters that is every new error, so narrow it:
 
 | Filter | Opens the issue when |
 |--------|----------------------|

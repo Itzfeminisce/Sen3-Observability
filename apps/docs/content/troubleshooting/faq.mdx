@@ -6,11 +6,11 @@ description: "Short answers about SDKs, deployment, data, retention and features
 
 ## General
 
-### What SDKs work with Rustrak?
+### What SDKs work with Sen3?
 
-Any Sentry SDK. Rustrak implements the Sentry protocol, so you can use the official Sentry SDKs for JavaScript, Python, Go, Rust, Java, .NET, PHP, Ruby, and more.
+Any Sentry SDK. Sen3 implements the Sentry protocol, so you can use the official Sentry SDKs for JavaScript, Python, Go, Rust, Java, .NET, PHP, Ruby, and more.
 
-### What does Rustrak cover?
+### What does Sen3 cover?
 
 - **Errors**: grouping into [issues](/usage/issues), stack traces with [source maps](/usage/source-maps) and [debug files](/usage/debug-files), and [alerts](/usage/alerts)
 - **[Performance](/usage/performance)**: transactions and spans
@@ -19,7 +19,7 @@ Any Sentry SDK. Rustrak implements the Sentry protocol, so you can use the offic
 
 It does not support session replays or profiling.
 
-### How much resources does Rustrak need?
+### How much resources does Sen3 need?
 
 One container of about 20 MB, dashboard included, that idles under 100 MB of
 memory. A 512 MB VPS is enough for a small team. The dashboard is static files,
@@ -50,7 +50,7 @@ nothing else to run. Two variations exist for special cases:
 - **Dashboard on another host**: run `rustrak/rustrak-ui` there. See
   [Dashboard on its own host](/configuration/production#dashboard-on-its-own-host).
 
-### Can I run Rustrak without Docker?
+### Can I run Sen3 without Docker?
 
 Yes. Build from source, from the repository root:
 
@@ -101,13 +101,13 @@ curl -H "Authorization: Bearer TOKEN" http://localhost:8080/api/projects/1/issue
 - **In transit**: Use HTTPS (configure via reverse proxy)
 - **At rest**: Depends on your disk or PostgreSQL setup
 
-Rustrak doesn't add additional encryption.
+Sen3 doesn't add additional encryption.
 
 ## Troubleshooting
 
 ### Why are my errors grouped incorrectly?
 
-Rustrak groups by exception type, message, and transaction. Use custom fingerprints for better control:
+Sen3 groups by exception type, message, and transaction. Use custom fingerprints for better control:
 
 ```javascript
 Sentry.captureException(error, {
@@ -140,7 +140,7 @@ Or [archive](/usage/issues#resolve-archive-reopen) the issue in the dashboard.
 
 ## Features
 
-### Does Rustrak support alerts?
+### Does Sen3 support alerts?
 
 Yes. New issues, regressions and user feedback can notify Slack, email, a
 webhook, or a custom webhook whose JSON body you write, for services with
@@ -155,4 +155,4 @@ on all projects or on the ones you choose. See [Team & Access](/usage/team) and
 
 ### Is there multi-organization support?
 
-No. Rustrak is designed for single-team use. For multiple organizations, run separate instances.
+No. Sen3 is designed for single-team use. For multiple organizations, run separate instances.

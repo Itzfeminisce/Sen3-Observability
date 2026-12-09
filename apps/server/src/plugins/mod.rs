@@ -14,11 +14,11 @@ pub mod settings;
 pub mod store;
 
 /// The versions of the `rustrak:plugin` world this host implements.
-/// 0.1.1 adds scheduled tasks and jobs, 0.1.2 Rustrak's events; a plugin
+/// 0.1.1 adds scheduled tasks and jobs, 0.1.2 Sen3's events; a plugin
 /// built for an older one has none.
 pub const WORLDS: &[&str] = &["0.1.0", "0.1.1", "0.1.2"];
 
-/// This Rustrak's version: what a plugin's `rustrak` range is checked against.
+/// This Sen3's version: what a plugin's `rustrak` range is checked against.
 pub fn host_version() -> semver::Version {
     env!("CARGO_PKG_VERSION")
         .parse()

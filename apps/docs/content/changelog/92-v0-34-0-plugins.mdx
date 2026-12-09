@@ -1,7 +1,7 @@
 ---
 version: v0.34.0
 title: Plugins
-description: Rustrak runs plugins, sandboxed WebAssembly with their own database, settings, permissions and dashboard pages, and ships the SDK to build them
+description: Sen3 runs plugins, sandboxed WebAssembly with their own database, settings, permissions and dashboard pages, and ships the SDK to build them
 date: 2026-11-26
 tags: [plugins, sdk, dashboard, api]
 ---
@@ -19,7 +19,7 @@ Settings › Plugins lists what the registry publishes and what is installed. In
 - **Sandboxed:** a plugin's server code is a WebAssembly component run in a fresh instance per request, with a memory cap and a time limit
 - **Its own data:** each plugin gets a SQLite file with forward-only migrations and a quota, and its SQL cannot reach anything else. Rows with a `created_at` follow the retention you set, and Storage shows each plugin's weight
 - **Settings:** per instance and per project. Secrets are never sent to the browser
-- **Permissions:** a plugin's `<plugin>:<resource>` grants go into roles, personal permissions and API tokens, and are checked on its routes like Rustrak's own
+- **Permissions:** a plugin's `<plugin>:<resource>` grants go into roles, personal permissions and API tokens, and are checked on its routes like Sen3's own
 - **In the dashboard:** a plugin's pages sit under its name in the sidebar, with breadcrumbs, filters and saved views, plus a setup page per project
 - **Registry:** the official index is [rustrak/plugins](https://github.com/rustrak/plugins), verified against its signing key. `RUSTRAK_PLUGIN_REGISTRY` points at another index and `RUSTRAK_PLUGIN_REGISTRY_KEYS` trusts more keys
 

@@ -42,7 +42,7 @@ const managerTokens = {
   radiusLg: px('--radius-lg'),
   radiusMd: px('--radius-md'),
 };
-const tokensScript = `<script>window.RUSTRAK_TOKENS = ${JSON.stringify(managerTokens)};</script>`;
+const tokensScript = `<script>window.SEN3_TOKENS = ${JSON.stringify(managerTokens)};</script>`;
 
 const config: StorybookConfig = {
   stories: ['../src/**/*.mdx', '../src/**/*.stories.tsx'],
@@ -58,7 +58,7 @@ const config: StorybookConfig = {
   },
   // Where the manager's brand mark is served from. It is a file rather than a
   // data URI so the wordmark stays the artwork and not a string nobody can
-  // read; `public/rustrak-wordmark.svg` is a hand copy of the paths in
+  // read; `public/sen3-wordmark.svg` is a hand copy of the paths in
   // `components/brand/wordmark.tsx`.
   staticDirs: ['./public'],
   // The preview needs them too: the docs pages wear the same theme.

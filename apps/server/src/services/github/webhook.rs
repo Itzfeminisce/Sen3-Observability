@@ -1,4 +1,4 @@
-//! What GitHub tells Rustrak: installations coming and going, linked issues
+//! What GitHub tells Sen3: installations coming and going, linked issues
 //! closed, reopened, assigned or commented on, and commits pushed.
 
 use chrono::{DateTime, Utc};
@@ -19,7 +19,7 @@ fn text<'a>(value: &'a Value, pointer: &str) -> &'a str {
 
 pub async fn handle(pool: &DbPool, app: &GitHubApp, event: &str, payload: &Value) -> AppResult<()> {
     GitHubService::touch_webhook(pool).await?;
-    // What Rustrak did on GitHub comes back as the app's bot; it is already here.
+    // What Sen3 did on GitHub comes back as the app's bot; it is already here.
     if text(payload, "/sender/login") == format!("{}[bot]", app.slug) {
         return Ok(());
     }
@@ -100,8 +100,8 @@ async fn issues(pool: &DbPool, payload: &Value) -> AppResult<()> {
 
 /// Follows the GitHub issue's assignees as they are now, not the one that
 /// changed, as Sentry does: GitHub issues can have several, so the first one
-/// becomes the Rustrak assignee and only an empty list clears it. A first
-/// assignee nobody in Rustrak claims leaves the Rustrak issue as it is.
+/// becomes the Sen3 assignee and only an empty list clears it. A first
+/// assignee nobody in Sen3 claims leaves the Sen3 issue as it is.
 async fn assignee(
     pool: &DbPool,
     payload: &Value,
@@ -131,7 +131,7 @@ async fn assignee(
     for link in links {
         IssueService::assign(pool, link.issue_id, user_id, user_id.map(|_| "user")).await?;
         // Its other GitHub issues follow. Not this one: it may have more
-        // assignees than the one Rustrak keeps.
+        // assignees than the one Sen3 keeps.
         super::sync::spawn(
             "assignee sync",
             super::sync::mirror_assignee(pool.clone(), link.issue_id, Some(remote.clone())),

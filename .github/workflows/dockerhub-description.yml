@@ -23,7 +23,7 @@ jobs:
           - name: rustrak-server
             short: "Self-hosted Sentry alternative in Rust. Sentry SDK compatible, one container, <60 MB RAM."
           - name: rustrak-ui
-            short: "Rustrak dashboard on its own host (nginx). Optional: rustrak-server already serves it."
+            short: "Sen3 dashboard on its own host (nginx). Optional: rustrak-server already serves it."
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The token needs read/write/delete scope and the user Admin on the repository.

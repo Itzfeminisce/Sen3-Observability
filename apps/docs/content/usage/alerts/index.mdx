@@ -30,7 +30,7 @@ The server can also take SMTP defaults from the environment: `SMTP_HOST`, `SMTP_
 
 ### Webhook
 
-Rustrak POSTs a JSON payload to your URL. The URL is optional on the channel: leave it blank and each alert supplies its own. Add a secret to sign requests.
+Sen3 POSTs a JSON payload to your URL. The URL is optional on the channel: leave it blank and each alert supplies its own. Add a secret to sign requests.
 
 ```json
 {
@@ -47,8 +47,8 @@ Rustrak POSTs a JSON payload to your URL. The URL is optional on the channel: le
     "last_seen": "2026-01-25T12:00:00Z",
     "event_count": 5
   },
-  "issue_url": "https://rustrak.example.com/projects/1/issues/550e8400-e29b-41d4-a716-446655440000",
-  "actor": "Rustrak"
+  "issue_url": "https://sen3.example.com/projects/1/issues/550e8400-e29b-41d4-a716-446655440000",
+  "actor": "Sen3"
 }
 ```
 
@@ -59,9 +59,9 @@ Every request carries these headers:
 | Header | Value |
 |---|---|
 | `Content-Type` | `application/json` |
-| `X-Rustrak-Timestamp` | Unix time in seconds |
-| `X-Rustrak-Request-ID` | The `alert_id` |
-| `X-Rustrak-Signature` | `sha256=<hex>`, only when the channel has a secret |
+| `X-Sen3-Timestamp` | Unix time in seconds |
+| `X-Sen3-Request-ID` | The `alert_id` |
+| `X-Sen3-Signature` | `sha256=<hex>`, only when the channel has a secret |
 
 The signature is an HMAC-SHA256 of the timestamp, a dot and the raw body, keyed with the secret. Verify it against the body exactly as received:
 
@@ -78,7 +78,7 @@ function verify(rawBody, timestamp, signature, secret) {
 }
 ```
 
-Reject requests whose timestamp is too old. That bounds how long a captured request stays usable but does not stop a repeat inside the window, so also skip any `X-Rustrak-Request-ID` you have already processed on that endpoint. Every rule and channel that reports the same event sends the same ID, so keep a separate record per channel.
+Reject requests whose timestamp is too old. That bounds how long a captured request stays usable but does not stop a repeat inside the window, so also skip any `X-Sen3-Request-ID` you have already processed on that endpoint. Every rule and channel that reports the same event sends the same ID, so keep a separate record per channel.
 
 ### Custom webhook
 
@@ -86,7 +86,7 @@ POSTs a JSON body you write yourself, for an endpoint that expects its own shape
 
 ```json
 {
-  "text": "Rustrak: {{ issue.title }} ({{ issue.short_id }})\n{{ issue_url }}"
+  "text": "Sen3: {{ issue.title }} ({{ issue.short_id }})\n{{ issue_url }}"
 }
 ```
 
@@ -99,7 +99,7 @@ A delivery counts as sent when the endpoint answers 2xx with a readable body; th
 Mattermost takes alerts through a custom webhook:
 
 1. In Mattermost, open **Integrations → Incoming Webhooks → Add Incoming Webhook**, choose the channel and copy the URL.
-2. In Rustrak, add a **Custom webhook** with that URL and **Start from** *Mattermost*, then save it.
+2. In Sen3, add a **Custom webhook** with that URL and **Start from** *Mattermost*, then save it.
 3. Press **Test** in its **⋯** menu and check the message arrives.
 
 To post somewhere other than the webhook's channel, add `"channel": "town-square"` (the channel's name, not its display name) to the body. This only works when the webhook is not locked to its channel, and only for public channels or private ones the webhook's creator belongs to. Mattermost also honours `"username"` and `"icon_url"` when its admin allows integrations to override them. Mattermost does not render Slack Block Kit, so a body copied from a Slack app needs `text` or `attachments` instead.
@@ -108,7 +108,7 @@ A Mattermost server on your own network is a private address, which alerts refus
 
 ### Extra headers
 
-Webhook and custom webhook channels can send extra headers, such as an `Authorization` your endpoint asks for. Up to 20; each name once, whatever its case. `Content-Type`, `Content-Length`, `Host`, `Transfer-Encoding` and anything starting with `X-Rustrak-` are reserved.
+Webhook and custom webhook channels can send extra headers, such as an `Authorization` your endpoint asks for. Up to 20; each name once, whatever its case. `Content-Type`, `Content-Length`, `Host`, `Transfer-Encoding` and anything starting with `X-Sen3-` are reserved.
 
 ## Create an alert
 

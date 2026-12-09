@@ -48,7 +48,7 @@ mod traces;
 mod transactions;
 mod uptime;
 
-const INSTRUCTIONS: &str = "Rustrak is a self-hosted, Sentry-compatible error tracker. \
+const INSTRUCTIONS: &str = "Sen3 is a self-hosted, Sentry-compatible error tracker. \
 Start with list_projects to find a project ID, then list_issues for its grouped errors, \
 get_issue and list_events/get_event for the stack trace of one occurrence. \
 Tools act with the permissions of the token's owner. \
@@ -109,7 +109,7 @@ impl ServerHandler for RustrakMcp {
 
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-            .with_server_info(Implementation::new("rustrak", env!("CARGO_PKG_VERSION")))
+            .with_server_info(Implementation::new("sen3", env!("CARGO_PKG_VERSION")))
             .with_instructions(INSTRUCTIONS)
     }
 }

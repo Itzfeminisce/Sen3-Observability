@@ -1,4 +1,4 @@
-//! OAuth 2.1 for `/mcp`, with Rustrak as the authorization server of its own
+//! OAuth 2.1 for `/mcp`, with Sen3 as the authorization server of its own
 //! MCP endpoint (see `routes::oauth`).
 //!
 //! - Clients identify themselves with a Client ID Metadata Document: the
@@ -609,7 +609,7 @@ mod tests {
         let source = HttpClientMetadata;
         // Fetched and parsed, but a package.json is not client metadata.
         let err = source
-            .fetch("https://raw.githubusercontent.com/rustrak/rustrak/main/package.json")
+            .fetch("https://raw.githubusercontent.com/Itzfeminisce/sen3-observability/main/package.json")
             .await
             .unwrap_err();
         assert!(
@@ -712,11 +712,11 @@ mod tests {
     #[test]
     fn resources_compare_as_rfc_8707_asks() {
         assert!(same_resource(
-            "https://Rustrak.example/mcp",
-            "https://rustrak.example/mcp/"
+            "https://Sen3.example/mcp",
+            "https://sen3.example/mcp/"
         ));
         assert!(!same_resource(
-            "https://rustrak.example/mcp",
+            "https://sen3.example/mcp",
             "https://other.example/mcp"
         ));
         assert!(!same_resource("not a url", "not a url"));
