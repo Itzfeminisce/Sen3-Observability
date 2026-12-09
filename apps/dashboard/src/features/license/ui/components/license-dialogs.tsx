@@ -21,10 +21,10 @@ import {
   type KeyRefusal,
   keyRefusal,
   type Plan,
-  PRICING_URL,
   planUrl,
 } from '@/features/license/model/license';
 import { ApiError } from '@/shared/api/query';
+import { PRICING_URL } from '@/shared/config/plus';
 import { useTranslations } from '@/shared/i18n/use-translations';
 import { usePortal } from '../hooks/use-portal';
 

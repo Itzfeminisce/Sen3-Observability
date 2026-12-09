@@ -26,8 +26,8 @@ import {
   FEATURE_ROWS,
   hasKey,
   isPaid,
-  PRICING_URL,
 } from '@/features/license/model/license';
+import { PRICING_URL } from '@/shared/config/plus';
 import { useNow } from '@/shared/i18n/use-now';
 import { useTranslations } from '@/shared/i18n/use-translations';
 import { RelativeTime } from '@/shared/ui/components/relative-time';

@@ -3979,5 +3979,63 @@
       "removeFailed": "Nu s-a putut elimina cheia",
       "portalFailed": "Nu s-a putut deschide facturarea"
     }
+  },
+  "plus": {
+    "chip": "Plus",
+    "startTrial": "Începe perioada de probă gratuită",
+    "seePlans": "Vezi planurile",
+    "choosePlan": "Alege un plan",
+    "dismiss": "Închide",
+    "sidebar": "Plus · {days} z",
+    "banner": {
+      "trial": "{days, plural, =0 {Perioada de probă Plus se termină astăzi} one {Perioada de probă Plus se termină în # zi} few {Perioada de probă Plus se termină în # zile} other {Perioada de probă Plus se termină în # de zile}}"
+    },
+    "generic": {
+      "name": "Sen3 Plus",
+      "benefit": "Toate funcțiile Plus, gratuit 30 de zile"
+    },
+    "hint": {
+      "alerts": "Slack și webhook-urile vin cu Plus",
+      "sso": "Autentificarea unică vine cu Plus",
+      "quotas": "Cotele pe proiect vin cu Plus"
+    },
+    "features": {
+      "team": {
+        "name": "Echipă și invitații",
+        "benefit": "Adu-ți echipa în Sen3"
+      },
+      "roles": {
+        "name": "Roluri personalizate",
+        "benefit": "Potrivește accesul echipei tale"
+      },
+      "sso": {
+        "name": "Autentificare unică",
+        "benefit": "Conectează-te cu furnizorul tău de identitate"
+      },
+      "alerts": {
+        "name": "Slack și webhook-uri",
+        "benefit": "Trimite evenimente către orice URL"
+      },
+      "metric_monitors": {
+        "name": "Monitoare de metrici",
+        "benefit": "Primește alerte când o metrică depășește o limită"
+      },
+      "github": {
+        "name": "GitHub",
+        "benefit": "Leagă problemele de commit-uri și PR-uri"
+      },
+      "retention": {
+        "name": "Retenție peste 30 de zile",
+        "benefit": "Păstrează istoricul un an"
+      },
+      "quotas": {
+        "name": "Cote pe proiect",
+        "benefit": "Limitează ce poate trimite fiecare proiect"
+      },
+      "monitors": {
+        "name": "Mai multe monitoare cron și uptime",
+        "benefit": "Urmărește fiecare job și site"
+      }
+    }
   }
 }

@@ -3979,5 +3979,63 @@
       "removeFailed": "Impossible de retirer la clé",
       "portalFailed": "Impossible d’ouvrir la facturation"
     }
+  },
+  "plus": {
+    "chip": "Plus",
+    "startTrial": "Démarrer l'essai gratuit",
+    "seePlans": "Voir les offres",
+    "choosePlan": "Choisir une offre",
+    "dismiss": "Fermer",
+    "sidebar": "Plus · {days} j",
+    "banner": {
+      "trial": "{days, plural, =0 {L'essai Plus se termine aujourd'hui} one {L'essai Plus se termine dans # jour} other {L'essai Plus se termine dans # jours}}"
+    },
+    "generic": {
+      "name": "Sen3 Plus",
+      "benefit": "Toutes les fonctions Plus, gratuites pendant 30 jours"
+    },
+    "hint": {
+      "alerts": "Slack et les webhooks sont inclus dans Plus",
+      "sso": "L'authentification unique est incluse dans Plus",
+      "quotas": "Les quotas par projet sont inclus dans Plus"
+    },
+    "features": {
+      "team": {
+        "name": "Équipe et invitations",
+        "benefit": "Faites entrer votre équipe dans Sen3"
+      },
+      "roles": {
+        "name": "Rôles personnalisés",
+        "benefit": "Adaptez les accès à votre équipe"
+      },
+      "sso": {
+        "name": "Authentification unique",
+        "benefit": "Connectez-vous avec votre fournisseur d'identité"
+      },
+      "alerts": {
+        "name": "Slack et webhooks",
+        "benefit": "Envoyez des événements à n'importe quelle URL"
+      },
+      "metric_monitors": {
+        "name": "Moniteurs de métriques",
+        "benefit": "Soyez alerté quand une métrique franchit un seuil"
+      },
+      "github": {
+        "name": "GitHub",
+        "benefit": "Liez les issues aux commits et aux PR"
+      },
+      "retention": {
+        "name": "Rétention au-delà de 30 jours",
+        "benefit": "Gardez l'historique pendant un an"
+      },
+      "quotas": {
+        "name": "Quotas par projet",
+        "benefit": "Plafonnez ce que chaque projet peut envoyer"
+      },
+      "monitors": {
+        "name": "Plus de moniteurs cron et de disponibilité",
+        "benefit": "Surveillez chaque tâche et chaque site"
+      }
+    }
   }
 }

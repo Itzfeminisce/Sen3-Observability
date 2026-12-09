@@ -3979,5 +3979,63 @@
       "removeFailed": "无法移除密钥",
       "portalFailed": "无法打开账单页面"
     }
+  },
+  "plus": {
+    "chip": "Plus",
+    "startTrial": "开始免费试用",
+    "seePlans": "查看套餐",
+    "choosePlan": "选择套餐",
+    "dismiss": "关闭",
+    "sidebar": "Plus · {days} 天",
+    "banner": {
+      "trial": "{days, plural, =0 {Plus 试用今天结束} other {Plus 试用将在 # 天后结束}}"
+    },
+    "generic": {
+      "name": "Sen3 Plus",
+      "benefit": "所有 Plus 功能，免费使用 30 天"
+    },
+    "hint": {
+      "alerts": "Slack 和 Webhook 包含在 Plus 中",
+      "sso": "单点登录包含在 Plus 中",
+      "quotas": "按项目配额包含在 Plus 中"
+    },
+    "features": {
+      "team": {
+        "name": "团队与邀请",
+        "benefit": "邀请团队加入 Sen3"
+      },
+      "roles": {
+        "name": "自定义角色",
+        "benefit": "按团队需要设置访问权限"
+      },
+      "sso": {
+        "name": "单点登录",
+        "benefit": "使用身份提供商登录"
+      },
+      "alerts": {
+        "name": "Slack 和 Webhook",
+        "benefit": "将事件发送到任意 URL"
+      },
+      "metric_monitors": {
+        "name": "指标监控",
+        "benefit": "指标越过阈值时收到提醒"
+      },
+      "github": {
+        "name": "GitHub",
+        "benefit": "将问题关联到提交和 PR"
+      },
+      "retention": {
+        "name": "保留期超过 30 天",
+        "benefit": "历史记录保留一年"
+      },
+      "quotas": {
+        "name": "按项目配额",
+        "benefit": "限制每个项目可发送的数据量"
+      },
+      "monitors": {
+        "name": "更多 Cron 与可用性监控",
+        "benefit": "监控每个任务和站点"
+      }
+    }
   }
 }

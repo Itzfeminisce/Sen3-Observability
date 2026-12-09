@@ -1,8 +1,7 @@
 import type { LicenseView } from '@rustrak/client';
+import { PRICING_URL } from '@/shared/config/plus';
 
 export type Plan = 'monthly' | 'six_monthly' | 'yearly';
-
-export const PRICING_URL = 'https://sen3.pages.dev/pricing';
 
 const DAY_MS = 86_400_000;
 
@@ -76,3 +75,37 @@ export function keyRefusal(message: string): KeyRefusal | null {
 
 /** Where a key that is not held here is managed: no portal session exists yet. */
 export const BILLING_LOGIN_URL = 'https://creem.io/portal/login';
+
+/** Days left of a trial that is about to end, or of the grace period. */
+export type Countdown = { kind: 'trial' | 'grace'; days: number };
+
+const WARN_DAYS = 7;
+
+/** The slim bar: a trial ending within a week, or a lapse still in grace. */
+export function bannerFor(
+  license: Pick<LicenseView, 'state' | 'trial_ends_at' | 'grace_ends_at'>,
+  now: Date,
+): Countdown | null {
+  if (license.state === 'grace') {
+    return { kind: 'grace', days: daysUntil(license.grace_ends_at, now) };
+  }
+  if (license.state !== 'trial') return null;
+  const days = daysUntil(license.trial_ends_at, now);
+  return days <= WARN_DAYS ? { kind: 'trial', days } : null;
+}
+
+/** Days left on the sidebar's chip: shown for the whole trial. */
+export function trialChipDays(
+  license: Pick<LicenseView, 'state' | 'trial_ends_at'>,
+  now: Date,
+): number | null {
+  return license.state === 'trial'
+    ? daysUntil(license.trial_ends_at, now)
+    : null;
+}
+
+/** A gate is shut until the license says it is on. */
+export const isLocked = (
+  license: Pick<LicenseView, 'features'> | undefined,
+  code: string,
+) => license !== undefined && license.features[code] !== true;

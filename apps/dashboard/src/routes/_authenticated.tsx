@@ -14,6 +14,10 @@ import {
   AppSidebar,
 } from './_authenticated/-components/app-frame';
 import { AppTabBar, MobileNav } from './_authenticated/-components/mobile-nav';
+import {
+  PlusFrame,
+  TrialBanner,
+} from './_authenticated/-components/plus-frame';
 
 /**
  * The authenticated dashboard: one gate, and the chrome every screen under it
@@ -70,32 +74,38 @@ function AuthenticatedLayout() {
   // it holds everything the tabs do not; `MobileNav` owns that sheet.
   return (
     <MobileNav user={answer.user}>
-      <AppShell
-        sidebar={<AppSidebar user={answer.user} />}
-        tabBar={<AppTabBar />}
-        defaultCollapsed={sidebarWasCollapsed()}
-        onCollapsedChange={rememberSidebar}
-      >
-        {/* Renders nothing. Adopts the browser's timezone onto the account the
+      <PlusFrame>
+        <div className="flex h-dvh flex-col">
+          <TrialBanner />
+          <AppShell
+            className="h-auto min-h-0 flex-1"
+            sidebar={<AppSidebar user={answer.user} />}
+            tabBar={<AppTabBar />}
+            defaultCollapsed={sidebarWasCollapsed()}
+            onCollapsedChange={rememberSidebar}
+          >
+            {/* Renders nothing. Adopts the browser's timezone onto the account the
           first time a reader arrives without one; see the component. It sits
           here rather than above the router because it needs a session, and
           this is the first place there is guaranteed to be one. */}
-        <TimeZoneSync hasTimeZone={Boolean(answer.user.timezone)} />
-        <Topbar>
-          <AppBreadcrumbs />
-        </Topbar>
-        {/* The sheet's only scroller. Screens that own their scrolling fill it
+            <TimeZoneSync hasTimeZone={Boolean(answer.user.timezone)} />
+            <Topbar>
+              <AppBreadcrumbs />
+            </Topbar>
+            {/* The sheet's only scroller. Screens that own their scrolling fill it
           with `h-full` and scroll inside -- except on a phone, where the
           screen grows to its content and this scrolls it whole (`Page`). */}
-        <PullToRefresh
-          data-page-transition=""
-          className="min-h-0 flex-1 overflow-y-auto bg-panel max-md:[&>:not([aria-hidden])]:h-auto max-md:[&>:not([aria-hidden])]:min-h-full"
-        >
-          <TableLabels>
-            <Outlet />
-          </TableLabels>
-        </PullToRefresh>
-      </AppShell>
+            <PullToRefresh
+              data-page-transition=""
+              className="min-h-0 flex-1 overflow-y-auto bg-panel max-md:[&>:not([aria-hidden])]:h-auto max-md:[&>:not([aria-hidden])]:min-h-full"
+            >
+              <TableLabels>
+                <Outlet />
+              </TableLabels>
+            </PullToRefresh>
+          </AppShell>
+        </div>
+      </PlusFrame>
     </MobileNav>
   );
 }

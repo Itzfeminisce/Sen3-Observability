@@ -1,10 +1,11 @@
 import type { MonitorResponse } from '@rustrak/client';
 import { Button, Input, Skeleton } from '@rustrak/ui';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { toast } from 'sonner';
 import { useTimeZone } from 'use-intl';
 import { monitorMutations } from '@/features/monitor/api/mutations';
+import { monitorQueries } from '@/features/monitor/api/queries';
 import { monitorHref, monitorsHref } from '@/features/monitor/lib/href';
 import {
   DEFAULT_MONITOR_FORM,
@@ -25,6 +26,7 @@ import {
   useFieldContext,
 } from '@/shared/ui/components/app-form';
 import { Link } from '@/shared/ui/components/link';
+import { PlusChip, usePlusLocked } from '@/shared/ui/components/plus';
 import { TimeZoneCombobox } from '@/shared/ui/components/time-zone-combobox';
 import { useRouter } from '@/shared/ui/hooks/use-router';
 
@@ -48,6 +50,13 @@ export function MonitorForm({
   const create = useMutation(monitorMutations.create(projectId));
   const update = useMutation(monitorMutations.update(projectId));
   const isPending = create.isPending || update.isPending;
+  // The free tier runs one monitor: a new one past the first is saved but idle.
+  const monitorsLocked = usePlusLocked('monitors');
+  const existing = useQuery({
+    ...monitorQueries.list(projectId),
+    enabled: !monitor && monitorsLocked,
+  });
+  const extra = !monitor && (existing.data?.length ?? 0) > 0;
 
   const schema = useMemo(() => monitorFormSchema(t), [t]);
   const form = useAppForm({
@@ -214,6 +223,7 @@ export function MonitorForm({
             <Button variant="secondary" render={<Link href={cancelHref} />}>
               {t('form.cancel')}
             </Button>
+            {extra ? <PlusChip feature="monitors" /> : null}
             <Button variant="primary" type="submit" loading={isPending}>
               {t(monitor ? 'form.save' : 'form.create')}
             </Button>

@@ -3979,5 +3979,63 @@
       "removeFailed": "Could not remove the key",
       "portalFailed": "Could not open billing"
     }
+  },
+  "plus": {
+    "chip": "Plus",
+    "startTrial": "Start free trial",
+    "seePlans": "See plans",
+    "choosePlan": "Choose plan",
+    "dismiss": "Dismiss",
+    "sidebar": "Plus · {days}d",
+    "banner": {
+      "trial": "{days, plural, =0 {Plus trial ends today} one {Plus trial ends in # day} other {Plus trial ends in # days}}"
+    },
+    "generic": {
+      "name": "Sen3 Plus",
+      "benefit": "Every Plus feature, free for 30 days"
+    },
+    "hint": {
+      "alerts": "Slack and webhooks come with Plus",
+      "sso": "Single sign-on comes with Plus",
+      "quotas": "Per-project quotas come with Plus"
+    },
+    "features": {
+      "team": {
+        "name": "Team and invites",
+        "benefit": "Bring your team into Sen3"
+      },
+      "roles": {
+        "name": "Custom roles",
+        "benefit": "Shape access to fit your team"
+      },
+      "sso": {
+        "name": "Single sign-on",
+        "benefit": "Sign in with your identity provider"
+      },
+      "alerts": {
+        "name": "Slack and webhooks",
+        "benefit": "Send events to any URL"
+      },
+      "metric_monitors": {
+        "name": "Metric monitors",
+        "benefit": "Get alerted when a metric crosses a line"
+      },
+      "github": {
+        "name": "GitHub",
+        "benefit": "Link issues to commits and PRs"
+      },
+      "retention": {
+        "name": "Retention over 30 days",
+        "benefit": "Keep history for a year"
+      },
+      "quotas": {
+        "name": "Per-project quotas",
+        "benefit": "Cap what each project can send"
+      },
+      "monitors": {
+        "name": "More cron and uptime monitors",
+        "benefit": "Watch every job and site you run"
+      }
+    }
   }
 }

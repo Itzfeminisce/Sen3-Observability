@@ -3979,5 +3979,63 @@
       "removeFailed": "キーを削除できませんでした",
       "portalFailed": "請求ページを開けませんでした"
     }
+  },
+  "plus": {
+    "chip": "Plus",
+    "startTrial": "無料トライアルを開始",
+    "seePlans": "プランを見る",
+    "choosePlan": "プランを選ぶ",
+    "dismiss": "閉じる",
+    "sidebar": "Plus · {days}日",
+    "banner": {
+      "trial": "{days, plural, =0 {Plus のトライアルは本日終了します} other {Plus のトライアルは残り # 日です}}"
+    },
+    "generic": {
+      "name": "Sen3 Plus",
+      "benefit": "すべての Plus 機能を 30 日間無料で"
+    },
+    "hint": {
+      "alerts": "Slack と Webhook は Plus で使えます",
+      "sso": "シングルサインオンは Plus で使えます",
+      "quotas": "プロジェクトごとのクォータは Plus で使えます"
+    },
+    "features": {
+      "team": {
+        "name": "チームと招待",
+        "benefit": "チームを Sen3 に招待"
+      },
+      "roles": {
+        "name": "カスタムロール",
+        "benefit": "チームに合わせてアクセスを設定"
+      },
+      "sso": {
+        "name": "シングルサインオン",
+        "benefit": "ID プロバイダーでサインイン"
+      },
+      "alerts": {
+        "name": "Slack と Webhook",
+        "benefit": "任意の URL にイベントを送信"
+      },
+      "metric_monitors": {
+        "name": "メトリクスモニター",
+        "benefit": "メトリクスがしきい値を超えたら通知"
+      },
+      "github": {
+        "name": "GitHub",
+        "benefit": "課題をコミットや PR に紐付け"
+      },
+      "retention": {
+        "name": "30 日を超える保持期間",
+        "benefit": "履歴を 1 年間保持"
+      },
+      "quotas": {
+        "name": "プロジェクトごとのクォータ",
+        "benefit": "各プロジェクトの送信量を制限"
+      },
+      "monitors": {
+        "name": "さらに多くの cron・稼働監視",
+        "benefit": "すべてのジョブとサイトを監視"
+      }
+    }
   }
 }

@@ -69,6 +69,7 @@ import {
   WORKSPACE_SETTINGS,
   workspaceGroups,
 } from './nav';
+import { useTrialChip } from './plus-frame';
 
 /**
  * The frame every authenticated screen sits in: the sidebar, and the trail at
@@ -514,11 +515,19 @@ function WorkspaceNav({
 /** Settings and the docs, at the foot of the workspace and project modes. */
 function FooterLinks({ settingsHref }: { settingsHref: string }) {
   const t = useTranslations('projects');
+  const trial = useTrialChip();
   return (
     <>
       <SidebarItem
         icon={SettingsIcon}
         label={t('nav.settings')}
+        badge={
+          trial ? (
+            <Tag tone="brand" variant="soft">
+              {trial}
+            </Tag>
+          ) : undefined
+        }
         render={<Link href={settingsHref} />}
       />
       <SidebarItem

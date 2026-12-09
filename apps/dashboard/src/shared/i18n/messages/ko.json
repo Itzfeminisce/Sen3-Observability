@@ -3979,5 +3979,63 @@
       "removeFailed": "키를 제거하지 못했습니다",
       "portalFailed": "결제 페이지를 열지 못했습니다"
     }
+  },
+  "plus": {
+    "chip": "Plus",
+    "startTrial": "무료 체험 시작",
+    "seePlans": "요금제 보기",
+    "choosePlan": "요금제 선택",
+    "dismiss": "닫기",
+    "sidebar": "Plus · {days}일",
+    "banner": {
+      "trial": "{days, plural, =0 {Plus 체험이 오늘 끝납니다} other {Plus 체험이 #일 후 끝납니다}}"
+    },
+    "generic": {
+      "name": "Sen3 Plus",
+      "benefit": "모든 Plus 기능을 30일간 무료로"
+    },
+    "hint": {
+      "alerts": "Slack과 웹훅은 Plus에서 사용할 수 있습니다",
+      "sso": "싱글 사인온은 Plus에서 사용할 수 있습니다",
+      "quotas": "프로젝트별 할당량은 Plus에서 사용할 수 있습니다"
+    },
+    "features": {
+      "team": {
+        "name": "팀과 초대",
+        "benefit": "팀을 Sen3로 초대하세요"
+      },
+      "roles": {
+        "name": "사용자 지정 역할",
+        "benefit": "팀에 맞게 접근 권한을 구성하세요"
+      },
+      "sso": {
+        "name": "싱글 사인온",
+        "benefit": "ID 공급자로 로그인"
+      },
+      "alerts": {
+        "name": "Slack과 웹훅",
+        "benefit": "이벤트를 원하는 URL로 전송"
+      },
+      "metric_monitors": {
+        "name": "지표 모니터",
+        "benefit": "지표가 기준선을 넘으면 알림"
+      },
+      "github": {
+        "name": "GitHub",
+        "benefit": "이슈를 커밋과 PR에 연결"
+      },
+      "retention": {
+        "name": "30일 초과 보존",
+        "benefit": "기록을 1년간 보관"
+      },
+      "quotas": {
+        "name": "프로젝트별 할당량",
+        "benefit": "프로젝트마다 보낼 수 있는 양을 제한"
+      },
+      "monitors": {
+        "name": "더 많은 크론 및 업타임 모니터",
+        "benefit": "모든 작업과 사이트를 감시"
+      }
+    }
   }
 }

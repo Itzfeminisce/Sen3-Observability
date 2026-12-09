@@ -23,7 +23,7 @@
 - [x] T1 opus: server license core (specs/T1-license-core.md)
 - [x] T2 sonnet: server gates for the 9 features (specs/T2-gates.md)
 - [x] T3 sonnet: client + Settings > License page, 15 License* frames (specs/T3-license-page.md)
-- [ ] T4 sonnet: Plus chip, popover, trial bar, sidebar chip, Locked* frames (specs/T4-locked-ui.md)
+- [x] T4 sonnet: Plus chip, popover, trial bar, sidebar chip, Locked* frames (specs/T4-locked-ui.md)
 - [x] T5 opus: Pages Function license proxy (specs/T5-proxy.md)
 - [x] T6 sonnet: public site pages + install.sh (specs/T6-site.md)
 - [x] T7 sonnet: public ghcr image workflow + Pages deploy (specs/T7-ship.md)
@@ -40,3 +40,4 @@
 - T7: publish-image.yml (ghcr.io/itzfeminisce/sen3, amd64+arm64 native runners, latest/tag/sha) and deploy-site.yml (wrangler pages deploy dist from apps/docs, project sen3, skips without secrets); deploy-docs.yml is manual-only.
 - T2 fix: retention refuses only values raised above 30/forever over the stored ones; free runner skips disabled uptime monitors (cron monitors have no disabled state); lapsed installs can rename/disable Slack and webhook channels (new credentials or enabling still 402); count-then-insert race left (services take a pool, not a transaction).
 - T3 fix: key_in_use shows Manage billing (portal, or Creem login with no key); page owner-only (usePermissions().isOwner); errorComponent with retry; 422 {error} read through RustrakClient is tested; Dialog/Field focus and ids come from Base UI, unchanged.
+- T4: shared/ui/components/plus.tsx (PlusChip, PlusHint, PlusPanel; context filled by routes/_authenticated/-components/plus-frame.tsx with TrialBanner, sidebar chip and a 402 dialog via shared/api/plus-required.ts); applied to team, roles, sso (create-account), integrations catalogue (github, non-email alerts), metric monitor buttons, retention selects, quotas, monitor form; no SSO setup screen exists so LockedSSO is only the create-account chip; copy for sso/quotas/monitors popovers invented where frames had none.
