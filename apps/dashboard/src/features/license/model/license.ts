@@ -1,0 +1,75 @@
+import type { LicenseView } from '@rustrak/client';
+
+export type Plan = 'monthly' | 'six_monthly' | 'yearly';
+
+export const PRICING_URL = 'https://sen3.pages.dev/pricing';
+
+const DAY_MS = 86_400_000;
+
+/** Where a plan is bought. */
+export function planUrl(plan: Plan): string {
+  return `${PRICING_URL}?plan=${plan}`;
+}
+
+/** Whole days from `now` to `at`, never below zero; a missing date is zero. */
+export function daysUntil(at: string | null | undefined, now: Date): number {
+  if (!at) return 0;
+  const left = new Date(at).getTime() - now.getTime();
+  return Number.isNaN(left) ? 0 : Math.max(0, Math.ceil(left / DAY_MS));
+}
+
+/** How recently the key was checked: "just now", "today", or a relative time. */
+export function checkedSince(
+  at: string | null | undefined,
+  now: Date,
+): 'never' | 'now' | 'today' | 'ago' {
+  if (!at) return 'never';
+  const then = new Date(at);
+  if (Number.isNaN(then.getTime())) return 'never';
+  if (now.getTime() - then.getTime() < 60_000) return 'now';
+  return then.toDateString() === now.toDateString() ? 'today' : 'ago';
+}
+
+/** The trial can be started only while the install is on Free. */
+export const canStartTrial = (license: Pick<LicenseView, 'state'>) =>
+  license.state === 'free';
+
+/** The key was typed in Settings, so Settings can remove it. */
+export const canRemoveKey = (license: Pick<LicenseView, 'state' | 'source'>) =>
+  license.source === 'app' && license.state !== 'free';
+
+/** Billing exists: the subscription is paid, even if the card failed. */
+export const isPaid = (license: Pick<LicenseView, 'state'>) =>
+  license.state === 'active' || license.state === 'grace';
+
+export const hasKey = (license: Pick<LicenseView, 'source'>) =>
+  license.source !== 'none';
+
+/** What the plus features list counts: the codes that are on. */
+export function countOn(features: Record<string, boolean>): number {
+  return Object.values(features).filter(Boolean).length;
+}
+
+/**
+ * The feature rows, in the frames' order. GitHub and GitLab are one gate, so
+ * both rows read `github`.
+ */
+export const FEATURE_ROWS = [
+  { name: 'team', code: 'team' },
+  { name: 'roles', code: 'roles' },
+  { name: 'sso', code: 'sso' },
+  { name: 'alerts', code: 'alerts' },
+  { name: 'metricMonitors', code: 'metric_monitors' },
+  { name: 'github', code: 'github' },
+  { name: 'gitlab', code: 'github' },
+  { name: 'retention', code: 'retention' },
+  { name: 'quotas', code: 'quotas' },
+  { name: 'monitors', code: 'monitors' },
+] as const;
+
+/** A key typed into the dialog: the server's refusal, as the page words it. */
+export type KeyRefusal = 'invalid_key' | 'key_in_use';
+
+export function keyRefusal(message: string): KeyRefusal | null {
+  return message === 'invalid_key' || message === 'key_in_use' ? message : null;
+}

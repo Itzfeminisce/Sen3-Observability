@@ -189,7 +189,8 @@
     "mcpDescription": "MCP 経由で AI アシスタントを接続",
     "dataDescription": "イベント上限とプロジェクトが保存するデータ",
     "githubDescription": "GitHub リポジトリを連携",
-    "pluginsDescription": "プラグインをインストールし、実行場所を選択"
+    "pluginsDescription": "プラグインをインストールし、実行場所を選択",
+    "licenseDescription": "プラン、ライセンスキー、請求。"
   },
   "charts": {
     "errors": "エラー",
@@ -2458,7 +2459,8 @@
       "groupAccess": "アクセス",
       "groupConnections": "接続",
       "groupSystem": "システム",
-      "beta": "ベータ"
+      "beta": "ベータ",
+      "license": "ライセンス"
     },
     "loadProjectFailed": "プロジェクトを読み込めませんでした",
     "loadProjectsFailed": "プロジェクトを読み込めませんでした",
@@ -3852,6 +3854,129 @@
       "headerName": "各ヘッダーには名前が必要です。",
       "environmentRequired": "環境を入力してください。",
       "assertionJson": "JSON オブジェクトを入力してください。"
+    }
+  },
+  "license": {
+    "meta": {
+      "title": "ライセンス | Sen3"
+    },
+    "title": "ライセンス",
+    "subtitle": "プラン、キー、請求",
+    "cancel": "キャンセル",
+    "name": {
+      "plus": "Sen3 Plus",
+      "free": "Sen3 Free"
+    },
+    "state": {
+      "current": "現在のプラン",
+      "trial": "トライアル",
+      "trialEnded": "トライアル終了",
+      "active": "有効",
+      "ended": "{date} に終了"
+    },
+    "line": {
+      "free": "Plus の全機能を30日間無料でお試しください。カード不要。",
+      "trial": "Plus の全機能を30日間無料",
+      "trialEnded": "Plus の機能はオフです",
+      "renews": "{date} に更新",
+      "renewsPlan": "{plan}更新、{date}",
+      "grace": "更新には新しい支払い方法が必要です",
+      "expired": "サブスクリプションが終了し、Plus の機能はオフです"
+    },
+    "trial": {
+      "left": "{days, plural, other {残り # 日}}",
+      "ends": "{date} に終了"
+    },
+    "action": {
+      "manage": "請求を管理",
+      "enterKey": "キーを入力",
+      "startTrial": "無料トライアルを開始",
+      "renew": "更新",
+      "choosePlan": "プランを選ぶ",
+      "removeKey": "キーを削除"
+    },
+    "checked": {
+      "now": "たった今確認",
+      "today": "本日確認",
+      "last": "最終確認"
+    },
+    "key": {
+      "title": "ライセンスキーを追加",
+      "label": "ライセンスキー",
+      "get": "キーを入手",
+      "activate": "有効化",
+      "invalid": "このキーは無効です",
+      "invalidHint": "入力ミスを確認するか、新しいキーを入手してください",
+      "inUse": "このキーは別のサーバーで使用中です",
+      "inUseHint": "そちらで削除してから、もう一度お試しください",
+      "server": "サーバーで設定済み"
+    },
+    "plan": {
+      "title": "プランを選ぶ",
+      "billing": "請求",
+      "perMonth": "月額 {price}",
+      "same": "どのプランも同じ機能",
+      "checkout": "お支払いに進む",
+      "name": {
+        "monthly": "月払い",
+        "sixMonthly": "6か月ごと",
+        "yearly": "年払い"
+      },
+      "cadence": {
+        "monthly": "毎月",
+        "sixMonthly": "6か月ごと",
+        "yearly": "毎年"
+      },
+      "save": {
+        "sixMonthly": "17% お得",
+        "yearly": "25% お得"
+      }
+    },
+    "remove": {
+      "title": "ライセンスキーを削除しますか?",
+      "body": "Plus の機能はオフになります。データは残ります。",
+      "confirm": "削除"
+    },
+    "banner": {
+      "grace": "{days, plural, other {支払いに失敗しました · Plus はあと # 日間有効です}}",
+      "offline": "キーを確認できませんでした · Plus は7日間有効です",
+      "retry": "再試行",
+      "update": "支払いを更新"
+    },
+    "features": {
+      "title": "Plus の機能",
+      "on": "{count} オン",
+      "off": "{count} オフ",
+      "enabled": "オン",
+      "locked": "ロック中",
+      "team": "チームと招待",
+      "roles": "カスタムロール",
+      "sso": "シングルサインオン",
+      "alerts": "Slack と Webhook のアラート",
+      "metricMonitors": "メトリクスモニター",
+      "github": "GitHub",
+      "gitlab": "GitLab",
+      "retention": "30日を超える保持",
+      "quotas": "プロジェクトごとのクォータ",
+      "monitors": "さらに多くの cron・稼働監視"
+    },
+    "footer": {
+      "free": "それ以外はずっと無料です。",
+      "trial": "トライアルが終わっても何も失われません。",
+      "trialEnded": "データは安全です。Free は引き続き使えます。",
+      "expired": "Free は引き続き使えます。データは保持されます。",
+      "server": "Plus が失効してもデータはあなたのものです。",
+      "plans": "プランを見る"
+    },
+    "toasts": {
+      "trialStarted": "Plus のトライアルを開始しました",
+      "trialStartedDescription": "30日間、Plus の全機能",
+      "trialFailed": "トライアルを開始できませんでした",
+      "activated": "Plus が有効になりました",
+      "activatedDescription": "Sen3 を応援いただきありがとうございます",
+      "keyFailed": "キーを有効化できませんでした。もう一度お試しください。",
+      "removeFailed": "キーを削除できませんでした",
+      "portalFailed": "請求ページを開けませんでした"
     }
   }
 }

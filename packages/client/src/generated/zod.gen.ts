@@ -1052,6 +1052,60 @@ export const zKindAge = z.object({
     oldest: z.nullable(z.iso.datetime({ offset: true }))
 });
 
+export const zLicenseKeyError = z.enum(['invalid_key', 'key_in_use']);
+
+/**
+ * `422`: why the license service refused the key.
+ */
+export const zLicenseKeyRefused = z.object({
+    error: zLicenseKeyError
+});
+
+export const zLicenseKeyRequest = z.object({
+    key: z.string()
+});
+
+export const zLicensePlan = z.enum([
+    'monthly',
+    'six_monthly',
+    'yearly'
+]);
+
+export const zLicensePortal = z.object({
+    url: z.string()
+});
+
+export const zLicenseSource = z.enum([
+    'none',
+    'server',
+    'app'
+]);
+
+export const zLicenseState = z.enum([
+    'free',
+    'trial',
+    'trial_ended',
+    'active',
+    'grace',
+    'expired'
+]);
+
+/**
+ * `GET /api/license`.
+ */
+export const zLicenseView = z.object({
+    features: z.record(z.string(), z.boolean()),
+    grace_ends_at: z.nullable(z.iso.datetime({ offset: true })),
+    key_hint: z.nullable(z.string()),
+    last_checked_at: z.nullable(z.iso.datetime({ offset: true })),
+    offline: z.boolean(),
+    plan: z.nullable(zLicensePlan),
+    renews_at: z.nullable(z.iso.datetime({ offset: true })),
+    source: zLicenseSource,
+    state: zLicenseState,
+    trial_ends_at: z.nullable(z.iso.datetime({ offset: true }))
+});
+
 export const zLinkGitHubIssue = z.object({
     reference: z.string()
 });
@@ -1459,6 +1513,14 @@ export const zPluginStorage = z.object({
     name: z.string(),
     quota_bytes: z.int().check(z.gte(0)),
     retention_days: z.nullable(z.int().check(z.gte(0), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })))
+});
+
+/**
+ * `402 { error: "plus_required", feature }`: the feature needs Sen3 Plus.
+ */
+export const zPlusRequired = z.object({
+    error: z.string(),
+    feature: z.string()
 });
 
 /**
@@ -4068,6 +4130,33 @@ export const zIssuesListAllResponse = z.object({
     total_count: z.int(),
     total_pages: z.int()
 });
+
+/**
+ * The install's license
+ */
+export const zLicenseGetResponse = zLicenseView;
+
+/**
+ * The license without a key
+ */
+export const zLicenseRemoveKeyResponse = zLicenseView;
+
+export const zLicenseSetKeyBody = zLicenseKeyRequest;
+
+/**
+ * The license with the key activated
+ */
+export const zLicenseSetKeyResponse = zLicenseView;
+
+/**
+ * Where to manage the subscription
+ */
+export const zLicensePortalResponse = zLicensePortal;
+
+/**
+ * The license, in trial
+ */
+export const zLicenseStartTrialResponse = zLicenseView;
 
 export const zOauthGetAuthorizationQuery = z.object({
     response_type: z.string(),

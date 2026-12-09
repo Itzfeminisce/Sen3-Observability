@@ -189,7 +189,8 @@
     "mcpDescription": "Conecta asistentes de IA por MCP",
     "dataDescription": "Límites de eventos y lo que guarda el proyecto",
     "githubDescription": "Vincula un repositorio de GitHub",
-    "pluginsDescription": "Instala plugins y elige dónde se ejecutan"
+    "pluginsDescription": "Instala plugins y elige dónde se ejecutan",
+    "licenseDescription": "Tu plan, clave de licencia y facturación."
   },
   "charts": {
     "errors": "Errores",
@@ -2458,7 +2459,8 @@
       "groupAccess": "Acceso",
       "groupConnections": "Conexiones",
       "groupSystem": "Sistema",
-      "beta": "Beta"
+      "beta": "Beta",
+      "license": "Licencia"
     },
     "loadProjectFailed": "No se pudo cargar el proyecto",
     "loadProjectsFailed": "No se pudieron cargar los proyectos",
@@ -3852,6 +3854,129 @@
       "headerName": "Cada cabecera necesita un nombre.",
       "environmentRequired": "Escribe un entorno.",
       "assertionJson": "Introduce un objeto JSON."
+    }
+  },
+  "license": {
+    "meta": {
+      "title": "Licencia | Sen3"
+    },
+    "title": "Licencia",
+    "subtitle": "Tu plan, clave y facturación",
+    "cancel": "Cancelar",
+    "name": {
+      "plus": "Sen3 Plus",
+      "free": "Sen3 Free"
+    },
+    "state": {
+      "current": "Actual",
+      "trial": "Prueba",
+      "trialEnded": "Prueba terminada",
+      "active": "Activa",
+      "ended": "Terminó el {date}"
+    },
+    "line": {
+      "free": "Prueba todas las funciones Plus gratis durante 30 días. Sin tarjeta.",
+      "trial": "Todas las funciones Plus, gratis durante 30 días",
+      "trialEnded": "Las funciones Plus están desactivadas",
+      "renews": "Se renueva el {date}",
+      "renewsPlan": "Se renueva {plan}, el {date}",
+      "grace": "La renovación necesita un nuevo método de pago",
+      "expired": "La suscripción terminó; las funciones Plus están desactivadas"
+    },
+    "trial": {
+      "left": "{days, plural, one {Queda # día} other {Quedan # días}}",
+      "ends": "Termina el {date}"
+    },
+    "action": {
+      "manage": "Gestionar facturación",
+      "enterKey": "Introducir clave",
+      "startTrial": "Empezar prueba gratis",
+      "renew": "Renovar",
+      "choosePlan": "Elegir plan",
+      "removeKey": "Quitar clave"
+    },
+    "checked": {
+      "now": "Comprobada hace un momento",
+      "today": "Comprobada hoy",
+      "last": "Última comprobación"
+    },
+    "key": {
+      "title": "Añadir clave de licencia",
+      "label": "Clave de licencia",
+      "get": "Obtener una clave",
+      "activate": "Activar",
+      "invalid": "Esta clave no es válida",
+      "invalidHint": "Revisa errores o consigue una clave nueva",
+      "inUse": "Esta clave está en uso en otro servidor",
+      "inUseHint": "Quítala allí y vuelve a intentarlo",
+      "server": "Definida en el servidor"
+    },
+    "plan": {
+      "title": "Elegir plan",
+      "billing": "Facturación",
+      "perMonth": "{price} al mes",
+      "same": "Las mismas funciones en todos los planes",
+      "checkout": "Continuar al pago",
+      "name": {
+        "monthly": "Mensual",
+        "sixMonthly": "Cada 6 meses",
+        "yearly": "Anual"
+      },
+      "cadence": {
+        "monthly": "mensualmente",
+        "sixMonthly": "cada 6 meses",
+        "yearly": "anualmente"
+      },
+      "save": {
+        "sixMonthly": "Ahorra un 17 %",
+        "yearly": "Ahorra un 25 %"
+      }
+    },
+    "remove": {
+      "title": "¿Quitar la clave de licencia?",
+      "body": "Las funciones Plus se desactivan. Tus datos se conservan.",
+      "confirm": "Quitar"
+    },
+    "banner": {
+      "grace": "{days, plural, one {Pago fallido · Plus sigue activo # día más} other {Pago fallido · Plus sigue activo # días más}}",
+      "offline": "No se pudo comprobar tu clave · Plus sigue activo durante 7 días",
+      "retry": "Reintentar",
+      "update": "Actualizar pago"
+    },
+    "features": {
+      "title": "Funciones Plus",
+      "on": "{count} activas",
+      "off": "{count} desactivadas",
+      "enabled": "Activada",
+      "locked": "Bloqueada",
+      "team": "Equipo e invitaciones",
+      "roles": "Roles personalizados",
+      "sso": "Inicio de sesión único",
+      "alerts": "Alertas de Slack y webhooks",
+      "metricMonitors": "Monitores de métricas",
+      "github": "GitHub",
+      "gitlab": "GitLab",
+      "retention": "Retención de más de 30 días",
+      "quotas": "Cuotas por proyecto",
+      "monitors": "Más monitores de cron y disponibilidad"
+    },
+    "footer": {
+      "free": "Todo lo demás sigue siendo gratis, para siempre.",
+      "trial": "No se pierde nada cuando termina la prueba.",
+      "trialEnded": "Tus datos están a salvo. Free sigue funcionando.",
+      "expired": "Free sigue funcionando. Datos conservados.",
+      "server": "Tus datos siguen siendo tuyos si Plus caduca.",
+      "plans": "Ver planes"
+    },
+    "toasts": {
+      "trialStarted": "Prueba de Plus iniciada",
+      "trialStartedDescription": "30 días, todas las funciones Plus",
+      "trialFailed": "No se pudo iniciar la prueba",
+      "activated": "Plus está activado",
+      "activatedDescription": "Gracias por apoyar Sen3",
+      "keyFailed": "No se pudo activar la clave. Inténtalo de nuevo.",
+      "removeFailed": "No se pudo quitar la clave",
+      "portalFailed": "No se pudo abrir la facturación"
     }
   }
 }

@@ -22,7 +22,7 @@
 ## Tasks
 - [x] T1 opus: server license core (specs/T1-license-core.md)
 - [x] T2 sonnet: server gates for the 9 features (specs/T2-gates.md)
-- [ ] T3 sonnet: client + Settings > License page, 15 License* frames (specs/T3-license-page.md)
+- [x] T3 sonnet: client + Settings > License page, 15 License* frames (specs/T3-license-page.md)
 - [ ] T4 sonnet: Plus chip, popover, trial bar, sidebar chip, Locked* frames (specs/T4-locked-ui.md)
 - [x] T5 opus: Pages Function license proxy (specs/T5-proxy.md)
 - [x] T6 sonnet: public site pages + install.sh (specs/T6-site.md)
@@ -36,3 +36,4 @@
 - T6 fix: install.sh single-quotes .env values, rejects ' and newline, idempotent re-run, http://localhost site, stty trap, Caddy gets only DOMAIN; --mt AA; removed unused landing components (features, hero, sdks, dsn-diff, feature, product, deploy, flow, showcase, scaled, code, controls, static-bars, deploy-shot).
 - T2: 402 gates on the 9 features (routes/plus.rs `refuse`, also reached by MCP); free tier runs only the oldest monitor (services/monitor_quota.rs, computed per tick, no migration); alerts, quotas and metric evaluation check the license at delivery; tests/common `state` starts a trial, `free_state` does not.
 - T5 fix: Creem 403 is 502 (bad API key); 400/404 refuse a key only with Creem's error shape, activation limit in the 400 message is key_in_use; portal requires the sent live instance (else 400 invalid_key, no walk); failed walk/lookup/billing answers with creem.io/portal/login (verified in docs.creem.io customer-portal).
+- T3: client regenerated (license.get/startTrial/setKey/removeKey/portal); Settings > License (features/license, routes/settings/license.tsx, nav between Storage and Instance); strings in 7 locales under `license`; KeyInUse frame's Manage billing links to the pricing page (portal needs a held key).

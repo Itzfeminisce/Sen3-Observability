@@ -25,6 +25,7 @@ import { Route as AuthenticatedSettingsAboutRouteImport } from './routes/_authen
 import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account';
 import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance';
 import { Route as AuthenticatedSettingsInstanceRouteImport } from './routes/_authenticated/settings/instance';
+import { Route as AuthenticatedSettingsLicenseRouteImport } from './routes/_authenticated/settings/license';
 import { Route as AuthenticatedSettingsMcpRouteImport } from './routes/_authenticated/settings/mcp';
 import { Route as AuthenticatedSettingsPreferencesRouteImport } from './routes/_authenticated/settings/preferences';
 import { Route as AuthenticatedSettingsProfileRouteImport } from './routes/_authenticated/settings/profile';
@@ -172,6 +173,12 @@ const AuthenticatedSettingsInstanceRoute =
   AuthenticatedSettingsInstanceRouteImport.update({
     id: '/instance',
     path: '/instance',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any);
+const AuthenticatedSettingsLicenseRoute =
+  AuthenticatedSettingsLicenseRouteImport.update({
+    id: '/license',
+    path: '/license',
     getParentRoute: () => AuthenticatedSettingsRoute,
   } as any);
 const AuthenticatedSettingsMcpRoute =
@@ -554,6 +561,7 @@ export interface FileRoutesByFullPath {
   '/settings/account': typeof AuthenticatedSettingsAccountRoute;
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute;
   '/settings/instance': typeof AuthenticatedSettingsInstanceRoute;
+  '/settings/license': typeof AuthenticatedSettingsLicenseRoute;
   '/settings/mcp': typeof AuthenticatedSettingsMcpRoute;
   '/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute;
   '/settings/profile': typeof AuthenticatedSettingsProfileRoute;
@@ -630,6 +638,7 @@ export interface FileRoutesByTo {
   '/settings/account': typeof AuthenticatedSettingsAccountRoute;
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute;
   '/settings/instance': typeof AuthenticatedSettingsInstanceRoute;
+  '/settings/license': typeof AuthenticatedSettingsLicenseRoute;
   '/settings/mcp': typeof AuthenticatedSettingsMcpRoute;
   '/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute;
   '/settings/profile': typeof AuthenticatedSettingsProfileRoute;
@@ -709,6 +718,7 @@ export interface FileRoutesById {
   '/_authenticated/settings/account': typeof AuthenticatedSettingsAccountRoute;
   '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute;
   '/_authenticated/settings/instance': typeof AuthenticatedSettingsInstanceRoute;
+  '/_authenticated/settings/license': typeof AuthenticatedSettingsLicenseRoute;
   '/_authenticated/settings/mcp': typeof AuthenticatedSettingsMcpRoute;
   '/_authenticated/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute;
   '/_authenticated/settings/profile': typeof AuthenticatedSettingsProfileRoute;
@@ -789,6 +799,7 @@ export interface FileRouteTypes {
     | '/settings/account'
     | '/settings/appearance'
     | '/settings/instance'
+    | '/settings/license'
     | '/settings/mcp'
     | '/settings/preferences'
     | '/settings/profile'
@@ -865,6 +876,7 @@ export interface FileRouteTypes {
     | '/settings/account'
     | '/settings/appearance'
     | '/settings/instance'
+    | '/settings/license'
     | '/settings/mcp'
     | '/settings/preferences'
     | '/settings/profile'
@@ -943,6 +955,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/account'
     | '/_authenticated/settings/appearance'
     | '/_authenticated/settings/instance'
+    | '/_authenticated/settings/license'
     | '/_authenticated/settings/mcp'
     | '/_authenticated/settings/preferences'
     | '/_authenticated/settings/profile'
@@ -1130,6 +1143,13 @@ declare module '@tanstack/react-router' {
       path: '/instance';
       fullPath: '/settings/instance';
       preLoaderRoute: typeof AuthenticatedSettingsInstanceRouteImport;
+      parentRoute: typeof AuthenticatedSettingsRoute;
+    };
+    '/_authenticated/settings/license': {
+      id: '/_authenticated/settings/license';
+      path: '/license';
+      fullPath: '/settings/license';
+      preLoaderRoute: typeof AuthenticatedSettingsLicenseRouteImport;
       parentRoute: typeof AuthenticatedSettingsRoute;
     };
     '/_authenticated/settings/mcp': {
@@ -1567,6 +1587,7 @@ interface AuthenticatedSettingsRouteChildren {
   AuthenticatedSettingsAccountRoute: typeof AuthenticatedSettingsAccountRoute;
   AuthenticatedSettingsAppearanceRoute: typeof AuthenticatedSettingsAppearanceRoute;
   AuthenticatedSettingsInstanceRoute: typeof AuthenticatedSettingsInstanceRoute;
+  AuthenticatedSettingsLicenseRoute: typeof AuthenticatedSettingsLicenseRoute;
   AuthenticatedSettingsMcpRoute: typeof AuthenticatedSettingsMcpRoute;
   AuthenticatedSettingsPreferencesRoute: typeof AuthenticatedSettingsPreferencesRoute;
   AuthenticatedSettingsProfileRoute: typeof AuthenticatedSettingsProfileRoute;
@@ -1590,6 +1611,7 @@ const AuthenticatedSettingsRouteChildren: AuthenticatedSettingsRouteChildren = {
   AuthenticatedSettingsAccountRoute: AuthenticatedSettingsAccountRoute,
   AuthenticatedSettingsAppearanceRoute: AuthenticatedSettingsAppearanceRoute,
   AuthenticatedSettingsInstanceRoute: AuthenticatedSettingsInstanceRoute,
+  AuthenticatedSettingsLicenseRoute: AuthenticatedSettingsLicenseRoute,
   AuthenticatedSettingsMcpRoute: AuthenticatedSettingsMcpRoute,
   AuthenticatedSettingsPreferencesRoute: AuthenticatedSettingsPreferencesRoute,
   AuthenticatedSettingsProfileRoute: AuthenticatedSettingsProfileRoute,
