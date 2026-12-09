@@ -587,12 +587,6 @@ Every method, grouped as it hangs off the client (`client.issues.list(...)`).
 | `team.resetTwoFactor({ path })` | `DELETE /api/team/{user_id}/two-factor` | Turn off a user's two-factor sign-in, for someone who lost their authenticator and recovery codes (needs `users:update`). |
 | `team.updateRole({ path, body })` | `PATCH /api/team/{user_id}/role` | Change a user's global role (needs `users:update`) |
 
-### Telemetry
-
-| Method | Endpoint | Description |
-|---|---|---|
-| `telemetry.preview()` | `GET /api/telemetry/preview` | Shows the exact anonymous telemetry report this instance would send. |
-
 ### Tokens
 
 | Method | Endpoint | Description |

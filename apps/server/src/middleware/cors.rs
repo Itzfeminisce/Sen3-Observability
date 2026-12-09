@@ -20,7 +20,7 @@ pub fn cors() -> Cors {
             HeaderName::from_static("sentry-trace"),
             HeaderName::from_static("baggage"),
             // A plugin's public routes take the project key here.
-            HeaderName::from_static("x-rustrak-key"),
+            HeaderName::from_static("x-sen3-key"),
         ])
         // A browser SDK can only read what is exposed, and these are what it
         // backs off on: the same three Relay exposes.

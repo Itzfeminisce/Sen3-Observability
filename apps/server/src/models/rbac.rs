@@ -99,7 +99,6 @@ catalog! {
     Storage = "storage", "settings", Instance, [R, U, D];
     // Reading MCP settings needs nothing: every member connects their assistant.
     Mcp = "mcp", "settings", Instance, [U];
-    Telemetry = "telemetry", "settings", Instance, [R];
     // Project: issues and the data behind them
     Issues = "issues", "issues", Project, [R, U, D];
     Performance = "performance", "monitoring", Project, [R];

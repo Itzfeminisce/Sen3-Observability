@@ -116,7 +116,6 @@ impl Server {
             .env("CREATE_SUPERUSER", format!("{EMAIL}:{PASSWORD}"))
             .env("SESSION_SECRET_KEY", "ab".repeat(32))
             .env("SEN3_METRICS", "true")
-            .env("SEN3_TELEMETRY", "false")
             .env("SEN3_DASHBOARD", "off")
             .env("RUST_LOG", "warn")
             .env("INGEST_MAX_PENDING_EVENTS", "10000000")

@@ -285,28 +285,6 @@ npm install @rustrak/client   # the REST API, typed
 
 The OpenAPI spec is browsable in the [API reference](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/server/openapi.json).
 
-## Telemetry
-
-In Sen3 this is **off by default** and a build without `SEN3_TELEMETRY_KEY`
-can never send it. Set `SEN3_TELEMETRY=on` to opt in. When on, the server
-sends one anonymous report every six hours: version, platform,
-memory, and counters such as "how many ingests were rejected" or "which
-routes returned 500". Never IPs, names, URLs, events or messages. It is what
-lets a memory regression or a new panic show up across installations after
-a release, and it costs one atomic increment per request.
-
-```bash
-SEN3_TELEMETRY=on    # opt in; DO_NOT_TRACK=1 still wins
-```
-
-Every field is listed in the
-[telemetry page](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/configuration/telemetry.mdx),
-and `GET /api/telemetry/preview` shows the exact document before it leaves.
-
-Self-reporting is separate and off unless you set `SEN3_SELF_DSN`. It sends this
-server's own panics and 5xx errors (no request data, headers or IPs) to that DSN
-only, never to a third party.
-
 ## Documentation
 
 | | |
@@ -335,54 +313,6 @@ People who have contributed code, translations or documentation to Sen3.
 the quality gate. Issues tagged
 [good first issue](https://github.com/Itzfeminisce/sen3-observability/labels/good%20first%20issue)
 are a reasonable place to start.
-
-## Sponsors
-
-Sen3 has no paid tier and no hosted plan. Development is funded through
-GitHub Sponsors and [Open Collective](https://opencollective.com/rustrak).
-
-<table align="center">
-<tr>
-<td align="center" width="180">
-  <a href="https://github.com/scorewarrior">
-    <img src="https://avatars.githubusercontent.com/u/135209230?s=180&v=4" width="90" height="90" alt="Scorewarrior" />
-    <br />
-    <sub><b>Scorewarrior</b></sub>
-  </a>
-</td>
-<td align="center" width="180">
-  <a href="https://tableplus.com">
-    <img src="https://avatars.githubusercontent.com/u/29408238?s=180&v=4" width="90" height="90" alt="TablePlus" />
-    <br />
-    <sub><b>TablePlus</b></sub>
-  </a>
-</td>
-<td align="center" width="180">
-  <a href="https://github.com/ZerGo0">
-    <img src="https://avatars.githubusercontent.com/u/18653821?s=180&v=4" width="90" height="90" alt="ZerGo0" />
-    <br />
-    <sub><b>ZerGo0</b></sub>
-  </a>
-</td>
-<td align="center" width="180">
-  <a href="https://wdes.fr/">
-    <img src="https://images.opencollective.com/wdes/7cbd299/logo.png?height=180" width="90" height="90" alt="Wdes" />
-    <br />
-    <sub><b>Wdes</b></sub>
-  </a>
-</td>
-</tr>
-</table>
-
-<div align="center">
-
-  <img src="https://img.shields.io/badge/Sponsor%20Rustrak-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor Sen3 on GitHub" />
-</a>
-<a href="https://opencollective.com/rustrak">
-  <img src="https://img.shields.io/badge/Open%20Collective-7FADF2?style=for-the-badge&logo=opencollective&logoColor=white" alt="Support Sen3 on Open Collective" />
-</a>
-
-</div>
 
 ## License
 

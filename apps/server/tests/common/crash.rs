@@ -87,7 +87,6 @@ fn spawn(dir: &Path, failpoint: Option<&str>) -> Server {
         .env("SEN3_PLUGINS_DIR", dir.join("plugins"))
         .env("HOST", "127.0.0.1")
         .env("PORT", port.to_string())
-        .env("SEN3_TELEMETRY", "false")
         .env("SEN3_DASHBOARD", "off")
         .env("RUST_LOG", "warn")
         // The alert case's webhook listens on loopback.

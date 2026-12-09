@@ -1932,7 +1932,6 @@ export const zResource = z.enum([
     'github-app',
     'storage',
     'mcp',
-    'telemetry',
     'issues',
     'performance',
     'logs',
@@ -2742,13 +2741,6 @@ export const zTagSummary = z.object({
 export const zIssueAggregates = z.object({
     tags: z.array(zTagSummary),
     user_count: z.int()
-});
-
-export const zTelemetryPreview = z.object({
-    enabled: z.boolean(),
-    reason: z.nullable(z.string()),
-    report: z.record(z.string(), z.unknown()),
-    sink: z.nullable(z.string())
 });
 
 /**
@@ -6426,11 +6418,6 @@ export const zTeamResetTwoFactorPath = z.object({
  * Two-factor sign-in is off for the user
  */
 export const zTeamResetTwoFactorResponse = z.void();
-
-/**
- * What the next heartbeat would carry
- */
-export const zTelemetryPreviewResponse = zTelemetryPreview;
 
 /**
  * List of tokens (masked)

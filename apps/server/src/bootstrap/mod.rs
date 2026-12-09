@@ -29,12 +29,8 @@ pub async fn bootstrap_token(pool: &DbPool, value: &str) -> AppResult<()> {
         info!("Auth tokens already exist, skipping SEN3_BOOTSTRAP_TOKEN");
         return Ok(());
     }
-    AuthTokenService::create_instance_token(
-        pool,
-        value,
-        "Bootstrap token (SEN3_BOOTSTRAP_TOKEN)",
-    )
-    .await?;
+    AuthTokenService::create_instance_token(pool, value, "Bootstrap token (SEN3_BOOTSTRAP_TOKEN)")
+        .await?;
     info!("Bootstrap token created from SEN3_BOOTSTRAP_TOKEN");
     Ok(())
 }

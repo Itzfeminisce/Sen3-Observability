@@ -7,7 +7,6 @@
 pub mod db;
 pub mod fixtures;
 pub mod plugins;
-pub mod telemetry;
 
 pub use db::TestDb;
 pub use fixtures::{EventBuilder, StackFrame, create_envelope, create_envelope_no_length};
@@ -15,7 +14,7 @@ pub use fixtures::{EventBuilder, StackFrame, create_envelope, create_envelope_no
 use actix_web::body::MessageBody;
 use actix_web::dev::{Service, ServiceResponse};
 use rustrak::app::AppState;
-use rustrak::config::{Config, RateLimitConfig, TelemetryConfig};
+use rustrak::config::{Config, RateLimitConfig};
 use rustrak::db::DbPool;
 use rustrak::digest::processors::{ErrorProcessor, ProcessorCtx, Processors};
 use rustrak::digest::session_aggregator::SessionAggregator;
@@ -39,7 +38,7 @@ pub fn rate_limit() -> RateLimitConfig {
 }
 
 /// The configuration of a test server: production defaults, a local bind
-/// address, telemetry off and no dashboard, whatever the working tree holds.
+/// address and no dashboard, whatever the working tree holds.
 pub fn config() -> Config {
     let mut config = Config {
         host: "127.0.0.1".to_string(),
@@ -47,10 +46,6 @@ pub fn config() -> Config {
         rate_limit: rate_limit(),
         sourcemap_storage_path: "/tmp/test_sourcemaps".to_string(),
         plugins_dir: std::env::temp_dir().join(format!("rustrak-test-plugins-{}", Uuid::new_v4())),
-        telemetry: TelemetryConfig {
-            enabled: false,
-            do_not_track: false,
-        },
         ..Config::default()
     };
     config.dashboard.enabled = false;

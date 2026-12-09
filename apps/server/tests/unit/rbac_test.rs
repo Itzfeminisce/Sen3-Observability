@@ -39,7 +39,6 @@ fn settings_are_split_per_area_at_instance_scope() {
         Resource::Integrations,
         Resource::Storage,
         Resource::Mcp,
-        Resource::Telemetry,
         Resource::GithubApp,
         Resource::Roles,
         Resource::Users,
@@ -64,7 +63,6 @@ fn the_catalog_only_offers_permissions_an_endpoint_enforces() {
     for (resource, action) in [
         (Resource::ClientKeys, Action::Update),
         (Resource::SourceMaps, Action::Delete),
-        (Resource::Telemetry, Action::Update),
         (Resource::Mcp, Action::Read),
     ] {
         assert!(

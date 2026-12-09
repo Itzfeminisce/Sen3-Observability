@@ -257,7 +257,7 @@ export const TEMPLATE_PRESETS: readonly TemplatePreset[] = [
     'structured',
     'Structured JSON',
     `{
-  "source": "rustrak",
+  "source": "sen3",
   "event": {{ alert_type }},
   "severity": {{ issue.level }},
   "title": {{ issue.title }},

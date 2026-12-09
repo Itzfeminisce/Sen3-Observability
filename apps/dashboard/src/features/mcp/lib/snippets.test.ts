@@ -47,7 +47,7 @@ describe('remote server entries', () => {
     expect(config.inputs).toEqual([
       expect.objectContaining({
         type: 'promptString',
-        id: 'rustrak-token',
+        id: 'sen3-token',
         password: true,
       }),
     ]);

@@ -236,11 +236,9 @@ mod tests {
     #[tokio::test]
     async fn send_fails_when_smtp_refuses() {
         // Port 1 on loopback refuses at once: no DNS, no waiting.
-        let mailer = InvitationMailer::new(
-            smtp(Some("127.0.0.1"), 1),
-            Some("https://sen3.example.com"),
-        )
-        .unwrap();
+        let mailer =
+            InvitationMailer::new(smtp(Some("127.0.0.1"), 1), Some("https://sen3.example.com"))
+                .unwrap();
         assert!(
             mailer
                 .send(&invitation(), "admin@example.com")

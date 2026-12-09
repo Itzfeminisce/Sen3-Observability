@@ -53,7 +53,6 @@ pub struct Config {
     /// Max distinct (release, environment) pairs tracked per project before folding into <overflow>.
     pub session_cardinality_cap: usize,
     pub dashboard: DashboardConfig,
-    pub telemetry: TelemetryConfig,
     /// The Prometheus scrape at `/metrics`. Off unless switched on: anyone who
     /// can reach the port can read it.
     pub metrics_enabled: bool,
@@ -80,16 +79,6 @@ pub struct Config {
     pub self_environment: Option<String>,
     /// GitHub's REST API, or a GitHub Enterprise Server's.
     pub github_api_url: String,
-}
-
-/// The anonymous telemetry switches. Whether anything is actually sent is
-/// decided in `crate::telemetry`, which also needs to know whether a key was
-/// compiled into the binary.
-#[derive(Debug, Clone)]
-pub struct TelemetryConfig {
-    pub enabled: bool,
-    /// `DO_NOT_TRACK`, the cross-tool convention from consoledonottrack.com.
-    pub do_not_track: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -377,10 +366,6 @@ impl Default for Config {
                 enabled: true,
                 url: None,
             },
-            telemetry: TelemetryConfig {
-                enabled: true,
-                do_not_track: false,
-            },
             metrics_enabled: false,
             alerts_allow_private_networks: false,
             smtp: SmtpSettings::default(),
@@ -466,12 +451,8 @@ impl Config {
                 defaults.session_cardinality_cap,
             )?,
             dashboard: DashboardConfig::from_env()?,
-            telemetry: TelemetryConfig::from_env()?,
             metrics_enabled: env_bool("SEN3_METRICS", false)?,
-            alerts_allow_private_networks: env_bool(
-                "SEN3_ALERTS_ALLOW_PRIVATE_NETWORKS",
-                false,
-            )?,
+            alerts_allow_private_networks: env_bool("SEN3_ALERTS_ALLOW_PRIVATE_NETWORKS", false)?,
             smtp: SmtpSettings::from_env()?,
             n_plus_one: NPlusOneConfig::from_env()?,
             oidc: OidcConfig::from_env()?,
@@ -524,17 +505,6 @@ pub fn log_timezone() -> Result<Option<Tz>, String> {
     match env::var("SEN3_LOG_TIMEZONE") {
         Ok(name) => Tz::from_str(&name).map(Some).map_err(|_| name),
         Err(_) => Ok(None),
-    }
-}
-
-impl TelemetryConfig {
-    pub fn from_env() -> Result<Self, ConfigError> {
-        Ok(Self {
-            enabled: env_bool("SEN3_TELEMETRY", false)?,
-            // The convention is "set means opt out": a spelling we do not know
-            // still opts out rather than stopping the server.
-            do_not_track: env_bool("DO_NOT_TRACK", false).unwrap_or(true),
-        })
     }
 }
 
@@ -622,8 +592,7 @@ impl DatabaseConfig {
 impl DashboardConfig {
     pub fn from_env() -> Result<Self, ConfigError> {
         Ok(Self {
-            dir: non_empty("SEN3_DASHBOARD_DIR")
-                .unwrap_or_else(|| Config::default().dashboard.dir),
+            dir: non_empty("SEN3_DASHBOARD_DIR").unwrap_or_else(|| Config::default().dashboard.dir),
             // A typo is refused rather than defaulted: one that silently left
             // the dashboard on would expose a UI the operator meant to keep
             // off the box.

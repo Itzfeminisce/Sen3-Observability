@@ -203,7 +203,7 @@ async fn the_request_carries_sentrys_headers_and_the_configured_ones() {
     assert!(head.starts_with("post /health "), "{head}");
     assert!(head.contains("x-probe: yes"), "{head}");
     assert!(head.contains("sentry-trace: "), "{head}");
-    assert!(head.contains("user-agent: rustrakuptimebot"), "{head}");
+    assert!(head.contains("user-agent: sen3uptimebot"), "{head}");
 }
 
 #[actix_web::test]

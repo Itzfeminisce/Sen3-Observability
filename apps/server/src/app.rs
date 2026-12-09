@@ -26,7 +26,7 @@ use crate::services::oauth::{ClientMetadataSource, HttpClientMetadata};
 use crate::services::sourcemap::{DbSourceMapProvider, SourceMapProvider};
 use crate::services::sourcemap_store::{LocalSourceMapStore, SourceMapStore};
 use crate::services::{AlertService, CleanupJob, LoginLimiter, ProjectDeletions, TwoFactorLimiter};
-use crate::telemetry::{self, Counters, Reporter, TelemetryStatus};
+use crate::telemetry::Counters;
 use crate::workers::sourcemap_assembly::{AssemblyQueue, AssemblyWorker};
 use crate::workers::supervise;
 
@@ -51,8 +51,6 @@ pub struct AppState {
     pub project_deletions: web::Data<ProjectDeletions>,
     pub login_limiter: web::Data<LoginLimiter>,
     pub two_factor_limiter: web::Data<TwoFactorLimiter>,
-    pub telemetry_reporter: web::Data<Arc<Reporter>>,
-    pub telemetry_status: web::Data<TelemetryStatus>,
     pub metrics: web::Data<MetricsEndpoint>,
     pub client_metadata: web::Data<Arc<dyn ClientMetadataSource>>,
     /// Installed plugins. Empty until [`PluginHost::boot`] or an install.
@@ -137,37 +135,6 @@ impl AppState {
         .map_err(|e| std::io::Error::other(format!("Ingest directory error: {e}")))?;
 
         let dashboard = Dashboard::from_config(&config.dashboard);
-        let telemetry_status =
-            match telemetry::decide(&config.telemetry, telemetry::posthog::compiled_key()) {
-                Ok(()) => TelemetryStatus::Enabled {
-                    sink: telemetry::posthog::SINK_NAME,
-                },
-                Err(why) => TelemetryStatus::Disabled(why),
-            };
-        let telemetry_reporter = Arc::new(Reporter::new(
-            pool.clone(),
-            Arc::new(telemetry::posthog::PostHogSink::new(
-                telemetry::posthog::ENDPOINT,
-                telemetry::posthog::compiled_key().unwrap_or_default(),
-            )),
-            Counters::global(),
-            telemetry::Context {
-                dashboard_served: dashboard.is_some(),
-                config: telemetry::ConfigFacts {
-                    ssl_proxy: config.security.ssl_proxy,
-                    public_url_set: config.public_url.is_some(),
-                    smtp_configured: config.smtp.host.is_some(),
-                    session_secret_set: config.security.session_secret_set,
-                    alert_providers: Vec::new(),
-                    github_connected: false,
-                    quota_customized: config.rate_limit.is_customized(),
-                    plugin_registry: config.plugin_registry.is_some(),
-                    plugin_registry_custom_keys: !config.plugin_registry_keys.is_empty(),
-                },
-                sqlite_path: telemetry::sqlite_path_from_url(&config.database.url),
-                ingest_dir: config.ingest_dir.clone(),
-            },
-        ));
         let metrics = MetricsEndpoint::new(
             config.metrics_enabled,
             config.ingest_dir.clone(),
@@ -204,8 +171,6 @@ impl AppState {
             project_deletions: web::Data::new(ProjectDeletions::default()),
             login_limiter: web::Data::new(LoginLimiter::default()),
             two_factor_limiter: web::Data::new(TwoFactorLimiter::default()),
-            telemetry_reporter: web::Data::new(telemetry_reporter),
-            telemetry_status: web::Data::new(telemetry_status),
             metrics: web::Data::new(metrics),
             client_metadata: web::Data::new(Arc::new(HttpClientMetadata)),
             plugins,
@@ -243,8 +208,8 @@ impl AppState {
     }
 
     /// Starts every background task: source map assembly, session flushes,
-    /// digest recovery, the scheduler, alert retries and, when it is on, the
-    /// telemetry reporter. Each long-lived one is [`supervise`]d.
+    /// digest recovery, the scheduler and alert retries. Each long-lived one
+    /// is [`supervise`]d.
     pub fn spawn_workers(&self) {
         let pool = self.pool.get_ref().clone();
 
@@ -429,11 +394,6 @@ impl AppState {
                 }
             });
         }
-
-        if let TelemetryStatus::Enabled { .. } = **self.telemetry_status {
-            let reporter = Arc::clone(self.telemetry_reporter.get_ref());
-            supervise("telemetry reporter", move || Arc::clone(&reporter).run());
-        }
     }
 
     /// The first step of a shutdown, while the HTTP workers still run: the
@@ -521,8 +481,6 @@ pub fn app(
         .app_data(state.sourcemap_store.clone())
         .app_data(state.assembly_queue.clone())
         .app_data(state.processors.clone())
-        .app_data(state.telemetry_reporter.clone())
-        .app_data(state.telemetry_status.clone())
         .app_data(state.metrics.clone())
         .app_data(state.cleanup_job.clone())
         .app_data(state.project_deletions.clone())

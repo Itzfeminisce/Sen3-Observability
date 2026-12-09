@@ -25,7 +25,6 @@ fn server(dir: &Path, config: &Path, port: u16) -> Command {
         .env("HOST", "127.0.0.1")
         .env("PORT", port.to_string())
         .env("PUBLIC_URL", "https://errors.example.com")
-        .env("SEN3_TELEMETRY", "false")
         .env("SEN3_DASHBOARD", "off")
         .env("RUST_LOG", "info")
         .env("SEN3_CONFIG", config)

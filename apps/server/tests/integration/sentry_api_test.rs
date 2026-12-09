@@ -196,7 +196,7 @@ async fn projects_lists_projects_with_their_organization() {
     assert_eq!(item["status"], "active");
     assert!(item["dateCreated"].is_string());
     assert_eq!(item["organization"]["id"], "1");
-    assert_eq!(item["organization"]["slug"], "rustrak");
+    assert_eq!(item["organization"]["slug"], "sen3");
     assert_eq!(item["organization"]["name"], "Sen3");
     assert_eq!(item["organization"]["status"]["id"], "active");
 }
@@ -271,7 +271,7 @@ async fn organizations_lists_the_single_synthetic_org() {
     assert_eq!(status, 200);
     let orgs = body.as_array().expect("bare list");
     assert_eq!(orgs.len(), 1);
-    assert_eq!(orgs[0]["slug"], "rustrak");
+    assert_eq!(orgs[0]["slug"], "sen3");
     assert_eq!(orgs[0]["id"], "1");
 }
 
@@ -558,8 +558,8 @@ async fn issue_details_adds_releases_and_both_stats_series() {
     for uri in [
         format!("/api/0/issues/{}/", issue.numeric_id),
         format!("/api/0/groups/{}/", issue.numeric_id),
-        format!("/api/0/organizations/rustrak/issues/{}/", issue.numeric_id),
-        format!("/api/0/organizations/rustrak/groups/{}/", issue.numeric_id),
+        format!("/api/0/organizations/sen3/issues/{}/", issue.numeric_id),
+        format!("/api/0/organizations/sen3/groups/{}/", issue.numeric_id),
     ] {
         let (status, body) = get_json(&app, &uri, &token).await;
         assert_eq!(status, 200, "{uri}");
@@ -898,7 +898,7 @@ async fn repos_is_an_empty_list() {
     let token = admin_token(&db.pool).await;
     let app = crate::common::app_with_config(&db.pool, config()).await;
 
-    let (status, body) = get_json(&app, "/api/0/organizations/rustrak/repos/", &token).await;
+    let (status, body) = get_json(&app, "/api/0/organizations/sen3/repos/", &token).await;
 
     assert_eq!(status, 200);
     assert_eq!(body, json!([]));
@@ -1206,7 +1206,7 @@ async fn organization_issues_span_projects_and_filter_by_project() {
         slugs
     };
 
-    let base = "/api/0/organizations/rustrak/issues/";
+    let base = "/api/0/organizations/sen3/issues/";
     let (status, all) = get_json(&app, base, &token).await;
     assert_eq!(status, 200);
     assert_eq!(projects(&all), ["api", "web", "worker"]);
@@ -1229,7 +1229,7 @@ async fn organization_issues_leave_out_projects_the_member_cannot_read() {
     let token = member_token(&db.pool, web.id, "Viewer").await;
     let app = crate::common::app_with_config(&db.pool, config()).await;
 
-    let (status, body) = get_json(&app, "/api/0/organizations/rustrak/issues/", &token).await;
+    let (status, body) = get_json(&app, "/api/0/organizations/sen3/issues/", &token).await;
 
     assert_eq!(status, 200);
     let items = body.as_array().expect("bare list");

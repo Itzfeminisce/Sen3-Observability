@@ -3114,7 +3114,7 @@ export type RepoCommit = {
 /**
  * Every resource a permission can name.
  */
-export type Resource = 'projects' | 'users' | 'invitations' | 'roles' | 'api-tokens' | 'integrations' | 'github-app' | 'storage' | 'mcp' | 'telemetry' | 'issues' | 'performance' | 'logs' | 'metrics' | 'sessions' | 'releases' | 'source-maps' | 'alert-rules' | 'monitors' | 'uptime' | 'project' | 'client-keys' | 'project-members' | 'project-github';
+export type Resource = 'projects' | 'users' | 'invitations' | 'roles' | 'api-tokens' | 'integrations' | 'github-app' | 'storage' | 'mcp' | 'issues' | 'performance' | 'logs' | 'metrics' | 'sessions' | 'releases' | 'source-maps' | 'alert-rules' | 'monitors' | 'uptime' | 'project' | 'client-keys' | 'project-members' | 'project-github';
 
 export type RetentionResponse = {
     last_run: RetentionRun | null;
@@ -3871,25 +3871,6 @@ export type TeamMemberResponse = {
      * Whether the user signs in with a second factor.
      */
     two_factor_enabled: boolean;
-};
-
-export type TelemetryPreview = {
-    enabled: boolean;
-    /**
-     * Why nothing is sent, when `enabled` is false.
-     */
-    reason: string | null;
-    /**
-     * The next heartbeat, exactly as it would leave. Shown even when
-     * disabled, so the decision can be made on the real thing.
-     */
-    report: {
-        [key: string]: unknown;
-    };
-    /**
-     * Where it goes, when `enabled` is true.
-     */
-    sink: string | null;
 };
 
 /**
@@ -14621,35 +14602,6 @@ export type TeamResetTwoFactorResponses = {
 };
 
 export type TeamResetTwoFactorResponse = TeamResetTwoFactorResponses[keyof TeamResetTwoFactorResponses];
-
-export type TelemetryPreviewData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/telemetry/preview';
-};
-
-export type TelemetryPreviewErrors = {
-    /**
-     * Unauthorized
-     */
-    401: ErrorResponse;
-    /**
-     * Forbidden
-     */
-    403: ErrorResponse;
-};
-
-export type TelemetryPreviewError = TelemetryPreviewErrors[keyof TelemetryPreviewErrors];
-
-export type TelemetryPreviewResponses = {
-    /**
-     * What the next heartbeat would carry
-     */
-    200: TelemetryPreview;
-};
-
-export type TelemetryPreviewResponse = TelemetryPreviewResponses[keyof TelemetryPreviewResponses];
 
 export type TokensListData = {
     body?: never;

@@ -64,7 +64,7 @@ function RecoveryCodes({ codes }: { codes: string[] }) {
     );
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'rustrak-recovery-codes.txt';
+    link.download = 'sen3-recovery-codes.txt';
     link.click();
     // Not at once: some browsers start the download after `click` returns.
     setTimeout(() => URL.revokeObjectURL(url), 1000);

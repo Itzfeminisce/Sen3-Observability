@@ -34,7 +34,7 @@ use crate::services::{EventService, IssueService, IssueSocialService, ProjectSer
 
 /// The synthetic organization's id, slug and name.
 const ORG_ID: &str = "1";
-const ORG_SLUG: &str = "rustrak";
+const ORG_SLUG: &str = "sen3";
 const ORG_NAME: &str = "Sen3";
 
 /// Sentry's page size cap (`api/base.py`, `per_page` max 100).

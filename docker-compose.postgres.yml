@@ -35,8 +35,6 @@ services:
       # The address people and SDKs reach, e.g. https://sen3.example.com.
       # Without it the DSN carries the bind address, which nothing can reach.
       - PUBLIC_URL=${PUBLIC_URL:-}
-      # Anonymous telemetry is on by default. Uncomment to turn it off.
-      # - SEN3_TELEMETRY=off
       # /metrics is unauthenticated. Restrict access before setting this to on.
       - SEN3_METRICS=${SEN3_METRICS:-off}
     # Uploaded source maps live here; the database is in PostgreSQL.

@@ -45,7 +45,6 @@ fn start_server(dir: &Path, port: u16) -> Running {
         .env("INGEST_DIR", dir.join("ingest"))
         .env("HOST", "127.0.0.1")
         .env("PORT", port.to_string())
-        .env("SEN3_TELEMETRY", "false")
         .env("SEN3_DASHBOARD", "off")
         .env("SEN3_CONFIG", &config)
         .env_remove("CREATE_SUPERUSER")

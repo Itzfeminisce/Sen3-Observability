@@ -20082,52 +20082,6 @@
         ]
       }
     },
-    "/api/telemetry/preview": {
-      "get": {
-        "tags": [
-          "Telemetry"
-        ],
-        "summary": "Shows the exact anonymous telemetry report this instance would send.",
-        "operationId": "telemetry.preview",
-        "responses": {
-          "200": {
-            "description": "What the next heartbeat would carry",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TelemetryPreview"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer_auth": []
-          }
-        ]
-      }
-    },
     "/api/tokens": {
       "get": {
         "tags": [
@@ -29176,7 +29130,6 @@
           "github-app",
           "storage",
           "mcp",
-          "telemetry",
           "issues",
           "performance",
           "logs",
@@ -31023,38 +30976,6 @@
           "two_factor_enabled": {
             "type": "boolean",
             "description": "Whether the user signs in with a second factor."
-          }
-        }
-      },
-      "TelemetryPreview": {
-        "type": "object",
-        "required": [
-          "enabled",
-          "reason",
-          "sink",
-          "report"
-        ],
-        "properties": {
-          "enabled": {
-            "type": "boolean"
-          },
-          "reason": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Why nothing is sent, when `enabled` is false."
-          },
-          "report": {
-            "type": "object",
-            "description": "The next heartbeat, exactly as it would leave. Shown even when\ndisabled, so the decision can be made on the real thing."
-          },
-          "sink": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Where it goes, when `enabled` is true."
           }
         }
       },

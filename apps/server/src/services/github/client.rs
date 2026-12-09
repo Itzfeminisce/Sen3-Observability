@@ -69,7 +69,7 @@ async fn send(
     let mut request = shared_http_client()
         .request(method, url)
         .header("Accept", accept)
-        .header("User-Agent", "rustrak")
+        .header("User-Agent", "sen3")
         .header("X-GitHub-Api-Version", API_VERSION);
     if !authorization.is_empty() {
         request = request.header("Authorization", authorization);

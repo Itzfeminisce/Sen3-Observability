@@ -76,7 +76,6 @@ The database and uploaded source maps live in the `/data` volume. Use the
 | `SEN3_DASHBOARD_DIR` | No | `./static` | Where the compiled dashboard is; skipped when absent |
 | `DASHBOARD_URL` | No | `PUBLIC_URL` | Base of alert links, for a dashboard on another host |
 | `SOURCEMAP_STORAGE_PATH` | No | `/data/sourcemaps` | Where uploaded source maps are stored |
-| `SEN3_TELEMETRY` | No | `on` | `off` stops the anonymous heartbeat |
 
 The full list is in the [environment reference](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/configuration/environment.mdx).
 

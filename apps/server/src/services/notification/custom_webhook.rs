@@ -609,7 +609,7 @@ mod tests {
 
     const PRESET_TEAMS_ADAPTIVE_CARD: &str = r#"{"type":"message","attachments":[{"contentType":"application/vnd.microsoft.card.adaptive","content":{"type":"AdaptiveCard","version":"1.4","body":[{"type":"TextBlock","text":"{{ issue.title }}","weight":"Bolder","size":"Medium","wrap":true},{"type":"TextBlock","text":"{{ project.name }} · {{ issue.short_id }} · {{ issue.event_count }} events","isSubtle":true,"wrap":true}],"actions":[{"type":"Action.OpenUrl","title":"View issue","url":"{{ issue_url }}"}]}}]}"#;
 
-    const PRESET_STRUCTURED: &str = r#"{"source":"rustrak","event":{{ alert_type }},"severity":{{ issue.level }},"title":{{ issue.title }},"url":{{ issue_url }},"occurrences":{{ issue.event_count }},"project":{{ project.slug }}}"#;
+    const PRESET_STRUCTURED: &str = r#"{"source":"sen3","event":{{ alert_type }},"severity":{{ issue.level }},"title":{{ issue.title }},"url":{{ issue_url }},"occurrences":{{ issue.event_count }},"project":{{ project.slug }}}"#;
 
     // The dashboard's editor placeholder (message-template.ts
     // `templatePlaceholder`); mirrored so a copy that would teach users an
@@ -1023,7 +1023,7 @@ mod tests {
         assert!(!raw.contains("alert_type"), "raw payload must not be sent");
         // Headers: HMAC signature, both custom levels, standard metadata.
         let lower = raw.to_ascii_lowercase();
-        assert!(lower.contains("x-rustrak-signature: sha256="), "got: {raw}");
+        assert!(lower.contains("x-sen3-signature: sha256="), "got: {raw}");
         assert!(lower.contains("x-custom: cred-level"), "got: {raw}");
         assert!(lower.contains("x-extra: route-level"), "got: {raw}");
         // Routing replaces the credential value instead of sending both.
@@ -1032,16 +1032,9 @@ mod tests {
             "got: {raw}"
         );
         assert!(!lower.contains("cred-token"), "got: {raw}");
-        assert_eq!(
-            lower.matches("x-rustrak-signature:").count(),
-            1,
-            "got: {raw}"
-        );
+        assert_eq!(lower.matches("x-sen3-signature:").count(), 1, "got: {raw}");
         assert!(!lower.contains("forged"), "got: {raw}");
-        assert!(
-            lower.contains("x-rustrak-request-id: test-123"),
-            "got: {raw}"
-        );
+        assert!(lower.contains("x-sen3-request-id: test-123"), "got: {raw}");
     }
 
     /// Serves a fixed raw HTTP response (after reading one request chunk) on

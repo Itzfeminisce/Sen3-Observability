@@ -31,7 +31,6 @@ pub mod spans;
 pub mod stats;
 pub mod storage;
 pub mod team;
-pub mod telemetry;
 pub mod tokens;
 pub mod trace_metrics;
 pub mod traces;
@@ -66,7 +65,6 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
         .configure(sourcemaps::configure)
         .configure(sentry_api::configure)
         .configure(storage::configure)
-        .configure(telemetry::configure)
         .configure(ingest::configure)
         .configure(otlp::configure)
         .configure(plugins::configure)

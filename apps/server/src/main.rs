@@ -5,7 +5,6 @@ use rustrak::bootstrap::{self, file::BootstrapFile};
 use rustrak::config;
 use rustrak::db;
 use rustrak::services::AuthTokenService;
-use rustrak::telemetry::TelemetryStatus;
 
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
@@ -151,18 +150,6 @@ async fn serve(
             log::info!("Dashboard switched off by SEN3_DASHBOARD — serving the API only")
         }
         None => log::info!("No dashboard build at {dashboard_dir} — serving the API only"),
-    }
-    match **state.telemetry_status {
-        TelemetryStatus::Enabled { .. } => {
-            let instance = rustrak::telemetry::instance_id(&db_pool)
-                .await
-                .unwrap_or_else(|_| "unknown".to_string());
-            log::info!(
-                "Anonymous telemetry is on (instance {instance}). Unset SEN3_TELEMETRY to disable it. \
-                 https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/configuration/telemetry.mdx"
-            );
-        }
-        TelemetryStatus::Disabled(why) => log::info!("Telemetry is off: {why}."),
     }
     if metrics_enabled {
         log::info!("Prometheus metrics enabled at /metrics");

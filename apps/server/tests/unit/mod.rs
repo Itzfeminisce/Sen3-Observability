@@ -5,6 +5,7 @@
 mod auth_test;
 mod bootstrap_file_test;
 mod config_test;
+mod counters_test;
 mod decompression_test;
 mod envelope_parser_test;
 mod forward_test;
@@ -42,7 +43,6 @@ mod span_op_test;
 mod span_test;
 mod span_v2_test;
 mod storage_test;
-mod telemetry_test;
 mod trace_metric_test;
 mod transaction_processor_test;
 mod two_factor_test;

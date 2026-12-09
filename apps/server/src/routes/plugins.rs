@@ -690,7 +690,7 @@ async fn check_key(pool: &DbPool, req: &HttpRequest, project_id: i32) -> AppResu
     });
     let header_key = req
         .headers()
-        .get("x-rustrak-key")
+        .get("x-sen3-key")
         .and_then(|v| v.to_str().ok())
         .map(str::to_string);
     let key: uuid::Uuid = query_key
@@ -705,7 +705,7 @@ async fn check_key(pool: &DbPool, req: &HttpRequest, project_id: i32) -> AppResu
 }
 
 /// Headers a plugin never sees: credentials stay with the host.
-const WITHHELD: &[&str] = &["cookie", "authorization", "x-rustrak-key"];
+const WITHHELD: &[&str] = &["cookie", "authorization", "x-sen3-key"];
 
 fn request(req: &HttpRequest, route: &Route, body: web::Bytes, project_id: Option<u64>) -> Request {
     let query = req
