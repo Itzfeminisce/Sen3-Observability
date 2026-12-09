@@ -56,14 +56,16 @@ const periods = [
     price: '$12',
     note: 'Billed $12 monthly',
     chip: 'Monthly',
+    save: '',
     url: PLUS_MONTHLY_URL,
   },
   {
-    id: 'six',
+    id: '6months',
     label: '6 months',
     price: '$10',
     note: 'Billed $60 every 6 months',
     chip: '6 months',
+    save: 'Save 17%',
     url: PLUS_SIX_MONTH_URL,
   },
   {
@@ -72,6 +74,7 @@ const periods = [
     price: '$9',
     note: 'Billed $108 yearly',
     chip: 'Yearly',
+    save: 'Save 25%',
     url: PLUS_YEARLY_URL,
   },
 ];
@@ -88,7 +91,7 @@ const LOCK = 'M7 11V8a5 5 0 0110 0v3M5 11h14v10H5z';
         <div class="seg" role="group" aria-label="Billing">
           {periods.map((p) => <button type="button" data-period={p.id} aria-pressed={p.id === 'yearly' ? 'true' : 'false'}>{p.label}</button>)}
         </div>
-        <span class="chip lime">Save 25%</span>
+        <span class="chip lime" id="plus-save">Save 25%</span>
       </div>
     </section>
 
@@ -150,15 +153,26 @@ const LOCK = 'M7 11V8a5 5 0 0110 0v3M5 11h14v10H5z';
   </main>
   <script is:inline define:vars={{ periods }}>
     const $ = (id) => document.getElementById(id);
-    document.querySelectorAll('.seg button').forEach((b) => {
+    const buttons = document.querySelectorAll('.seg button');
+    const show = (id) => {
+      const p = periods.find((x) => x.id === id);
+      if (!p) return;
+      buttons.forEach((o) => o.setAttribute('aria-pressed', String(o.dataset.period === id)));
+      $('plus-price').textContent = p.price;
+      $('plus-note').textContent = p.note;
+      $('plus-chip').textContent = p.chip;
+      $('plus-save').textContent = p.save;
+      $('plus-save').style.display = p.save ? '' : 'none';
+      $('plus-cta').setAttribute('href', p.url);
+    };
+    buttons.forEach((b) => {
       b.addEventListener('click', () => {
-        const p = periods.find((x) => x.id === b.dataset.period);
-        document.querySelectorAll('.seg button').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
-        $('plus-price').textContent = p.price;
-        $('plus-note').textContent = p.note;
-        $('plus-chip').textContent = p.chip;
-        $('plus-cta').setAttribute('href', p.url);
+        show(b.dataset.period);
+        const url = new URL(location.href);
+        url.searchParams.set('plan', b.dataset.period);
+        history.replaceState(null, '', url);
       });
     });
+    show(new URLSearchParams(location.search).get('plan') || 'yearly');
   </script>
 </Layout>
