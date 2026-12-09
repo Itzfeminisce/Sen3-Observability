@@ -61,7 +61,7 @@ const wrapDiagrams = () => (tree) => {
 // Static output only. React renders the product shots at build time; nothing
 // ships to the browser unless a component asks for it with `client:*`.
 export default defineConfig({
-  site: 'https://rustrak.dev',
+  site: 'https://sen3.penv.cloud',
   integrations: [react(), mdx(), trailingSlashes()],
   markdown: {
     // Code is coloured with the product's own code tokens (`--code-*`), read

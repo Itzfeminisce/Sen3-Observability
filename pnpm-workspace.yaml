@@ -12,6 +12,7 @@ allowBuilds:
   "@sentry/cli": false
   "@swc/core": false
   vue-demi: false
+  workerd: true
 
 minimumReleaseAgeExclude:
   - "@hookform/resolvers@6.0.0"

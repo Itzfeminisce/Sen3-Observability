@@ -1,6 +1,6 @@
 # docs
 
-rustrak.dev: the landing, the documentation, the blog, the changelog, the
+sen3.penv.cloud: the landing, the documentation, the blog, the changelog, the
 roadmap and the benchmark pages. Astro, fully static, deployed to GitHub Pages
 by `.github/workflows/deploy-docs.yml`.
 

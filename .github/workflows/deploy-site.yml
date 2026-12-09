@@ -66,4 +66,5 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: apps/docs
           command: pages deploy dist --project-name=sen3 --branch=main
+          packageManager: pnpm
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}

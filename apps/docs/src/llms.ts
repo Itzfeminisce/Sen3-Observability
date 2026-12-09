@@ -9,7 +9,7 @@ import { absoluteLinks } from './lib/trailing-slashes.mjs';
  * (`/llms-full.txt`). Built from the same content as the pages.
  */
 
-export const SITE = 'https://rustrak.dev';
+export const SITE = 'https://sen3.penv.cloud';
 
 /** Site links made absolute, so the Markdown works away from the site. */
 const absolute = (markdown: string) => absoluteLinks(markdown, SITE);

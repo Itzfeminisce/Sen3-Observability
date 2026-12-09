@@ -2,11 +2,11 @@
 // fetch so the mapping is tested without a network. It never logs.
 
 export type Env = {
-  CREEM_API_KEY: string;
-  CREEM_API_BASE: string;
-  PRODUCT_MONTHLY: string;
-  PRODUCT_SIX_MONTHLY: string;
-  PRODUCT_YEARLY: string;
+  CREEM_API_KEY?: string;
+  CREEM_API_BASE?: string;
+  PRODUCT_MONTHLY?: string;
+  PRODUCT_SIX_MONTHLY?: string;
+  PRODUCT_YEARLY?: string;
 };
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
@@ -49,6 +49,7 @@ const outage: Reply = { status: 502, body: null };
 const ok = (body: Answer): Reply => ({ status: 200, body });
 
 export function planOf(env: Env, productId: string): string | null {
+  if (!productId) return null;
   if (productId === env.PRODUCT_MONTHLY) return 'monthly';
   if (productId === env.PRODUCT_SIX_MONTHLY) return 'six_monthly';
   if (productId === env.PRODUCT_YEARLY) return 'yearly';
@@ -132,6 +133,8 @@ export function refusalOf(
   return outage;
 }
 
+const DEFAULT_API_BASE = 'https://api.creem.io';
+
 async function creem(
   env: Env,
   fetchFn: Fetch,
@@ -139,12 +142,12 @@ async function creem(
   path: string,
   body?: Record<string, string>,
 ): Promise<Response | null> {
-  const base = env.CREEM_API_BASE.replace(/\/+$/, '');
   try {
+    const base = (env.CREEM_API_BASE || DEFAULT_API_BASE).replace(/\/+$/, '');
     return await fetchFn(`${base}${path}`, {
       method,
       headers: {
-        'x-api-key': env.CREEM_API_KEY,
+        'x-api-key': env.CREEM_API_KEY as string,
         accept: 'application/json',
         ...(body ? { 'content-type': 'application/json' } : {}),
       },
@@ -307,12 +310,26 @@ export async function handle(
   action: string,
   input: unknown,
 ): Promise<Reply> {
+  try {
+    return await route(env, fetchFn, action, input);
+  } catch {
+    return outage;
+  }
+}
+
+async function route(
+  env: Env,
+  fetchFn: Fetch,
+  action: string,
+  input: unknown,
+): Promise<Reply> {
   if (!(ACTIONS as readonly string[]).includes(action)) {
     return { status: 404, body: null };
   }
   const act = action as Action;
   const fields = inputOf(act, input);
   if (!fields) return refuse(400, 'invalid_key');
+  if (!env.CREEM_API_KEY) return outage;
 
   const response = await creem(
     env,

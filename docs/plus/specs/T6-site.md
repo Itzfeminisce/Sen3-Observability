@@ -1,4 +1,4 @@
-# T6 public site (sen3.pages.dev)
+# T6 public site (sen3.penv.cloud)
 - Replace apps/docs public landing with the frames: SiteLanding, SitePricing, SiteInstall, SiteThanks, SiteLandingPhone, SitePricingPhone (Astro, apps/docs/src/pages). Keep docs pages working. Logo is .github/assets/sen3-wordmark.svg (lime, 34px nav, 26px footer). No "fork of Rustrak" credit anywhere on the site.
 - Pricing buttons link to Creem product pages from env-free constants in one file (src/plus-links.ts) with placeholders X fills: PLUS_MONTHLY_URL etc.
-- public/install.sh: one-line installer (`curl -fsSL https://sen3.pages.dev/install.sh | sh`): checks Docker, writes compose (ghcr.io/itzfeminisce/sen3:latest + Caddy, SQLite volume default), generates SESSION_SECRET_KEY, prompts admin email/password and domain, optional SEN3_LICENSE_KEY. shellcheck clean.
+- public/install.sh: one-line installer (`curl -fsSL https://sen3.penv.cloud/install.sh | sh`): checks Docker, writes compose (ghcr.io/itzfeminisce/sen3:latest + Caddy, SQLite volume default), generates SESSION_SECRET_KEY, prompts admin email/password and domain, optional SEN3_LICENSE_KEY. shellcheck clean.
