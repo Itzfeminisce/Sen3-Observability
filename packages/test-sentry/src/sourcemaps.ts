@@ -356,9 +356,7 @@ export async function testSourceMaps(
   } as any);
   console.log(`[testSourceMaps] Event sent: ${eventId}`);
   console.log('[testSourceMaps]');
-  console.log(
-    '[testSourceMaps] Open the Sen3 dashboard and find this issue.',
-  );
+  console.log('[testSourceMaps] Open the Sen3 dashboard and find this issue.');
   console.log('[testSourceMaps] The stack frame should show:');
   console.log(`[testSourceMaps]   ${SOURCE_FILE}:1  getUser`);
   console.log('[testSourceMaps] instead of:');
