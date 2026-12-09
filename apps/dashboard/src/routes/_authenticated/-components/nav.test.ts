@@ -37,7 +37,7 @@ describe('the workspace settings', () => {
     ).toEqual([
       ['groupAccess', ['team', 'roles', 'apiTokens']],
       ['groupConnections', ['integrations', 'plugins', 'mcp']],
-      ['groupSystem', ['storage', 'instance']],
+      ['groupSystem', ['storage', 'license', 'instance']],
     ]);
   });
 
