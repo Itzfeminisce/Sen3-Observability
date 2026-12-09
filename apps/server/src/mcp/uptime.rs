@@ -95,6 +95,7 @@ impl RustrakMcp {
         reply(async {
             uptime::create_uptime_monitor(
                 self.pool(),
+                self.license(),
                 web::Path::from(a.project_id),
                 Ok(web::Json(a.rest)),
                 self.actor(),

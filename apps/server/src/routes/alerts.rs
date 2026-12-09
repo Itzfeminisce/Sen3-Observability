@@ -17,6 +17,8 @@ use crate::models::{
     IssueInfo, ProjectInfo, ProviderType, SlackRoutingOverride, UpdateAlertIntegration,
     UpdateAlertRule, WebhookRoutingOverride,
 };
+use crate::routes::plus;
+use crate::services::license::{Feature, License};
 use crate::services::notification::webhook::validate_headers;
 use crate::services::{AlertService, ProjectService, create_dispatcher};
 
@@ -203,10 +205,16 @@ pub async fn list_channels(pool: web::Data<DbPool>, actor: ApiActor) -> AppResul
 pub async fn create_channel(
     pool: web::Data<DbPool>,
     config: web::Data<Config>,
+    license: web::Data<License>,
     actor: ApiActor,
     body: web::Json<CreateAlertIntegration>,
 ) -> AppResult<HttpResponse> {
     actor.require(Resource::Integrations, Action::Create, None)?;
+    if body.provider_type != ProviderType::Email
+        && let Some(refused) = plus::refuse(&license, Feature::Alerts)
+    {
+        return Ok(refused);
+    }
     let channel =
         AlertService::create_channel(pool.get_ref(), &config.smtp, body.into_inner()).await?;
     Ok(HttpResponse::Created().json(channel_for(&actor, &channel)))
@@ -254,18 +262,21 @@ pub async fn get_channel(
 pub async fn update_channel(
     pool: web::Data<DbPool>,
     config: web::Data<Config>,
+    license: web::Data<License>,
     actor: ApiActor,
     path: web::Path<i32>,
     body: web::Json<UpdateAlertIntegration>,
 ) -> AppResult<HttpResponse> {
     actor.require(Resource::Integrations, Action::Update, None)?;
-    let channel = AlertService::update_channel(
-        pool.get_ref(),
-        &config.smtp,
-        path.into_inner(),
-        body.into_inner(),
-    )
-    .await?;
+    let id = path.into_inner();
+    let current = AlertService::get_channel(pool.get_ref(), id).await?;
+    if current.provider_type != ProviderType::Email
+        && let Some(refused) = plus::refuse(&license, Feature::Alerts)
+    {
+        return Ok(refused);
+    }
+    let channel =
+        AlertService::update_channel(pool.get_ref(), &config.smtp, id, body.into_inner()).await?;
     Ok(HttpResponse::Ok().json(channel_to_safe_json(&channel)))
 }
 

@@ -19,6 +19,7 @@ pub mod oauth;
 pub mod otlp;
 pub mod period;
 pub mod plugins;
+pub mod plus;
 pub mod projects;
 pub mod releases;
 pub mod roles;

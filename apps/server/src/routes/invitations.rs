@@ -9,7 +9,9 @@ use crate::db::DbPool;
 use crate::error::{AppError, AppResult, FieldErrorCode};
 use crate::models::rbac::{Action, Resource};
 use crate::models::{CreateInvitation, Invitation, InvitationResponse, Role, UserRole};
+use crate::routes::plus;
 use crate::services::invitation_email::{EmailStatusResponse, InvitationMailer};
+use crate::services::license::{Feature, License};
 use crate::services::{InvitationService, RoleService};
 
 #[cfg(feature = "openapi")]
@@ -77,11 +79,15 @@ fn may_hold_token(actor: &ApiActor, roles: &[Role], invitation: &Invitation) -> 
 /// be shared by hand or the email resent.
 pub async fn create_invitation(
     pool: web::Data<DbPool>,
+    license: web::Data<License>,
     actor: ApiActor,
     config: web::Data<Config>,
     body: web::Json<CreateInvitation>,
 ) -> AppResult<HttpResponse> {
     actor.require(Resource::Invitations, Action::Create, None)?;
+    if let Some(refused) = plus::refuse(&license, Feature::Team) {
+        return Ok(refused);
+    }
 
     let inviter = actor.require_user()?;
     let input = body.into_inner();

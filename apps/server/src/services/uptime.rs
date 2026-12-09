@@ -408,13 +408,27 @@ impl UptimeService {
     pub async fn run_due<F, Fut>(
         pool: &DbPool,
         now: DateTime<Utc>,
+        report: F,
+    ) -> AppResult<(usize, usize)>
+    where
+        F: FnMut(UptimeFailure) -> Fut,
+        Fut: std::future::Future<Output = ()>,
+    {
+        Self::run_due_only(pool, now, None, report).await
+    }
+
+    /// [`Self::run_due`] over the monitor `only` alone (the rest are paused).
+    pub async fn run_due_only<F, Fut>(
+        pool: &DbPool,
+        now: DateTime<Utc>,
+        only: Option<Uuid>,
         mut report: F,
     ) -> AppResult<(usize, usize)>
     where
         F: FnMut(UptimeFailure) -> Fut,
         Fut: std::future::Future<Output = ()>,
     {
-        let due = sqlx::query_as::<_, DueRow>(
+        let mut due = sqlx::query_as::<_, DueRow>(
             r#"
             SELECT id, project_id, environment, config, next_check_at
             FROM uptime_monitors
@@ -424,6 +438,7 @@ impl UptimeService {
         .bind(now)
         .fetch_all(pool)
         .await?;
+        due.retain(|monitor| only.is_none_or(|id| id == monitor.id));
         // The probes run in their own task and hand their results over a
         // channel: recording and reporting one never pauses the others,
         // whose timers would otherwise expire unpolled as false timeouts.

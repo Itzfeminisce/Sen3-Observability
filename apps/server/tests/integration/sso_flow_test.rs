@@ -551,6 +551,7 @@ async fn test_startup_survives_a_provider_that_cannot_be_reached() {
     let state = rustrak::app::AppState::build(config, db.pool.clone())
         .await
         .expect("a configured but unreachable provider must not fail startup");
+    let _ = state.license.start_trial().await;
     // What main does next: start discovery, which is failing here, and carry
     // on serving.
     state.spawn_oidc_discovery();

@@ -146,6 +146,31 @@ pub struct QuotaRows {
     pub projects: HashMap<i32, ProjectQuotaRow>,
 }
 
+impl QuotaRows {
+    /// Counts every project against the operator's limits alone.
+    pub fn ignore_own_limits(&mut self) {
+        for row in self.projects.values_mut() {
+            row.rate_limit_per_minute = None;
+            row.rate_limit_per_hour = None;
+        }
+    }
+}
+
+/// `project` as the quota sees it: with its own limits only when `own_limits`
+/// (Plus), else under the operator's alone.
+pub fn quota_project(project: &Project, own_limits: bool) -> std::borrow::Cow<'_, Project> {
+    if own_limits
+        || (project.rate_limit_per_minute.is_none() && project.rate_limit_per_hour.is_none())
+    {
+        return std::borrow::Cow::Borrowed(project);
+    }
+    std::borrow::Cow::Owned(Project {
+        rate_limit_per_minute: None,
+        rate_limit_per_hour: None,
+        ..project.clone()
+    })
+}
+
 #[derive(Debug, sqlx::FromRow)]
 pub struct ProjectQuotaRow {
     #[sqlx(flatten)]

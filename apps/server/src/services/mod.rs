@@ -22,6 +22,7 @@ pub mod mail;
 pub mod message_normalization;
 pub mod metric_monitor;
 pub mod monitor;
+pub mod monitor_quota;
 pub mod n_plus_one;
 pub mod native;
 pub mod notification;

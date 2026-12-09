@@ -61,6 +61,7 @@ mod plugin_sdk_test;
 mod plugin_settings_test;
 mod plugin_storage_test;
 mod plugin_tasks_test;
+mod plus_gates_test;
 mod products_test;
 mod project_delete_test;
 mod projects_api_test;

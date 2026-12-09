@@ -21,7 +21,7 @@
 
 ## Tasks
 - [x] T1 opus: server license core (specs/T1-license-core.md)
-- [ ] T2 sonnet: server gates for the 9 features (specs/T2-gates.md)
+- [x] T2 sonnet: server gates for the 9 features (specs/T2-gates.md)
 - [ ] T3 sonnet: client + Settings > License page, 15 License* frames (specs/T3-license-page.md)
 - [ ] T4 sonnet: Plus chip, popover, trial bar, sidebar chip, Locked* frames (specs/T4-locked-ui.md)
 - [x] T5 opus: Pages Function license proxy (specs/T5-proxy.md)
@@ -34,3 +34,4 @@
 - T1 fix: only invalid_key/key_in_use/limit 4xx reject (else Unreachable); re-entered held key validates; grace starts at min(expiry, now); env key change deactivates the old seat in load; LicenseRow Debug shows key_hint only.
 - T5: apps/docs/functions/api/license/[action].ts over pure functions/_license/proxy.ts (node:test); Creem 404/400 invalid_key, activate 403 key_in_use, outages 502; portal walks the product's subscribers (Creem has no license-to-customer lookup, 45-subrequest cap); no per-IP limit (Pages has no rate limiting binding).
 - T6 fix: install.sh single-quotes .env values, rejects ' and newline, idempotent re-run, http://localhost site, stty trap, Caddy gets only DOMAIN; --mt AA; removed unused landing components (features, hero, sdks, dsn-diff, feature, product, deploy, flow, showcase, scaled, code, controls, static-bars, deploy-shot).
+- T2: 402 gates on the 9 features (routes/plus.rs `refuse`, also reached by MCP); free tier runs only the oldest monitor (services/monitor_quota.rs, computed per tick, no migration); alerts, quotas and metric evaluation check the license at delivery; tests/common `state` starts a trial, `free_state` does not.

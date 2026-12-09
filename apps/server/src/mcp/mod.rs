@@ -89,6 +89,7 @@ pub struct RustrakMcp {
     plugins: web::Data<crate::plugins::host::PluginHost>,
     processors: web::Data<Processors>,
     oidc: web::Data<OidcState>,
+    license: web::Data<crate::services::license::License>,
 }
 
 #[tool_handler(router = TOOLS.clone())]
@@ -149,7 +150,15 @@ impl RustrakMcp {
                 .app_data::<web::Data<OidcState>>()
                 .cloned()
                 .ok_or_else(|| missing("SSO state"))?,
+            license: req
+                .app_data::<web::Data<crate::services::license::License>>()
+                .cloned()
+                .ok_or_else(|| missing("License"))?,
         })
+    }
+
+    fn license(&self) -> web::Data<crate::services::license::License> {
+        self.license.clone()
     }
 
     fn oidc(&self) -> web::Data<OidcState> {

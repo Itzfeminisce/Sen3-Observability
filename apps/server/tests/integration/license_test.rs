@@ -87,7 +87,7 @@ async fn a_new_install_is_free_and_starts_its_trial_once() {
     let db = TestDb::new().await;
     let (url, calls) = fake_proxy().await;
     let token = create_test_token(&db.pool).await;
-    let app = crate::common::app_with_config(&db.pool, config(&url)).await;
+    let app = crate::common::free_app_with_config(&db.pool, config(&url)).await;
 
     let (status, body) = send(&app, test::TestRequest::get().uri("/api/license"), &token).await;
     assert_eq!(status, 200);
@@ -122,7 +122,7 @@ async fn a_key_is_activated_shown_as_a_hint_and_released() {
     let db = TestDb::new().await;
     let (url, calls) = fake_proxy().await;
     let token = create_test_token(&db.pool).await;
-    let app = crate::common::app_with_config(&db.pool, config(&url)).await;
+    let app = crate::common::free_app_with_config(&db.pool, config(&url)).await;
     let post_key = |key: &str| {
         test::TestRequest::post()
             .uri("/api/license/key")
@@ -196,7 +196,7 @@ async fn a_server_key_wins_and_cannot_be_changed_in_the_app() {
     let db = TestDb::new().await;
     let (url, calls) = fake_proxy().await;
     let token = create_test_token(&db.pool).await;
-    let state = crate::common::state(
+    let state = crate::common::free_state(
         &db.pool,
         Config {
             license_key: Some(Secret(GOOD.to_string())),
@@ -233,7 +233,7 @@ async fn a_server_key_wins_and_cannot_be_changed_in_the_app() {
 
     // Without the variable the server key goes with the next start, and
     // releases its seat.
-    let state = crate::common::state(&db.pool, config(&url)).await;
+    let state = crate::common::free_state(&db.pool, config(&url)).await;
     assert_eq!(
         state.license.view().source,
         rustrak::services::license::Source::None
@@ -251,7 +251,7 @@ async fn a_server_key_wins_and_cannot_be_changed_in_the_app() {
 async fn the_gate_answers_402_until_plus_is_on() {
     let db = TestDb::new().await;
     let (url, _) = fake_proxy().await;
-    let state = crate::common::state(&db.pool, config(&url)).await;
+    let state = crate::common::free_state(&db.pool, config(&url)).await;
     let app = test::init_service(
         App::new().app_data(state.license.clone()).service(
             web::resource("/gated")

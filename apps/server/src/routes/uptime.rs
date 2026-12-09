@@ -9,6 +9,9 @@ use crate::models::uptime::{CreateUptimeMonitor, UpdateUptimeMonitor};
 #[cfg(feature = "openapi")]
 use crate::models::uptime::{UptimeCheckResponse, UptimeMonitorResponse};
 use crate::pagination::OffsetPaginatedResponse;
+use crate::routes::plus;
+use crate::services::license::{Feature, License};
+use crate::services::monitor_quota;
 use crate::services::uptime::UptimeService;
 
 /// Query parameters for listing a monitor's checks.
@@ -76,12 +79,18 @@ pub async fn list_uptime_monitors(
 ))]
 pub async fn create_uptime_monitor(
     pool: web::Data<DbPool>,
+    license: web::Data<License>,
     path: web::Path<i32>,
     body: AppResult<web::Json<CreateUptimeMonitor>>,
     actor: ApiActor,
 ) -> AppResult<HttpResponse> {
     let project_id = path.into_inner();
     actor.require(Resource::Uptime, Action::Create, Some(project_id))?;
+    if monitor_quota::total(&pool).await? >= monitor_quota::FREE_MONITORS
+        && let Some(refused) = plus::refuse(&license, Feature::Monitors)
+    {
+        return Ok(refused);
+    }
     let monitor = UptimeService::create(&pool, project_id, body?.into_inner()).await?;
     Ok(HttpResponse::Created().json(monitor))
 }

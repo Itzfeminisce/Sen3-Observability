@@ -117,12 +117,18 @@ impl AppState {
         let plugin_events = crate::plugins::events::PluginEvents::new(
             config.public_dashboard_url().map(str::to_string),
         );
+        let license = Arc::new(
+            License::load(pool.clone(), &config)
+                .await
+                .map_err(|e| std::io::Error::other(format!("License error: {e}")))?,
+        );
         let processors = Processors::new(
             &config,
             Arc::clone(&sourcemap_provider),
             session_aggregator.clone(),
         )
-        .with_plugin_events(plugin_events.clone());
+        .with_plugin_events(plugin_events.clone())
+        .with_license(Arc::clone(&license));
         // A backlog a previous process left in the spool is pending from the
         // first request on; the recovery worker digests it later. Only file
         // names are read: the filter sees each event's identity before its
@@ -154,10 +160,6 @@ impl AppState {
             config.plugin_registry_keys.clone(),
         );
 
-        let license = License::load(pool.clone(), &config)
-            .await
-            .map_err(|e| std::io::Error::other(format!("License error: {e}")))?;
-
         #[cfg(feature = "openapi")]
         let openapi = <crate::openapi::ApiDoc as utoipa::OpenApi>::openapi();
 
@@ -183,7 +185,7 @@ impl AppState {
             plugins,
             registry: web::Data::new(registry),
             forwarder: web::Data::new(Default::default()),
-            license: web::Data::new(license),
+            license: web::Data::from(license),
             dashboard,
         })
     }
@@ -263,9 +265,18 @@ impl AppState {
 
         // One tick a minute, the granularity of every schedule.
         let scheduler = Arc::new(Scheduler::new(vec![
-            Arc::new(MonitorSweepJob::new(self.processors.clone().into_inner())),
-            Arc::new(MetricMonitorJob::new(self.processors.clone().into_inner())),
-            Arc::new(UptimeCheckJob::new(self.processors.clone().into_inner())),
+            Arc::new(
+                MonitorSweepJob::new(self.processors.clone().into_inner())
+                    .with_license(self.license.clone().into_inner()),
+            ),
+            Arc::new(
+                MetricMonitorJob::new(self.processors.clone().into_inner())
+                    .with_license(self.license.clone().into_inner()),
+            ),
+            Arc::new(
+                UptimeCheckJob::new(self.processors.clone().into_inner())
+                    .with_license(self.license.clone().into_inner()),
+            ),
             Arc::new(PluginTasksJob::new(self.plugins.clone().into_inner())),
             Arc::new(SessionPurgeJob),
             Arc::new(PayloadDictionaryJob),
@@ -339,15 +350,18 @@ impl AppState {
         supervise("alert retries", {
             let pool = pool.clone();
             let smtp = self.config.smtp.clone();
+            let plus = Some(self.license.clone().into_inner());
             move || {
                 let pool = pool.clone();
                 let smtp = smtp.clone();
+                let plus = plus.clone();
                 async move {
                     loop {
-                        if let Err(e) = AlertService::process_retry_queue(
+                        if let Err(e) = AlertService::process_retry_queue_with(
                             &pool,
                             &smtp,
                             crate::services::alert::MAX_ALERT_RETRIES,
+                            &plus,
                         )
                         .await
                         {

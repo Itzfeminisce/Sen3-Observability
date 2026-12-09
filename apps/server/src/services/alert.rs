@@ -17,6 +17,7 @@ use crate::models::{
     AlertRuleChannelInput, AlertRuleResponse, AlertType, CreateAlertIntegration, CreateAlertRule,
     Issue, IssueInfo, Project, ProjectInfo, UpdateAlertIntegration, UpdateAlertRule,
 };
+use crate::services::license::{Feature, License};
 use crate::services::notification::create_dispatcher;
 
 fn event_alert_id(project_id: i32, event_id: Uuid, alert_type: &AlertType) -> String {
@@ -31,6 +32,18 @@ pub struct EventFacts<'a> {
 }
 
 pub struct AlertService;
+
+/// The license a delivery checks; `None` delivers everywhere.
+pub type Plus = Option<std::sync::Arc<License>>;
+
+/// Whether a channel of `provider` may be delivered to: Slack and webhooks
+/// need Plus, email is free.
+fn plus_allows(plus: &Plus, provider: crate::models::ProviderType) -> bool {
+    matches!(provider, crate::models::ProviderType::Email)
+        || plus
+            .as_ref()
+            .is_none_or(|license| license.require(Feature::Alerts).is_ok())
+}
 
 /// The alert types each project has an enabled rule for, so a digest skips
 /// the rules query for a project with none. The rows themselves are still
@@ -561,6 +574,34 @@ impl AlertService {
         dashboard_url: &str,
         smtp: &SmtpSettings,
     ) -> AppResult<()> {
+        Self::trigger_event_alert_with(
+            pool,
+            project,
+            issue,
+            alert_type,
+            event_id,
+            facts,
+            dashboard_url,
+            smtp,
+            &None,
+        )
+        .await
+    }
+
+    /// [`Self::trigger_event_alert`] where `plus` decides whether Slack and
+    /// webhook channels are delivered to (email always is).
+    #[allow(clippy::too_many_arguments)]
+    pub async fn trigger_event_alert_with(
+        pool: &DbPool,
+        project: &Project,
+        issue: &Issue,
+        alert_type: AlertType,
+        event_id: Uuid,
+        facts: EventFacts<'_>,
+        dashboard_url: &str,
+        smtp: &SmtpSettings,
+        plus: &Plus,
+    ) -> AppResult<()> {
         let alert_id = event_alert_id(project.id, event_id, &alert_type);
         // Every enabled rule for this trigger. Rules are independent: each
         // has its own filters, cooldown and channels, and fires on its own.
@@ -600,6 +641,7 @@ impl AlertService {
                 &alert_id,
                 facts,
                 smtp,
+                plus,
             )
             .await
             {
@@ -623,6 +665,7 @@ impl AlertService {
         alert_id: &str,
         facts: EventFacts<'_>,
         smtp: &SmtpSettings,
+        plus: &Plus,
     ) -> AppResult<()> {
         let conditions = RuleConditions::from_stored(&rule.conditions);
         if !conditions.matches(
@@ -795,6 +838,7 @@ impl AlertService {
         // couples ingestion to delivery.
         let dispatch_pool = pool.clone();
         let smtp = smtp.clone();
+        let plus = plus.clone();
         tokio::spawn(async move {
             for (history_id, rule_channel) in history_ids {
                 if let Err(error) = Self::dispatch_history(
@@ -805,6 +849,7 @@ impl AlertService {
                     &payload,
                     &rule_channel,
                     MAX_ALERT_RETRIES,
+                    &plus,
                 )
                 .await
                 {
@@ -824,6 +869,7 @@ impl AlertService {
         history: &AlertHistory,
         rule_channel: &AlertRuleChannel,
         max_retries: i32,
+        plus: &Plus,
     ) -> AppResult<()> {
         let payload: AlertPayload = match serde_json::from_value(history.payload.clone()) {
             Ok(payload) => payload,
@@ -847,10 +893,12 @@ impl AlertService {
             &payload,
             rule_channel,
             max_retries,
+            plus,
         )
         .await
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn dispatch_history(
         pool: &DbPool,
         smtp: &SmtpSettings,
@@ -859,11 +907,12 @@ impl AlertService {
         payload: &AlertPayload,
         rule_channel: &AlertRuleChannel,
         max_retries: i32,
+        plus: &Plus,
     ) -> AppResult<()> {
         let integration = Self::get_channel(pool, rule_channel.integration_id).await?;
         // Disabled after the delivery was queued: nothing is sent, and the row
         // says so instead of claiming a delivery.
-        if !integration.is_enabled {
+        if !integration.is_enabled || !plus_allows(plus, integration.provider_type) {
             sqlx::query(
                 "UPDATE alert_history SET status = 'skipped', next_retry_at = NULL WHERE id = $1",
             )
@@ -1085,6 +1134,17 @@ impl AlertService {
         smtp: &SmtpSettings,
         max_retries: i32,
     ) -> AppResult<u32> {
+        Self::process_retry_queue_with(pool, smtp, max_retries, &None).await
+    }
+
+    /// [`Self::process_retry_queue`] under the same `plus` rule as
+    /// [`Self::trigger_event_alert_with`].
+    pub async fn process_retry_queue_with(
+        pool: &DbPool,
+        smtp: &SmtpSettings,
+        max_retries: i32,
+        plus: &Plus,
+    ) -> AppResult<u32> {
         let pending = Self::claim_due_retries(pool, max_retries, 100).await?;
 
         let mut processed = 0u32;
@@ -1134,7 +1194,8 @@ impl AlertService {
             };
 
             if let Err(e) =
-                Self::dispatch_existing_history(pool, smtp, &history, &channel, max_retries).await
+                Self::dispatch_existing_history(pool, smtp, &history, &channel, max_retries, plus)
+                    .await
             {
                 log::error!("Failed to retry alert history {}: {}", history.id, e);
             }

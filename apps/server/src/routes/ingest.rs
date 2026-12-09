@@ -179,7 +179,7 @@ fn refusal(
     processors.admit(pending.installation)?;
     let Some(exceeded) = RateLimitService::check_quota(
         &auth.installation_quota,
-        &auth.project,
+        &crate::services::rate_limit::quota_project(&auth.project, processors.errors.own_quotas()),
         &config.rate_limit,
         pending,
     ) else {

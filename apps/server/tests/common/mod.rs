@@ -60,8 +60,17 @@ pub fn config_with_ingest_dir(ingest_dir: &Path) -> Config {
     }
 }
 
-/// The server's shared state over a test database.
+/// The server's shared state over a test database, on a Plus trial so every
+/// feature is on; [`free_state`] is the install that has not started one.
 pub async fn state(pool: &DbPool, config: Config) -> AppState {
+    let state = free_state(pool, config).await;
+    // A second state over the same database finds its trial already running.
+    let _ = state.license.start_trial().await;
+    state
+}
+
+/// [`state`] on the free tier.
+pub async fn free_state(pool: &DbPool, config: Config) -> AppState {
     AppState::build(config, pool.clone())
         .await
         .expect("Failed to build the app state")
@@ -116,6 +125,15 @@ pub async fn app_with_config(
 ) -> impl Service<actix_http::Request, Response = ServiceResponse, Error = actix_web::Error> + use<>
 {
     app_with(&state(pool, config).await).await
+}
+
+/// [`app_with_config`] on the free tier.
+pub async fn free_app_with_config(
+    pool: &DbPool,
+    config: Config,
+) -> impl Service<actix_http::Request, Response = ServiceResponse, Error = actix_web::Error> + use<>
+{
+    app_with(&free_state(pool, config).await).await
 }
 
 /// The digest pipeline on its own, writing events under `ingest_dir`.

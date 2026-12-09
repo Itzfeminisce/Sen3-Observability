@@ -14,6 +14,8 @@ use crate::models::Role;
 use crate::models::rbac::{Action, Resource, Scope};
 use crate::models::{Permission, PersonalAccess, PluginGrant, RoleAssignment, grants_of};
 use crate::plugins::host::PluginHost;
+use crate::routes::plus;
+use crate::services::license::{Feature, License};
 use crate::services::role::{beyond_your_own, check_supported};
 use crate::services::{RoleService, UsersService};
 
@@ -295,10 +297,14 @@ pub async fn list_roles(pool: web::Data<DbPool>, actor: ApiActor) -> AppResult<H
 pub async fn create_role(
     pool: web::Data<DbPool>,
     host: web::Data<PluginHost>,
+    license: web::Data<License>,
     actor: ApiActor,
     body: web::Json<RoleInput>,
 ) -> AppResult<HttpResponse> {
     actor.require(Resource::Roles, Action::Create, None)?;
+    if let Some(refused) = plus::refuse(&license, Feature::Roles) {
+        return Ok(refused);
+    }
     validate(&body.name)?;
     let b = body.into_inner();
     check_supported(&b.permissions)?;
@@ -345,11 +351,15 @@ pub async fn create_role(
 pub async fn update_role(
     pool: web::Data<DbPool>,
     host: web::Data<PluginHost>,
+    license: web::Data<License>,
     actor: ApiActor,
     path: web::Path<i32>,
     body: web::Json<RoleInput>,
 ) -> AppResult<HttpResponse> {
     actor.require(Resource::Roles, Action::Update, None)?;
+    if let Some(refused) = plus::refuse(&license, Feature::Roles) {
+        return Ok(refused);
+    }
     validate(&body.name)?;
     let id = path.into_inner();
     let current = RoleService::get(pool.get_ref(), id).await?;

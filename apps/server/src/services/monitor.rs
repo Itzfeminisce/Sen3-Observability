@@ -219,6 +219,16 @@ impl MonitorService {
         events: &PluginEvents,
         now: DateTime<Utc>,
     ) -> AppResult<Vec<MonitorFailure>> {
+        Self::sweep_only(pool, events, now, None).await
+    }
+
+    /// [`Self::sweep`] over the monitor `only` alone (the rest are paused).
+    pub async fn sweep_only(
+        pool: &DbPool,
+        events: &PluginEvents,
+        now: DateTime<Utc>,
+        only: Option<Uuid>,
+    ) -> AppResult<Vec<MonitorFailure>> {
         let now = now.duration_trunc(Duration::minutes(1)).unwrap_or(now);
         let mut failures = Vec::new();
 
@@ -237,6 +247,9 @@ impl MonitorService {
         // mid-sweep) is logged and skipped instead of dropping the reports of
         // those already committed.
         for (env_id, monitor_id, project_id) in due {
+            if only.is_some_and(|id| id != monitor_id) {
+                continue;
+            }
             match sweep_missed(pool, events, project_id, env_id, monitor_id, now).await {
                 Ok(found) => failures.extend(found),
                 Err(e) => log::error!("Monitor sweep skipped environment {env_id}: {e}"),
@@ -254,6 +267,9 @@ impl MonitorService {
         .fetch_all(pool)
         .await?;
         for (checkin_id, monitor_id, env_id, project_id) in open {
+            if only.is_some_and(|id| id != monitor_id) {
+                continue;
+            }
             match sweep_timeout(
                 pool, events, project_id, checkin_id, monitor_id, env_id, now,
             )

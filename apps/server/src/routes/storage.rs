@@ -20,8 +20,10 @@ use crate::models::{
     CleanupRequest, CleanupState, RetentionResponse, RetentionRun, RetentionSettings,
 };
 use crate::plugins::host::PluginHost;
+use crate::routes::plus;
 use crate::scheduler::engine::{JobRunStatus, Scheduler};
 use crate::scheduler::jobs::StorageCleanupJob;
+use crate::services::license::{Feature, License};
 use crate::services::sourcemap_store::SourceMapStore;
 use crate::services::{CleanupJob, StorageService};
 
@@ -318,6 +320,38 @@ pub async fn get_retention(
     Ok(HttpResponse::Ok().json(retention))
 }
 
+/// Days the free tier keeps data at most.
+const FREE_RETENTION_DAYS: i64 = 30;
+
+/// Whether `settings` keep any kind longer than the free tier (forever
+/// included), for the defaults or any project.
+fn keeps_beyond_free(settings: &RetentionSettings) -> bool {
+    let beyond = |days: Option<i64>| days.is_none_or(|d| d > FREE_RETENTION_DAYS);
+    let w = &settings.defaults;
+    [
+        w.events_days,
+        w.transactions_days,
+        w.logs_days,
+        w.metrics_days,
+        w.uptime_days,
+        w.crons_days,
+    ]
+    .into_iter()
+    .any(beyond)
+        || settings.overrides.iter().any(|o| {
+            [
+                o.events_days,
+                o.transactions_days,
+                o.logs_days,
+                o.metrics_days,
+                o.uptime_days,
+                o.crons_days,
+            ]
+            .into_iter()
+            .any(beyond)
+        })
+}
+
 /// Updates the retention settings; the next cleanup is scheduled at once.
 #[cfg_attr(feature = "openapi", utoipa::path(
     put,
@@ -336,12 +370,18 @@ pub async fn get_retention(
 pub async fn update_retention(
     pool: web::Data<DbPool>,
     job: web::Data<CleanupJob>,
+    license: web::Data<License>,
     actor: ApiActor,
     body: web::Json<RetentionSettings>,
 ) -> AppResult<HttpResponse> {
     actor.require(Resource::Storage, Action::Update, None)?;
     let settings = body.into_inner();
     settings.validate()?;
+    if keeps_beyond_free(&settings)
+        && let Some(refused) = plus::refuse(&license, Feature::Retention)
+    {
+        return Ok(refused);
+    }
     let settings =
         serde_json::to_value(&settings).map_err(|e| AppError::Internal(e.to_string()))?;
     Scheduler::save_settings(
@@ -554,4 +594,46 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             )
             .route("/source-maps/gc", web::post().to(gc_source_maps)),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::{ProjectRetention, RetentionWindows};
+
+    fn month() -> RetentionWindows {
+        let days = Some(30);
+        RetentionWindows {
+            events_days: days,
+            transactions_days: days,
+            logs_days: days,
+            metrics_days: days,
+            uptime_days: days,
+            crons_days: days,
+        }
+    }
+
+    #[test]
+    fn only_thirty_days_or_less_is_free() {
+        let mut settings = RetentionSettings {
+            defaults: month(),
+            ..Default::default()
+        };
+        assert!(!keeps_beyond_free(&settings));
+        settings.defaults.logs_days = Some(31);
+        assert!(keeps_beyond_free(&settings));
+        settings.defaults.logs_days = None;
+        assert!(keeps_beyond_free(&settings), "forever");
+        settings.defaults = month();
+        settings.overrides.push(ProjectRetention {
+            project_id: 1,
+            events_days: Some(90),
+            transactions_days: Some(1),
+            logs_days: Some(1),
+            metrics_days: Some(1),
+            uptime_days: Some(1),
+            crons_days: Some(1),
+        });
+        assert!(keeps_beyond_free(&settings), "a project override");
+    }
 }

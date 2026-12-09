@@ -8,6 +8,8 @@ use crate::error::AppResult;
 use crate::models::metric_monitor::MetricMonitor;
 use crate::models::metric_monitor::MetricMonitorInput;
 use crate::models::rbac::{Action, Resource};
+use crate::routes::plus;
+use crate::services::license::{Feature, License};
 use crate::services::metric_monitor::MetricMonitorService;
 
 #[cfg(feature = "openapi")]
@@ -94,6 +96,7 @@ pub async fn get_metric_monitor(
 /// Crossing it opens an issue.
 pub async fn create_metric_monitor(
     pool: web::Data<DbPool>,
+    license: web::Data<License>,
     path: web::Path<i32>,
     // Before the body: an anonymous caller is a 401, not a 400 on its JSON.
     actor: ApiActor,
@@ -101,6 +104,9 @@ pub async fn create_metric_monitor(
 ) -> AppResult<HttpResponse> {
     let project_id = path.into_inner();
     actor.require(Resource::Monitors, Action::Create, Some(project_id))?;
+    if let Some(refused) = plus::refuse(&license, Feature::MetricMonitors) {
+        return Ok(refused);
+    }
     // A monitor reads its metric and shows its value.
     actor.require(Resource::Metrics, Action::Read, Some(project_id))?;
     let input = body.into_inner().validate()?;
@@ -133,6 +139,7 @@ pub async fn create_metric_monitor(
 /// its next evaluation.
 pub async fn update_metric_monitor(
     pool: web::Data<DbPool>,
+    license: web::Data<License>,
     path: web::Path<(i32, Uuid)>,
     // Before the body: an anonymous caller is a 401, not a 400 on its JSON.
     actor: ApiActor,
@@ -140,6 +147,9 @@ pub async fn update_metric_monitor(
 ) -> AppResult<HttpResponse> {
     let (project_id, id) = path.into_inner();
     actor.require(Resource::Monitors, Action::Update, Some(project_id))?;
+    if let Some(refused) = plus::refuse(&license, Feature::MetricMonitors) {
+        return Ok(refused);
+    }
     // A monitor reads its metric and shows its value.
     actor.require(Resource::Metrics, Action::Read, Some(project_id))?;
     let input = body.into_inner().validate()?;

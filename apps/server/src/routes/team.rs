@@ -9,6 +9,8 @@ use crate::db::DbPool;
 use crate::error::{AppError, AppResult, FieldErrorCode};
 use crate::models::rbac::{Action, Resource};
 use crate::models::{User, UserRole};
+use crate::routes::plus;
+use crate::services::license::{Feature, License};
 use crate::services::{TwoFactorService, UsersService};
 
 #[cfg(feature = "openapi")]
@@ -119,10 +121,14 @@ pub struct CreateTeamUser {
 pub async fn create_user(
     pool: web::Data<DbPool>,
     oidc: web::Data<OidcState>,
+    license: web::Data<License>,
     actor: ApiActor,
     body: web::Json<CreateTeamUser>,
 ) -> AppResult<HttpResponse> {
     actor.require(Resource::Users, Action::Create, None)?;
+    if let Some(refused) = plus::refuse(&license, Feature::Sso) {
+        return Ok(refused);
+    }
 
     let role = UserRole::parse(&body.role).ok_or_else(|| {
         AppError::Validation(format!("Invalid role: {}", body.role))

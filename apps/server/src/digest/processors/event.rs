@@ -167,6 +167,8 @@ pub struct ErrorProcessor {
     dashboard_url: String,
     /// The SMTP fallback of email alert integrations.
     smtp: SmtpSettings,
+    /// What decides whether Slack and webhook alerts are delivered.
+    pub(crate) plus: crate::services::alert::Plus,
     /// Which projects have alert rules, so most digests skip that query.
     alert_rules: Arc<AlertRuleCache>,
     /// Where an issue's lifecycle is published for plugins.
@@ -260,6 +262,7 @@ impl ErrorProcessor {
             reported_skips: Default::default(),
             dashboard_url: config.dashboard_url(),
             smtp: config.smtp.clone(),
+            plus: None,
             alert_rules: Arc::default(),
             plugin_events: Default::default(),
             #[cfg(feature = "sqlite")]
@@ -293,6 +296,15 @@ impl ErrorProcessor {
     }
 
     /// The commit gate; see `Processors::processing_slot`.
+    /// Whether a project's own rate limits count (Plus); else only the operator's.
+    pub(crate) fn own_quotas(&self) -> bool {
+        self.plus.as_ref().is_none_or(|license| {
+            license
+                .require(crate::services::license::Feature::Quotas)
+                .is_ok()
+        })
+    }
+
     pub(crate) fn commit_gate(&self) -> &Arc<tokio::sync::Semaphore> {
         &self.commit_gate
     }
@@ -594,7 +606,7 @@ impl ErrorProcessor {
         // Its writes go through the pool: in turn with the committer's.
         #[cfg(feature = "sqlite")]
         let _turn = self.write_turn().await;
-        AlertService::trigger_event_alert(
+        AlertService::trigger_event_alert_with(
             pool,
             project,
             issue,
@@ -603,6 +615,7 @@ impl ErrorProcessor {
             facts,
             &self.dashboard_url,
             &self.smtp,
+            &self.plus,
         )
         .await
     }
@@ -1033,7 +1046,7 @@ impl ErrorProcessor {
         if occurrence.is_none()
             && RateLimitService::check_quota(
                 &installation_quota,
-                &project,
+                &crate::services::rate_limit::quota_project(&project, self.own_quotas()),
                 &self.rate_limit_config,
                 Default::default(),
             )
@@ -1284,7 +1297,14 @@ impl ErrorProcessor {
             }
             #[cfg(feature = "sqlite")]
             let _turn = self.write_slot.lock().await;
-            commit_batch_once(conn, batch, &self.rate_limit_config, &self.plugin_events).await
+            commit_batch_once(
+                conn,
+                batch,
+                &self.rate_limit_config,
+                &self.plugin_events,
+                self.own_quotas(),
+            )
+            .await
         }
         .await;
         if let Err(e) = &result {
