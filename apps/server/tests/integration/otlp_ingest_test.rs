@@ -1,10 +1,10 @@
 //! OTLP/HTTP JSON traces, as Effect's `OtlpTracer` sends them, through
 //! `POST /api/{project_id}/otlp/v1/traces` to Performance and the Agents page.
 
-use crate::common::{create_ingest_project, create_test_token, TestDb};
+use crate::common::{TestDb, create_ingest_project, create_test_token};
 use actix_web::test;
 use rustrak::db::DbPool;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 const TRACE: &str = "4bf92f3577b34da6a3ce929d0e0e4736";
 const ROOT: &str = "00f067aa0ba902b7";

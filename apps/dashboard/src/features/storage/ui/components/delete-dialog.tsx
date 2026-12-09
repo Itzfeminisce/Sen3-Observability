@@ -22,7 +22,6 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { useTranslations } from 'use-intl';
 import { storageMutations } from '@/features/storage/api/mutations';
 import { storageQueries } from '@/features/storage/api/queries';
 import {
@@ -32,9 +31,11 @@ import {
   KINDS,
   type Kind,
   pluginRowBytes,
+  REMOVED_FIELD,
   removedParts,
 } from '@/features/storage/model/retention';
 import { ApiError } from '@/shared/api/query';
+import { useTranslations } from '@/shared/i18n/use-translations';
 import { formatBytes } from '@/shared/lib/utils';
 import { ImpactLine } from './impact-line';
 import { PluginsLoadFailed } from './storage-plugins';
@@ -175,6 +176,9 @@ function Editor({
     include_events: kinds.includes('events'),
     include_transactions: kinds.includes('transactions'),
     include_logs: kinds.includes('logs'),
+    include_metrics: kinds.includes('metrics'),
+    include_uptime: kinds.includes('uptime'),
+    include_crons: kinds.includes('crons'),
     plugins,
   };
 
@@ -429,7 +433,8 @@ function whatGoes(
   const known = counts === null || counts === 'failed' ? null : counts;
   const maps = unused?.files_removed ?? 0;
   const rows = known
-    ? KINDS.reduce((sum, k) => sum + known[k], 0) + known.plugin_rows
+    ? KINDS.reduce((sum, k) => sum + known[REMOVED_FIELD[k]], 0) +
+      known.plugin_rows
     : 0;
   const parts = known ? removedParts({ ...known, source_maps: maps }, t) : [];
   const freed = unused?.bytes_freed ?? 0;

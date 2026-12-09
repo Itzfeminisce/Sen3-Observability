@@ -10,25 +10,37 @@
 //!     Ok(NoContent)
 //! }
 //!
+//! #[task("*/5 * * * *")]
+//! fn sweep(ctx: &Ctx) -> Result<()> {
+//!     ctx.db().execute("DELETE FROM hits WHERE created_at < unixepoch() - 86400", params![])?;
+//!     Ok(())
+//! }
+//!
 //! #[get("/count", requires = Perm::Stats.read())]
 //! fn count(ctx: &Ctx) -> Result<String> {
 //!     Ok(ctx.db().scalar::<i64>("SELECT count(*) FROM hits", params![])?.to_string())
 //! }
 //! ```
 //!
-//! Routes live in `src/server/routes/` and register themselves. The plugin's name,
+//! Routes live in `src/server/routes/`, scheduled tasks in `src/server/tasks/`,
+//! background jobs in `src/server/jobs/` and handlers of Rustrak's events in
+//! `src/server/events/`; all register themselves. The plugin's name,
 //! version, settings and permissions live in its `package.json` and
 //! `rustrak.config.ts`; `@rustrak/plugin` builds and
 //! packs it, deriving the rest of the manifest from this code.
 
 mod ctx;
 mod db;
+pub mod events;
+mod fetch;
 mod http;
+mod task;
 
 pub use ctx::Ctx;
 pub use db::{Db, DbError, ToValue, Value};
+pub use fetch::{Fetch, FetchError, Response};
 pub use http::{Body, Created, Error, IntoResponse, Json, NoContent, Query, Result};
-pub use rustrak_plugin_macros::{delete, get, patch, post, put};
+pub use rustrak_plugin_macros::{delete, get, job, on_event, patch, post, put, task};
 
 /// The plugin's `Settings` and `Perm`, generated from `rustrak.config.ts` by
 /// `rustrak-plugin build` into `.rustrak/plugin.rs`. One line in `lib.rs`.
@@ -52,8 +64,8 @@ macro_rules! params {
 
 pub mod prelude {
     pub use crate::{
-        Body, Created, Ctx, Error, IntoResponse, Json, NoContent, Query, Result, delete, get,
-        params, patch, post, put,
+        Body, Created, Ctx, Error, IntoResponse, Json, NoContent, Query, Result, delete, get, job,
+        on_event, params, patch, post, put, task,
     };
 }
 
@@ -70,7 +82,7 @@ pub mod __private {
             // A symlink to apps/server/wit, the one contract: `cargo package`
             // copies the file into the crate.
             path: "wit",
-            world: "plugin",
+            world: "plugin-with-events",
             pub_export_macro: true,
             export_macro_name: "export_plugin",
             default_bindings_module: "rustrak_plugin::__private::bindings",
@@ -123,12 +135,54 @@ pub mod __private {
 
     inventory::collect!(RouteDef);
 
+    /// A scheduled task, as `run-task` finds it by name. Its crontab is in
+    /// the `rustrak:tasks` custom section the macro writes beside it.
+    pub struct TaskDef {
+        pub name: &'static str,
+        pub run: fn(&crate::Ctx) -> crate::Result<()>,
+    }
+
+    inventory::collect!(TaskDef);
+
+    /// A background job, as `run-job` finds it by name. Its name is also in
+    /// the `rustrak:jobs` custom section, for Rustrak to check `enqueue`.
+    pub struct JobDef {
+        pub name: &'static str,
+        pub run: fn(&crate::Ctx) -> crate::Result<()>,
+    }
+
+    inventory::collect!(JobDef);
+
+    /// A core event's handler, as `on-events` finds it by kind. Its kind is
+    /// also in the `rustrak:events` custom section, for Rustrak to know
+    /// what to deliver.
+    pub struct EventDef {
+        pub kind: &'static str,
+        pub run: fn(&crate::Ctx) -> crate::Result<()>,
+    }
+
+    inventory::collect!(EventDef);
+
     /// The guest side of the world, exported below.
     pub struct Entry;
 
     impl bindings::Guest for Entry {
         fn handle_http(req: bindings::Request) -> bindings::Response {
             crate::http::dispatch(req)
+        }
+
+        fn run_task(name: String, scheduled_at: i64) -> Result<(), String> {
+            crate::task::run(&name, scheduled_at)
+        }
+
+        fn run_job(name: String, payload: String, project_id: Option<u64>) -> Result<(), String> {
+            crate::task::run_job(&name, payload, project_id)
+        }
+
+        fn on_events(
+            events: Vec<bindings::rustrak::plugin::events::Event>,
+        ) -> Vec<Result<(), String>> {
+            crate::task::on_events(events)
         }
     }
 }

@@ -10,12 +10,12 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { useTranslations } from 'use-intl';
 import {
   type AgeBucket,
   KINDS,
   type Kind,
 } from '@/features/storage/model/retention';
+import { useTranslations } from '@/shared/i18n/use-translations';
 import { formatBytes } from '@/shared/lib/utils';
 
 /** Fixed categorical slots, in order: the colour follows the kind. */
@@ -23,6 +23,9 @@ const COLOR: Record<Kind, string> = {
   events: 'var(--chart-1)',
   transactions: 'var(--chart-2)',
   logs: 'var(--chart-3)',
+  metrics: 'var(--chart-6)',
+  uptime: 'var(--chart-5)',
+  crons: 'var(--chart-4)',
 };
 
 const HEIGHT = 260;

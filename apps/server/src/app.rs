@@ -7,7 +7,7 @@ use std::time::Duration;
 use actix_session::SessionMiddleware;
 use actix_web::body::MessageBody;
 use actix_web::dev::{ServiceFactory, ServiceRequest, ServiceResponse};
-use actix_web::{middleware, web, App};
+use actix_web::{App, middleware, web};
 
 use crate::auth::{OidcService, OidcState};
 use crate::config::Config;
@@ -19,12 +19,13 @@ use crate::routes::dashboard::Dashboard;
 use crate::routes::metrics::MetricsEndpoint;
 use crate::scheduler::engine::Scheduler;
 use crate::scheduler::jobs::{
-    AutoResolveJob, MonitorSweepJob, PayloadDictionaryJob, SessionPurgeJob, StorageCleanupJob,
+    AutoResolveJob, MetricMonitorJob, MonitorSweepJob, PayloadDictionaryJob, PluginTasksJob,
+    SessionPurgeJob, StorageCleanupJob, UptimeCheckJob,
 };
 use crate::services::oauth::{ClientMetadataSource, HttpClientMetadata};
 use crate::services::sourcemap::{DbSourceMapProvider, SourceMapProvider};
 use crate::services::sourcemap_store::{LocalSourceMapStore, SourceMapStore};
-use crate::services::{AlertService, CleanupJob, LoginLimiter, ProjectDeletions};
+use crate::services::{AlertService, CleanupJob, LoginLimiter, ProjectDeletions, TwoFactorLimiter};
 use crate::telemetry::{self, Counters, Reporter, TelemetryStatus};
 use crate::workers::sourcemap_assembly::{AssemblyQueue, AssemblyWorker};
 use crate::workers::supervise;
@@ -49,6 +50,7 @@ pub struct AppState {
     pub cleanup_job: web::Data<CleanupJob>,
     pub project_deletions: web::Data<ProjectDeletions>,
     pub login_limiter: web::Data<LoginLimiter>,
+    pub two_factor_limiter: web::Data<TwoFactorLimiter>,
     pub telemetry_reporter: web::Data<Arc<Reporter>>,
     pub telemetry_status: web::Data<TelemetryStatus>,
     pub metrics: web::Data<MetricsEndpoint>,
@@ -57,6 +59,8 @@ pub struct AppState {
     pub plugins: web::Data<PluginHost>,
     /// The signed index of published plugins.
     pub registry: web::Data<crate::plugins::registry::Registry>,
+    /// Sends envelopes on to the Sentry a project names (#714).
+    pub forwarder: web::Data<crate::ingest::forward::Forwarder>,
     /// The compiled dashboard, if one was shipped alongside the binary.
     /// Detected once: `HttpServer::new` builds the app once per worker, and a
     /// directory appearing halfway through would split the server.
@@ -109,11 +113,15 @@ impl AppState {
             config.session_flush_interval_secs,
             config.session_cardinality_cap,
         );
+        let plugin_events = crate::plugins::events::PluginEvents::new(
+            config.public_dashboard_url().map(str::to_string),
+        );
         let processors = Processors::new(
             &config,
             Arc::clone(&sourcemap_provider),
             session_aggregator.clone(),
-        );
+        )
+        .with_plugin_events(plugin_events.clone());
         // A backlog a previous process left in the spool is pending from the
         // first request on; the recovery worker digests it later. Only file
         // names are read: the filter sees each event's identity before its
@@ -167,10 +175,10 @@ impl AppState {
             Counters::global(),
         );
 
-        let plugins = web::Data::new(PluginHost::new(
-            config.plugins_dir.clone(),
-            config.base_url(),
-        ));
+        let plugins = web::Data::new(
+            PluginHost::new(config.plugins_dir.clone(), config.base_url())
+                .with_events(plugin_events),
+        );
         let cleanup_job = web::Data::new(CleanupJob::new(plugins.clone().into_inner()));
         let registry = crate::plugins::registry::Registry::new(
             config.plugin_registry.clone(),
@@ -196,12 +204,14 @@ impl AppState {
             cleanup_job,
             project_deletions: web::Data::new(ProjectDeletions::default()),
             login_limiter: web::Data::new(LoginLimiter::default()),
+            two_factor_limiter: web::Data::new(TwoFactorLimiter::default()),
             telemetry_reporter: web::Data::new(telemetry_reporter),
             telemetry_status: web::Data::new(telemetry_status),
             metrics: web::Data::new(metrics),
             client_metadata: web::Data::new(Arc::new(HttpClientMetadata)),
             plugins,
             registry: web::Data::new(registry),
+            forwarder: web::Data::new(Default::default()),
             dashboard,
         })
     }
@@ -273,6 +283,9 @@ impl AppState {
         // One tick a minute, the granularity of every schedule.
         let scheduler = Arc::new(Scheduler::new(vec![
             Arc::new(MonitorSweepJob::new(self.processors.clone().into_inner())),
+            Arc::new(MetricMonitorJob::new(self.processors.clone().into_inner())),
+            Arc::new(UptimeCheckJob::new(self.processors.clone().into_inner())),
+            Arc::new(PluginTasksJob::new(self.plugins.clone().into_inner())),
             Arc::new(SessionPurgeJob),
             Arc::new(PayloadDictionaryJob),
             Arc::new(AutoResolveJob),
@@ -294,6 +307,48 @@ impl AppState {
                         if let Err(e) = scheduler.tick(&pool, chrono::Utc::now()).await {
                             log::error!("Scheduler tick failed: {:?}", e);
                         }
+                    }
+                }
+            }
+        });
+
+        // Plugins' queued jobs: run as soon as one is queued, and polled for
+        // the ones delayed or waiting to be tried again.
+        supervise("plugin jobs", {
+            let pool = pool.clone();
+            let plugins = self.plugins.clone().into_inner();
+            move || {
+                let pool = pool.clone();
+                let plugins = Arc::clone(&plugins);
+                async move {
+                    loop {
+                        match plugins.run_jobs(&pool, chrono::Utc::now()).await {
+                            // Some ran: more may have come due meanwhile.
+                            Ok(n) if n > 0 => continue,
+                            Ok(_) => {}
+                            Err(e) => log::error!("Plugin jobs failed: {e:?}"),
+                        }
+                        plugins.wait_for_jobs(Duration::from_secs(5)).await;
+                    }
+                }
+            }
+        });
+
+        // Rustrak's events, on their way to the plugins that take them.
+        supervise("plugin events", {
+            let pool = pool.clone();
+            let plugins = self.plugins.clone().into_inner();
+            move || {
+                let pool = pool.clone();
+                let plugins = Arc::clone(&plugins);
+                async move {
+                    loop {
+                        match plugins.deliver_events(&pool, chrono::Utc::now()).await {
+                            Ok(n) if n > 0 => continue,
+                            Ok(_) => {}
+                            Err(e) => log::error!("Plugin events failed: {e:?}"),
+                        }
+                        plugins.wait_for_events(Duration::from_secs(5)).await;
                     }
                 }
             }
@@ -351,10 +406,10 @@ impl AppState {
                 async move {
                     loop {
                         tokio::time::sleep(Duration::from_secs(1)).await;
-                        if let Err(e) = processors.errors.checkpoint_when_caught_up(&pool).await {
-                            if !processors.errors.is_draining() {
-                                log::warn!("WAL checkpoint failed: {e:?}");
-                            }
+                        if let Err(e) = processors.errors.checkpoint_when_caught_up(&pool).await
+                            && !processors.errors.is_draining()
+                        {
+                            log::warn!("WAL checkpoint failed: {e:?}");
                         }
                     }
                 }
@@ -454,10 +509,10 @@ pub fn app(
     impl ServiceFactory<
         ServiceRequest,
         Config = (),
-        Response = ServiceResponse<impl MessageBody>,
+        Response = ServiceResponse<impl MessageBody + use<>>,
         Error = actix_web::Error,
         InitError = (),
-    >,
+    > + use<>,
 > {
     let app = App::new()
         .app_data(state.pool.clone())
@@ -473,9 +528,11 @@ pub fn app(
         .app_data(state.cleanup_job.clone())
         .app_data(state.project_deletions.clone())
         .app_data(state.login_limiter.clone())
+        .app_data(state.two_factor_limiter.clone())
         .app_data(state.client_metadata.clone())
         .app_data(state.plugins.clone())
         .app_data(state.registry.clone())
+        .app_data(state.forwarder.clone())
         // `Logger::default()`'s format, plus the incident id a 5xx echoes
         // in `INCIDENT_ID_HEADER`. `error_response` never sees the request
         // and so cannot name the route in its own log line; this is the

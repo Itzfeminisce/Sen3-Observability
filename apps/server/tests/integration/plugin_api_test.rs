@@ -7,9 +7,8 @@ use rustrak::plugins::host::Source;
 use serde_json::Value;
 
 use crate::common::{
-    self,
+    self, TestDb,
     plugins::{hello_rtp, hello_rtp_with},
-    TestDb,
 };
 
 async fn json(resp: actix_web::dev::ServiceResponse) -> Value {
@@ -45,10 +44,12 @@ async fn an_owner_installs_a_package_and_everyone_sees_it_listed() {
     assert_eq!(hello["allProjects"], false);
     assert_eq!(hello["icon"], "star");
     assert_eq!(hello["author"], "Rustrak");
-    assert!(hello["readme"]["en"]
-        .as_str()
-        .unwrap()
-        .starts_with("# Hello"));
+    assert!(
+        hello["readme"]["en"]
+            .as_str()
+            .unwrap()
+            .starts_with("# Hello")
+    );
     assert!(
         hello["readme"]["es"]
             .as_str()
@@ -58,6 +59,16 @@ async fn an_owner_installs_a_package_and_everyone_sees_it_listed() {
     );
     assert_eq!(hello["database"], true);
     assert!(hello["permissions"][0]["resource"].is_string());
+    // The core events it receives, for the admin to see before turning it on.
+    assert_eq!(
+        hello["events"],
+        serde_json::json!([
+            "issue.created",
+            "issue.unresolved",
+            "monitor.failed",
+            "release.created"
+        ])
+    );
     let ui = &hello["ui"];
     let entry = ui["entry"].as_str().unwrap();
     assert!(entry.starts_with("/api/plugin-assets/hello/") && entry.ends_with("/index.js"));
@@ -136,10 +147,12 @@ async fn a_broken_package_is_a_400_that_says_why() {
         .to_request();
     let resp = test::call_service(&app, install).await;
     assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
-    assert!(json(resp)
-        .await
-        .to_string()
-        .contains("not a plugin package"));
+    assert!(
+        json(resp)
+            .await
+            .to_string()
+            .contains("not a plugin package")
+    );
 }
 
 #[actix_web::test]

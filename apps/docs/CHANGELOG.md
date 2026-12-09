@@ -1,5 +1,37 @@
 # docs
 
+## 0.19.9
+
+### Patch Changes
+
+- [`8bba74f`](https://github.com/rustrak/rustrak/commit/8bba74ff3aef848b188ecedb6d8a05a2be0e5714) Thanks [@AbianS](https://github.com/AbianS)! - Updates to SSO, team, MCP, client, debug files (ELF) and language docs, plus a new plugin events page.
+- Updated dependencies []:
+  - @rustrak/ui@0.38.2
+
+## 0.19.8
+
+### Patch Changes
+
+- [`1e7aa0b`](https://github.com/rustrak/rustrak/commit/1e7aa0beb2dcb4fd9b14897847a391a487b50a9b) Thanks [@AbianS](https://github.com/AbianS)! - New Forward to Sentry page with an interactive demo, and the projects, roles and production checklist pages updated to match.
+- Updated dependencies []:
+  - @rustrak/ui@0.38.1
+
+## 0.19.7
+
+### Patch Changes
+
+- [`d617bd4`](https://github.com/rustrak/rustrak/commit/d617bd43e85795ec23d951ecf01fae6ea6b96946) Thanks [@AbianS](https://github.com/AbianS)! - Pages for two-factor sign-in, application metrics and N+1 queries, uptime assertions, alerting on a metric, and interactive demos for them.
+- Updated dependencies []:
+  - @rustrak/ui@0.38.0
+
+## 0.19.6
+
+### Patch Changes
+
+- [`283cbfa`](https://github.com/rustrak/rustrak/commit/283cbfae2ff143ecceac3f059dab696974c50577) Thanks [@AbianS](https://github.com/AbianS)! - Uptime monitoring page with demos, and Scheduled tasks, Background jobs and Outbound HTTP pages for plugins.
+- Updated dependencies []:
+  - @rustrak/ui@0.37.0
+
 ## 0.19.5
 
 ### Patch Changes

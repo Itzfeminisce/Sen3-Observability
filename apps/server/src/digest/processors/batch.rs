@@ -1,15 +1,18 @@
 //! The digest's write: one transaction for a batch of prepared events, and
 //! the fold that turns a batch's events into one write per issue.
 
-use super::event::{alert_type_for_lifecycle, PreparedEvent};
+use super::event::{PreparedEvent, alert_type_for_lifecycle};
 use super::feedback;
 use crate::config::RateLimitConfig;
+use crate::digest::performance;
 use crate::error::{AppError, AppResult};
+use crate::models::Release;
 use crate::models::resolution::{ProjectReleases, ReleaseRef};
 use crate::models::{AlertType, Grouping, Issue, STATUS_IGNORED, STATUS_RESOLVED};
+use crate::plugins::events::{PluginEvents, RELEASE_CREATED};
 use crate::protocol::clamp;
 use crate::services::event::{EventLink, EventRow};
-use crate::services::rate_limit::{admit_batch, lock_quota_rows, write_quota_rows, QuotaScope};
+use crate::services::rate_limit::{QuotaScope, admit_batch, lock_quota_rows, write_quota_rows};
 use crate::services::resolution::{self, StoredResolution};
 use crate::services::{DenormalizedFields, IssueService, ResolutionService};
 use chrono::{DateTime, Utc};
@@ -212,13 +215,14 @@ pub(crate) async fn commit_batch_once(
     conn: &mut DbConn,
     batch: &[PreparedEvent],
     cfg: &RateLimitConfig,
+    events: &PluginEvents,
 ) -> AppResult<BatchOutcome> {
     #[cfg(feature = "sqlite")]
     let mut tx = sqlx::Connection::begin_with(&mut *conn, "BEGIN IMMEDIATE").await?;
     #[cfg(feature = "postgres")]
     let mut tx = sqlx::Connection::begin(&mut *conn).await?;
 
-    let result = write_batch(&mut tx, batch, cfg).await;
+    let result = write_batch(&mut tx, batch, cfg, events).await;
     crate::failpoint!("digest.mid_transaction");
 
     // sqlx keeps a connection's write buffer at the largest statement it
@@ -254,7 +258,8 @@ pub(crate) async fn try_batch(
     let mut tx = sqlx::Connection::begin_with(&mut *conn, "BEGIN IMMEDIATE").await?;
     #[cfg(feature = "postgres")]
     let mut tx = sqlx::Connection::begin(&mut *conn).await?;
-    let result = write_batch(&mut tx, batch, cfg).await;
+    // Rolled back: no plugin is told of what it would create.
+    let result = write_batch(&mut tx, batch, cfg, &PluginEvents::default()).await;
     tx.rollback().await?;
     result
 }
@@ -272,6 +277,7 @@ async fn write_batch(
     conn: &mut DbConn,
     batch: &[PreparedEvent],
     cfg: &RateLimitConfig,
+    events: &PluginEvents,
 ) -> AppResult<BatchOutcome> {
     let mut outcomes: Vec<Option<EventOutcome>> = batch.iter().map(|_| None).collect();
 
@@ -373,18 +379,31 @@ async fn write_batch(
         }
     }
 
-    // The quota, decided once for the batch in batch order.
+    // The quota, decided once for the batch in batch order. An N+1
+    // occurrence is admitted without a count, as its transaction was. It is
+    // still a stored event of its project, which gives it back when the
+    // issue or the event goes.
     let mut quota = None;
     let mut admitted = Vec::new();
     if !fresh.is_empty() {
         let mut rows = lock_quota_rows(conn, &projects).await?;
-        let scopes = admit_batch(
+        let counted = fresh.iter().filter(|i| !batch[**i].performance);
+        let mut scopes = admit_batch(
             &mut rows,
             cfg,
             Utc::now(),
-            fresh.iter().map(|i| batch[*i].r.project_id),
-        );
-        for (&i, scope) in fresh.iter().zip(scopes) {
+            counted.map(|i| batch[*i].r.project_id),
+        )
+        .into_iter();
+        for &i in &fresh {
+            let scope = if batch[i].performance {
+                if let Some(row) = rows.projects.get_mut(&batch[i].r.project_id) {
+                    row.admitted += 1;
+                }
+                None
+            } else {
+                scopes.next().flatten()
+            };
             match scope {
                 Some(scope) => outcomes[i] = Some(EventOutcome::RateLimited(scope)),
                 None => admitted.push(i),
@@ -595,6 +614,19 @@ async fn write_batch(
     ResolutionService::delete(conn, &reopened).await?;
     for (p, release) in &new_releases {
         ResolutionService::clear_expired(conn, *p, release).await?;
+        events
+            .publish(conn, RELEASE_CREATED, *p, || {
+                events.release(&Release {
+                    id: release.id,
+                    project_id: *p,
+                    version: release.version.clone(),
+                    reference: None,
+                    url: None,
+                    date_created: release.date_created,
+                    date_released: release.date_released,
+                })
+            })
+            .await?;
     }
 
     // Each touched issue once, in id order. One created by its only event
@@ -789,6 +821,23 @@ async fn insert_grouping(
 
 /// A new issue for `e`'s first event and the grouping that leads to it.
 async fn create_group(conn: &mut DbConn, e: &PreparedEvent) -> AppResult<(Issue, Grouping)> {
+    let category = match (&e.feedback, e.performance) {
+        (Some(_), _) => feedback::CATEGORY,
+        (None, true) => performance::CATEGORY,
+        (None, false) => "error",
+    };
+    // An uptime outage's issue keeps its own type, which resolution by age
+    // leaves alone (`UPTIME_ISSUE_TYPE`).
+    let issue_type = if e
+        .grouping_key
+        .starts_with(crate::models::uptime::FINGERPRINT_PREFIX)
+    {
+        crate::models::uptime::UPTIME_ISSUE_TYPE
+    } else if e.performance {
+        performance::ISSUE_TYPE
+    } else {
+        category
+    };
     let issue = IssueService::create_in(
         conn,
         e.r.project_id,
@@ -796,10 +845,7 @@ async fn create_group(conn: &mut DbConn, e: &PreparedEvent) -> AppResult<(Issue,
         &e.denormalized,
         e.level,
         e.platform.as_deref(),
-        match e.feedback {
-            Some(_) => feedback::CATEGORY,
-            None => "error",
-        },
+        (category, issue_type),
     )
     .await?;
     let grouping = insert_grouping(

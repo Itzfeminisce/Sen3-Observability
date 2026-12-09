@@ -1,14 +1,14 @@
 //! Integration tests for the AI Agent Monitoring dashboard API
 //!.
 
-use crate::common::create_test_token;
 use crate::common::TestDb;
+use crate::common::create_test_token;
 use actix_web::test;
 use chrono::Utc;
 use rustrak::digest::processors::{ProcessorCtx, SpanProcessor};
 use rustrak::models::CreateProject;
 use rustrak::services::ProjectService;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use uuid::Uuid;
 
 async fn store_agent_run_with_llm_call(pool: &rustrak::db::DbPool, project_id: i32) {
@@ -551,6 +551,18 @@ async fn test_agent_traces_filter_and_sort() {
         ("sort=tokens", vec!["staging-trace", "agent-trace"]),
         ("sort=duration", vec!["staging-trace", "agent-trace"]),
         ("sort=errors", vec!["staging-trace", "agent-trace"]),
+        (
+            "sort=tokens&order=asc",
+            vec!["agent-trace", "staging-trace"],
+        ),
+        (
+            "sort=duration&order=asc",
+            vec!["agent-trace", "staging-trace"],
+        ),
+        (
+            "sort=errors&order=asc",
+            vec!["agent-trace", "staging-trace"],
+        ),
     ] {
         let req = test::TestRequest::get()
             .uri(&format!("/api/projects/{project_id}/agents/traces?{query}"))

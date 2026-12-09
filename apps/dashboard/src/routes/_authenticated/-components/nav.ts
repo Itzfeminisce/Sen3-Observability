@@ -12,6 +12,8 @@ import {
   LinkIcon,
   LogsIcon,
   MemberIcon,
+  MetricsIcon,
+  NetworkIcon,
   NotificationIcon,
   OverviewIcon,
   PerformanceIcon,
@@ -366,6 +368,17 @@ export const PROJECT_GROUPS: {
         },
       },
       {
+        key: 'metrics',
+        icon: MetricsIcon,
+        href: '/metrics',
+        reads: 'metrics',
+        product: 'metrics',
+        command: {
+          descriptionKey: 'commands.metricsDescription',
+          keywords: ['metrics', 'counters', 'gauges', 'distributions'],
+        },
+      },
+      {
         key: 'crons',
         icon: CronsIcon,
         href: '/crons',
@@ -380,6 +393,17 @@ export const PROJECT_GROUPS: {
             'heartbeat',
             'scheduled jobs',
           ],
+        },
+      },
+      {
+        // Belongs to no product: nothing an SDK sends feeds it.
+        key: 'uptime',
+        icon: NetworkIcon,
+        href: '/uptime',
+        reads: 'uptime',
+        command: {
+          descriptionKey: 'commands.uptimeDescription',
+          keywords: ['uptime', 'monitors', 'health check', 'url', 'downtime'],
         },
       },
       {

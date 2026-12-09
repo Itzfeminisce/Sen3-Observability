@@ -20,7 +20,6 @@ import {
 import { noop, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Navigate } from '@tanstack/react-router';
 import { type ReactNode, useDeferredValue } from 'react';
-import { useTranslations } from 'use-intl';
 import { agentQueries } from '@/features/agent-trace/api/queries';
 import {
   AGENT_PERIOD_PARAMS,
@@ -43,6 +42,7 @@ import { projectQueries } from '@/features/project/api/queries';
 import { savedViewQueries } from '@/features/saved-view/api/queries';
 import { SavedViews } from '@/features/saved-view/ui/components/saved-views';
 import { useEntryView } from '@/features/saved-view/ui/hooks/use-entry-view';
+import { useTranslations } from '@/shared/i18n/use-translations';
 import {
   searchOneOf,
   searchPage,
@@ -89,13 +89,12 @@ interface AgentsSearch extends Omit<TableSearch, 'per'> {
 const table = tableSearch({
   variants: VARIANTS,
   pageSize: PAGE_SIZE,
-  // One known ranking, always from the most down, at a fixed page size.
+  // One known ranking, either way, at a fixed page size.
   normalise: (query) => ({
     ...query,
     sorting: query.sorting
       .filter((s) => SORTS.includes(s.id as TraceSort))
-      .slice(0, 1)
-      .map((s) => ({ ...s, desc: true })),
+      .slice(0, 1),
     pagination: { ...query.pagination, pageSize: PAGE_SIZE },
   }),
   defaultSort: { id: 'newest', desc: true },
@@ -118,6 +117,8 @@ function agentReads(projectId: number, search: AgentsSearch) {
   const series = { ...window, interval_hours: filters.intervalHours };
   const query = table.read(search);
   const sort = query.sorting[0]?.id as TraceSort;
+  // Ascending only when asked: the API ranks largest first by default.
+  const order = query.sorting[0]?.desc === false ? ('asc' as const) : undefined;
   return {
     filters,
     query,
@@ -136,6 +137,7 @@ function agentReads(projectId: number, search: AgentsSearch) {
       tool: filterList(query, 'tool'),
       errors: filterValue(query, 'status') === 'failing' || undefined,
       sort: sort === 'newest' ? undefined : sort,
+      order,
       page: query.pagination.pageIndex + 1,
       per_page: PAGE_SIZE,
     }),

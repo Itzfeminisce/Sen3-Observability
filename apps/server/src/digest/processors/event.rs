@@ -1,23 +1,24 @@
-use super::batch::{commit_batch_once, try_batch, BatchOutcome, DbConn, EventOutcome};
+use super::batch::{BatchOutcome, DbConn, EventOutcome, commit_batch_once, try_batch};
 use super::feedback::{self, Feedback, NewAttachment};
 use super::{InFlightDigests, InFlightGuard};
 use crate::config::SmtpSettings;
 use crate::config::{Config, RateLimitConfig};
-use crate::db::payload::{Column, Encoder};
 use crate::db::DbPool;
+use crate::db::payload::{Column, Encoder};
+use crate::digest::performance;
 use crate::error::{AppError, AppResult};
-use crate::ingest::storage::{
-    delete_event, delete_paths, pending_event_path, read_pending, PendingRead,
-};
 use crate::ingest::EventMetadata;
+use crate::ingest::storage::{
+    PendingRead, delete_event, delete_paths, pending_event_path, read_pending,
+};
 use crate::models::{AlertType, Issue, Product};
 use crate::protocol::{clamp, is_stale, relay_level};
 use crate::services::alert::AlertRuleCache;
 use crate::services::event::EventRow;
 use crate::services::sourcemap::SourceMapProvider;
 use crate::services::{
-    calculate_grouping_key, get_denormalized_fields, hash_grouping_key, AlertService,
-    DenormalizedFields, EventService, IssueService, PendingQuota, ProjectService, RateLimitService,
+    AlertService, DenormalizedFields, EventService, IssueService, PendingQuota, ProjectService,
+    RateLimitService, calculate_grouping_key, get_denormalized_fields, hash_grouping_key,
 };
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -59,6 +60,9 @@ pub(crate) struct PreparedEvent {
     /// The raw `platform`, for the project's platform inference.
     pub event_platform: Option<String>,
     pub feedback: Option<Feedback>,
+    /// An N+1 occurrence ([`crate::digest::performance`]): its issue is a
+    /// performance issue.
+    pub performance: bool,
     pub attachments: Vec<NewAttachment>,
     /// Bytes of `data` plus attachments.
     pub data_bytes: usize,
@@ -165,6 +169,8 @@ pub struct ErrorProcessor {
     smtp: SmtpSettings,
     /// Which projects have alert rules, so most digests skip that query.
     alert_rules: Arc<AlertRuleCache>,
+    /// Where an issue's lifecycle is published for plugins.
+    pub(crate) plugin_events: crate::plugins::events::PluginEvents,
     /// SQLite has one writer at a time. Digests queue for it here, in process,
     /// rather than in SQLite's busy handler: that handler polls with sleeps
     /// that grow to 100ms, so with several digests waiting the lock sat idle
@@ -255,6 +261,7 @@ impl ErrorProcessor {
             dashboard_url: config.dashboard_url(),
             smtp: config.smtp.clone(),
             alert_rules: Arc::default(),
+            plugin_events: Default::default(),
             #[cfg(feature = "sqlite")]
             write_slot,
             batch_max_events: config.digest_batch_max_events,
@@ -483,6 +490,7 @@ impl ErrorProcessor {
             facts_environment: None,
             event_platform: None,
             feedback: None,
+            performance: like.performance,
             attachments: Vec::new(),
             data_bytes: 0,
         };
@@ -553,6 +561,11 @@ impl ErrorProcessor {
     }
 
     /// What the alert-rule handlers invalidate when they write a rule.
+    /// Where an issue's lifecycle, and a monitor's failures, are published.
+    pub fn plugin_events(&self) -> &crate::plugins::events::PluginEvents {
+        &self.plugin_events
+    }
+
     pub fn alert_rules(&self) -> &AlertRuleCache {
         &self.alert_rules
     }
@@ -926,10 +939,10 @@ impl ErrorProcessor {
 
         // Parse event from filesystem. Ingest strips NUL escapes already;
         // this covers files queued by a release that did not.
-        let mut event_data: serde_json::Value = check!(serde_json::from_slice(
-            &crate::ingest::parser::strip_nul_escapes(&event_bytes)
-        )
-        .map_err(|e| AppError::Validation(format!("Invalid event JSON: {e}"))));
+        let mut event_data: serde_json::Value = check!(
+            serde_json::from_slice(&crate::ingest::parser::strip_nul_escapes(&event_bytes))
+                .map_err(|e| AppError::Validation(format!("Invalid event JSON: {e}")))
+        );
 
         // Relay's `TimestampProcessor`: an event from before 1970 is invalid,
         // and so is each breadcrumb from before 1970.
@@ -953,6 +966,8 @@ impl ErrorProcessor {
                 AppError::Validation("feedback dropped: turned off for this project".to_string()),
             );
         }
+        // An N+1 found in a transaction, spooled by the performance stage.
+        let occurrence = performance::Occurrence::from_event(&event_data);
         // A feedback occurrence defaults to `info`, and the event, its issue
         // and its alert rules all read that level from here.
         if feedback.is_some() && event_data.get("level").and_then(relay_level).is_none() {
@@ -1013,14 +1028,16 @@ impl ErrorProcessor {
         // window is full. Dropping here skips the write lock and the rows a
         // rollback would undo; the quota in the transaction stays the one
         // that decides a race. An event already stored is a replay, not a
-        // new event: it goes on to the transaction, which finds it.
-        if RateLimitService::check_quota(
-            &installation_quota,
-            &project,
-            &self.rate_limit_config,
-            Default::default(),
-        )
-        .is_some()
+        // new event: it goes on to the transaction, which finds it. An N+1
+        // occurrence is not counted: its transaction was not either.
+        if occurrence.is_none()
+            && RateLimitService::check_quota(
+                &installation_quota,
+                &project,
+                &self.rate_limit_config,
+                Default::default(),
+            )
+            .is_some()
             && !check!(EventService::exists(pool, project_id, event_id).await)
         {
             return match self.drop_rate_limited(pool, project_id, event_id).await {
@@ -1030,15 +1047,19 @@ impl ErrorProcessor {
         }
 
         // Calculate grouping key and hash. Every feedback is its own issue:
-        // Sentry gives each one a random fingerprint.
-        let grouping_key = match &feedback {
-            Some(_) => format!("feedback:{}", event_id.simple()),
-            None => calculate_grouping_key(&event_data),
+        // Sentry gives each one a random fingerprint. An N+1 groups by its
+        // fingerprint.
+        let grouping_key = match (&feedback, &occurrence) {
+            (Some(_), _) => format!("feedback:{}", event_id.simple()),
+            (None, Some(occurrence)) => occurrence.grouping_key.clone(),
+            (None, None) => calculate_grouping_key(&event_data),
         };
         let grouping_key_hash = hash_grouping_key(&grouping_key);
-        let legacy_grouping_key_hash = match &feedback {
-            Some(_) => grouping_key_hash.clone(),
-            None => hash_grouping_key(&crate::services::calculate_grouping_key_v1(&event_data)),
+        let legacy_grouping_key_hash = match (&feedback, &occurrence) {
+            (None, None) => {
+                hash_grouping_key(&crate::services::calculate_grouping_key_v1(&event_data))
+            }
+            _ => grouping_key_hash.clone(),
         };
 
         let mut denormalized = get_denormalized_fields(&event_data);
@@ -1048,6 +1069,12 @@ impl ErrorProcessor {
             denormalized.calculated_type = "User Feedback".to_string();
             denormalized.calculated_value = feedback.message.clone();
             denormalized.culprit = "user".to_string();
+        }
+        if let Some(occurrence) = &occurrence {
+            // Sentry's occurrence: title "N+1 Query", the query as its
+            // subtitle; the culprit stays the transaction.
+            denormalized.calculated_type = performance::TITLE.to_string();
+            denormalized.calculated_value = occurrence.query.clone();
         }
         let facts = event_facts(&event_data);
         let level = event_data.get("level").and_then(relay_level);
@@ -1090,6 +1117,7 @@ impl ErrorProcessor {
             denormalized,
             row,
             feedback,
+            performance: occurrence.is_some(),
             attachments,
             data_bytes,
             r,
@@ -1213,10 +1241,10 @@ impl ErrorProcessor {
                     self.commit_split(pool, right, done).await;
                 }
                 Err(error) => {
-                    if !is_outage(&error) {
-                        if let Some(e) = batch.first() {
-                            self.note_isolated_failure(pool, e).await;
-                        }
+                    if !is_outage(&error)
+                        && let Some(e) = batch.first()
+                    {
+                        self.note_isolated_failure(pool, e).await;
                     }
                     let mut error = Some(error);
                     done.extend(batch.into_iter().map(|e| Committed {
@@ -1256,7 +1284,7 @@ impl ErrorProcessor {
             }
             #[cfg(feature = "sqlite")]
             let _turn = self.write_slot.lock().await;
-            commit_batch_once(conn, batch, &self.rate_limit_config).await
+            commit_batch_once(conn, batch, &self.rate_limit_config, &self.plugin_events).await
         }
         .await;
         if let Err(e) = &result {
@@ -1264,13 +1292,13 @@ impl ErrorProcessor {
         }
         // Outside the write turn: the checkpoint waits on SQLite's own lock.
         #[cfg(feature = "sqlite")]
-        if result.is_ok() && pages == crate::db::CAUGHT_UP_CHECKPOINT_PAGES {
-            if let Some(conn) = committer.as_mut() {
-                if let Err(e) = crate::db::checkpoint_caught_up(conn).await {
-                    log::warn!("The digest's checkpoint failed; it opens a new connection: {e:?}");
-                    *committer = None;
-                }
-            }
+        if result.is_ok()
+            && pages == crate::db::CAUGHT_UP_CHECKPOINT_PAGES
+            && let Some(conn) = committer.as_mut()
+            && let Err(e) = crate::db::checkpoint_caught_up(conn).await
+        {
+            log::warn!("The digest's checkpoint failed; it opens a new connection: {e:?}");
+            *committer = None;
         }
         #[cfg(feature = "test-seams")]
         if result.is_ok()
@@ -1396,10 +1424,10 @@ impl ErrorProcessor {
         self.committer_closed
             .store(true, std::sync::atomic::Ordering::Relaxed);
         let mut committer = self.committer.lock().await;
-        if let Some(conn) = committer.take() {
-            if let Err(e) = sqlx::Connection::close(conn).await {
-                log::warn!("Failed to close the digest's connection: {e:?}");
-            }
+        if let Some(conn) = committer.take()
+            && let Err(e) = sqlx::Connection::close(conn).await
+        {
+            log::warn!("Failed to close the digest's connection: {e:?}");
         }
     }
 
@@ -1431,14 +1459,15 @@ impl ErrorProcessor {
         // Alert rows are pool commits: on SQLite they become power-safe only
         // with a commit on the durable connection, before their file goes.
         #[cfg(feature = "sqlite")]
-        if ctx.alerted && steps.iter().any(|s| matches!(s, Step::Over(_, Ok(_), _))) {
-            if let Err(e) = self.sync_barrier(pool).await {
-                log::warn!("The digest could not make its alerts durable; their files stay: {e:?}");
-                let why = e.to_string();
-                for step in &mut steps {
-                    if let Step::Over(_, result @ Ok(_), _) = step {
-                        *result = Err(AppError::Unavailable(why.clone()));
-                    }
+        if ctx.alerted
+            && steps.iter().any(|s| matches!(s, Step::Over(_, Ok(_), _)))
+            && let Err(e) = self.sync_barrier(pool).await
+        {
+            log::warn!("The digest could not make its alerts durable; their files stay: {e:?}");
+            let why = e.to_string();
+            for step in &mut steps {
+                if let Step::Over(_, result @ Ok(_), _) = step {
+                    *result = Err(AppError::Unavailable(why.clone()));
                 }
             }
         }
@@ -1564,20 +1593,18 @@ impl ErrorProcessor {
         // Skipped once the project has a platform: the UPDATE would match no
         // row, but on SQLite it still takes the write lock. Once per project
         // per batch.
-        if e.project.platform.is_none() {
-            if let Some(event_platform) = &e.event_platform {
-                if ctx.inferred.insert(project_id) {
-                    #[cfg(feature = "sqlite")]
-                    let _turn = self.write_turn().await;
-                    if let Err(err) =
-                        ProjectService::infer_platform_from_event(pool, project_id, event_platform)
-                            .await
-                    {
-                        log::warn!(
-                            "platform inference failed for project {project_id} (best-effort; a later event can self-heal): {err:?}"
-                        );
-                    }
-                }
+        if e.project.platform.is_none()
+            && let Some(event_platform) = &e.event_platform
+            && ctx.inferred.insert(project_id)
+        {
+            #[cfg(feature = "sqlite")]
+            let _turn = self.write_turn().await;
+            if let Err(err) =
+                ProjectService::infer_platform_from_event(pool, project_id, event_platform).await
+            {
+                log::warn!(
+                    "platform inference failed for project {project_id} (best-effort; a later event can self-heal): {err:?}"
+                );
             }
         }
 
@@ -1591,7 +1618,8 @@ impl ErrorProcessor {
                 )
                 .await?;
             }
-            Ok(())
+            self.publish_lifecycle(pool, e, &issue, lifecycle, ctx)
+                .await
         }
         .await;
         after_commit(alerted, &raw_event_id)?;
@@ -1618,6 +1646,50 @@ impl ErrorProcessor {
             }
         );
         Ok(())
+    }
+
+    /// Queues an issue's lifecycle (`lifecycle`) for the plugins that take
+    /// it, before the event's file goes: a crash replays it, and a replay
+    /// queues nothing twice.
+    async fn publish_lifecycle(
+        &self,
+        pool: &DbPool,
+        e: &PreparedEvent,
+        issue: &Issue,
+        lifecycle: Option<AlertType>,
+        ctx: &mut FinishCtx,
+    ) -> AppResult<()> {
+        use crate::plugins::events::{ISSUE_CREATED, ISSUE_UNRESOLVED, IssueEventFacts};
+        let kind = match lifecycle {
+            Some(AlertType::NewIssue | AlertType::NewFeedback) => ISSUE_CREATED,
+            Some(AlertType::Regression) => ISSUE_UNRESOLVED,
+            _ => return Ok(()),
+        };
+        if !self.plugin_events.has_subscribers(kind, e.project.id) {
+            return Ok(());
+        }
+        // A pool commit, made durable with the alerts' before the file goes.
+        ctx.alerted = true;
+        #[cfg(feature = "sqlite")]
+        let _turn = self.write_turn().await;
+        let facts = e.facts();
+        let mut conn = pool.acquire().await?;
+        let events = &self.plugin_events;
+        events
+            .publish(&mut conn, kind, e.project.id, || {
+                events.issue(
+                    issue,
+                    &e.project.slug,
+                    kind,
+                    IssueEventFacts {
+                        id: e.r.event_id,
+                        level: facts.level,
+                        environment: facts.environment,
+                        release: Some(e.row.release.as_str()),
+                    },
+                )
+            })
+            .await
     }
 
     /// The alerts of an event that was already stored, run again: each rule
@@ -1669,6 +1741,9 @@ impl ErrorProcessor {
             )
             .await?;
         }
+        // Queues nothing the first run already queued.
+        self.publish_lifecycle(pool, e, &issue, alert_type, ctx)
+            .await?;
         // Opens nothing when the first run already linked one.
         if types.contains(&AlertType::NewIssue) {
             self.spawn_auto_create(pool, &e.project, &issue, facts);
@@ -1983,14 +2058,13 @@ pub(crate) fn is_retryable_write_contention(err: &AppError) -> bool {
 /// splitting it is not.
 fn is_outage(err: &AppError) -> bool {
     use sqlx::Error as E;
-    if let AppError::Database(E::Database(db)) = err.kind() {
-        if db
+    if let AppError::Database(E::Database(db)) = err.kind()
+        && db
             .code()
             .as_deref()
             .is_some_and(|code| is_conflict_code(code) || is_unavailable_code(code))
-        {
-            return true;
-        }
+    {
+        return true;
     }
     is_retryable_write_contention(err)
         || matches!(

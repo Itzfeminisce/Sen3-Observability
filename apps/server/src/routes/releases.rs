@@ -1,12 +1,13 @@
+use crate::plugins::host::PluginHost;
 use actix_web::http::StatusCode;
-use actix_web::{web, HttpResponse};
+use actix_web::{HttpResponse, web};
 
 use crate::auth::ApiActor;
 use crate::db::DbPool;
 use crate::error::{AppError, AppResult};
 use crate::models::rbac::{Action, Resource};
 use crate::models::{
-    is_valid_version, CreateOrgRelease, CreateRelease, UpdateOrgRelease, UpdateRelease,
+    CreateOrgRelease, CreateRelease, UpdateOrgRelease, UpdateRelease, is_valid_version,
 };
 use crate::services::release::SummaryFilter;
 use crate::services::{IssueService, ProjectService, ReleaseService};
@@ -242,6 +243,7 @@ pub async fn create_release(
     path: web::Path<(String, String)>,
     actor: ApiActor,
     pool: web::Data<DbPool>,
+    plugins: web::Data<PluginHost>,
     body: web::Json<CreateRelease>,
 ) -> AppResult<HttpResponse> {
     let (_org_slug, project_slug) = path.into_inner();
@@ -249,8 +251,13 @@ pub async fn create_release(
 
     actor.require(Resource::Releases, Action::Create, Some(project_id))?;
 
-    let (release, created) =
-        ReleaseService::create(pool.get_ref(), project_id, body.into_inner()).await?;
+    let (release, created) = ReleaseService::create(
+        pool.get_ref(),
+        plugins.events(),
+        project_id,
+        body.into_inner(),
+    )
+    .await?;
 
     let status = if created {
         StatusCode::CREATED
@@ -329,6 +336,7 @@ pub async fn create_org_release(
     _org: web::Path<String>,
     actor: ApiActor,
     pool: web::Data<DbPool>,
+    plugins: web::Data<PluginHost>,
     body: web::Json<CreateOrgRelease>,
 ) -> AppResult<HttpResponse> {
     let input = body.into_inner();
@@ -365,7 +373,8 @@ pub async fn create_org_release(
             reference: input.reference.clone(),
             url: input.url.clone(),
         };
-        let (_, created) = ReleaseService::create(pool.get_ref(), project_id, create).await?;
+        let (_, created) =
+            ReleaseService::create(pool.get_ref(), plugins.events(), project_id, create).await?;
         if created {
             created_any = true;
             if let Some(date_released) = input.date_released {
@@ -451,13 +460,13 @@ pub async fn update_org_release(
     if project_ids.is_empty() {
         return Err(release_not_found(&version));
     }
-    if let Some(commits) = &input.commits {
-        if !commits.iter().all(|c| c.is_valid()) {
-            return Ok(field_error(
-                "commits",
-                "Invalid commit: id (at most 64 characters) is required",
-            ));
-        }
+    if let Some(commits) = &input.commits
+        && !commits.iter().all(|c| c.is_valid())
+    {
+        return Ok(field_error(
+            "commits",
+            "Invalid commit: id (at most 64 characters) is required",
+        ));
     }
     for &project_id in &project_ids {
         let update = UpdateRelease {

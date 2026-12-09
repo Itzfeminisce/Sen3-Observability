@@ -23,12 +23,34 @@ import {
   windowsFor,
 } from './retention';
 
-const forever = { events_days: null, transactions_days: null, logs_days: null };
+const forever = {
+  events_days: null,
+  transactions_days: null,
+  logs_days: null,
+  metrics_days: null,
+  uptime_days: null,
+  crons_days: null,
+};
 
 const settings: RetentionSettings = {
-  defaults: { events_days: 90, transactions_days: 30, logs_days: null },
+  defaults: {
+    events_days: 90,
+    transactions_days: 30,
+    logs_days: null,
+    metrics_days: null,
+    uptime_days: null,
+    crons_days: null,
+  },
   overrides: [
-    { project_id: 2, events_days: 365, transactions_days: null, logs_days: 7 },
+    {
+      project_id: 2,
+      events_days: 365,
+      transactions_days: null,
+      logs_days: 7,
+      metrics_days: null,
+      uptime_days: null,
+      crons_days: null,
+    },
   ],
   frequency: 'daily',
   hour: 3,
@@ -49,11 +71,17 @@ const project = (patch: Partial<ProjectStorage>): ProjectStorage => ({
   transactions_count: 0,
   spans_count: 0,
   logs_count: 0,
+  metrics_count: 0,
+  uptime_checks_count: 0,
+  cron_checkins_count: 0,
   source_maps_count: 0,
   estimated_bytes: 0,
   events_bytes: 0,
   transactions_bytes: 0,
   logs_bytes: 0,
+  metrics_bytes: 0,
+  uptime_bytes: 0,
+  crons_bytes: 0,
   ...patch,
 });
 
@@ -88,12 +116,18 @@ const age: StorageAge = {
       events: { counts: [5, 0, 0, 0, 0, 0, 5], oldest: '2024-01-01T00:00:00Z' },
       transactions: none,
       logs: { counts: [0, 0, 0, 4, 0, 0, 0], oldest: '2026-01-01T00:00:00Z' },
+      metrics: none,
+      uptime: none,
+      crons: none,
     },
     {
       project_id: 2,
       events: none,
       transactions: none,
       logs: { counts: [0, 2, 0, 0, 0, 0, 0], oldest: '2026-03-01T00:00:00Z' },
+      metrics: none,
+      uptime: none,
+      crons: none,
     },
   ],
 };
@@ -105,6 +139,9 @@ describe('windowsFor', () => {
       events_days: 365,
       transactions_days: null,
       logs_days: 7,
+      metrics_days: null,
+      uptime_days: null,
+      crons_days: null,
     });
     expect(windowsFor(settings, 1)).toEqual(settings.defaults);
   });
@@ -203,9 +240,12 @@ describe('estimateSize', () => {
     transactions: 0,
     spans: 0,
     logs: 3,
+    metrics: 0,
     issues_removed: 0,
     source_maps: 0,
     plugin_rows: 0,
+    uptime_checks: 0,
+    cron_checkins: 0,
   };
 
   it('is not guessed before the figures to price it are in', () => {
@@ -229,9 +269,12 @@ describe('estimateBytes', () => {
           transactions: 0,
           spans: 0,
           logs: 3,
+          metrics: 0,
           issues_removed: 0,
           source_maps: 0,
           plugin_rows: 0,
+          uptime_checks: 0,
+          cron_checkins: 0,
         },
         projects,
       ),
@@ -246,13 +289,17 @@ describe('removedParts', () => {
       transactions: 0,
       spans: 0,
       logs: 3,
+      metrics: 5,
       issues_removed: 1,
       source_maps: 4,
       plugin_rows: 0,
+      uptime_checks: 0,
+      cron_checkins: 0,
     };
     expect(removedParts(counts, (key) => key)).toEqual([
       'unit.errors',
       'unit.logs',
+      'unit.metrics',
       'unit.emptyIssues',
       'unit.sourceMaps',
     ]);
@@ -382,5 +429,113 @@ describe('pluginFrees', () => {
         },
       ]),
     ).toBe(400);
+  });
+});
+
+describe('uptime checks', () => {
+  const withUptime = [
+    project({
+      project_id: 3,
+      project_name: 'status',
+      uptime_checks_count: 4,
+      uptime_bytes: 400,
+      estimated_bytes: 400,
+    }),
+  ];
+  const uptimeAge: StorageAge = {
+    bucket_days: [7, 14, 30, 90, 180, 365],
+    projects: [
+      {
+        project_id: 3,
+        events: none,
+        transactions: none,
+        logs: none,
+        metrics: none,
+        uptime: { counts: [0, 0, 0, 4, 0, 0, 0], oldest: null },
+        crons: none,
+      },
+    ],
+  };
+
+  it('are a kind of their own, aged and deleted by their window', () => {
+    const s = summarize({
+      projects: withUptime,
+      age: uptimeAge,
+      sourceMaps: { files: 0, bytes: 0 },
+      settings: {
+        ...keepAll,
+        defaults: { ...forever, uptime_days: 14 },
+      },
+    });
+    expect(s.kinds.uptime).toEqual({ bytes: 400, rows: 4 });
+    expect(s.buckets[3]?.uptime).toBe(400);
+    expect(s.frees).toBe(400);
+  });
+
+  it('are priced and named in what a cleanup removes', () => {
+    const counts: CleanupCounts = {
+      events: 0,
+      transactions: 0,
+      spans: 0,
+      logs: 0,
+      metrics: 0,
+      issues_removed: 0,
+      source_maps: 0,
+      plugin_rows: 0,
+      uptime_checks: 2,
+      cron_checkins: 0,
+    };
+    expect(estimateBytes(counts, withUptime)).toBe(200);
+    expect(removedParts(counts, (key) => key)).toEqual(['unit.uptimeChecks']);
+  });
+});
+
+describe('cron check-ins', () => {
+  it('are a kind of their own, priced, aged, deleted and named', () => {
+    const crons = [
+      project({
+        project_id: 4,
+        project_name: 'jobs',
+        cron_checkins_count: 2,
+        crons_bytes: 300,
+        estimated_bytes: 300,
+      }),
+    ];
+    const s = summarize({
+      projects: crons,
+      age: {
+        bucket_days: [7, 14, 30, 90, 180, 365],
+        projects: [
+          {
+            project_id: 4,
+            events: none,
+            transactions: none,
+            logs: none,
+            metrics: none,
+            uptime: none,
+            crons: { counts: [0, 0, 0, 0, 2, 0, 0], oldest: null },
+          },
+        ],
+      },
+      sourceMaps: { files: 0, bytes: 0 },
+      settings: { ...keepAll, defaults: { ...forever, crons_days: 90 } },
+    });
+    expect(s.kinds.crons).toEqual({ bytes: 300, rows: 2 });
+    expect(s.frees).toBe(300);
+
+    const counts: CleanupCounts = {
+      events: 0,
+      transactions: 0,
+      spans: 0,
+      logs: 0,
+      metrics: 0,
+      issues_removed: 0,
+      source_maps: 0,
+      plugin_rows: 0,
+      uptime_checks: 0,
+      cron_checkins: 1,
+    };
+    expect(estimateBytes(counts, crons)).toBe(150);
+    expect(removedParts(counts, (key) => key)).toEqual(['unit.cronCheckIns']);
   });
 });

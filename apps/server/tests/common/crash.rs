@@ -15,13 +15,15 @@ use std::time::{Duration, Instant};
 use rustrak::config::DatabaseConfig;
 use tempfile::TempDir;
 
-/// Envelopes go `AT_ONCE` at a time with a pause between, so the digest forms
-/// batches of more than one event, until the server aborts. The failpoint
-/// fires on its `hit`th pass, so some events are digested before the crash and
-/// some are only acknowledged. Sending stops at `MAX_GROUPS` groups: a slow
-/// runner needs more than a fixed count before the digest's second pass.
+/// Envelopes are sent `AT_ONCE` at a time with a pause between, so the digest
+/// forms batches of more than one event, until the server dies. The failpoint
+/// fires on its `hit`th pass, so some events are digested before the crash
+/// and some are only acknowledged. A fixed count raced the digest: on a slow
+/// runner its `hit`th batch came after the last send, and the crash landed
+/// after the run instead of inside it. `MAX_ENVELOPES` only bounds a server
+/// that never reaches its failpoint.
+const MAX_ENVELOPES: usize = 400;
 const AT_ONCE: usize = 8;
-const MAX_GROUPS: usize = 100;
 
 /// The pass a failpoint fires on: an ingest one passes once per event, a
 /// digest one once per batch.
@@ -82,6 +84,7 @@ fn spawn(dir: &Path, failpoint: Option<&str>) -> Server {
         .current_dir(dir)
         .env("DATABASE_URL", database_url(dir))
         .env("INGEST_DIR", dir.join("ingest"))
+        .env("RUSTRAK_PLUGINS_DIR", dir.join("plugins"))
         .env("HOST", "127.0.0.1")
         .env("PORT", port.to_string())
         .env("RUSTRAK_TELEMETRY", "false")
@@ -196,10 +199,10 @@ fn webhook_listener() -> (String, std::sync::Arc<std::sync::Mutex<Vec<String>>>)
                 if reader.read_line(&mut line).unwrap_or(0) == 0 || line == "\r\n" {
                     break;
                 }
-                if let Some((name, value)) = line.split_once(':') {
-                    if name.eq_ignore_ascii_case("content-length") {
-                        length = value.trim().parse().unwrap_or(0);
-                    }
+                if let Some((name, value)) = line.split_once(':')
+                    && name.eq_ignore_ascii_case("content-length")
+                {
+                    length = value.trim().parse().unwrap_or(0);
                 }
             }
             let mut body = vec![0; length];
@@ -269,14 +272,14 @@ async fn count(dir: &Path, sql: &'static str) -> i64 {
 /// event that got a 200 is in `events` exactly once after the restart, the
 /// spool drained, and nothing was dead-lettered.
 pub async fn assert_acked_events_survive(failpoint: &str) {
-    crash_cycle(failpoint, false).await;
+    crash_cycle(failpoint, false, false).await;
 }
 
 /// [`assert_acked_events_survive`] with a new-issue alert rule posting to a
 /// webhook: after the restart each issue has its one alert row, and no
 /// alert was delivered twice.
 pub async fn assert_alerts_survive(failpoint: &str) {
-    let (temp, bodies) = crash_cycle(failpoint, true).await;
+    let (temp, bodies) = crash_cycle(failpoint, true, false).await;
     let issues = count(temp.path(), "SELECT COUNT(*) FROM issues").await;
     let rows = count(temp.path(), "SELECT COUNT(*) FROM alert_history").await;
     assert!(issues > 0);
@@ -287,9 +290,62 @@ pub async fn assert_alerts_survive(failpoint: &str) {
     assert!(bodies.len() as i64 <= rows);
 }
 
+/// [`assert_acked_events_survive`] with `hello` subscribed to new issues:
+/// after the restart each issue was queued for it once and it received each
+/// once.
+pub async fn assert_plugin_events_survive(failpoint: &str) {
+    let (temp, _) = crash_cycle(failpoint, false, true).await;
+    let dir = temp.path();
+    let issues = count(dir, "SELECT COUNT(*) FROM issues").await;
+    assert!(issues > 0);
+    let queued = count(
+        dir,
+        "SELECT COUNT(*) FROM plugin_deliveries WHERE kind = 'issue.created'",
+    )
+    .await;
+    assert_eq!(queued, issues, "one issue.created per issue");
+    let plugin = rusqlite::Connection::open(dir.join("plugins/hello/data.sqlite")).unwrap();
+    let (received, deliveries): (i64, i64) = plugin
+        .query_row(
+            "SELECT COUNT(*), COALESCE(SUM(deliveries), 0) FROM received \
+             WHERE kind = 'issue.created'",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(received, issues, "the plugin received each new issue");
+    // At least once: a delivery the crash cut short runs again.
+    assert!(
+        deliveries >= issues,
+        "{deliveries} deliveries for {issues} issues"
+    );
+}
+
+/// `hello`, installed and active in every project, as the server finds it
+/// at start.
+async fn install_hello(dir: &Path) {
+    let pool = open_pool(dir).await;
+    let host = rustrak::plugins::host::PluginHost::new(
+        dir.join("plugins"),
+        "http://127.0.0.1".to_string(),
+    );
+    host.install(
+        &pool,
+        super::plugins::hello_rtp(),
+        rustrak::plugins::host::Source::Upload,
+    )
+    .await
+    .expect("install hello");
+    host.set_projects(&pool, "hello", true, None)
+        .await
+        .expect("hello everywhere");
+    pool.close().await;
+}
+
 async fn crash_cycle(
     failpoint: &str,
     alerts: bool,
+    plugin: bool,
 ) -> (TempDir, std::sync::Arc<std::sync::Mutex<Vec<String>>>) {
     let temp = TempDir::new().expect("temp dir");
     let dir = temp.path();
@@ -297,6 +353,9 @@ async fn crash_cycle(
     let (hook, bodies) = webhook_listener();
     if alerts {
         add_new_issue_rule(dir, project_id, &hook).await;
+    }
+    if plugin {
+        install_hello(dir).await;
     }
     let client = reqwest::Client::new();
 
@@ -308,10 +367,8 @@ async fn crash_cycle(
     );
 
     let mut acked = HashSet::new();
-    let mut died_while_sending = false;
-    for group in 0..MAX_GROUPS {
+    for group in 0..MAX_ENVELOPES / AT_ONCE {
         if server.child.try_wait().ok().flatten().is_some() {
-            died_while_sending = true;
             break;
         }
         let sends = (0..AT_ONCE).map(|i| {
@@ -340,6 +397,9 @@ async fn crash_cycle(
         );
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
+    // Already dead when sending stopped: the crash landed inside the run, even
+    // during its last batch. Alive means the cap ran out first.
+    let mid_run = server.child.try_wait().ok().flatten().is_some();
 
     // The failpoint aborts: SIGABRT, not a clean exit.
     let deadline = Instant::now() + Duration::from_secs(15);
@@ -361,8 +421,8 @@ async fn crash_cycle(
         log_tail(dir)
     );
     assert!(
-        !acked.is_empty() && died_while_sending,
-        "the crash should land mid-run: {} acknowledged, died while sending: {died_while_sending}",
+        !acked.is_empty() && mid_run,
+        "the crash should land mid-run: {} acknowledged, down when sending stopped: {mid_run}",
         acked.len()
     );
     drop(server);
@@ -372,8 +432,18 @@ async fn crash_cycle(
     wait_healthy(&mut server, &client, dir).await;
     let deadline = Instant::now() + Duration::from_secs(30);
     loop {
+        // The spool first: an event is queued for its plugins before its
+        // file goes, so a count read after it sees that delivery.
+        let drained = pending_files(dir) == 0;
         let stored: HashSet<_> = stored_event_ids(dir).await.into_iter().collect();
-        if acked.is_subset(&stored) && pending_files(dir) == 0 {
+        let delivering = plugin
+            && count(
+                dir,
+                "SELECT COUNT(*) FROM plugin_deliveries WHERE done_at IS NULL",
+            )
+            .await
+                > 0;
+        if drained && acked.is_subset(&stored) && !delivering {
             break;
         }
         assert!(

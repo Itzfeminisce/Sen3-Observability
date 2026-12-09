@@ -1,11 +1,11 @@
 import type { AlertIntegration } from '@rustrak/client';
 import { Input, Textarea } from '@rustrak/ui';
 import { useId } from 'react';
-import { useTranslations } from 'use-intl';
 import {
   routesByUrlOverride,
   routingNeedsOf,
 } from '@/features/alert/lib/routing';
+import { useTranslations } from '@/shared/i18n/use-translations';
 
 /**
  * One labelled routing input, so the three below differ only in their control.
@@ -78,7 +78,7 @@ export function ChannelRoutingFields({
     routingNeedsOf(integration);
 
   return (
-    <div className="mx-3 flex flex-col gap-3 rounded-b-lg border border-border border-t-0 bg-panel px-3 py-3">
+    <div className="flex flex-col gap-3 ps-15 pe-5 pb-4">
       {needsChannel && (
         <Row
           label={t('routing.channelLabel')}

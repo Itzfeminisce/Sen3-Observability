@@ -1,7 +1,7 @@
 //! OTLP/HTTP JSON traces as the Spans Protocol v2 entries they are stored as.
 
 use rustrak::ingest::otlp::{self, OtlpSpan};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 const TRACE: &str = "0af7651916cd43dd8448eb211c80319c";
 const ROOT: &str = "b7ad6b7169203331";
@@ -114,9 +114,11 @@ fn otlp_a_span_whose_parent_is_not_in_the_batch_names_the_missing_parent() {
         let span = by_id(&batch.spans, id);
         assert_eq!(span.segment_id, None);
         assert_eq!(span.missing_parent.as_deref(), Some(ROOT));
-        assert!(span.entry()["attributes"]
-            .get("sentry.segment.id")
-            .is_none());
+        assert!(
+            span.entry()["attributes"]
+                .get("sentry.segment.id")
+                .is_none()
+        );
     }
     assert!(otlp::roots(&batch.spans).is_empty());
 }
