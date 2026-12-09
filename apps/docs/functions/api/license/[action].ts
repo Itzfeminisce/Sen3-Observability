@@ -1,4 +1,4 @@
-import { type Env, handle } from '../../_license/proxy.ts';
+import { type Env, handle, type Reply } from '../../_license/proxy.ts';
 
 type Context = {
   request: Request;
@@ -14,13 +14,20 @@ export const onRequestPost = async (context: Context): Promise<Response> => {
   } catch {
     input = null;
   }
-  const reply = await handle(
-    context.env,
-    (url, init) => fetch(url, init),
-    typeof action === 'string' ? action : '',
-    input,
-  );
-  return new Response(reply.body ? JSON.stringify(reply.body) : null, {
+  let reply: Reply;
+  try {
+    reply = await handle(
+      context.env,
+      (url, init) => fetch(url, init),
+      typeof action === 'string' ? action : '',
+      input,
+    );
+  } catch {
+    reply = { status: 502, body: null };
+  }
+  const body =
+    reply.body ?? (reply.status >= 500 ? { error: 'unavailable' } : null);
+  return new Response(body ? JSON.stringify(body) : null, {
     status: reply.status,
     headers: {
       'content-type': 'application/json',

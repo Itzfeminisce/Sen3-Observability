@@ -285,3 +285,37 @@ test('an unknown action is a bare 404', async () => {
     body: null,
   });
 });
+
+test('missing API key answers 502 without calling out', async () => {
+  const { fetch, calls } = fake({});
+  const bare: Env = {};
+  const reply = await handle(bare, fetch, 'validate', {
+    key: KEY,
+    instance_id: 'x',
+  });
+  assert.equal(reply.status, 502);
+  assert.equal(calls.length, 0);
+});
+
+test('unset CREEM_API_BASE defaults to api.creem.io', async () => {
+  const { fetch, calls } = fake({});
+  await handle({ CREEM_API_KEY: 'creem_test_fake' }, fetch, 'validate', {
+    key: KEY,
+    instance_id: 'x',
+  });
+  assert.equal(new URL(calls[0].url).origin, 'https://api.creem.io');
+});
+
+test('a bad body answers 400 and a thrown error answers 502', async () => {
+  const { fetch } = fake({});
+  assert.equal((await handle(env, fetch, 'validate', null)).status, 400);
+  const boom = (async () => {
+    throw new Error(KEY);
+  }) as Fetch;
+  const reply = await handle(env, boom, 'validate', {
+    key: KEY,
+    instance_id: 'x',
+  });
+  assert.equal(reply.status, 502);
+  assert.ok(!JSON.stringify(reply).includes(KEY));
+});
