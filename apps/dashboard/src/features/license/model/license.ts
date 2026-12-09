@@ -94,6 +94,15 @@ export function bannerFor(
   return days <= WARN_DAYS ? { kind: 'trial', days } : null;
 }
 
+/** One dismissal per kind and per deadline: a new trial or lapse shows the bar again. */
+export function bannerDismissKey(
+  license: Pick<LicenseView, 'trial_ends_at' | 'grace_ends_at'>,
+  kind: Countdown['kind'],
+): string {
+  const ends = kind === 'grace' ? license.grace_ends_at : license.trial_ends_at;
+  return `rustrak:plus-banner:${kind}:${ends ?? ''}`;
+}
+
 /** Days left on the sidebar's chip: shown for the whole trial. */
 export function trialChipDays(
   license: Pick<LicenseView, 'state' | 'trial_ends_at'>,

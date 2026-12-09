@@ -10,10 +10,11 @@ import {
   Switch,
   Textarea,
 } from '@rustrak/ui';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useMemo } from 'react';
 import { toast } from 'sonner';
 import { uptimeMutations } from '@/features/uptime/api/mutations';
+import { uptimeQueries } from '@/features/uptime/api/queries';
 import { uptimeHref, uptimeListHref } from '@/features/uptime/lib/href';
 import {
   DEFAULT_UPTIME_FORM,
@@ -34,6 +35,11 @@ import {
   useFieldContext,
 } from '@/shared/ui/components/app-form';
 import { Link } from '@/shared/ui/components/link';
+import {
+  MonitorQuota,
+  PlusChip,
+  usePlusLocked,
+} from '@/shared/ui/components/plus';
 import { useRouter } from '@/shared/ui/hooks/use-router';
 
 /** CodeMirror stays out of the page's bundle until the form is opened. */
@@ -76,6 +82,13 @@ export function UptimeForm({
   const create = useMutation(uptimeMutations.create(projectId));
   const update = useMutation(uptimeMutations.update(projectId));
   const isPending = create.isPending || update.isPending;
+  // The free tier runs one monitor: a new one past the first is saved but idle.
+  const monitorsLocked = usePlusLocked('monitors');
+  const existing = useQuery({
+    ...uptimeQueries.list(projectId),
+    enabled: !monitor && monitorsLocked,
+  });
+  const extra = !monitor && (existing.data?.length ?? 0) > 0;
 
   const schema = useMemo(() => uptimeFormSchema(t), [t]);
   const form = useAppForm({
@@ -346,6 +359,12 @@ export function UptimeForm({
           <Button variant="secondary" render={<Link href={cancelHref} />}>
             {t('form.cancel')}
           </Button>
+          {extra ? (
+            <>
+              <MonitorQuota count={existing.data?.length ?? 0} />
+              <PlusChip feature="monitors" />
+            </>
+          ) : null}
           <Button variant="primary" type="submit" loading={isPending}>
             {t(monitor ? 'form.save' : 'form.create')}
           </Button>

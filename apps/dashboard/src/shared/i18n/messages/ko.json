@@ -2743,7 +2743,8 @@
       "version": "버전",
       "limits": "수집 한도",
       "limitsDescription": "프로젝트별 서버 한도입니다. 프로젝트는 데이터 설정에서 이보다 낮은 한도만 지정할 수 있습니다.",
-      "unlimited": "제한 없음"
+      "unlimited": "제한 없음",
+      "signIn": "로그인"
     },
     "data": {
       "title": "데이터",
@@ -4036,6 +4037,8 @@
         "name": "더 많은 크론 및 업타임 모니터",
         "benefit": "모든 작업과 사이트를 감시"
       }
-    }
+    },
+    "chipLabel": "{feature} · Plus",
+    "freeCount": "무료 {used}/{limit}"
   }
 }

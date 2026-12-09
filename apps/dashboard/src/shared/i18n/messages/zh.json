@@ -2743,7 +2743,8 @@
       "version": "版本",
       "limits": "接收限制",
       "limitsDescription": "服务器对每个项目的限制。项目只能在其数据设置中设置更低的限制。",
-      "unlimited": "无限制"
+      "unlimited": "无限制",
+      "signIn": "登录"
     },
     "data": {
       "title": "数据",
@@ -4036,6 +4037,8 @@
         "name": "更多 Cron 与可用性监控",
         "benefit": "监控每个任务和站点"
       }
-    }
+    },
+    "chipLabel": "{feature} · Plus",
+    "freeCount": "免费 {used}/{limit}"
   }
 }

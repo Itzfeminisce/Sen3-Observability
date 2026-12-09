@@ -2743,7 +2743,8 @@
       "version": "Version",
       "limits": "Ingest limits",
       "limitsDescription": "The server’s limits per project. A project can only set lower ones, in its Data settings.",
-      "unlimited": "No limit"
+      "unlimited": "No limit",
+      "signIn": "Sign-in"
     },
     "data": {
       "title": "Data",
@@ -4036,6 +4037,8 @@
         "name": "More cron and uptime monitors",
         "benefit": "Watch every job and site you run"
       }
-    }
+    },
+    "chipLabel": "{feature} · Plus",
+    "freeCount": "{used} of {limit} free"
   }
 }

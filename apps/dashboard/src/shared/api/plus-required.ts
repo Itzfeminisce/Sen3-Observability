@@ -13,12 +13,17 @@ export const plusRequired = {
   },
 };
 
-/** The server's answer to a gated write. */
-export const isPlusRequired = (error: unknown): boolean =>
-  typeof error === 'object' &&
-  error !== null &&
-  'error' in error &&
-  typeof error.error === 'object' &&
-  error.error !== null &&
-  'status' in error.error &&
-  error.error.status === 402;
+/** The server's answer to a gated write: a bare `RustrakError` or an `ApiError` holding one. */
+export const isPlusRequired = (error: unknown): boolean => {
+  const status = (value: unknown): unknown =>
+    typeof value === 'object' && value !== null && 'status' in value
+      ? value.status
+      : undefined;
+  if (status(error) === 402) return true;
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'error' in error &&
+    status(error.error) === 402
+  );
+};

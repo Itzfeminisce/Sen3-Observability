@@ -2743,7 +2743,8 @@
       "version": "Versiune",
       "limits": "Limite de ingestie",
       "limitsDescription": "Limitele serverului pe proiect. Un proiect poate seta doar limite mai mici, în setările Date.",
-      "unlimited": "Fără limită"
+      "unlimited": "Fără limită",
+      "signIn": "Autentificare"
     },
     "data": {
       "title": "Date",
@@ -4036,6 +4037,8 @@
         "name": "Mai multe monitoare cron și uptime",
         "benefit": "Urmărește fiecare job și site"
       }
-    }
+    },
+    "chipLabel": "{feature} · Plus",
+    "freeCount": "{used} din {limit} gratuit"
   }
 }

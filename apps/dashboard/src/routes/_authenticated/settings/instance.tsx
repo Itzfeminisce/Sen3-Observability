@@ -7,6 +7,7 @@ import { serverVersionQuery } from '@/shared/api/server-version';
 import { APP_VERSION } from '@/shared/config/constants';
 import { useTranslations } from '@/shared/i18n/use-translations';
 import { describeError } from '@/shared/lib/error-copy';
+import { PlusHint, usePlusLocked } from '@/shared/ui/components/plus';
 
 export const Route = createFileRoute('/_authenticated/settings/instance')({
   // Both are rows the page paints without: it never suspends on them.
@@ -38,6 +39,7 @@ function InstancePage() {
   const t = useTranslations('settings');
   const tProjects = useTranslations('projects');
   const rootT = useTranslations();
+  const ssoLocked = usePlusLocked('sso');
   const format = useFormatter();
   const serverVersion = useQuery(serverVersionQuery());
   const limits = useQuery(projectQueries.rateLimits());
@@ -93,6 +95,14 @@ function InstancePage() {
               {limit(limits.data.project_per_hour)}
             </p>
           </SettingRow>
+        </SettingSection>
+      ) : null}
+
+      {ssoLocked ? (
+        <SettingSection title={t('instance.signIn')}>
+          <div className="px-5 py-3">
+            <PlusHint feature="sso" />
+          </div>
         </SettingSection>
       ) : null}
 

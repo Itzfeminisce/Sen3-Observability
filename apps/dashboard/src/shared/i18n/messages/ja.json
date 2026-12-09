@@ -2743,7 +2743,8 @@
       "version": "バージョン",
       "limits": "取り込み制限",
       "limitsDescription": "プロジェクトごとのサーバーの制限です。プロジェクトでは、データ設定でそれより低い制限のみ設定できます。",
-      "unlimited": "制限なし"
+      "unlimited": "制限なし",
+      "signIn": "サインイン"
     },
     "data": {
       "title": "データ",
@@ -4036,6 +4037,8 @@
         "name": "さらに多くの cron・稼働監視",
         "benefit": "すべてのジョブとサイトを監視"
       }
-    }
+    },
+    "chipLabel": "{feature} · Plus",
+    "freeCount": "無料枠 {used}/{limit}"
   }
 }

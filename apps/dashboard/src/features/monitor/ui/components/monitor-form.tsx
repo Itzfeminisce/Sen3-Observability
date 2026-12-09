@@ -26,7 +26,11 @@ import {
   useFieldContext,
 } from '@/shared/ui/components/app-form';
 import { Link } from '@/shared/ui/components/link';
-import { PlusChip, usePlusLocked } from '@/shared/ui/components/plus';
+import {
+  MonitorQuota,
+  PlusChip,
+  usePlusLocked,
+} from '@/shared/ui/components/plus';
 import { TimeZoneCombobox } from '@/shared/ui/components/time-zone-combobox';
 import { useRouter } from '@/shared/ui/hooks/use-router';
 
@@ -223,7 +227,12 @@ export function MonitorForm({
             <Button variant="secondary" render={<Link href={cancelHref} />}>
               {t('form.cancel')}
             </Button>
-            {extra ? <PlusChip feature="monitors" /> : null}
+            {extra ? (
+              <>
+                <MonitorQuota count={existing.data?.length ?? 0} />
+                <PlusChip feature="monitors" />
+              </>
+            ) : null}
             <Button variant="primary" type="submit" loading={isPending}>
               {t(monitor ? 'form.save' : 'form.create')}
             </Button>

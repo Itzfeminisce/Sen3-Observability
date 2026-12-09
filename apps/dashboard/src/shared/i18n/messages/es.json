@@ -2743,7 +2743,8 @@
       "version": "Versión",
       "limits": "Límites de ingesta",
       "limitsDescription": "Los límites del servidor por proyecto. Un proyecto solo puede fijar otros más bajos, en sus ajustes de Datos.",
-      "unlimited": "Sin límite"
+      "unlimited": "Sin límite",
+      "signIn": "Inicio de sesión"
     },
     "data": {
       "title": "Datos",
@@ -4036,6 +4037,8 @@
         "name": "Más monitores cron y de disponibilidad",
         "benefit": "Vigila cada tarea y sitio que ejecutas"
       }
-    }
+    },
+    "chipLabel": "{feature} · Plus",
+    "freeCount": "{used} de {limit} gratis"
   }
 }

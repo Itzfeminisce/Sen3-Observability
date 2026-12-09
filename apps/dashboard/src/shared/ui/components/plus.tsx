@@ -1,6 +1,10 @@
-import { Button, Popover, StarIcon } from '@rustrak/ui';
-import { createContext, use } from 'react';
-import { type PlusFeature, PRICING_URL } from '@/shared/config/plus';
+import { Button, NewIcon, Popover, StarIcon } from '@rustrak/ui';
+import { createContext, type ReactNode, use } from 'react';
+import {
+  FREE_MONITORS,
+  type PlusFeature,
+  PRICING_URL,
+} from '@/shared/config/plus';
 import { useTranslations } from '@/shared/i18n/use-translations';
 
 /** What the frame knows about the license, for features that may not import it. */
@@ -82,7 +86,13 @@ export function PlusChip({
     <Popover
       align="end"
       trigger={
-        <button type="button" className={`${chip} ${className ?? ''}`}>
+        <button
+          type="button"
+          aria-label={t('chipLabel', {
+            feature: t(`features.${feature}.name` as Key),
+          })}
+          className={`${chip} ${className ?? ''}`}
+        >
           <StarIcon size="sm" aria-hidden="true" />
           {t('chip')}
         </button>
@@ -114,6 +124,41 @@ export function PlusHint({
           {t('startTrial')}
         </Button>
       ) : null}
+    </div>
+  );
+}
+
+/** "1 of 1 free", for a Free install that has used its monitor. */
+export function MonitorQuota({ count }: { count: number }) {
+  const t = useTranslations('plus');
+  if (!usePlusLocked('monitors') || count < FREE_MONITORS) return null;
+  return (
+    <span className="whitespace-nowrap text-fg-subtle text-hint">
+      {t('freeCount', { used: FREE_MONITORS, limit: FREE_MONITORS })}
+    </span>
+  );
+}
+
+/** The list header's "New monitor": shut, with the Plus chip, once the free one exists. */
+export function LockedNewMonitor({
+  count,
+  label,
+  children,
+}: {
+  count: number;
+  label: string;
+  /** The live button, when the install is not shut. */
+  children: ReactNode;
+}) {
+  const shut = usePlusLocked('monitors') && count >= FREE_MONITORS;
+  if (!shut) return <>{children}</>;
+  return (
+    <div className="flex items-center gap-2.5">
+      <MonitorQuota count={count} />
+      <Button variant="secondary" icon={NewIcon} disabled>
+        {label}
+      </Button>
+      <PlusChip feature="monitors" />
     </div>
   );
 }

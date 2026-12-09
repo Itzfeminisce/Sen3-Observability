@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bannerDismissKey,
   canRemoveKey,
   canStartTrial,
   checkedSince,
@@ -47,5 +48,17 @@ describe('license model', () => {
     expect(keyRefusal('invalid_key')).toBe('invalid_key');
     expect(keyRefusal('key_in_use')).toBe('key_in_use');
     expect(keyRefusal('limit')).toBeNull();
+  });
+});
+
+describe('bannerDismissKey', () => {
+  const license = { trial_ends_at: '2027-01-10', grace_ends_at: '2027-02-01' };
+
+  it('differs by kind and by deadline', () => {
+    const trial = bannerDismissKey(license, 'trial');
+    expect(trial).not.toBe(bannerDismissKey(license, 'grace'));
+    expect(trial).not.toBe(
+      bannerDismissKey({ ...license, trial_ends_at: '2027-03-01' }, 'trial'),
+    );
   });
 });

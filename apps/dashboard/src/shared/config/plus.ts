@@ -14,3 +14,6 @@ export const PLUS_FEATURES = [
 ] as const;
 
 export type PlusFeature = (typeof PLUS_FEATURES)[number];
+
+/** Cron and uptime monitors a Free install runs; more are saved but idle. */
+export const FREE_MONITORS = 1;

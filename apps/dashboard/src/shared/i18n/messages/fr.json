@@ -2743,7 +2743,8 @@
       "version": "Version",
       "limits": "Limites d’ingestion",
       "limitsDescription": "Les limites du serveur par projet. Un projet ne peut en fixer que de plus basses, dans ses réglages Données.",
-      "unlimited": "Aucune limite"
+      "unlimited": "Aucune limite",
+      "signIn": "Connexion"
     },
     "data": {
       "title": "Données",
@@ -4036,6 +4037,8 @@
         "name": "Plus de moniteurs cron et de disponibilité",
         "benefit": "Surveillez chaque tâche et chaque site"
       }
-    }
+    },
+    "chipLabel": "{feature} · Plus",
+    "freeCount": "{used} sur {limit} gratuit"
   }
 }

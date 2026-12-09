@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { licenseMutations } from '@/features/license/api/mutations';
 import { licenseQueries } from '@/features/license/api/queries';
 import {
+  bannerDismissKey,
   bannerFor,
   canStartTrial,
   isLocked,
@@ -74,6 +75,14 @@ export function PlusFrame({ children }: { children: ReactNode }) {
   );
 }
 
+function storedDismissal(key: string): boolean {
+  try {
+    return localStorage.getItem(key) !== null;
+  } catch {
+    return false;
+  }
+}
+
 /** The slim bar: a trial ending within a week, or a lapse still in grace. */
 export function TrialBanner() {
   const t = useTranslations('plus');
@@ -81,9 +90,10 @@ export function TrialBanner() {
   const { data: license } = useQuery(licenseQueries.current());
   const { isOwner } = usePermissionsLater();
   const now = useNow();
-  const [dismissed, setDismissed] = useState(false);
   const bar = license ? bannerFor(license, now) : null;
-  if (!bar || dismissed) return null;
+  const key = license && bar ? bannerDismissKey(license, bar.kind) : null;
+  const [dismissedKey, setDismissedKey] = useState<string | null>(null);
+  if (!bar || !key || dismissedKey === key || storedDismissal(key)) return null;
 
   return (
     <div
@@ -111,7 +121,14 @@ export function TrialBanner() {
         icon={CloseIcon}
         aria-label={t('dismiss')}
         className="absolute end-3"
-        onClick={() => setDismissed(true)}
+        onClick={() => {
+          try {
+            localStorage.setItem(key, '1');
+          } catch {
+            // Storage is off: the bar stays dismissed for this visit only.
+          }
+          setDismissedKey(key);
+        }}
       />
     </div>
   );
