@@ -1,9 +1,9 @@
 -- Issue status model: replace is_resolved/is_muted booleans with a Sentry-style
 -- status + substatus state machine, plus priority/culprit/logger/metadata.
--- Aligns Sen3's Issue model with Sentry's issue lifecycle (GH #165).
+-- Aligns Rustrak's Issue model with Sentry's issue lifecycle (GH #165).
 
 -- issue_type/issue_category are deliberately left unconstrained: the server
--- only ever writes 'error' today (see IssueService::create), and Sen3's
+-- only ever writes 'error' today (see IssueService::create), and Rustrak's
 -- Sentry-compat surface for the other categories (performance, cron, replay,
 -- ...) isn't implemented yet — see /docs/FUTURE_FEATURES.md.
 ALTER TABLE issues

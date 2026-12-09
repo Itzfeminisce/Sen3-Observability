@@ -1,4 +1,4 @@
--- Sen3 Initial Schema
+-- Rustrak Initial Schema
 -- Creates the base tables for the error tracking system
 
 -- Schema info table for tracking metadata

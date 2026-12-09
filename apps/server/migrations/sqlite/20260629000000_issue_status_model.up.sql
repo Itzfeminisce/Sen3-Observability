@@ -26,7 +26,7 @@ CREATE TABLE issues_new (
     platform VARCHAR(64),
     -- new status model. issue_type/issue_category are deliberately left
     -- unconstrained: the server only ever writes 'error' today (see
-    -- IssueService::create), and Sen3's Sentry-compat surface for the
+    -- IssueService::create), and Rustrak's Sentry-compat surface for the
     -- other categories (performance, cron, replay, ...) isn't implemented
     -- yet — see /docs/FUTURE_FEATURES.md.
     status VARCHAR(20) NOT NULL DEFAULT 'unresolved'
