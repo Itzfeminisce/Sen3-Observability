@@ -1691,6 +1691,53 @@ export type KindAge = {
     oldest: string | null;
 };
 
+export type LicenseKeyError = 'invalid_key' | 'key_in_use';
+
+/**
+ * `422`: why the license service refused the key.
+ */
+export type LicenseKeyRefused = {
+    error: LicenseKeyError;
+};
+
+export type LicenseKeyRequest = {
+    key: string;
+};
+
+export type LicensePlan = 'monthly' | 'six_monthly' | 'yearly';
+
+export type LicensePortal = {
+    url: string;
+};
+
+export type LicenseSource = 'none' | 'server' | 'app';
+
+export type LicenseState = 'free' | 'trial' | 'trial_ended' | 'active' | 'grace' | 'expired';
+
+/**
+ * `GET /api/license`.
+ */
+export type LicenseView = {
+    features: {
+        [key: string]: boolean;
+    };
+    grace_ends_at: string | null;
+    /**
+     * The key's first 3 and last 4 characters, never the key.
+     */
+    key_hint: string | null;
+    last_checked_at: string | null;
+    /**
+     * The last check could not reach the license service.
+     */
+    offline: boolean;
+    plan: LicensePlan | null;
+    renews_at: string | null;
+    source: LicenseSource;
+    state: LicenseState;
+    trial_ends_at: string | null;
+};
+
 export type LinkGitHubIssue = {
     /**
      * A GitHub issue or pull request URL, or `#123` for the project's
@@ -2548,6 +2595,17 @@ export type PluginUi = {
      */
     styles: string | null;
     widgets: Array<UiWidget>;
+};
+
+/**
+ * `402 { error: "plus_required", feature }`: the feature needs Sen3 Plus.
+ */
+export type PlusRequired = {
+    /**
+     * Always `plus_required`.
+     */
+    error: string;
+    feature: string;
 };
 
 /**
@@ -6846,6 +6904,175 @@ export type IssuesListAllResponses = {
 };
 
 export type IssuesListAllResponse = IssuesListAllResponses[keyof IssuesListAllResponses];
+
+export type LicenseGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/license';
+};
+
+export type LicenseGetErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+};
+
+export type LicenseGetError = LicenseGetErrors[keyof LicenseGetErrors];
+
+export type LicenseGetResponses = {
+    /**
+     * The install's license
+     */
+    200: LicenseView;
+};
+
+export type LicenseGetResponse = LicenseGetResponses[keyof LicenseGetResponses];
+
+export type LicenseRemoveKeyData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/license/key';
+};
+
+export type LicenseRemoveKeyErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not an owner
+     */
+    403: ErrorResponse;
+    /**
+     * The key is set on the server
+     */
+    409: ErrorResponse;
+};
+
+export type LicenseRemoveKeyError = LicenseRemoveKeyErrors[keyof LicenseRemoveKeyErrors];
+
+export type LicenseRemoveKeyResponses = {
+    /**
+     * The license without a key
+     */
+    200: LicenseView;
+};
+
+export type LicenseRemoveKeyResponse = LicenseRemoveKeyResponses[keyof LicenseRemoveKeyResponses];
+
+export type LicenseSetKeyData = {
+    body: LicenseKeyRequest;
+    path?: never;
+    query?: never;
+    url: '/api/license/key';
+};
+
+export type LicenseSetKeyErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not an owner
+     */
+    403: ErrorResponse;
+    /**
+     * The key is set on the server
+     */
+    409: ErrorResponse;
+    /**
+     * The key was refused
+     */
+    422: LicenseKeyRefused;
+    /**
+     * The license service could not be reached
+     */
+    503: ErrorResponse;
+};
+
+export type LicenseSetKeyError = LicenseSetKeyErrors[keyof LicenseSetKeyErrors];
+
+export type LicenseSetKeyResponses = {
+    /**
+     * The license with the key activated
+     */
+    200: LicenseView;
+};
+
+export type LicenseSetKeyResponse = LicenseSetKeyResponses[keyof LicenseSetKeyResponses];
+
+export type LicensePortalData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/license/portal';
+};
+
+export type LicensePortalErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not an owner
+     */
+    403: ErrorResponse;
+    /**
+     * No license key
+     */
+    409: ErrorResponse;
+    /**
+     * The license service could not be reached
+     */
+    503: ErrorResponse;
+};
+
+export type LicensePortalError = LicensePortalErrors[keyof LicensePortalErrors];
+
+export type LicensePortalResponses = {
+    /**
+     * Where to manage the subscription
+     */
+    200: LicensePortal;
+};
+
+export type LicensePortalResponse = LicensePortalResponses[keyof LicensePortalResponses];
+
+export type LicenseStartTrialData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/license/trial';
+};
+
+export type LicenseStartTrialErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not an owner
+     */
+    403: ErrorResponse;
+    /**
+     * The trial was already used
+     */
+    409: ErrorResponse;
+};
+
+export type LicenseStartTrialError = LicenseStartTrialErrors[keyof LicenseStartTrialErrors];
+
+export type LicenseStartTrialResponses = {
+    /**
+     * The license, in trial
+     */
+    200: LicenseView;
+};
+
+export type LicenseStartTrialResponse = LicenseStartTrialResponses[keyof LicenseStartTrialResponses];
 
 export type OauthGetAuthorizationData = {
     body?: never;

@@ -7,12 +7,15 @@ import { alertProviders } from '@/features/alert/model/providers';
 import { alertsHref, channelsHref } from '@/features/alert/model/rule-summary';
 import { ProviderIcon } from '@/features/alert/ui/components/provider-icon';
 import { githubQueries } from '@/features/github/api/queries';
+import type { PlusFeature } from '@/shared/config/plus';
 import { useTranslations } from '@/shared/i18n/use-translations';
 import { searchId } from '@/shared/lib/search-params';
 import { cn } from '@/shared/lib/utils';
 import { GitHubMark } from '@/shared/ui/components/github-mark';
 import { Link } from '@/shared/ui/components/link';
 import { LoadFailure } from '@/shared/ui/components/load-failure';
+import { PlusChip } from '@/shared/ui/components/plus';
+import { usePlusLocked } from '@/shared/ui/components/plus-access';
 
 export const Route = createFileRoute('/_authenticated/settings/integrations/')({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -44,6 +47,8 @@ function IntegrationsPage() {
 
   const githubInstalled = (github.data?.installations.length ?? 0) > 0;
   const githubPending = !!github.data?.app && !githubInstalled;
+  const githubLocked = usePlusLocked('github') && !githubInstalled;
+  const alertsLocked = usePlusLocked('alerts');
 
   return (
     <>
@@ -94,6 +99,7 @@ function IntegrationsPage() {
                 : null
           }
           tone={githubInstalled ? 'brand' : 'warning'}
+          locked={githubLocked ? 'github' : undefined}
         />
         {alertProviders.map((provider) => {
           const channels = configured(provider.type);
@@ -114,6 +120,13 @@ function IntegrationsPage() {
                   : null
               }
               tone="brand"
+              locked={
+                alertsLocked &&
+                provider.type !== 'email' &&
+                channels.length === 0
+                  ? 'alerts'
+                  : undefined
+              }
             />
           );
         })}
@@ -130,6 +143,7 @@ function IntegrationCard({
   description,
   status,
   tone,
+  locked,
 }: {
   href: string;
   icon: ReactNode;
@@ -138,16 +152,14 @@ function IntegrationCard({
   /** Null when it is not set up: no badge, the card says what it does. */
   status: string | null;
   tone: TagTone;
+  /** A Plus feature that is off: the card is not a way in, its chip is. */
+  locked?: PlusFeature;
 }) {
-  return (
-    <Link
-      href={href}
-      className={cn(
-        'flex flex-col gap-3 rounded-2xl border border-border-subtle bg-surface p-5 outline-none',
-        'transition-[border-color] duration-instant ease-standard',
-        'hover:border-border-strong focus-visible:ring-2 focus-visible:ring-ring',
-      )}
-    >
+  const card = cn(
+    'flex flex-col gap-3 rounded-2xl border border-border-subtle bg-surface p-5 outline-none',
+  );
+  const body = (
+    <>
       <div className="flex items-center gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border-subtle text-fg-secondary">
           {icon}
@@ -155,13 +167,28 @@ function IntegrationCard({
         <span className="min-w-0 flex-1 truncate text-section text-fg">
           {name}
         </span>
-        {status ? (
+        {locked ? (
+          <PlusChip feature={locked} />
+        ) : status ? (
           <Tag variant="soft" tone={tone}>
             {status}
           </Tag>
         ) : null}
       </div>
       <p className="line-clamp-2 text-meta text-fg-subtle">{description}</p>
+    </>
+  );
+  if (locked) return <div className={cn(card, 'opacity-80')}>{body}</div>;
+  return (
+    <Link
+      href={href}
+      className={cn(
+        card,
+        'transition-[border-color] duration-instant ease-standard',
+        'hover:border-border-strong focus-visible:ring-2 focus-visible:ring-ring',
+      )}
+    >
+      {body}
     </Link>
   );
 }

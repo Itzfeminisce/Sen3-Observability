@@ -1,0 +1,60 @@
+---
+import '../styles/plus-site.css';
+import { GITHUB, START } from '../site';
+import Base from './base.astro';
+
+type Props = {
+  title: string;
+  description: string;
+  current?: 'docs' | 'pricing';
+};
+const { title, description, current } = Astro.props;
+
+const GH =
+  'M15 22v-4a4.8 4.8 0 00-1-3.5c3 0 6-2 6-5.5.1-1.3-.3-2.5-1-3.5.3-1.2.3-2.4 0-3.5 0 0-1 0-3 1.5a14 14 0 00-8 0C6 2 5 2 5 2c-.3 1.2-.3 2.4 0 3.5A5.4 5.4 0 004 9c0 3.5 3 5.5 6 5.5-.4.5-.7 1-.8 1.7-.2.6-.2 1.2-.2 1.8v4M9 18c-4.5 2-5-2-7-2';
+---
+
+<Base title={title} description={description}>
+  <slot name="head" slot="head" />
+  <div class="px">
+    <header class="w top">
+      <a class="wm" href="/" aria-label="Sen3 home"><img src="/sen3-wordmark.svg" alt="Sen3" style="height:34px;width:auto;display:block" /></a>
+      <span style="flex:1"></span>
+      <nav class="nv" aria-label="Site">
+        <a class="lk" href={START} aria-current={current === 'docs' ? 'page' : undefined}>Docs</a>
+        <a class="lk" href="/pricing/" aria-current={current === 'pricing' ? 'page' : undefined}>Pricing</a>
+        <a class="lk" href={GITHUB} aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={GH}></path></svg></a>
+        <a class="btn pri" href="/install/">Install</a>
+      </nav>
+      <a class="btn pri mi" href="/install/">Install</a>
+      <details class="mm">
+        <summary aria-label="Open menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></summary>
+        <nav aria-label="Menu">
+          <a class="lk" href={START}>Docs</a>
+          <a class="lk" href="/pricing/">Pricing</a>
+          <a class="lk" href={GITHUB}>GitHub</a>
+        </nav>
+      </details>
+    </header>
+    <slot />
+    <footer class="w">
+      <div class="ft">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:1rem 1.5rem">
+          <a class="wm" href="/" aria-label="Sen3 home"><img src="/sen3-wordmark.svg" alt="Sen3" style="height:26px;width:auto;display:block" /></a>
+          <span class="chip mono" style="background:oklch(1 0 0 / 0.05);color:oklch(0.73 0 0)">AGPL-3.0</span>
+          <span style="flex:1"></span>
+          <a class="lk" href={GITHUB}>GitHub</a>
+          <a class="lk" href={START}>Docs</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+  <script is:inline>
+    document.querySelectorAll('.px [data-copy]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const t = b.closest('.cp')?.querySelector('code')?.textContent ?? '';
+        navigator.clipboard?.writeText(t);
+      });
+    });
+  </script>
+</Base>

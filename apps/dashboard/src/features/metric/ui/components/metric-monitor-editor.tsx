@@ -20,6 +20,7 @@ import {
   metricId,
   unitSuffix,
 } from '@/features/metric/model/metric-view';
+import { isPlusRequired } from '@/shared/api/plus-required';
 import type { ApiError } from '@/shared/api/query';
 import { useTranslations } from '@/shared/i18n/use-translations';
 import { applyServerFieldErrors } from '@/shared/lib/form-errors';
@@ -225,10 +226,12 @@ export function MetricMonitorEditor({
                 toast.success(t('monitors.form.deleted'));
                 onCancel();
               },
-              onError: (error) =>
+              onError: (error) => {
+                if (isPlusRequired(error)) return;
                 toast.error(t('monitors.form.deleteFailed'), {
                   description: error.message,
-                }),
+                });
+              },
             })
           }
         >

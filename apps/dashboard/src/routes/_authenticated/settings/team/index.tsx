@@ -21,6 +21,8 @@ import { TeamMembersList } from '@/features/user/ui/components/team-members-list
 import { accessQueries, startIfAllowed } from '@/shared/api/permissions';
 import { useTranslations } from '@/shared/i18n/use-translations';
 import { PageLoading } from '@/shared/ui/components/page-loading';
+import { PlusChip } from '@/shared/ui/components/plus';
+import { usePlusLocked } from '@/shared/ui/components/plus-access';
 import { usePermissions } from '@/shared/ui/hooks/use-permissions';
 import { useSessionUser } from '@/shared/ui/hooks/use-session-user';
 
@@ -65,6 +67,8 @@ function TeamPage() {
   const [inviting, setInviting] = useState(false);
   const [creating, setCreating] = useState(false);
   const canInvite = permissions.can('invitations', 'create');
+  const teamLocked = usePlusLocked('team');
+  const ssoLocked = usePlusLocked('sso');
   const canCreate = permissions.can('users', 'create');
   // Not suspended: without an answer the page simply does not offer it.
   const { data: sso } = useQuery({
@@ -87,18 +91,29 @@ function TeamPage() {
           canInvite || providerName ? (
             <div className="flex items-center gap-2">
               {providerName ? (
-                <Button variant="secondary" onClick={() => setCreating(true)}>
-                  {tUser('createAccount.open')}
-                </Button>
+                <>
+                  <PlusChip feature="sso" />
+                  <Button
+                    variant="secondary"
+                    disabled={ssoLocked}
+                    onClick={() => setCreating(true)}
+                  >
+                    {tUser('createAccount.open')}
+                  </Button>
+                </>
               ) : null}
               {canInvite ? (
-                <Button
-                  variant="primary"
-                  icon={NewIcon}
-                  onClick={() => setInviting(true)}
-                >
-                  {tUser('invite.submit')}
-                </Button>
+                <>
+                  <PlusChip feature="team" />
+                  <Button
+                    variant="primary"
+                    icon={NewIcon}
+                    disabled={teamLocked}
+                    onClick={() => setInviting(true)}
+                  >
+                    {tUser('invite.submit')}
+                  </Button>
+                </>
               ) : null}
             </div>
           ) : null

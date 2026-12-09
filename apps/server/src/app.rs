@@ -19,9 +19,10 @@ use crate::routes::dashboard::Dashboard;
 use crate::routes::metrics::MetricsEndpoint;
 use crate::scheduler::engine::Scheduler;
 use crate::scheduler::jobs::{
-    AutoResolveJob, MetricMonitorJob, MonitorSweepJob, PayloadDictionaryJob, PluginTasksJob,
-    SessionPurgeJob, StorageCleanupJob, UptimeCheckJob,
+    AutoResolveJob, LicenseCheckJob, MetricMonitorJob, MonitorSweepJob, PayloadDictionaryJob,
+    PluginTasksJob, SessionPurgeJob, StorageCleanupJob, UptimeCheckJob,
 };
+use crate::services::license::License;
 use crate::services::oauth::{ClientMetadataSource, HttpClientMetadata};
 use crate::services::sourcemap::{DbSourceMapProvider, SourceMapProvider};
 use crate::services::sourcemap_store::{LocalSourceMapStore, SourceMapStore};
@@ -59,6 +60,8 @@ pub struct AppState {
     pub registry: web::Data<crate::plugins::registry::Registry>,
     /// Sends envelopes on to the Sentry a project names (#714).
     pub forwarder: web::Data<crate::ingest::forward::Forwarder>,
+    /// The Sen3 Plus license; gates read it without the database.
+    pub license: web::Data<License>,
     /// The compiled dashboard, if one was shipped alongside the binary.
     /// Detected once: `HttpServer::new` builds the app once per worker, and a
     /// directory appearing halfway through would split the server.
@@ -114,12 +117,18 @@ impl AppState {
         let plugin_events = crate::plugins::events::PluginEvents::new(
             config.public_dashboard_url().map(str::to_string),
         );
+        let license = Arc::new(
+            License::load(pool.clone(), &config)
+                .await
+                .map_err(|e| std::io::Error::other(format!("License error: {e}")))?,
+        );
         let processors = Processors::new(
             &config,
             Arc::clone(&sourcemap_provider),
             session_aggregator.clone(),
         )
-        .with_plugin_events(plugin_events.clone());
+        .with_plugin_events(plugin_events.clone())
+        .with_license(Arc::clone(&license));
         // A backlog a previous process left in the spool is pending from the
         // first request on; the recovery worker digests it later. Only file
         // names are read: the filter sees each event's identity before its
@@ -176,6 +185,7 @@ impl AppState {
             plugins,
             registry: web::Data::new(registry),
             forwarder: web::Data::new(Default::default()),
+            license: web::Data::from(license),
             dashboard,
         })
     }
@@ -226,6 +236,15 @@ impl AppState {
             async move { job.warm_snapshot(&pool).await }
         });
 
+        if self.license.has_key() {
+            let license = self.license.clone();
+            tokio::spawn(async move {
+                if let Err(e) = license.check().await {
+                    log::warn!("License check at startup failed: {e}");
+                }
+            });
+        }
+
         // What a restart interrupted: projects deleted, their rows not yet.
         self.project_deletions.start(pool.clone());
 
@@ -246,13 +265,23 @@ impl AppState {
 
         // One tick a minute, the granularity of every schedule.
         let scheduler = Arc::new(Scheduler::new(vec![
-            Arc::new(MonitorSweepJob::new(self.processors.clone().into_inner())),
-            Arc::new(MetricMonitorJob::new(self.processors.clone().into_inner())),
-            Arc::new(UptimeCheckJob::new(self.processors.clone().into_inner())),
+            Arc::new(
+                MonitorSweepJob::new(self.processors.clone().into_inner())
+                    .with_license(self.license.clone().into_inner()),
+            ),
+            Arc::new(
+                MetricMonitorJob::new(self.processors.clone().into_inner())
+                    .with_license(self.license.clone().into_inner()),
+            ),
+            Arc::new(
+                UptimeCheckJob::new(self.processors.clone().into_inner())
+                    .with_license(self.license.clone().into_inner()),
+            ),
             Arc::new(PluginTasksJob::new(self.plugins.clone().into_inner())),
             Arc::new(SessionPurgeJob),
             Arc::new(PayloadDictionaryJob),
             Arc::new(AutoResolveJob),
+            Arc::new(LicenseCheckJob::new(self.license.clone().into_inner())),
             Arc::new(StorageCleanupJob::new(
                 self.cleanup_job.clone().into_inner(),
                 Arc::clone(&self.sourcemap_store),
@@ -321,15 +350,18 @@ impl AppState {
         supervise("alert retries", {
             let pool = pool.clone();
             let smtp = self.config.smtp.clone();
+            let plus = Some(self.license.clone().into_inner());
             move || {
                 let pool = pool.clone();
                 let smtp = smtp.clone();
+                let plus = plus.clone();
                 async move {
                     loop {
-                        if let Err(e) = AlertService::process_retry_queue(
+                        if let Err(e) = AlertService::process_retry_queue_with(
                             &pool,
                             &smtp,
                             crate::services::alert::MAX_ALERT_RETRIES,
+                            &plus,
                         )
                         .await
                         {
@@ -490,6 +522,7 @@ pub fn app(
         .app_data(state.plugins.clone())
         .app_data(state.registry.clone())
         .app_data(state.forwarder.clone())
+        .app_data(state.license.clone())
         // `Logger::default()`'s format, plus the incident id a 5xx echoes
         // in `INCIDENT_ID_HEADER`. `error_response` never sees the request
         // and so cannot name the route in its own log line; this is the

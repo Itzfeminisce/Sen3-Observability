@@ -6,5 +6,8 @@ import { ADMIN, ADMIN_STATE } from './support';
 setup('sign in as the admin', async ({ request }) => {
   const response = await request.post('/auth/login', { data: ADMIN });
   expect(response.ok()).toBe(true);
+  // A fresh install is on the free tier; the suite exercises the Plus features, so it starts on a trial.
+  const trial = await request.post('/api/license/trial');
+  expect([200, 409]).toContain(trial.status());
   await request.storageState({ path: ADMIN_STATE });
 });

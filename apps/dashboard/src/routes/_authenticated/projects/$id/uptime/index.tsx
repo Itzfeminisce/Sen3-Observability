@@ -16,6 +16,7 @@ import { UptimeList } from '@/features/uptime/ui/components/uptime-list';
 import { useTranslations } from '@/shared/i18n/use-translations';
 import { Link } from '@/shared/ui/components/link';
 import { PageLoading } from '@/shared/ui/components/page-loading';
+import { LockedNewMonitor } from '@/shared/ui/components/plus';
 import { usePermissionsLater } from '@/shared/ui/hooks/use-permissions';
 
 /** Uptime: every URL the server requests for the project, and how it is. */
@@ -59,9 +60,11 @@ function UptimeScreen({
       (m) => m.status === 'active' && m.uptime_status === 'failed',
     ).length ?? 0;
   const newButton = newHref ? (
-    <Button variant="primary" icon={NewIcon} render={<Link href={newHref} />}>
-      {t('newMonitor')}
-    </Button>
+    <LockedNewMonitor count={monitors?.length ?? 0} label={t('newMonitor')}>
+      <Button variant="primary" icon={NewIcon} render={<Link href={newHref} />}>
+        {t('newMonitor')}
+      </Button>
+    </LockedNewMonitor>
   ) : null;
 
   return (

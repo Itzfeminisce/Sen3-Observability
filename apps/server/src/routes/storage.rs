@@ -18,10 +18,13 @@ use crate::models::{
 };
 use crate::models::{
     CleanupRequest, CleanupState, RetentionResponse, RetentionRun, RetentionSettings,
+    RetentionWindows,
 };
 use crate::plugins::host::PluginHost;
+use crate::routes::plus;
 use crate::scheduler::engine::{JobRunStatus, Scheduler};
 use crate::scheduler::jobs::StorageCleanupJob;
+use crate::services::license::{Feature, License, plus_enabled};
 use crate::services::sourcemap_store::SourceMapStore;
 use crate::services::{CleanupJob, StorageService};
 
@@ -318,6 +321,62 @@ pub async fn get_retention(
     Ok(HttpResponse::Ok().json(retention))
 }
 
+/// Days the free tier keeps data at most.
+const FREE_RETENTION_DAYS: i64 = 30;
+
+/// Whether `settings` raise any kind above the free tier (forever included)
+/// over what `stored` already keeps, for the defaults or any project.
+fn raises_beyond_free(settings: &RetentionSettings, stored: &RetentionSettings) -> bool {
+    let raised = |new: Option<i64>, old: Option<Option<i64>>| {
+        new.is_none_or(|d| d > FREE_RETENTION_DAYS) && old != Some(new)
+    };
+    let kinds = |w: &RetentionWindows| {
+        [
+            w.events_days,
+            w.transactions_days,
+            w.logs_days,
+            w.metrics_days,
+            w.uptime_days,
+            w.crons_days,
+        ]
+    };
+    let old = kinds(&stored.defaults);
+    if kinds(&settings.defaults)
+        .into_iter()
+        .zip(old)
+        .any(|(new, old)| raised(new, Some(old)))
+    {
+        return true;
+    }
+    settings.overrides.iter().any(|o| {
+        let new = [
+            o.events_days,
+            o.transactions_days,
+            o.logs_days,
+            o.metrics_days,
+            o.uptime_days,
+            o.crons_days,
+        ];
+        let old = stored
+            .overrides
+            .iter()
+            .find(|s| s.project_id == o.project_id);
+        new.into_iter().enumerate().any(|(i, n)| {
+            let old = old.map(|s| {
+                [
+                    s.events_days,
+                    s.transactions_days,
+                    s.logs_days,
+                    s.metrics_days,
+                    s.uptime_days,
+                    s.crons_days,
+                ][i]
+            });
+            raised(n, old)
+        })
+    })
+}
+
 /// Updates the retention settings; the next cleanup is scheduled at once.
 #[cfg_attr(feature = "openapi", utoipa::path(
     put,
@@ -336,12 +395,21 @@ pub async fn get_retention(
 pub async fn update_retention(
     pool: web::Data<DbPool>,
     job: web::Data<CleanupJob>,
+    license: web::Data<License>,
     actor: ApiActor,
     body: web::Json<RetentionSettings>,
 ) -> AppResult<HttpResponse> {
     actor.require(Resource::Storage, Action::Update, None)?;
     let settings = body.into_inner();
     settings.validate()?;
+    if !plus_enabled(license.view().state) {
+        let stored = retention_response(pool.get_ref(), &job).await?.settings;
+        if raises_beyond_free(&settings, &stored)
+            && let Some(refused) = plus::refuse(&license, Feature::Retention)
+        {
+            return Ok(refused);
+        }
+    }
     let settings =
         serde_json::to_value(&settings).map_err(|e| AppError::Internal(e.to_string()))?;
     Scheduler::save_settings(
@@ -554,4 +622,63 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             )
             .route("/source-maps/gc", web::post().to(gc_source_maps)),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::{ProjectRetention, RetentionWindows};
+
+    fn month() -> RetentionWindows {
+        let days = Some(30);
+        RetentionWindows {
+            events_days: days,
+            transactions_days: days,
+            logs_days: days,
+            metrics_days: days,
+            uptime_days: days,
+            crons_days: days,
+        }
+    }
+
+    #[test]
+    fn only_raising_beyond_thirty_days_is_refused() {
+        let free = RetentionSettings {
+            defaults: month(),
+            ..Default::default()
+        };
+        assert!(!raises_beyond_free(&free, &free));
+        let mut next = free.clone();
+        next.defaults.logs_days = Some(31);
+        assert!(raises_beyond_free(&next, &free));
+        next.defaults.logs_days = None;
+        assert!(raises_beyond_free(&next, &free), "forever");
+        // Already stored beyond free: saving it again, or lowering another kind, passes.
+        let mut stored = free.clone();
+        stored.defaults.logs_days = None;
+        stored.overrides.push(override_of(1, Some(90)));
+        let mut same = stored.clone();
+        same.defaults.events_days = Some(7);
+        assert!(!raises_beyond_free(&same, &stored));
+        same.defaults.logs_days = Some(31);
+        assert!(raises_beyond_free(&same, &stored), "a new value above 30");
+        let mut over = stored.clone();
+        over.overrides.push(override_of(2, Some(90)));
+        assert!(raises_beyond_free(&over, &stored), "a new override");
+        over.overrides.remove(1);
+        over.overrides[0].events_days = Some(120);
+        assert!(raises_beyond_free(&over, &stored), "a raised override");
+    }
+
+    fn override_of(project_id: i32, events_days: Option<i64>) -> ProjectRetention {
+        ProjectRetention {
+            project_id,
+            events_days,
+            transactions_days: Some(1),
+            logs_days: Some(1),
+            metrics_days: Some(1),
+            uptime_days: Some(1),
+            crons_days: Some(1),
+        }
+    }
 }

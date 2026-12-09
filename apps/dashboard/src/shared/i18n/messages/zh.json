@@ -189,7 +189,8 @@
     "mcpDescription": "通过 MCP 连接 AI 助手",
     "dataDescription": "事件限制以及项目存储的数据",
     "githubDescription": "关联 GitHub 仓库",
-    "pluginsDescription": "安装插件并选择其运行位置"
+    "pluginsDescription": "安装插件并选择其运行位置",
+    "licenseDescription": "你的套餐、许可证密钥和账单。"
   },
   "charts": {
     "errors": "错误",
@@ -2458,7 +2459,8 @@
       "groupAccess": "访问",
       "groupConnections": "连接",
       "groupSystem": "系统",
-      "beta": "测试版"
+      "beta": "测试版",
+      "license": "许可证"
     },
     "loadProjectFailed": "无法加载项目",
     "loadProjectsFailed": "无法加载项目",
@@ -2741,7 +2743,8 @@
       "version": "版本",
       "limits": "接收限制",
       "limitsDescription": "服务器对每个项目的限制。项目只能在其数据设置中设置更低的限制。",
-      "unlimited": "无限制"
+      "unlimited": "无限制",
+      "signIn": "登录"
     },
     "data": {
       "title": "数据",
@@ -3853,5 +3856,189 @@
       "environmentRequired": "请输入环境。",
       "assertionJson": "请输入一个 JSON 对象。"
     }
+  },
+  "license": {
+    "meta": {
+      "title": "许可证 | Sen3"
+    },
+    "title": "许可证",
+    "subtitle": "套餐、密钥和账单",
+    "cancel": "取消",
+    "name": {
+      "plus": "Sen3 Plus",
+      "free": "Sen3 Free"
+    },
+    "state": {
+      "current": "当前",
+      "trial": "试用",
+      "trialEnded": "试用已结束",
+      "active": "已激活",
+      "ended": "{date} 结束"
+    },
+    "line": {
+      "free": "免费试用所有 Plus 功能 30 天。无需绑卡。",
+      "trial": "所有 Plus 功能，免费 30 天",
+      "trialEnded": "Plus 功能已关闭",
+      "renews": "{date} 续订",
+      "renewsPlan": "{plan}续订，{date}",
+      "grace": "续订需要新的付款方式",
+      "expired": "订阅已结束，Plus 功能已关闭"
+    },
+    "trial": {
+      "left": "{days, plural, other {剩余 # 天}}",
+      "ends": "{date} 结束"
+    },
+    "action": {
+      "manage": "管理账单",
+      "enterKey": "输入密钥",
+      "startTrial": "开始免费试用",
+      "renew": "续订",
+      "choosePlan": "选择套餐",
+      "removeKey": "移除密钥"
+    },
+    "checked": {
+      "now": "刚刚检查",
+      "today": "今天已检查",
+      "last": "上次检查"
+    },
+    "key": {
+      "title": "添加许可证密钥",
+      "label": "许可证密钥",
+      "get": "获取密钥",
+      "billing": "管理账单",
+      "activate": "激活",
+      "invalid": "此密钥无效",
+      "invalidHint": "请检查是否有拼写错误，或获取新密钥",
+      "inUse": "此密钥正在另一台服务器上使用",
+      "inUseHint": "请先在那里移除，然后重试",
+      "server": "已在服务器上设置"
+    },
+    "plan": {
+      "title": "选择套餐",
+      "billing": "计费周期",
+      "perMonth": "每月 {price}",
+      "same": "所有套餐功能相同",
+      "checkout": "继续结账",
+      "name": {
+        "monthly": "按月",
+        "sixMonthly": "每 6 个月",
+        "yearly": "按年"
+      },
+      "cadence": {
+        "monthly": "每月",
+        "sixMonthly": "每 6 个月",
+        "yearly": "每年"
+      },
+      "save": {
+        "sixMonthly": "节省 17%",
+        "yearly": "节省 25%"
+      }
+    },
+    "remove": {
+      "title": "移除许可证密钥?",
+      "body": "Plus 功能将关闭，你的数据会保留。",
+      "confirm": "移除"
+    },
+    "banner": {
+      "grace": "{days, plural, other {付款失败 · Plus 还将保持开启 # 天}}",
+      "offline": "无法检查你的密钥 · Plus 将保持开启 7 天",
+      "retry": "重试",
+      "update": "更新付款"
+    },
+    "features": {
+      "title": "Plus 功能",
+      "on": "{count} 项开启",
+      "off": "{count} 项关闭",
+      "enabled": "已开启",
+      "locked": "已锁定",
+      "team": "团队与邀请",
+      "roles": "自定义角色",
+      "sso": "单点登录",
+      "alerts": "Slack 和 Webhook 告警",
+      "metricMonitors": "指标监控",
+      "github": "GitHub",
+      "gitlab": "GitLab",
+      "retention": "超过 30 天的保留",
+      "quotas": "按项目配额",
+      "monitors": "更多 Cron 与可用性监控"
+    },
+    "footer": {
+      "free": "其余功能永久免费。",
+      "trial": "试用结束后不会丢失任何内容。",
+      "trialEnded": "你的数据是安全的，Free 仍可继续使用。",
+      "expired": "Free 仍可继续使用，数据已保留。",
+      "server": "即使 Plus 失效，你的数据仍归你所有。",
+      "plans": "查看套餐"
+    },
+    "toasts": {
+      "trialStarted": "Plus 试用已开始",
+      "trialStartedDescription": "30 天，所有 Plus 功能",
+      "trialFailed": "无法开始试用",
+      "activated": "Plus 已开启",
+      "activatedDescription": "感谢你支持 Sen3",
+      "keyFailed": "无法激活密钥，请重试。",
+      "removeFailed": "无法移除密钥",
+      "portalFailed": "无法打开账单页面"
+    }
+  },
+  "plus": {
+    "chip": "Plus",
+    "startTrial": "开始免费试用",
+    "seePlans": "查看套餐",
+    "choosePlan": "选择套餐",
+    "dismiss": "关闭",
+    "sidebar": "Plus · {days} 天",
+    "banner": {
+      "trial": "{days, plural, =0 {Plus 试用今天结束} other {Plus 试用将在 # 天后结束}}"
+    },
+    "generic": {
+      "name": "Sen3 Plus",
+      "benefit": "所有 Plus 功能，免费使用 30 天"
+    },
+    "hint": {
+      "alerts": "Slack 和 Webhook 包含在 Plus 中",
+      "sso": "单点登录包含在 Plus 中",
+      "quotas": "按项目配额包含在 Plus 中"
+    },
+    "features": {
+      "team": {
+        "name": "团队与邀请",
+        "benefit": "邀请团队加入 Sen3"
+      },
+      "roles": {
+        "name": "自定义角色",
+        "benefit": "按团队需要设置访问权限"
+      },
+      "sso": {
+        "name": "单点登录",
+        "benefit": "使用身份提供商登录"
+      },
+      "alerts": {
+        "name": "Slack 和 Webhook",
+        "benefit": "将事件发送到任意 URL"
+      },
+      "metric_monitors": {
+        "name": "指标监控",
+        "benefit": "指标越过阈值时收到提醒"
+      },
+      "github": {
+        "name": "GitHub",
+        "benefit": "将问题关联到提交和 PR"
+      },
+      "retention": {
+        "name": "保留期超过 30 天",
+        "benefit": "历史记录保留一年"
+      },
+      "quotas": {
+        "name": "按项目配额",
+        "benefit": "限制每个项目可发送的数据量"
+      },
+      "monitors": {
+        "name": "更多 Cron 与可用性监控",
+        "benefit": "监控每个任务和站点"
+      }
+    },
+    "chipLabel": "{feature} · Plus",
+    "freeCount": "免费 {used}/{limit}"
   }
 }

@@ -42,7 +42,14 @@ impl RustrakMcp {
         Parameters(a): Parameters<CreateAlertIntegration>,
     ) -> CallToolResult {
         reply(async {
-            alerts::create_channel(self.pool(), self.config(), self.actor(), web::Json(a)).await
+            alerts::create_channel(
+                self.pool(),
+                self.config(),
+                self.license(),
+                self.actor(),
+                web::Json(a),
+            )
+            .await
         })
         .await
     }
@@ -59,6 +66,7 @@ impl RustrakMcp {
             alerts::update_channel(
                 self.pool(),
                 self.config(),
+                self.license(),
                 self.actor(),
                 web::Path::from(a.channel_id),
                 web::Json(a.changes),

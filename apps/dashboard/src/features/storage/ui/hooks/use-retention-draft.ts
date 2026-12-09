@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { storageMutations } from '@/features/storage/api/mutations';
 import { storageQueries } from '@/features/storage/api/queries';
 import { impactOf } from '@/features/storage/model/retention';
+import { isPlusRequired } from '@/shared/api/plus-required';
 import { useTranslations } from '@/shared/i18n/use-translations';
 
 /**
@@ -38,7 +39,9 @@ export function useRetentionDraft(
 
   const save = (cleanNow: boolean) =>
     update.mutate(draft, {
-      onError: () => toast.error(t('dialog.saveFailed')),
+      onError: (error) => {
+        if (!isPlusRequired(error)) toast.error(t('dialog.saveFailed'));
+      },
       onSuccess: () => {
         if (cleanNow) return startCleanup();
         toast.success(t('dialog.saved'));

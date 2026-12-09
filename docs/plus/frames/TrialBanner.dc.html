@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Issues, trial ending</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:oklch(0.2 0 0)}
+a{color:oklch(0.91 0.18 127)}a:hover{color:oklch(0.94 0.15 127)}
+.nv{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border-radius:8px;color:oklch(0.73 0 0);font-size:13px;text-decoration:none}
+.nv svg{width:16px;height:16px;flex:none}
+.nv.on{background:oklch(1 0 0 / 0.06);color:oklch(0.96 0 0)}
+.grp{font-size:11px;font-weight:500;color:oklch(0.57 0 0);padding:14px 10px 6px;letter-spacing:.02em}
+.card{background:oklch(0.268 0 0);border:1px solid oklch(1 0 0 / 0.06);border-radius:12px}
+.btn{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:8px;font:500 13px Inter,sans-serif;border:1px solid oklch(1 0 0 / 0.1);background:oklch(1 0 0 / 0.03);color:oklch(0.89 0 0);cursor:pointer}
+.btn.pri{background:oklch(0.91 0.18 127);border-color:oklch(0.91 0.18 127);color:oklch(0.22 0.05 127)}
+.btn.dis{background:transparent;border-color:oklch(1 0 0 / 0.07);color:oklch(0.68 0 0)}
+.btn.sm{height:26px;padding:0 10px;font-size:12px}
+.btn svg{width:15px;height:15px}
+.row{display:flex;align-items:center;gap:12px;height:44px;padding:0 16px;border-top:1px solid oklch(1 0 0 / 0.035);font-size:13px;color:oklch(0.82 0 0)}
+.row svg{width:16px;height:16px;color:oklch(0.64 0 0);flex:none}
+.chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;font:500 11.5px Inter,sans-serif}
+.plus{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:999px;background:oklch(0.91 0.18 127 / 0.12);color:oklch(0.91 0.18 127);font:500 11px Inter,sans-serif;white-space:nowrap;flex:none}
+.plus svg{width:11px;height:11px}
+.tab{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:8px;font-size:13px;color:oklch(0.73 0 0);text-decoration:none}
+.tab.on{background:oklch(1 0 0 / 0.06);color:oklch(0.96 0 0)}
+.pop{position:absolute;z-index:5;width:300px;box-sizing:border-box;padding:16px;border-radius:12px;background:oklch(0.232 0 0);border:1px solid oklch(1 0 0 / 0.1);box-shadow:0 12px 32px oklch(0 0 0 / 0.5);display:flex;flex-direction:column;gap:12px;text-align:left}
+.pop i{position:absolute;top:-5px;width:9px;height:9px;transform:rotate(45deg);background:oklch(0.232 0 0);border-left:1px solid oklch(1 0 0 / 0.1);border-top:1px solid oklch(1 0 0 / 0.1)}
+.sw{all:unset;box-sizing:border-box;width:34px;height:20px;border-radius:999px;padding:2px;cursor:pointer;display:flex}
+</style>
+</helmet>
+<div style="position:relative;width:1280px;height:800px;display:flex;flex-direction:column;font-family:Inter,sans-serif;background:oklch(0.2 0 0);color:oklch(0.89 0 0)">
+  <div role="status" style="position:relative;height:40px;flex:none;display:flex;align-items:center;justify-content:center;gap:12px;padding:0 12px 0 44px;background:oklch(0.91 0.18 127 / 0.1);border-bottom:1px solid oklch(0.91 0.18 127 / 0.2);font-size:13px;color:oklch(0.96 0 0)">
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="oklch(0.91 0.18 127)" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 15.9l-5.2 2.7 1-5.8L3.5 8.7l5.9-.9z"/></svg>
+    <span>Plus trial ends in 3 days</span>
+    <button class="btn pri sm" type="button">Choose plan</button>
+    <button type="button" aria-label="Dismiss" style="all:unset;box-sizing:border-box;width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:oklch(0.8 0 0);margin-left:-8px;position:absolute;right:12px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+<div style="flex:1;display:flex;min-height:0">
+  <nav aria-label="Project" style="width:232px;flex:none;padding:14px 10px;box-sizing:border-box;display:flex;flex-direction:column;gap:2px">
+    <button type="button" style="all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;margin-bottom:10px;border-radius:8px;cursor:pointer;color:oklch(0.96 0 0);font:600 14px Inter,sans-serif">
+      <span style="width:22px;height:22px;border-radius:6px;background:oklch(0.91 0.18 127);color:oklch(0.22 0.05 127);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600">k</span>kosmos
+      <span style="flex:1"></span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="oklch(0.64 0 0)" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+    </button>
+    <a class="nv on" aria-current="page" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16h.01"/></svg>Issues</a>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Feedback</a>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><path d="M7.5 8h.01"/></svg>Releases</a>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Performance</a>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Logs</a>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Crons</a>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Uptime</a>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 16v-4M11 16V8M16 16v-6"/></svg>Metrics</a>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 14h.01M15 14h.01"/></svg>Agents</a>
+    <span style="flex:1"></span>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Settings<span style="flex:1"></span><span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 15.9l-5.2 2.7 1-5.8L3.5 8.7l5.9-.9z"/></svg>Plus · 3d</span></a>
+  </nav>
+  <main style="flex:1;margin:8px 8px 8px 0;background:oklch(0.25 0 0);border:1px solid oklch(1 0 0 / 0.045);border-radius:12px;overflow:hidden;display:flex;justify-content:center">
+    <div style="width:880px;padding:44px 0;display:flex;flex-direction:column;gap:24px">
+      <header style="display:flex;align-items:center;gap:12px">
+        <div style="display:flex;flex-direction:column;gap:6px;flex:1">
+          <h1 style="margin:0;font-size:24px;font-weight:600;letter-spacing:-0.022em;color:oklch(0.96 0 0)">Issues</h1>
+          <p style="margin:0;font-size:13px;color:oklch(0.68 0 0)">Grouped errors, newest first</p>
+        </div>
+      </header>
+      <section class="card">
+        <sc-for list="{{issues}}" as="i" hint-placeholder-count="5">
+          <div class="row" style="height:64px;gap:14px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="color:oklch(0.7 0.17 26);width:18px;height:18px"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16h.01"/></svg>
+            <div style="display:flex;flex-direction:column;gap:3px;flex:1;min-width:0"><span style="font:500 13px 'Geist Mono',monospace;color:oklch(0.96 0 0)">{{i.title}}</span><span style="font-size:12.5px;color:oklch(0.68 0 0)">{{i.where}}</span></div>
+            <span style="width:64px;text-align:right;font-size:13px;color:oklch(0.89 0 0)">{{i.count}}</span>
+            <span style="width:72px;text-align:right;font-size:12.5px;color:oklch(0.68 0 0)">{{i.seen}}</span>
+          </div>
+        </sc-for>
+      </section>
+    </div>
+  </main>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { issues: [
+      { title: "TypeError: reading 'id' of undefined", where: 'checkout/cart.ts', count: '1,204', seen: '2m ago' },
+      { title: 'ConnectionError: pool timeout', where: 'db/client.ts', count: '388', seen: '14m ago' },
+      { title: 'ValidationError: email is required', where: 'api/signup.ts', count: '142', seen: '1h ago' },
+      { title: 'RangeError: invalid array length', where: 'reports/export.ts', count: '37', seen: '3h ago' },
+      { title: 'NetworkError: failed to fetch', where: 'web/feed.tsx', count: '12', seen: 'Yesterday' }
+    ]  };
+  }
+}
+</script>
+</body>
+</html>

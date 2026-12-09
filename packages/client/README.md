@@ -381,6 +381,16 @@ Every method, grouped as it hangs off the client (`client.issues.list(...)`).
 | `issues.setSubscription({ path, body })` | `PUT /api/projects/{project_id}/issues/{issue_id}/subscription` | Set/clear the per-user subscription. |
 | `issues.update({ path, body })` | `PATCH /api/projects/{project_id}/issues/{issue_id}` | Updates issue state (resolve, mute, etc.) |
 
+### License
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `license.get()` | `GET /api/license` | The install's Sen3 Plus license and which features it turns on. |
+| `license.portal()` | `POST /api/license/portal` | To the billing portal for the install's key. |
+| `license.removeKey()` | `DELETE /api/license/key` | Removes the license key and releases this install's seat. |
+| `license.setKey({ body })` | `POST /api/license/key` | Activates a license key on this install. |
+| `license.startTrial()` | `POST /api/license/trial` | Starts the 30-day trial, once per install. |
+
 ### Logs
 
 | Method | Endpoint | Description |

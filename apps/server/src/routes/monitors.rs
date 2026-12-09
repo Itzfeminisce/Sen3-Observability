@@ -9,7 +9,10 @@ use crate::models::monitor::{CheckInResponse, MonitorEnvironmentStats, MonitorRe
 use crate::models::monitor::{CreateMonitor, UpdateMonitor};
 use crate::models::rbac::{Action, Resource};
 use crate::pagination::OffsetPaginatedResponse;
+use crate::routes::plus;
+use crate::services::license::{Feature, License};
 use crate::services::monitor::MonitorService;
+use crate::services::monitor_quota;
 
 #[cfg(feature = "openapi")]
 use utoipa::OpenApi;
@@ -129,6 +132,7 @@ pub async fn get_monitor_stats(
 ))]
 pub async fn create_monitor(
     pool: web::Data<DbPool>,
+    license: web::Data<License>,
     path: web::Path<i32>,
     body: AppResult<web::Json<CreateMonitor>>,
     actor: ApiActor,
@@ -142,6 +146,11 @@ pub async fn create_monitor(
         Action::Create,
     )
     .await?;
+    if monitor_quota::total(&pool).await? >= monitor_quota::FREE_MONITORS
+        && let Some(refused) = plus::refuse(&license, Feature::Monitors)
+    {
+        return Ok(refused);
+    }
     let monitor = MonitorService::create(&pool, project_id, body?.into_inner()).await?;
     Ok(HttpResponse::Created().json(monitor))
 }

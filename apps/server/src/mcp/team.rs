@@ -91,6 +91,7 @@ impl RustrakMcp {
         reply(team::create_user(
             self.pool(),
             self.oidc(),
+            self.license(),
             self.actor(),
             web::Json(a),
         ))
@@ -107,6 +108,7 @@ impl RustrakMcp {
     ) -> CallToolResult {
         reply(invitations::create_invitation(
             self.pool(),
+            self.license(),
             self.actor(),
             self.config(),
             web::Json(a),

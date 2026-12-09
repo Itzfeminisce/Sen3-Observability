@@ -21,6 +21,7 @@ import {
   ReleasesIcon,
   SecurityIcon,
   SettingsIcon,
+  StarIcon,
   StorageIcon,
   TeamIcon,
   TokensIcon,
@@ -192,6 +193,16 @@ export const WORKSPACE_SETTINGS: NavPage[] = [
     command: {
       descriptionKey: 'commands.storageDescription',
       keywords: ['retention', 'cleanup', 'source maps', 'disk'],
+    },
+  },
+  {
+    key: 'license',
+    group: 'system',
+    icon: StarIcon,
+    href: '/settings/license',
+    command: {
+      descriptionKey: 'commands.licenseDescription',
+      keywords: ['plus', 'key', 'trial', 'billing', 'plan'],
     },
   },
   {

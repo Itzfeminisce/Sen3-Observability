@@ -206,6 +206,7 @@ impl RustrakMcp {
             storage::update_retention(
                 self.pool(),
                 self.cleanup_job(),
+                self.license(),
                 self.actor(),
                 web::Json(a.settings),
             )

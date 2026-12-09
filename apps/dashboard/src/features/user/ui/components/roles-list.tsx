@@ -26,6 +26,8 @@ import {
   splitPermissions,
 } from '@/shared/lib/permission-matrix';
 import { Link } from '@/shared/ui/components/link';
+import { PlusChip } from '@/shared/ui/components/plus';
+import { usePlusLocked } from '@/shared/ui/components/plus-access';
 import { usePermissionsLater } from '@/shared/ui/hooks/use-permissions';
 import { useRouter } from '@/shared/ui/hooks/use-router';
 import { useToastFailure } from '@/shared/ui/hooks/use-toast-failure';
@@ -40,15 +42,24 @@ export function RolesList({
 }) {
   const t = useTranslations('access');
   const [creating, setCreating] = useState(false);
+  const locked = usePlusLocked('roles');
   return (
     <SettingSection
       title={t('roles.title')}
       description={t('roles.description')}
       actions={
         canCreate ? (
-          <Button icon={NewIcon} size="sm" onClick={() => setCreating(true)}>
-            {t('roles.new')}
-          </Button>
+          <div className="flex items-center gap-2">
+            <PlusChip feature="roles" />
+            <Button
+              icon={NewIcon}
+              size="sm"
+              disabled={locked}
+              onClick={() => setCreating(true)}
+            >
+              {t('roles.new')}
+            </Button>
+          </div>
         ) : null
       }
     >

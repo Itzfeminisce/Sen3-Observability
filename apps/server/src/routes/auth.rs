@@ -8,7 +8,9 @@ use crate::auth::{self, AuthenticatedUser, OidcService, OidcState};
 use crate::db::DbPool;
 use crate::error::{AppError, AppResult, FieldErrorCode};
 use crate::models::{AcceptInvitation, ChangePasswordRequest, LoginRequest, User};
+use crate::routes::plus;
 use crate::services::OidcOutcome;
+use crate::services::license::{Feature, License, PlusRequired};
 use crate::services::{InvitationService, UsersService};
 
 #[cfg(feature = "openapi")]
@@ -104,6 +106,8 @@ enum CallbackResult {
     /// The account has two-factor sign-in, and the provider's own second
     /// factor does not stand in for it.
     NeedsCode(User),
+    /// Without Plus, an identity no account is linked to yet.
+    NeedsPlus,
 }
 
 #[derive(Serialize)]
@@ -178,6 +182,7 @@ struct InvitationInfoResponse {
 pub async fn accept_invitation(
     pool: web::Data<crate::db::DbPool>,
     oidc: web::Data<OidcState>,
+    license: web::Data<License>,
     session: Session,
     req: web::Json<AcceptInvitation>,
 ) -> AppResult<impl Responder> {
@@ -190,7 +195,7 @@ pub async fn accept_invitation(
     // A session the browser already had belongs to someone else; keeping it
     // would leave them signed in as that account while the page tells them
     // to sign in as this one.
-    let signed_in = !password_login_disabled(&oidc);
+    let signed_in = !password_login_disabled(&oidc, &license);
     if signed_in {
         auth::set_user_session(&session, user.id)?;
     } else {
@@ -203,9 +208,10 @@ pub async fn accept_invitation(
     }))
 }
 
-/// Whether the operator turned password sign-in off.
-fn password_login_disabled(oidc: &web::Data<OidcState>) -> bool {
-    oidc.password_login_disabled()
+/// Whether the operator turned password sign-in off. Without Plus SSO is
+/// off, so password sign-in is never the one left out.
+fn password_login_disabled(oidc: &web::Data<OidcState>, license: &License) -> bool {
+    oidc.password_login_disabled() && license.require(Feature::Sso).is_ok()
 }
 
 #[cfg_attr(feature = "openapi", utoipa::path(
@@ -264,6 +270,7 @@ pub async fn get_invitation(
 pub async fn login(
     pool: web::Data<crate::db::DbPool>,
     oidc: web::Data<OidcState>,
+    license: web::Data<License>,
     limiter: web::Data<crate::services::LoginLimiter>,
     session: Session,
     req: web::Json<LoginRequest>,
@@ -302,7 +309,7 @@ pub async fn login(
     // CREATE_SUPERUSER created, and blocking it too would leave a provider
     // outage with no way back. The check comes after the password so it does
     // not tell an anonymous caller which account is primary.
-    if password_login_disabled(&oidc)
+    if password_login_disabled(&oidc, &license)
         && UsersService::primary_user_id(pool.get_ref()).await? != Some(user.id)
     {
         return Err(AppError::Forbidden(
@@ -339,19 +346,42 @@ pub async fn login(
     security(()),
 ))]
 /// Public, non-sensitive information used to render the login page.
-pub async fn sso_config(oidc: web::Data<OidcState>) -> impl Responder {
+pub async fn sso_config(
+    pool: web::Data<DbPool>,
+    oidc: web::Data<OidcState>,
+    license: web::Data<License>,
+) -> AppResult<HttpResponse> {
+    // Without Plus the password form stays on, and the button only stays for
+    // accounts already linked.
+    let plus = license.require(Feature::Sso).is_ok();
+    if !plus && !linked_accounts_exist(&pool, &oidc).await? {
+        return Ok(HttpResponse::Ok().json(SsoConfigResponse {
+            enabled: false,
+            provider_name: None,
+            password_login_enabled: true,
+        }));
+    }
     // `enabled` follows discovery, not configuration: until the provider has
     // answered, the button would lead to a login that cannot complete. The
     // name is from the settings, so the page can say which provider it waits
     // for.
     let discovered = oidc.service().is_some();
-    HttpResponse::Ok().json(SsoConfigResponse {
+    Ok(HttpResponse::Ok().json(SsoConfigResponse {
         enabled: discovered,
         provider_name: oidc.provider_name().map(str::to_string),
         // From the settings, so a provider outage does not turn the password
         // form back on behind the operator's back.
-        password_login_enabled: !oidc.password_login_disabled(),
-    })
+        password_login_enabled: !password_login_disabled(&oidc, &license),
+    }))
+}
+
+/// Whether any account is linked to the configured provider, which keeps SSO
+/// sign-in open for it without Plus.
+async fn linked_accounts_exist(pool: &DbPool, oidc: &OidcState) -> AppResult<bool> {
+    match oidc.config() {
+        Some(config) => UsersService::has_oidc_identities(pool, &config.issuer_url).await,
+        None => Ok(false),
+    }
 }
 
 #[cfg_attr(feature = "openapi", utoipa::path(
@@ -367,7 +397,17 @@ pub async fn sso_config(oidc: web::Data<OidcState>) -> impl Responder {
 ))]
 /// Create a one-time OIDC authorization request and retain its protections in
 /// the session.
-pub async fn sso_start(oidc: web::Data<OidcState>, session: Session) -> AppResult<impl Responder> {
+pub async fn sso_start(
+    pool: web::Data<DbPool>,
+    oidc: web::Data<OidcState>,
+    license: web::Data<License>,
+    session: Session,
+) -> AppResult<HttpResponse> {
+    if let Some(refused) = plus::refuse(&license, Feature::Sso)
+        && !linked_accounts_exist(&pool, &oidc).await?
+    {
+        return Ok(refused);
+    }
     let service = oidc
         .service()
         .ok_or_else(|| AppError::NotFound("SSO is not configured or unreachable".to_string()))?;
@@ -396,6 +436,7 @@ pub async fn sso_start(oidc: web::Data<OidcState>, session: Session) -> AppResul
 async fn handle_sso_callback(
     pool: &DbPool,
     service: &OidcService,
+    license: &License,
     session: &Session,
     query: &SsoCallbackQuery,
 ) -> AppResult<CallbackResult> {
@@ -438,25 +479,34 @@ async fn handle_sso_callback(
     // changed in between.
     let matched_admin_groups = service.link_policy().matched_admin_groups(&identity.groups);
     let matched_group_roles = service.link_policy().matched_group_roles(&identity.groups);
-    let result =
-        match UsersService::find_or_provision_oidc(pool, &identity, service.link_policy()).await? {
-            OidcOutcome::SignedIn(user)
-                if !trusted_mfa
-                    && crate::services::TwoFactorService::is_enabled(pool, user.id).await? =>
-            {
-                CallbackResult::NeedsCode(user)
-            }
-            OidcOutcome::SignedIn(user) => CallbackResult::SignedIn(user),
-            OidcOutcome::ConfirmWithPassword(user) => CallbackResult::NeedsPassword(PendingLink {
-                issuer: identity.issuer,
-                subject: identity.subject,
-                email: identity.email,
-                email_verified: identity.email_verified,
-                user_id: user.id,
-                matched_admin_groups,
-                matched_group_roles: Some(matched_group_roles),
-            }),
-        };
+    // Without Plus only an identity already linked signs in: nothing is
+    // provisioned or linked.
+    let outcome = if license.require(Feature::Sso).is_ok() {
+        UsersService::find_or_provision_oidc(pool, &identity, service.link_policy()).await?
+    } else {
+        match UsersService::sign_in_linked_oidc(pool, &identity, &service.link_policy()).await? {
+            Some(user) => OidcOutcome::SignedIn(user),
+            None => return Ok(CallbackResult::NeedsPlus),
+        }
+    };
+    let result = match outcome {
+        OidcOutcome::SignedIn(user)
+            if !trusted_mfa
+                && crate::services::TwoFactorService::is_enabled(pool, user.id).await? =>
+        {
+            CallbackResult::NeedsCode(user)
+        }
+        OidcOutcome::SignedIn(user) => CallbackResult::SignedIn(user),
+        OidcOutcome::ConfirmWithPassword(user) => CallbackResult::NeedsPassword(PendingLink {
+            issuer: identity.issuer,
+            subject: identity.subject,
+            email: identity.email,
+            email_verified: identity.email_verified,
+            user_id: user.id,
+            matched_admin_groups,
+            matched_group_roles: Some(matched_group_roles),
+        }),
+    };
     Ok(result)
 }
 
@@ -483,6 +533,7 @@ pub async fn sso_callback(
     req: HttpRequest,
     pool: web::Data<DbPool>,
     oidc: web::Data<OidcState>,
+    license: web::Data<License>,
     session: Session,
     query: web::Query<SsoCallbackQuery>,
 ) -> AppResult<HttpResponse> {
@@ -496,7 +547,14 @@ pub async fn sso_callback(
         .and_then(|v| v.to_str().ok())
         .is_some_and(|accept| accept.contains("text/html"));
 
-    match handle_sso_callback(pool.get_ref(), &service, &session, &query).await {
+    match handle_sso_callback(pool.get_ref(), &service, &license, &session, &query).await {
+        Ok(CallbackResult::NeedsPlus) => Ok(if wants_html {
+            HttpResponse::Found()
+                .insert_header((actix_web::http::header::LOCATION, "/login?error=sso"))
+                .finish()
+        } else {
+            actix_web::ResponseError::error_response(&PlusRequired::new(Feature::Sso))
+        }),
         Ok(CallbackResult::NeedsPassword(pending)) => {
             session
                 .insert(OIDC_PENDING_LINK_KEY, pending)
@@ -573,7 +631,14 @@ fn pending_link(session: &Session) -> AppResult<PendingLink> {
     security(()),
 ))]
 /// The account an SSO login matched, shown while its owner confirms.
-pub async fn sso_link(oidc: web::Data<OidcState>, session: Session) -> AppResult<HttpResponse> {
+pub async fn sso_link(
+    oidc: web::Data<OidcState>,
+    license: web::Data<License>,
+    session: Session,
+) -> AppResult<HttpResponse> {
+    if let Some(refused) = plus::refuse(&license, Feature::Sso) {
+        return Ok(refused);
+    }
     let service = oidc
         .service()
         .ok_or_else(|| AppError::NotFound("SSO is not configured or unreachable".to_string()))?;
@@ -606,11 +671,15 @@ pub async fn sso_link(oidc: web::Data<OidcState>, session: Session) -> AppResult
 pub async fn confirm_sso_link(
     pool: web::Data<DbPool>,
     oidc: web::Data<OidcState>,
+    license: web::Data<License>,
     limiter: web::Data<crate::services::TwoFactorLimiter>,
     config: web::Data<crate::config::Config>,
     session: Session,
     req: web::Json<ConfirmSsoLinkRequest>,
 ) -> AppResult<HttpResponse> {
+    if let Some(refused) = plus::refuse(&license, Feature::Sso) {
+        return Ok(refused);
+    }
     let service = oidc
         .service()
         .ok_or_else(|| AppError::NotFound("SSO is not configured or unreachable".to_string()))?;

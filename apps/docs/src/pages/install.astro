@@ -1,0 +1,77 @@
+---
+import Layout from '../layouts/plus-site.astro';
+import { START } from '../site';
+
+const title = 'Install Sen3';
+const description =
+  'One command installs Sen3 with Docker and Caddy on your own Linux server. About five minutes.';
+
+const docs = [
+  { n: 'Install', href: '/install/', cur: true },
+  { n: 'Connect an SDK', href: '/getting-started/quickstart/' },
+  { n: 'License', href: '/configuration/environment/' },
+  { n: 'Upgrade', href: '/upgrading/' },
+  { n: 'Backups', href: '/configuration/database/' },
+  { n: 'Configuration', href: '/configuration/production/' },
+];
+const reqs = [
+  { n: 'Linux server', icon: 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01' },
+  {
+    n: 'Docker',
+    icon: 'M3 12h18c0 5-4 8-9 8s-8-3-9-8zM6 12V8h3v4M9 8h3v4M12 8h3v4M9 8V5h3v3',
+  },
+  {
+    n: '1 GB RAM',
+    icon: 'M6 6h12v12H6zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4',
+  },
+];
+const next = [
+  {
+    n: 'Connect an SDK',
+    t: 'Send your first error.',
+    href: '/getting-started/quickstart/',
+  },
+  {
+    n: 'Backups',
+    t: 'Keep a copy off the box.',
+    href: '/configuration/database/',
+  },
+  {
+    n: 'Configuration',
+    t: 'Domain, email and limits.',
+    href: '/configuration/production/',
+  },
+];
+---
+
+<Layout title={title} description={description} current="docs">
+  <main class="w docs">
+    <nav aria-label="Docs" class="col" style="gap:2px;align-self:start">
+      <span class="ey" style="color:var(--mt);padding:0 12px 10px">Get started</span>
+      {docs.map((d) => <a class="dn" href={d.href} aria-current={d.cur ? 'page' : 'false'}>{d.n}</a>)}
+    </nav>
+    <article class="col" style="gap:2.5rem;max-width:48rem;min-width:0">
+      <header class="col" style="gap:1rem">
+        <h1 class="d1" style="font-size:clamp(2.5rem,5vw,4rem)">Install</h1>
+        <p class="sub">One command. About five minutes.</p>
+      </header>
+      <ul aria-label="Requirements" style="list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.75rem">
+        {reqs.map((r) => <li class="rq"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d={r.icon}></path></svg></span>{r.n}</li>)}
+      </ul>
+      <ol style="list-style:none;margin:0;padding:0" class="col">
+        <li class="st"><b>1</b><div><h3>Run the installer</h3><p>On the server, as a user who can run Docker.</p>
+          <div class="cp"><b aria-hidden="true">$</b><code>curl -fsSL https://sen3.pages.dev/install.sh | sh</code><button type="button" data-copy aria-label="Copy install command"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"></path></svg></button></div></div></li>
+        <li class="st" style="margin-top:2rem"><b>2</b><div><h3>Open your domain</h3><p>The installer prints the address when it finishes.</p>
+          <div class="cp"><b aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"></path></svg></b><code>https://errors.example.com</code><button type="button" data-copy aria-label="Copy address"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"></path></svg></button></div></div></li>
+        <li class="st" style="margin-top:2rem"><b>3</b><div><h3>Create the owner account</h3><p>The first account owns the server. Invite the rest later.</p></div></li>
+        <li class="st card" style="margin-top:1rem;padding:1.25rem;grid-template-columns:2.5rem minmax(0,1fr);border-color:oklch(0.91 0.18 127 / 0.3)"><b><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 15.9l-5.2 2.7 1-5.8L3.5 8.7l5.9-.9z"></path></svg></b><div><h3>Add your license</h3><p style="margin:0">Have a Plus key? Paste it in Settings, then License. <a href="/configuration/environment/">License docs</a></p></div></li>
+      </ol>
+      <section class="col" style="gap:1rem;margin-top:1rem">
+        <h2 style="margin:0;font-size:1.5rem;font-weight:700;letter-spacing:-.03em;color:var(--st)">Next</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1rem">
+          {next.map((x) => <a class="card nx" href={x.href}><strong>{x.n}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></strong><span>{x.t}</span></a>)}
+        </div>
+      </section>
+    </article>
+  </main>
+</Layout>

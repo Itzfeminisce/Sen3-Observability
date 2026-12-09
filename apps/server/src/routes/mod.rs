@@ -8,6 +8,7 @@ pub mod health;
 pub mod ingest;
 pub mod invitations;
 pub mod issues;
+pub mod license;
 pub mod logs;
 pub mod mcp;
 pub mod members;
@@ -18,6 +19,7 @@ pub mod oauth;
 pub mod otlp;
 pub mod period;
 pub mod plugins;
+pub mod plus;
 pub mod projects;
 pub mod releases;
 pub mod roles;
@@ -60,6 +62,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
         .configure(sidebar::configure)
         .configure(alerts::configure)
         .configure(github::configure)
+        .configure(license::configure)
         .configure(releases::configure)
         .configure(schedules::configure)
         .configure(sourcemaps::configure)

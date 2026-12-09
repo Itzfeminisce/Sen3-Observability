@@ -189,7 +189,8 @@
     "mcpDescription": "Connect AI assistants over MCP",
     "dataDescription": "Event limits and what the project stores",
     "githubDescription": "Link a GitHub repository",
-    "pluginsDescription": "Install plugins and choose where they run"
+    "pluginsDescription": "Install plugins and choose where they run",
+    "licenseDescription": "Your plan, license key and billing."
   },
   "charts": {
     "errors": "Errors",
@@ -2458,7 +2459,8 @@
       "groupAccess": "Access",
       "groupConnections": "Connections",
       "groupSystem": "System",
-      "beta": "Beta"
+      "beta": "Beta",
+      "license": "License"
     },
     "loadProjectFailed": "Could not load project",
     "loadProjectsFailed": "Could not load projects",
@@ -2741,7 +2743,8 @@
       "version": "Version",
       "limits": "Ingest limits",
       "limitsDescription": "The server’s limits per project. A project can only set lower ones, in its Data settings.",
-      "unlimited": "No limit"
+      "unlimited": "No limit",
+      "signIn": "Sign-in"
     },
     "data": {
       "title": "Data",
@@ -3853,5 +3856,189 @@
       "environmentRequired": "Enter an environment.",
       "assertionJson": "Enter a JSON object."
     }
+  },
+  "license": {
+    "meta": {
+      "title": "License | Sen3"
+    },
+    "title": "License",
+    "subtitle": "Your plan, key and billing",
+    "cancel": "Cancel",
+    "name": {
+      "plus": "Sen3 Plus",
+      "free": "Sen3 Free"
+    },
+    "state": {
+      "current": "Current",
+      "trial": "Trial",
+      "trialEnded": "Trial ended",
+      "active": "Active",
+      "ended": "Ended {date}"
+    },
+    "line": {
+      "free": "Try every Plus feature free for 30 days. No card.",
+      "trial": "Every Plus feature, free for 30 days",
+      "trialEnded": "Plus features are off",
+      "renews": "Renews {date}",
+      "renewsPlan": "Renews {plan}, {date}",
+      "grace": "Renewal needs a new payment method",
+      "expired": "Subscription ended, Plus features are off"
+    },
+    "trial": {
+      "left": "{days, plural, one {# day left} other {# days left}}",
+      "ends": "Ends {date}"
+    },
+    "action": {
+      "manage": "Manage billing",
+      "enterKey": "Enter key",
+      "startTrial": "Start free trial",
+      "renew": "Renew",
+      "choosePlan": "Choose plan",
+      "removeKey": "Remove key"
+    },
+    "checked": {
+      "now": "Checked just now",
+      "today": "Checked today",
+      "last": "Last checked"
+    },
+    "key": {
+      "title": "Add license key",
+      "label": "License key",
+      "get": "Get a key",
+      "billing": "Manage billing",
+      "activate": "Activate",
+      "invalid": "This key isn't valid",
+      "invalidHint": "Check for typos or get a new key",
+      "inUse": "This key is in use on another server",
+      "inUseHint": "Remove it there, then try again",
+      "server": "Set on the server"
+    },
+    "plan": {
+      "title": "Choose plan",
+      "billing": "Billing",
+      "perMonth": "{price} per month",
+      "same": "Same features on every plan",
+      "checkout": "Continue to checkout",
+      "name": {
+        "monthly": "Monthly",
+        "sixMonthly": "Every 6 months",
+        "yearly": "Yearly"
+      },
+      "cadence": {
+        "monthly": "monthly",
+        "sixMonthly": "every 6 months",
+        "yearly": "yearly"
+      },
+      "save": {
+        "sixMonthly": "Save 17%",
+        "yearly": "Save 25%"
+      }
+    },
+    "remove": {
+      "title": "Remove license key?",
+      "body": "Plus features turn off. Your data stays.",
+      "confirm": "Remove"
+    },
+    "banner": {
+      "grace": "{days, plural, one {Payment failed · Plus stays on for # more day} other {Payment failed · Plus stays on for # more days}}",
+      "offline": "Couldn't check your key · Plus stays on for 7 days",
+      "retry": "Retry",
+      "update": "Update payment"
+    },
+    "features": {
+      "title": "Plus features",
+      "on": "{count} on",
+      "off": "{count} off",
+      "enabled": "On",
+      "locked": "Locked",
+      "team": "Team and invites",
+      "roles": "Custom roles",
+      "sso": "Single sign-on",
+      "alerts": "Slack and webhook alerts",
+      "metricMonitors": "Metric monitors",
+      "github": "GitHub",
+      "gitlab": "GitLab",
+      "retention": "Retention over 30 days",
+      "quotas": "Per-project quotas",
+      "monitors": "More cron and uptime monitors"
+    },
+    "footer": {
+      "free": "Everything else stays free, forever.",
+      "trial": "Nothing is lost when the trial ends.",
+      "trialEnded": "Your data is safe. Free keeps working.",
+      "expired": "Free keeps working. Data kept.",
+      "server": "Your data stays yours if Plus ever lapses.",
+      "plans": "See plans"
+    },
+    "toasts": {
+      "trialStarted": "Plus trial started",
+      "trialStartedDescription": "30 days, all Plus features",
+      "trialFailed": "Could not start the trial",
+      "activated": "Plus is on",
+      "activatedDescription": "Thanks for supporting Sen3",
+      "keyFailed": "Could not activate the key. Try again.",
+      "removeFailed": "Could not remove the key",
+      "portalFailed": "Could not open billing"
+    }
+  },
+  "plus": {
+    "chip": "Plus",
+    "startTrial": "Start free trial",
+    "seePlans": "See plans",
+    "choosePlan": "Choose plan",
+    "dismiss": "Dismiss",
+    "sidebar": "Plus · {days}d",
+    "banner": {
+      "trial": "{days, plural, =0 {Plus trial ends today} one {Plus trial ends in # day} other {Plus trial ends in # days}}"
+    },
+    "generic": {
+      "name": "Sen3 Plus",
+      "benefit": "Every Plus feature, free for 30 days"
+    },
+    "hint": {
+      "alerts": "Slack and webhooks come with Plus",
+      "sso": "Single sign-on comes with Plus",
+      "quotas": "Per-project quotas come with Plus"
+    },
+    "features": {
+      "team": {
+        "name": "Team and invites",
+        "benefit": "Bring your team into Sen3"
+      },
+      "roles": {
+        "name": "Custom roles",
+        "benefit": "Shape access to fit your team"
+      },
+      "sso": {
+        "name": "Single sign-on",
+        "benefit": "Sign in with your identity provider"
+      },
+      "alerts": {
+        "name": "Slack and webhooks",
+        "benefit": "Send events to any URL"
+      },
+      "metric_monitors": {
+        "name": "Metric monitors",
+        "benefit": "Get alerted when a metric crosses a line"
+      },
+      "github": {
+        "name": "GitHub",
+        "benefit": "Link issues to commits and PRs"
+      },
+      "retention": {
+        "name": "Retention over 30 days",
+        "benefit": "Keep history for a year"
+      },
+      "quotas": {
+        "name": "Per-project quotas",
+        "benefit": "Cap what each project can send"
+      },
+      "monitors": {
+        "name": "More cron and uptime monitors",
+        "benefit": "Watch every job and site you run"
+      }
+    },
+    "chipLabel": "{feature} · Plus",
+    "freeCount": "{used} of {limit} free"
   }
 }

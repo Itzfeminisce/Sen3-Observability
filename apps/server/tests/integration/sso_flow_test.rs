@@ -551,6 +551,7 @@ async fn test_startup_survives_a_provider_that_cannot_be_reached() {
     let state = rustrak::app::AppState::build(config, db.pool.clone())
         .await
         .expect("a configured but unreachable provider must not fail startup");
+    let _ = state.license.start_trial().await;
     // What main does next: start discovery, which is failing here, and carry
     // on serving.
     state.spawn_oidc_discovery();
@@ -738,6 +739,66 @@ async fn test_sso_round_trip_provisions_the_account_and_signs_it_in() {
     assert_eq!(
         me["has_password"], false,
         "an account SSO provisions signs in through SSO only"
+    );
+}
+
+#[actix_web::test]
+async fn test_without_plus_sso_signs_in_linked_accounts_and_links_nothing() {
+    let db = db_with_owner().await;
+    let provider = FakeProvider::start(person("sub-1", "linked@example.com")).await;
+    UsersService::create_ahead(
+        &db.pool,
+        "linked@example.com",
+        rustrak::models::UserRole::Admin,
+        Some((&provider.config().issuer_url, "sub-1")),
+    )
+    .await
+    .unwrap();
+    let service = OidcService::discover(provider.config()).await.unwrap();
+    let mut state = crate::common::free_state(&db.pool, crate::common::config()).await;
+    state.oidc =
+        web::Data::new(OidcState::configured(service.config().clone()).discovered(service));
+    let app = crate::common::app_with(&state).await;
+
+    let config: Value = test::call_and_read_body_json(
+        &app,
+        test::TestRequest::get()
+            .uri("/auth/sso/config")
+            .to_request(),
+    )
+    .await;
+    assert_eq!(config["enabled"], true, "linked accounts keep their way in");
+    assert_eq!(config["password_login_enabled"], true);
+
+    let login = start_login(&app).await;
+    let resp = browser_callback(&app, login.cookie, &login.callback_query).await;
+    assert_eq!(location(&resp), "/");
+    let me = current_user(&app, session_cookie(&resp).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(me["email"], "linked@example.com");
+
+    // A new identity would provision an account: that needs Plus.
+    provider.set_user(person("sub-2", "new@example.com"));
+    let login = start_login(&app).await;
+    let resp = browser_callback(&app, login.cookie.clone(), &login.callback_query).await;
+    assert_eq!(location(&resp), "/login?error=sso");
+    let login = start_login(&app).await;
+    let resp = test::call_service(
+        &app,
+        test::TestRequest::get()
+            .uri(&format!("/auth/sso/callback?{}", login.callback_query))
+            .insert_header(("Accept", "application/json"))
+            .cookie(login.cookie)
+            .to_request(),
+    )
+    .await;
+    assert_eq!(resp.status(), 402);
+    assert!(
+        UsersService::get_by_email(&db.pool, "new@example.com")
+            .await
+            .unwrap()
+            .is_none()
     );
 }
 

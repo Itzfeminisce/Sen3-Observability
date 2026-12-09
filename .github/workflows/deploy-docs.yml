@@ -5,27 +5,8 @@ name: Deploy Docs
 # changeset names it. Its deploy has to follow the same rule, otherwise a cycle
 # that only touched the docs site produces no release, no tag, and no deploy,
 # and the work sits on main unpublished.
+# Superseded by deploy-site.yml (Cloudflare Pages); manual run only.
 on:
-  # A docs version was just cut. `apps/docs/package.json` is rewritten by
-  # `changeset version` when a `docs` changeset lands, so merging the version PR
-  # is the signal. The guard below rejects any other reason that file changed.
-  push:
-    branches: [main]
-    paths: ["apps/docs/package.json"]
-
-  # A product release carries a new changelog entry under
-  # apps/docs/content/changelog/, which the site renders and feeds to its
-  # version switcher. Those have to reach the site even when `docs` itself did
-  # not move.
-  #
-  # Stable releases only; the guard below skips a prerelease. A release
-  # candidate is cut from `next`, and deploying from its tag would publish
-  # `next`'s docs as the site, describing a version `latest` does not yet
-  # serve. The rc's own entry reaches the site when it ships as stable.
-  release:
-    types: [published]
-
-  # Escape hatch: republish the current main without inventing a commit.
   workflow_dispatch:
 
 permissions:

@@ -1,78 +1,193 @@
 ---
-import Closing from '../components/closing.astro';
-import Compare from '../components/compare.astro';
-import Deploy from '../components/deploy.astro';
-import Features from '../components/features.astro';
-import Flow from '../components/flow.astro';
-import Hero from '../components/hero.astro';
-import Sdks from '../components/sdks.astro';
-import Page from '../layouts/page.astro';
-import { DEFINITION, jsonLd } from '../seo';
-import { GITHUB } from '../site';
+import Layout from '../layouts/plus-site.astro';
+import { START } from '../site';
 
-const SITE = Astro.site?.origin;
-
-/**
- * Neither the title nor the description claims parity with Sentry: the
- * brand's voice guide rules that phrasing out by name. They claim
- * compatibility with the SDKs, which is true, and nothing more.
- */
-const title = 'Sen3: open-source, self-hosted error tracking for Sentry SDKs';
+const title = 'Sen3: every crash, on your server';
 const description =
-  'Self-hosted error tracking compatible with the official Sentry SDKs. One Rust container on SQLite or PostgreSQL, under 60 MB of memory. Open source, AGPL-3.0.';
+  'Open-source error tracking for the official Sentry SDKs. One Docker image on your server. Your data never leaves.';
 
-/**
- * Who publishes the site and what the product is, for search engines and
- * assistants that read structured data. `sameAs` ties the brand to its GitHub
- * and Docker Hub pages, so "rustrak" resolves to one entity.
- */
-const structuredData = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'Organization',
-      '@id': `${SITE}/#organization`,
-      name: 'Sen3',
-      url: SITE,
-      logo: `${SITE}/icon.png`,
-      sameAs: [GITHUB, 'https://hub.docker.com/r/rustrak/rustrak-server'],
-    },
-    {
-      '@type': 'WebSite',
-      '@id': `${SITE}/#website`,
-      name: 'Sen3',
-      url: SITE,
-      publisher: { '@id': `${SITE}/#organization` },
-    },
-    {
-      '@type': 'SoftwareApplication',
-      name: 'Sen3',
-      description: DEFINITION,
-      url: SITE,
-      applicationCategory: 'DeveloperApplication',
-      operatingSystem: 'Linux, Docker',
-      license: 'https://www.gnu.org/licenses/agpl-3.0.html',
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-      downloadUrl: 'https://hub.docker.com/r/rustrak/rustrak-server',
-      codeRepository: GITHUB,
-      publisher: { '@id': `${SITE}/#organization` },
-    },
-  ],
-};
+const stats = [
+  { v: '1,284', k: 'events' },
+  { v: '312', k: 'users' },
+  { v: '2m', k: 'last seen' },
+];
+const heights = [
+  9, 14, 11, 18, 16, 20, 18, 25, 23, 30, 27, 34, 41, 55, 73, 100,
+];
+const bars = heights.map((h, i) => ({ h, hot: i >= 13 }));
+const code = [
+  { n: '41', t: '  const cart = await getCart(id);', hot: false },
+  { n: '42', t: '  return cart.total * rate;', hot: true },
+  { n: '43', t: '}', hot: false },
+];
+const frames = [
+  { fn: 'applyRate', at: 'src/checkout.ts:18' },
+  { fn: 'handleSubmit', at: 'src/pay/form.tsx:77' },
+  { fn: 'onClick', at: 'src/ui/button.tsx:12' },
+];
+const tags = ['production', 'release 2.4.1', 'chrome 131'];
+const features = [
+  {
+    name: 'Errors',
+    text: 'Grouped, deduplicated, with the full stack and the release that broke it.',
+    icon: 'M12 3l9.5 17h-19zM12 10v4M12 17.5v.01',
+  },
+  {
+    name: 'Traces',
+    text: 'Follow one slow request span by span, across services.',
+    icon: 'M4 5h9M7 10h11M10 15h6M5 20h14',
+  },
+  {
+    name: 'Logs',
+    text: 'Structured logs, filed next to the error they explain.',
+    icon: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3',
+  },
+  {
+    name: 'AI agent traces',
+    text: 'Every model call, tool and token, in the order it ran.',
+    icon: 'M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z',
+  },
+  {
+    name: 'Crons and uptime',
+    text: 'Know when a job skips or a site goes dark.',
+    icon: 'M3 12h4l3-7 4 14 3-7h4',
+  },
+  {
+    name: 'MCP for AI assistants',
+    text: 'Let your assistant read issues, find the cause and resolve them.',
+    icon: 'M9 3v4M15 3v4M6 7h12v4a6 6 0 01-12 0zM12 17v4',
+  },
+];
+const sdks = [
+  'JavaScript',
+  'Node.js',
+  'Python',
+  'Go',
+  'Rust',
+  'Ruby',
+  'PHP',
+  'Java',
+  'Kotlin',
+  '.NET',
+  'Elixir',
+  'Swift',
+  'Flutter',
+  'React Native',
+];
+const free = [
+  'Errors, traces and logs',
+  'AI agent traces',
+  'Email alerts',
+  'One cron and one uptime monitor',
+];
+const plus = [
+  'Team, custom roles and SSO',
+  'Slack and webhook alerts',
+  'GitHub and GitLab',
+  'Retention over 30 days',
+];
+const RED = 'oklch(0.584 0.209 26.6)';
 ---
 
-<!--
-  The landing: the product on a real desk, the apps that report to it, five
-  features shown on abstract photographs, how it compares, how to run it, and
-  the way in. Everything enters once, as it scrolls in.
--->
-<Page title={title} description={description}>
-  <script slot="head" type="application/ld+json" set:html={jsonLd(structuredData)} />
-  <Hero />
-  <Sdks />
-  <Flow />
-  <Features />
-  <Compare />
-  <Deploy />
-  <Closing />
-</Page>
+<Layout title={title} description={description}>
+  <main>
+    <section class="w" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,30rem),1fr));gap:3.5rem;align-items:center;padding-top:clamp(3rem,8vw,6.5rem);padding-bottom:clamp(3rem,8vw,6.5rem)">
+      <div class="col" style="gap:1.75rem;min-width:0">
+        <span class="chip lime" style="align-self:flex-start">Open source, self-hosted</span>
+        <h1 class="d1">Every crash.<br />Your server.</h1>
+        <p class="sub" style="max-width:28rem">Point any Sentry SDK at one Docker image. Your data never leaves.</p>
+        <div class="cp"><b aria-hidden="true">$</b><code>curl -fsSL https://sen3.pages.dev/install.sh | sh</code><button type="button" data-copy aria-label="Copy install command"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"></path></svg></button></div>
+        <div><a class="btn lg" href={START}>Read the docs<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a></div>
+      </div>
+      <div style="min-width:0">
+        <figure class="card" aria-label="An error in Sen3" style="position:relative;margin:0;overflow:hidden;background:var(--pn);box-shadow:0 30px 80px -20px oklch(0 0 0 / 0.6)">
+          <div style="display:flex;align-items:center;gap:.75rem;padding:1.25rem 1.5rem 0">
+            <span style={`width:10px;height:10px;border-radius:999px;background:${RED};flex:none`}></span>
+            <span style="font-size:1rem;font-weight:600;color:var(--st)">TypeError</span>
+            <span class="mono" style="font-size:12.5px;color:var(--mt)">checkout.ts</span>
+            <span style="flex:1"></span>
+            <span class="chip" style="background:oklch(0.584 0.209 26.6 / 0.16);color:oklch(0.7 0.17 26)">New</span>
+          </div>
+          <p class="mono" style="margin:.6rem 1.5rem 0;font-size:13px;color:oklch(0.82 0 0)">Cannot read properties of undefined (reading 'total')</p>
+          <div style="display:flex;align-items:flex-end;gap:1.5rem;padding:1.25rem 1.5rem">
+            {stats.map((s) => (
+              <div class="col" style="gap:2px"><span style="font-size:1.375rem;font-weight:600;letter-spacing:-.02em;color:var(--st)">{s.v}</span><span style="font-size:12px;color:var(--mt)">{s.k}</span></div>
+            ))}
+            <div aria-hidden="true" style="flex:1;height:44px;display:flex;align-items:flex-end;gap:3px;min-width:6rem">
+              {bars.map((b) => <span class="br" style={`height:${b.h}%${b.hot ? ';background:var(--l)' : ''}`}></span>)}
+            </div>
+          </div>
+          <div class="tb">
+            <span class="ey" style="color:var(--mt)">Stack trace</span>
+            <div style="border-radius:8px;background:var(--c);border:1px solid var(--bd);overflow:hidden">
+              <div class="fr" style="padding:.6rem 1rem;color:var(--st);border-left:2px solid var(--l)"><span>cart.total</span><span>src/checkout.ts:42</span></div>
+              {code.map((c) => (
+                <div class="ln" style={c.hot ? `background:oklch(0.584 0.209 26.6 / 0.14);color:var(--st)` : ''}><i>{c.n}</i>{c.t}</div>
+              ))}
+              <div style="height:.5rem"></div>
+            </div>
+            {frames.map((f) => (
+              <div class="fr" style="padding:.35rem 1rem"><span>{f.fn}</span><span>{f.at}</span></div>
+            ))}
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:.5rem;padding:1rem 1.5rem 1.25rem;border-top:1px solid var(--bd)">
+            {tags.map((t) => <span class="chip mono" style="background:oklch(1 0 0 / 0.05);color:oklch(0.73 0 0)">{t}</span>)}
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="w sec">
+      <div class="col" style="gap:.75rem;margin-bottom:2.5rem">
+        <span class="ey">One image</span>
+        <h2 class="d2">Six tools. One container.</h2>
+      </div>
+      <div class="ft3" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:1rem">
+        {features.map((f) => (
+          <div class="card" style="padding:1.75rem;display:flex;flex-direction:column;gap:.5rem">
+            <span class="ib" style="margin-bottom:.75rem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={f.icon}></path></svg></span>
+            <h3>{f.name}</h3>
+            <p>{f.text}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="w">
+      <div class="card" style="padding:2rem;display:flex;flex-wrap:wrap;align-items:center;gap:1.5rem 2.5rem">
+        <div style="flex:1 1 16rem;display:flex;flex-direction:column;gap:.4rem">
+          <h2 style="margin:0;font-size:1.5rem;font-weight:600;letter-spacing:-.025em;color:var(--st)">Works with your Sentry SDK</h2>
+          <p style="margin:0;font-size:.95rem;color:var(--sc)">Swap the DSN. Keep your code.</p>
+        </div>
+        <ul aria-label="Languages" style="flex:2 1 28rem;list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.5rem">
+          {sdks.map((n) => <li class="chip mono" style="height:32px;padding:0 14px;font-size:13px;background:var(--fl);border:1px solid oklch(1 0 0 / 0.08);color:var(--fg)">{n}</li>)}
+        </ul>
+      </div>
+    </section>
+
+    <section class="w sec">
+      <div class="col" style="gap:.75rem;margin-bottom:2.5rem">
+        <span class="ey">Plans</span>
+        <h2 class="d2">Free forever. Plus for teams.</h2>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1rem">
+        <div class="card" style="padding:2rem;display:flex;flex-direction:column;gap:1.25rem">
+          <span class="nm">Free</span>
+          <div class="pl"><span class="pr">$0</span><span>forever</span></div>
+          <ul class="ul">
+            {free.map((n) => <li class="li"><span class="ck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>{n}</li>)}
+          </ul>
+          <div><a class="btn lg" href="/install/">Install</a></div>
+        </div>
+        <div class="card" style="padding:2rem;display:flex;flex-direction:column;gap:1.25rem;border-color:oklch(0.91 0.18 127 / 0.5)">
+          <div style="display:flex;align-items:center;gap:.75rem"><span class="nm">Plus</span><span class="chip lime">30 days free</span></div>
+          <div class="pl"><span class="pr">$9</span><span>/mo, billed yearly</span></div>
+          <ul class="ul">
+            {plus.map((n) => <li class="li"><span class="ck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>{n}</li>)}
+          </ul>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:1rem 1.5rem"><a class="btn pri lg" href="/install/">Start free trial</a><a href="/pricing/" style="font-weight:500;display:inline-flex;align-items:center;gap:.4rem">Compare plans<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</Layout>

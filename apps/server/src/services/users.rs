@@ -194,22 +194,11 @@ impl UsersService {
             email.as_str(),
             *email_verified,
         );
-        let mapped_role = policy.role_for(groups);
-        let matched_roles = policy.matched_group_roles(groups);
-
-        if let Some(mut user) = Self::get_by_oidc_identity(pool, issuer, subject).await? {
-            user.ensure_active()?;
-            Self::touch_oidc_login(
-                pool,
-                issuer,
-                subject,
-                &mut user,
-                mapped_role,
-                (&policy.group_roles, &matched_roles),
-            )
-            .await?;
+        if let Some(user) = Self::sign_in_linked_oidc(pool, identity, &policy).await? {
             return Ok(OidcOutcome::SignedIn(user));
         }
+        let mapped_role = policy.role_for(groups);
+        let matched_roles = policy.matched_group_roles(groups);
 
         let raw_email = email.trim();
         let normalized_email = User::normalize_email(email);
@@ -490,6 +479,41 @@ impl UsersService {
         }
         tx.commit().await?;
         Ok(user)
+    }
+
+    /// Sign in the account an identity is already linked to, if any. Links
+    /// and provisions nothing, so it is what SSO still does without Plus.
+    pub async fn sign_in_linked_oidc(
+        pool: &DbPool,
+        identity: &OidcIdentity,
+        policy: &OidcLinkPolicy,
+    ) -> AppResult<Option<User>> {
+        let (issuer, subject) = (identity.issuer.as_str(), identity.subject.as_str());
+        let Some(mut user) = Self::get_by_oidc_identity(pool, issuer, subject).await? else {
+            return Ok(None);
+        };
+        user.ensure_active()?;
+        let matched_roles = policy.matched_group_roles(&identity.groups);
+        Self::touch_oidc_login(
+            pool,
+            issuer,
+            subject,
+            &mut user,
+            policy.role_for(&identity.groups),
+            (&policy.group_roles, &matched_roles),
+        )
+        .await?;
+        Ok(Some(user))
+    }
+
+    /// Whether any account is linked to an identity from `issuer`.
+    pub async fn has_oidc_identities(pool: &DbPool, issuer: &str) -> AppResult<bool> {
+        Ok(sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS (SELECT 1 FROM oidc_identities WHERE issuer = $1)",
+        )
+        .bind(issuer)
+        .fetch_one(pool)
+        .await?)
     }
 
     /// Look up the local account already linked to an `(issuer, subject)` pair.

@@ -1,0 +1,164 @@
+---
+import Layout from '../layouts/plus-site.astro';
+import {
+  PLUS_MONTHLY_URL,
+  PLUS_SIX_MONTH_URL,
+  PLUS_YEARLY_URL,
+} from '../plus-links';
+
+const title = 'Sen3 pricing: free to run, Plus to grow';
+const description =
+  'The whole tracker is free on your server. Plus adds team, SSO, alerts, integrations and retention. Every Plus feature is free for 30 days.';
+
+const free = [
+  'Errors, traces and logs',
+  'AI agent traces',
+  'Email alerts',
+  'MCP for AI assistants',
+  'One cron and one uptime monitor',
+];
+const plusTop = [
+  'Team, custom roles and SSO',
+  'Slack and webhook alerts',
+  'GitHub and GitLab',
+  'Longer retention and quotas',
+];
+const plus = [
+  'Team and invites',
+  'Custom roles',
+  'Single sign-on',
+  'Slack and webhook alerts',
+  'Metric monitors',
+  'GitHub',
+  'GitLab',
+  'Retention over 30 days',
+  'Per-project quotas',
+  'More cron and uptime monitors',
+];
+const faq = [
+  {
+    q: 'Is it still open source?',
+    a: 'Yes. Sen3 is AGPL-3.0, and the free version has no time limit.',
+  },
+  {
+    q: 'Can I switch billing?',
+    a: 'Any time, from Manage billing. The features are the same at every length.',
+  },
+  {
+    q: 'Where does my key go?',
+    a: 'In Settings > License, or on the server itself.',
+  },
+];
+const periods = [
+  {
+    id: 'monthly',
+    label: 'Monthly',
+    price: '$12',
+    note: 'Billed $12 monthly',
+    chip: 'Monthly',
+    url: PLUS_MONTHLY_URL,
+  },
+  {
+    id: 'six',
+    label: '6 months',
+    price: '$10',
+    note: 'Billed $60 every 6 months',
+    chip: '6 months',
+    url: PLUS_SIX_MONTH_URL,
+  },
+  {
+    id: 'yearly',
+    label: 'Yearly',
+    price: '$9',
+    note: 'Billed $108 yearly',
+    chip: 'Yearly',
+    url: PLUS_YEARLY_URL,
+  },
+];
+const CHECK = 'M5 12.5l4.5 4.5L19 7.5';
+const LOCK = 'M7 11V8a5 5 0 0110 0v3M5 11h14v10H5z';
+---
+
+<Layout title={title} description={description} current="pricing">
+  <main class="w">
+    <section class="col" style="align-items:center;text-align:center;gap:1.25rem;padding:clamp(3rem,7vw,5.5rem) 0 2.5rem">
+      <h1 class="d1">Free to run.<br />Plus to grow.</h1>
+      <p class="sub">Every Plus feature, free for 30 days.</p>
+      <div style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.75rem;margin-top:1rem;width:100%">
+        <div class="seg" role="group" aria-label="Billing">
+          {periods.map((p) => <button type="button" data-period={p.id} aria-pressed={p.id === 'yearly' ? 'true' : 'false'}>{p.label}</button>)}
+        </div>
+        <span class="chip lime">Save 25%</span>
+      </div>
+    </section>
+
+    <section id="plans" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1rem;max-width:56rem;margin:0 auto">
+      <div class="card col" style="padding:2rem;gap:1.5rem">
+        <span class="nm">Free</span>
+        <div class="col" style="gap:.5rem"><div style="display:flex;align-items:baseline;gap:.5rem;color:var(--sc)"><span class="pr big">$0</span>forever</div><span style="font-size:.9rem;color:var(--sc)">The whole tracker, on your server.</span></div>
+        <a class="btn lg" href="/install/">Install</a>
+        <ul class="ul">
+          {free.map((n) => <li class="li"><span class="ck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={CHECK}></path></svg></span>{n}</li>)}
+        </ul>
+      </div>
+      <div class="card col" style="padding:2rem;gap:1.5rem;border-color:oklch(0.91 0.18 127 / 0.5)">
+        <div style="display:flex;align-items:center;gap:.75rem"><span class="nm">Plus</span><span class="chip lime" id="plus-chip">Yearly</span></div>
+        <div class="col" style="gap:.5rem">
+          <div style="display:flex;align-items:baseline;gap:.5rem;color:var(--sc)"><span class="pr big" id="plus-price">$9</span>/mo</div>
+          <span style="font-size:.9rem;color:oklch(0.82 0 0)" id="plus-note">Billed $108 yearly</span>
+          <span style="font-size:12px;color:var(--mt)">Or $12 monthly, or $60 every 6 months</span>
+        </div>
+        <div class="col" style="gap:.6rem">
+          <a class="btn pri lg" id="plus-cta" href={PLUS_YEARLY_URL}>Start 30-day trial</a>
+          <span style="display:inline-flex;align-items:center;justify-content:center;gap:.4rem;font-size:12px;color:var(--sc)"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d={CHECK}></path></svg>No card</span>
+        </div>
+        <ul class="ul">
+          <li class="li" style="color:var(--sc)">Everything in Free, and</li>
+          {plusTop.map((n) => <li class="li"><span class="ck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span>{n}</li>)}
+        </ul>
+      </div>
+    </section>
+
+    <section class="col" style="gap:1.5rem;margin-top:clamp(4rem,8vw,6rem)">
+      <h2 class="d2">Compare</h2>
+      <div class="card" style="overflow-x:auto">
+        <table>
+          <thead><tr><th scope="col" style="border-top:0">Feature</th><th scope="col" style="border-top:0">Free</th><th scope="col" style="border-top:0">Plus</th></tr></thead>
+          <tbody>
+            <tr class="gp"><td colspan="3">Free</td></tr>
+            {free.map((n) => (
+              <tr><td>{n}</td><td><svg viewBox="0 0 24 24" role="img" aria-label="Included" style="color:var(--l)"><path d={CHECK}></path></svg></td><td><svg viewBox="0 0 24 24" role="img" aria-label="Included" style="color:var(--l)"><path d={CHECK}></path></svg></td></tr>
+            ))}
+            <tr class="gp"><td colspan="3">Plus</td></tr>
+            {plus.map((n) => (
+              <tr><td>{n}</td><td><svg viewBox="0 0 24 24" role="img" aria-label="Plus only" style="color:var(--mt)"><path d={LOCK}></path></svg></td><td><svg viewBox="0 0 24 24" role="img" aria-label="Included" style="color:var(--l)"><path d={CHECK}></path></svg></td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="col" style="gap:1.5rem;margin-top:clamp(4rem,8vw,6rem);padding-bottom:clamp(4rem,8vw,6rem)">
+      <h2 class="d2">Questions</h2>
+      <div>
+        <details open><summary>What happens when Plus ends?<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></summary><p>Plus features turn off. The free version keeps working, and nothing is deleted.</p></details>
+        {faq.map((q) => (
+          <details><summary>{q.q}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></summary><p>{q.a}</p></details>
+        ))}
+      </div>
+    </section>
+  </main>
+  <script is:inline define:vars={{ periods }}>
+    const $ = (id) => document.getElementById(id);
+    document.querySelectorAll('.seg button').forEach((b) => {
+      b.addEventListener('click', () => {
+        const p = periods.find((x) => x.id === b.dataset.period);
+        document.querySelectorAll('.seg button').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+        $('plus-price').textContent = p.price;
+        $('plus-note').textContent = p.note;
+        $('plus-chip').textContent = p.chip;
+        $('plus-cta').setAttribute('href', p.url);
+      });
+    });
+  </script>
+</Layout>

@@ -10,10 +10,11 @@ import {
   Switch,
   Textarea,
 } from '@rustrak/ui';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useMemo } from 'react';
 import { toast } from 'sonner';
 import { uptimeMutations } from '@/features/uptime/api/mutations';
+import { uptimeQueries } from '@/features/uptime/api/queries';
 import { uptimeHref, uptimeListHref } from '@/features/uptime/lib/href';
 import {
   DEFAULT_UPTIME_FORM,
@@ -34,6 +35,8 @@ import {
   useFieldContext,
 } from '@/shared/ui/components/app-form';
 import { Link } from '@/shared/ui/components/link';
+import { ExtraMonitorNote } from '@/shared/ui/components/plus';
+import { usePlusLocked } from '@/shared/ui/components/plus-access';
 import { useRouter } from '@/shared/ui/hooks/use-router';
 
 /** CodeMirror stays out of the page's bundle until the form is opened. */
@@ -58,6 +61,24 @@ const ASSERTION_PLACEHOLDER = `{
 function EditorSkeleton() {
   return (
     <Skeleton className="h-[14.5rem] rounded-md border border-border-field" />
+  );
+}
+
+/** The free tier runs one monitor: a new one past the first is saved but idle. */
+function ExtraMonitors({
+  projectId,
+  monitor,
+}: {
+  projectId: number;
+  monitor?: UptimeMonitorResponse;
+}) {
+  const locked = usePlusLocked('monitors');
+  const existing = useQuery({
+    ...uptimeQueries.list(projectId),
+    enabled: !monitor && locked,
+  });
+  return (
+    <ExtraMonitorNote count={monitor ? 0 : (existing.data?.length ?? 0)} />
   );
 }
 
@@ -346,6 +367,7 @@ export function UptimeForm({
           <Button variant="secondary" render={<Link href={cancelHref} />}>
             {t('form.cancel')}
           </Button>
+          <ExtraMonitors projectId={projectId} monitor={monitor} />
           <Button variant="primary" type="submit" loading={isPending}>
             {t(monitor ? 'form.save' : 'form.create')}
           </Button>

@@ -7,6 +7,8 @@ import { useFormatter } from 'use-intl';
 import { projectMutations } from '@/features/project/api/mutations';
 import { parseRateLimit } from '@/features/project/model/rate-limit';
 import { useTranslations } from '@/shared/i18n/use-translations';
+import { PlusHint } from '@/shared/ui/components/plus';
+import { usePlusLocked } from '@/shared/ui/components/plus-access';
 import { useToastFailure } from '@/shared/ui/hooks/use-toast-failure';
 
 type LimitField = 'rate_limit_per_minute' | 'rate_limit_per_hour';
@@ -20,7 +22,7 @@ type LimitField = 'rate_limit_per_minute' | 'rate_limit_per_hour';
 export function RateLimitSettings({
   project,
   serverLimits,
-  readOnly = false,
+  readOnly: readOnlyProp = false,
 }: {
   project: ProjectResponse;
   serverLimits: RateLimitsResponse | null;
@@ -29,12 +31,17 @@ export function RateLimitSettings({
 }) {
   const t = useTranslations('projects.rateLimits');
   const format = useFormatter();
+  const quotasLocked = usePlusLocked('quotas');
+  const readOnly = readOnlyProp || quotasLocked;
   // The limit the project follows while the field is empty.
   const serverLimit = (value: number | undefined) =>
     value === undefined ? '' : format.number(value);
 
   return (
     <SettingSection title={t('title')} description={t('description')}>
+      <div className="px-4 empty:hidden">
+        <PlusHint feature="quotas" />
+      </div>
       <LimitRow
         project={project}
         readOnly={readOnly}

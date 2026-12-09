@@ -17,9 +17,11 @@ use crate::models::github::{
 };
 use crate::models::rbac::{Action, Resource};
 use crate::models::{Issue, Project};
+use crate::routes::plus;
 use crate::services::github::{
     CODEOWNERS_PATHS, GitHubClient, GitHubService, client, codeowners_for, repo_path, sync,
 };
+use crate::services::license::{Feature, License};
 use crate::services::{IssueService, ProjectService};
 use uuid::Uuid;
 
@@ -156,11 +158,15 @@ pub async fn disconnect(pool: web::Data<DbPool>, actor: ApiActor) -> AppResult<H
 /// creates an app already configured for this server.
 pub async fn manifest(
     config: web::Data<Config>,
+    license: web::Data<License>,
     session: Session,
     body: web::Json<ManifestRequest>,
     actor: ApiActor,
 ) -> AppResult<HttpResponse> {
     actor.require(Resource::GithubApp, Action::Update, None)?;
+    if let Some(refused) = plus::refuse(&license, Feature::Github) {
+        return Ok(refused);
+    }
     let base = config.base_url();
     // The browser comes back to the dashboard's host, where the session
     // cookie lives; only the webhook goes to PUBLIC_URL.
@@ -226,11 +232,15 @@ pub struct CallbackQuery {
 pub async fn callback(
     pool: web::Data<DbPool>,
     config: web::Data<Config>,
+    license: web::Data<License>,
     session: Session,
     query: web::Query<CallbackQuery>,
     actor: ApiActor,
 ) -> AppResult<HttpResponse> {
     actor.require(Resource::GithubApp, Action::Update, None)?;
+    if let Some(refused) = plus::refuse(&license, Feature::Github) {
+        return Ok(refused);
+    }
     let expected: Option<String> = session.remove_as(STATE_KEY).and_then(Result::ok);
     if expected.as_deref() != Some(query.state.as_str()) {
         return Err(AppError::Validation(
@@ -438,6 +448,7 @@ pub async fn get_project_repository(
 ))]
 pub async fn put_project_repository(
     pool: web::Data<DbPool>,
+    license: web::Data<License>,
     path: web::Path<i32>,
     body: AppResult<web::Json<UpdateProjectRepository>>,
     actor: ApiActor,
@@ -451,6 +462,9 @@ pub async fn put_project_repository(
         Action::Update,
     )
     .await?;
+    if let Some(refused) = plus::refuse(&license, Feature::Github) {
+        return Ok(refused);
+    }
     let body = body?;
     if !crate::services::github::is_repo_full_name(&body.repo_full_name) {
         return Err(AppError::Validation("Invalid repository name".into()));
@@ -737,6 +751,7 @@ pub async fn github_issue_draft(
 pub async fn create_github_issue(
     pool: web::Data<DbPool>,
     config: web::Data<Config>,
+    license: web::Data<License>,
     path: web::Path<(i32, Uuid)>,
     body: web::Json<CreateGitHubIssue>,
     actor: ApiActor,
@@ -751,6 +766,9 @@ pub async fn create_github_issue(
         Action::Update,
     )
     .await?;
+    if let Some(refused) = plus::refuse(&license, Feature::Github) {
+        return Ok(refused);
+    }
     let mut input = body.into_inner();
     input.labels = input.labels.map(|labels| {
         clean_template(IssueTemplate {

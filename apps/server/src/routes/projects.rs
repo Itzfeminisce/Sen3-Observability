@@ -8,6 +8,8 @@ use crate::models::rbac::{Action, ProjectScope, Resource};
 use crate::models::{CreateProject, ProjectResponse, UpdateProject};
 use crate::pagination::{OffsetPaginatedResponse, ProjectSort, SortOrder};
 use crate::routes::period::parse_period_hours;
+use crate::routes::plus;
+use crate::services::license::{Feature, License};
 use crate::services::stats::StatsService;
 use crate::services::{
     CleanupJob, ProjectActivity, ProjectDeletions, ProjectFilters, ProjectService, RoleService,
@@ -269,6 +271,7 @@ pub async fn create_project(
 pub async fn update_project(
     pool: web::Data<DbPool>,
     config: web::Data<Config>,
+    license: web::Data<License>,
     path: web::Path<i32>,
     body: web::Json<UpdateProject>,
     actor: ApiActor,
@@ -279,6 +282,12 @@ pub async fn update_project(
     // chosen without them would send every event somewhere unseen.
     if body.forward_dsn.is_some() || body.forward_enabled.is_some() {
         actor.require(Resource::ClientKeys, Action::Read, Some(id))?;
+    }
+    if (matches!(body.rate_limit_per_minute, Some(Some(_)))
+        || matches!(body.rate_limit_per_hour, Some(Some(_))))
+        && let Some(refused) = plus::refuse(&license, Feature::Quotas)
+    {
+        return Ok(refused);
     }
     // A project's limit can only tighten the operator's: one above it would
     // be stored and silently never apply.

@@ -1221,7 +1221,18 @@ pub async fn run_monitor_sweep(
     pool: &DbPool,
     now: chrono::DateTime<Utc>,
 ) -> AppResult<usize> {
-    let failures = MonitorService::sweep(pool, processors.errors.plugin_events(), now).await?;
+    run_monitor_sweep_only(processors, pool, now, None).await
+}
+
+/// [`run_monitor_sweep`] over the monitor `only` alone (the rest are paused).
+pub async fn run_monitor_sweep_only(
+    processors: &Processors,
+    pool: &DbPool,
+    now: chrono::DateTime<Utc>,
+    only: Option<uuid::Uuid>,
+) -> AppResult<usize> {
+    let failures =
+        MonitorService::sweep_only(pool, processors.errors.plugin_events(), now, only).await?;
     let reported = failures.len();
     report_monitor_failures(processors, pool, failures).await;
     Ok(reported)
@@ -1235,7 +1246,17 @@ pub async fn run_uptime_checks(
     pool: &DbPool,
     now: chrono::DateTime<Utc>,
 ) -> AppResult<(usize, usize)> {
-    crate::services::uptime::UptimeService::run_due(pool, now, |f| {
+    run_uptime_checks_only(processors, pool, now, None).await
+}
+
+/// [`run_uptime_checks`] over the monitor `only` alone (the rest are paused).
+pub async fn run_uptime_checks_only(
+    processors: &Processors,
+    pool: &DbPool,
+    now: chrono::DateTime<Utc>,
+    only: Option<uuid::Uuid>,
+) -> AppResult<(usize, usize)> {
+    crate::services::uptime::UptimeService::run_due_only(pool, now, only, |f| {
         report_failure_events(
             processors,
             pool,

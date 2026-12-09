@@ -1,5 +1,6 @@
 import type { FieldErrorCode, RustrakError } from '@rustrak/client';
 import type { ValidationErrorMap } from '@tanstack/react-form';
+import { isPlusRequired } from '@/shared/api/plus-required';
 import { describeError, type Translate } from '@/shared/lib/error-copy';
 
 /**
@@ -114,6 +115,11 @@ export function applyServerFieldErrors(
   options: ApplyServerFieldErrorsOptions,
 ): AppliedServerFieldErrors {
   const { map = {}, labels = {}, t, messages = {} } = options;
+  // The Plus dialog answers a 402; a toast or form error beside it would repeat it.
+  if (isPlusRequired(error)) {
+    setServerErrors(form, { fields: {} });
+    return { marked: [], formLevel: null };
+  }
   const fields = 'fields' in error ? (error.fields ?? []) : [];
 
   const marked: Record<string, string> = {};

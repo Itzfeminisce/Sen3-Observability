@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings, Roles (Free)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:oklch(0.2 0 0)}
+a{color:oklch(0.91 0.18 127)}a:hover{color:oklch(0.94 0.15 127)}
+.nv{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border-radius:8px;color:oklch(0.73 0 0);font-size:13px;text-decoration:none}
+.nv svg{width:16px;height:16px;flex:none}
+.nv.on{background:oklch(1 0 0 / 0.06);color:oklch(0.96 0 0)}
+.grp{font-size:11px;font-weight:500;color:oklch(0.57 0 0);padding:14px 10px 6px;letter-spacing:.02em}
+.card{background:oklch(0.268 0 0);border:1px solid oklch(1 0 0 / 0.06);border-radius:12px}
+.btn{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:8px;font:500 13px Inter,sans-serif;border:1px solid oklch(1 0 0 / 0.1);background:oklch(1 0 0 / 0.03);color:oklch(0.89 0 0);cursor:pointer}
+.btn.pri{background:oklch(0.91 0.18 127);border-color:oklch(0.91 0.18 127);color:oklch(0.22 0.05 127)}
+.btn.dis{background:transparent;border-color:oklch(1 0 0 / 0.07);color:oklch(0.68 0 0)}
+.btn.sm{height:26px;padding:0 10px;font-size:12px}
+.btn svg{width:15px;height:15px}
+.row{display:flex;align-items:center;gap:12px;height:44px;padding:0 16px;border-top:1px solid oklch(1 0 0 / 0.035);font-size:13px;color:oklch(0.82 0 0)}
+.row svg{width:16px;height:16px;color:oklch(0.64 0 0);flex:none}
+.chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;font:500 11.5px Inter,sans-serif}
+.plus{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:999px;background:oklch(0.91 0.18 127 / 0.12);color:oklch(0.91 0.18 127);font:500 11px Inter,sans-serif;white-space:nowrap;flex:none}
+.plus svg{width:11px;height:11px}
+.tab{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:8px;font-size:13px;color:oklch(0.73 0 0);text-decoration:none}
+.tab.on{background:oklch(1 0 0 / 0.06);color:oklch(0.96 0 0)}
+.pop{position:absolute;z-index:5;width:300px;box-sizing:border-box;padding:16px;border-radius:12px;background:oklch(0.232 0 0);border:1px solid oklch(1 0 0 / 0.1);box-shadow:0 12px 32px oklch(0 0 0 / 0.5);display:flex;flex-direction:column;gap:12px;text-align:left}
+.pop i{position:absolute;top:-5px;width:9px;height:9px;transform:rotate(45deg);background:oklch(0.232 0 0);border-left:1px solid oklch(1 0 0 / 0.1);border-top:1px solid oklch(1 0 0 / 0.1)}
+.sw{all:unset;box-sizing:border-box;width:34px;height:20px;border-radius:999px;padding:2px;cursor:pointer;display:flex}
+</style>
+</helmet>
+<div style="position:relative;width:1280px;height:800px;display:flex;font-family:Inter,sans-serif;background:oklch(0.2 0 0);color:oklch(0.89 0 0)">
+  <nav aria-label="Settings" style="width:232px;flex:none;padding:14px 10px;box-sizing:border-box;display:flex;flex-direction:column">
+    <a class="nv" href="#" style="color:oklch(0.89 0 0);font-weight:600;margin-bottom:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Settings</a>
+    <div class="grp">Account</div>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profile</a>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Preferences</a>
+    <div class="grp">Access</div>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 4.5a3.5 3.5 0 010 7M18 15c2 .6 3.2 2.3 3.6 5"/></svg>Team</a>
+    <a class="nv on" href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg>Roles</a>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg>API tokens</a>
+    <div class="grp">Connections</div>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><path d="M10 6.5h4a3 3 0 013 3V14"/></svg>Integrations</a>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v4M15 3v4M6 7h12v4a6 6 0 01-12 0zM12 17v4"/></svg>Plugins</a>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/></svg>AI assistants</a>
+    <div class="grp">System</div>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Storage</a>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 15.9l-5.2 2.7 1-5.8L3.5 8.7l5.9-.9z"/></svg>License</a>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>Instance</a>
+  </nav>
+  <main style="flex:1;margin:8px 8px 8px 0;background:oklch(0.25 0 0);border:1px solid oklch(1 0 0 / 0.045);border-radius:12px;overflow:hidden;display:flex;justify-content:center">
+    <div style="width:720px;padding:44px 0;display:flex;flex-direction:column;gap:24px">
+      <header style="display:flex;align-items:center;gap:12px">
+        <div style="display:flex;flex-direction:column;gap:6px;flex:1">
+          <h1 style="margin:0;font-size:24px;font-weight:600;letter-spacing:-0.022em;color:oklch(0.96 0 0)">Roles</h1>
+          <p style="margin:0;font-size:13px;color:oklch(0.68 0 0)">Who can do what</p>
+        </div><div style="position:relative;display:flex;align-items:center;gap:10px">
+          <button class="btn dis" type="button" aria-disabled="true" aria-haspopup="dialog" aria-expanded="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M12 5v14M5 12h14"/></svg>New role</button><span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 15.9l-5.2 2.7 1-5.8L3.5 8.7l5.9-.9z"/></svg>Plus</span>
+          <div class="pop" role="dialog" aria-label="Custom roles" style="top:calc(100% + 12px);right:0"><i style="right:21px"></i>
+  <div style="display:flex;align-items:center;gap:10px"><span style="width:28px;height:28px;border-radius:8px;background:oklch(0.91 0.18 127 / 0.12);color:oklch(0.91 0.18 127);display:flex;align-items:center;justify-content:center;flex:none"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 15.9l-5.2 2.7 1-5.8L3.5 8.7l5.9-.9z"/></svg></span><span style="font-size:14px;font-weight:600;color:oklch(0.96 0 0)">Custom roles</span></div>
+  <p style="margin:0;font-size:13px;line-height:18px;color:oklch(0.68 0 0)">Shape access to fit your team</p>
+  <div style="display:flex;align-items:center;gap:14px"><button class="btn pri" type="button">Start free trial</button><a href="#" style="font-size:13px;text-decoration:none">See plans</a></div>
+</div>
+        </div>
+      </header>
+      <section class="card">
+        <button type="button" aria-expanded="true" style="all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer">
+          <span style="font-size:13.5px;font-weight:600;color:oklch(0.96 0 0)">Built-in</span><span class="chip" style="background:oklch(1 0 0 / 0.045);color:oklch(0.73 0 0)">4</span>
+          <span style="flex:1"></span>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="oklch(0.64 0 0)" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+        </button>
+        <div class="row" style="height:64px;gap:14px;border-top:0;">
+          <span style="width:36px;height:36px;border-radius:10px;background:oklch(1 0 0 / 0.045);display:flex;align-items:center;justify-content:center;flex:none;color:oklch(0.8 0 0)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:inherit"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6zM9 12l2 2 4-4"/></svg></span>
+          <div style="display:flex;flex-direction:column;gap:3px;flex:1"><span style="font-size:14px;font-weight:500;color:oklch(0.96 0 0)">Owner</span><span style="font-size:12.5px;color:oklch(0.68 0 0)">Full control</span></div>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="oklch(0.62 0 0)" stroke-width="1.8" stroke-linecap="round" role="img" aria-label="Read only"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
+        </div><div class="row" style="height:64px;gap:14px;">
+          <span style="width:36px;height:36px;border-radius:10px;background:oklch(1 0 0 / 0.045);display:flex;align-items:center;justify-content:center;flex:none;color:oklch(0.8 0 0)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:inherit"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg></span>
+          <div style="display:flex;flex-direction:column;gap:3px;flex:1"><span style="font-size:14px;font-weight:500;color:oklch(0.96 0 0)">Admin</span><span style="font-size:12.5px;color:oklch(0.68 0 0)">Everything but ownership</span></div>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="oklch(0.62 0 0)" stroke-width="1.8" stroke-linecap="round" role="img" aria-label="Read only"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
+        </div><div class="row" style="height:64px;gap:14px;">
+          <span style="width:36px;height:36px;border-radius:10px;background:oklch(1 0 0 / 0.045);display:flex;align-items:center;justify-content:center;flex:none;color:oklch(0.8 0 0)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:inherit"><path d="M9 11.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/></svg></span>
+          <div style="display:flex;flex-direction:column;gap:3px;flex:1"><span style="font-size:14px;font-weight:500;color:oklch(0.96 0 0)">Member</span><span style="font-size:12.5px;color:oklch(0.68 0 0)">Work on projects and issues</span></div>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="oklch(0.62 0 0)" stroke-width="1.8" stroke-linecap="round" role="img" aria-label="Read only"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
+        </div><div class="row" style="height:64px;gap:14px;">
+          <span style="width:36px;height:36px;border-radius:10px;background:oklch(1 0 0 / 0.045);display:flex;align-items:center;justify-content:center;flex:none;color:oklch(0.8 0 0)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:inherit"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 14.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/></svg></span>
+          <div style="display:flex;flex-direction:column;gap:3px;flex:1"><span style="font-size:14px;font-weight:500;color:oklch(0.96 0 0)">Viewer</span><span style="font-size:12.5px;color:oklch(0.68 0 0)">Look, never touch</span></div>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="oklch(0.62 0 0)" stroke-width="1.8" stroke-linecap="round" role="img" aria-label="Read only"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {  };
+  }
+}
+</script>
+</body>
+</html>

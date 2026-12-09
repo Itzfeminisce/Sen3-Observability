@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>sen3, error tracking on your server (phone)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--c:oklch(0.2 0 0);--cd:oklch(0.268 0 0);--pn:oklch(0.25 0 0);--fl:oklch(0.232 0 0);--bd:oklch(1 0 0 / 0.06);--fg:oklch(0.89 0 0);--st:oklch(0.96 0 0);--sc:oklch(0.68 0 0);--mt:oklch(0.57 0 0);--l:oklch(0.91 0.18 127);--ink:oklch(0.22 0.05 127)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--c)}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.col{display:flex;flex-direction:column}
+a{color:var(--l);text-decoration:none}
+.pg{width:390px;overflow:hidden;font-family:Inter,sans-serif;color:var(--fg);background:var(--c);-webkit-font-smoothing:antialiased}
+.w{padding-left:20px;padding-right:20px}
+.top{display:flex;align-items:center;gap:8px;padding-top:16px;padding-bottom:16px}
+.wm{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:22px;letter-spacing:-.05em;color:var(--st)}
+.lk{display:inline-flex;font-size:14px;font-weight:500;color:oklch(0.73 0 0)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:8px;font:500 14px Inter,sans-serif;border:1px solid oklch(1 0 0 / 0.1);background:oklch(1 0 0 / 0.03);color:var(--fg);cursor:pointer;white-space:nowrap}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.pri{background:var(--l);border-color:var(--l);color:var(--ink);font-weight:600}
+.btn.lg{height:46px;font-size:15px}
+.mb{all:unset;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;border-radius:8px;color:var(--fg)}
+.mb svg{width:22px;height:22px}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font:500 12px Inter,sans-serif;white-space:nowrap}
+.lime{background:oklch(0.91 0.18 127 / 0.12);color:var(--l)}
+.mono{font-family:'Geist Mono',ui-monospace,monospace}
+.d1{margin:0;font-size:44px;font-weight:700;letter-spacing:-.035em;line-height:.98;color:var(--st)}
+.d2{margin:0;font-size:32px;font-weight:700;letter-spacing:-.035em;line-height:1.02;color:var(--st)}
+.sub{margin:0;font-size:18px;line-height:1.5;color:var(--sc)}
+.ey{font:500 12px 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--l)}
+.ck{width:18px;height:18px;flex:none;color:var(--l)}
+.pr{font-size:56px;font-weight:700;letter-spacing:-.04em;line-height:1;color:var(--st)}
+.nm{font-size:18px;font-weight:600;color:var(--st)}
+.ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.li{display:flex;align-items:center;gap:12px;font-size:15px;color:oklch(0.82 0 0)}
+.ft{border-top:1px solid var(--bd);padding-top:40px;padding-bottom:48px}
+.cp{display:flex;align-items:center;gap:8px;height:52px;padding:0 6px 0 14px;border-radius:12px;background:var(--fl);border:1px solid oklch(1 0 0 / 0.1);font:400 13px 'Geist Mono',monospace;color:var(--fg)}
+.cp code{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;font:inherit}
+.cp b{color:var(--l);font-weight:400}
+.cp button{all:unset;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;border-radius:8px;color:oklch(0.73 0 0);flex:none}
+.cp button svg{width:17px;height:17px}
+.ib{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none;background:oklch(0.91 0.18 127 / 0.1);color:var(--l)}
+.ib svg{width:22px;height:22px}
+.tb{display:flex;flex-direction:column;gap:8px;padding:20px;border-top:1px solid var(--bd)}
+.fr{display:flex;gap:12px;align-items:baseline;font:400 12.5px 'Geist Mono',monospace;color:var(--sc);white-space:nowrap;overflow:hidden}
+.fr span:last-child{margin-left:auto;color:var(--mt)}
+.ln{display:flex;gap:16px;padding:0 16px;font:400 12.5px/26px 'Geist Mono',monospace;color:oklch(0.73 0 0);white-space:pre;overflow:hidden}
+.ln i{font-style:normal;color:var(--mt);width:24px;text-align:right}
+.ft3 h3{margin:0;font-size:18px;font-weight:600;letter-spacing:-.015em;color:var(--st)}
+.ft3 p{margin:0;font-size:15px;line-height:1.5;color:var(--sc)}
+.br{flex:1;border-radius:2px;background:oklch(1 0 0 / 0.14)}
+.sec{padding-top:44px;padding-bottom:44px}
+</style>
+</helmet>
+<div class="pg">
+<header class="w top">
+  <a class="wm" href="#" aria-label="Sen3 home"><img src="/_blob/023800b0b22535898d3629d98ef1ba70" alt="Sen3" style="height:28px;width:auto;display:block"></a>
+  <span style="flex:1"></span>
+  <a class="btn pri" href="#">Install</a>
+  <button class="mb" type="button" aria-label="Open menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</header>
+<main>
+<section class="w col" style="gap:40px;padding-top:32px;padding-bottom:48px">
+  <div class="col" style="gap:24px;min-width:0">
+    <span class="chip lime" style="align-self:flex-start">Open source, self-hosted</span>
+    <h1 class="d1">Every crash.<br>Your server.</h1>
+    <p class="sub">Point any Sentry SDK at one Docker image. Your data never leaves.</p>
+    <div class="cp"><b aria-hidden="true">$</b><code>curl -fsSL https://sen3.pages.dev/install.sh | sh</code><button type="button" aria-label="Copy install command"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg></button></div>
+    <div><a class="btn lg" href="#">Read the docs<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+  </div>
+  <figure class="card" aria-label="An error in sen3" style="margin:0;overflow:hidden;background:var(--pn)">
+    <div style="display:flex;align-items:center;gap:12px;padding:20px 20px 0">
+      <span style="width:10px;height:10px;border-radius:999px;background:oklch(0.584 0.209 26.6);flex:none"></span>
+      <span style="font-size:16px;font-weight:600;color:var(--st)">TypeError</span>
+      <span class="mono" style="font-size:12.5px;color:var(--mt)">checkout.ts</span>
+      <span style="flex:1"></span>
+      <span class="chip" style="background:oklch(0.584 0.209 26.6 / 0.16);color:oklch(0.7 0.17 26)">New</span>
+    </div>
+    <p class="mono" style="margin:10px 20px 0;font-size:13px;line-height:1.5;color:oklch(0.82 0 0)">Cannot read properties of undefined (reading 'total')</p>
+    <div style="display:flex;align-items:flex-end;gap:16px;padding:20px">
+      <sc-for list="{{stats}}" as="s" hint-placeholder-count="3">
+        <div class="col" style="gap:2px"><span style="font-size:20px;font-weight:600;letter-spacing:-.02em;color:var(--st)">{{s.v}}</span><span style="font-size:12px;color:var(--mt)">{{s.k}}</span></div>
+      </sc-for>
+      <div aria-hidden="true" style="flex:1;height:44px;display:flex;align-items:flex-end;gap:3px;min-width:48px">
+        <sc-for list="{{bars}}" as="b" hint-placeholder-count="8"><span class="br" style="{{b.s}}"></span></sc-for>
+      </div>
+    </div>
+    <div class="tb">
+      <span class="ey" style="color:var(--mt)">Stack trace</span>
+      <div style="border-radius:8px;background:var(--c);border:1px solid var(--bd);overflow:hidden">
+        <div class="fr" style="padding:10px 16px;color:var(--st);border-left:2px solid var(--l)"><span>cart.total</span><span>src/checkout.ts:42</span></div>
+        <sc-for list="{{code}}" as="c" hint-placeholder-count="3"><div class="ln" style="{{c.s}}"><i>{{c.n}}</i>{{c.t}}</div></sc-for>
+        <div style="height:8px"></div>
+      </div>
+      <sc-for list="{{frames}}" as="f" hint-placeholder-count="3">
+        <div class="fr" style="padding:6px 16px"><span>{{f.fn}}</span><span>{{f.at}}</span></div>
+      </sc-for>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;padding:16px 20px 20px;border-top:1px solid var(--bd)">
+      <sc-for list="{{tags}}" as="t" hint-placeholder-count="3"><span class="chip mono" style="background:oklch(1 0 0 / 0.05);color:oklch(0.73 0 0)">{{t.t}}</span></sc-for>
+    </div>
+  </figure>
+</section>
+
+<section class="w sec">
+  <div class="col" style="gap:12px;margin-bottom:28px">
+    <span class="ey">One image</span>
+    <h2 class="d2">Six tools. One container.</h2>
+  </div>
+  <div class="ft3 col" style="gap:12px">
+    <sc-for list="{{features}}" as="f" hint-placeholder-count="6">
+      <div class="card col" style="padding:24px;gap:8px">
+        <span class="ib" style="margin-bottom:12px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{f.icon}}"/></svg></span>
+        <h3>{{f.name}}</h3>
+        <p>{{f.text}}</p>
+      </div>
+    </sc-for>
+  </div>
+</section>
+
+<section class="w">
+  <div class="card col" style="padding:24px;gap:20px">
+    <div class="col" style="gap:6px">
+      <h2 style="margin:0;font-size:24px;font-weight:600;letter-spacing:-.025em;color:var(--st)">Works with your Sentry SDK</h2>
+      <p style="margin:0;font-size:15px;color:var(--sc)">Swap the DSN. Keep your code.</p>
+    </div>
+    <ul aria-label="Languages" style="list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px">
+      <sc-for list="{{sdks}}" as="s" hint-placeholder-count="14"><li class="chip mono" style="height:32px;padding:0 14px;font-size:13px;background:var(--fl);border:1px solid oklch(1 0 0 / 0.08);color:var(--fg)">{{s.n}}</li></sc-for>
+    </ul>
+  </div>
+</section>
+
+<section class="w sec">
+  <div class="col" style="gap:12px;margin-bottom:28px">
+    <span class="ey">Plans</span>
+    <h2 class="d2">Free forever. Plus for teams.</h2>
+  </div>
+  <div class="col" style="gap:12px">
+    <div class="card col" style="padding:24px;gap:20px">
+      <span class="nm">Free</span>
+      <div style="display:flex;align-items:baseline;gap:8px;color:var(--sc)"><span class="pr">$0</span><span>forever</span></div>
+      <ul class="ul">
+        <sc-for list="{{free}}" as="i" hint-placeholder-count="4"><li class="li"><span class="ck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>{{i.n}}</li></sc-for>
+      </ul>
+      <a class="btn lg" href="#">Install</a>
+    </div>
+    <div class="card col" style="padding:24px;gap:20px;border-color:oklch(0.91 0.18 127 / 0.5)">
+      <div style="display:flex;align-items:center;gap:12px"><span class="nm">Plus</span><span class="chip lime">30 days free</span></div>
+      <div style="display:flex;align-items:baseline;gap:8px;color:var(--sc)"><span class="pr">$9</span><span>/mo, billed yearly</span></div>
+      <ul class="ul">
+        <sc-for list="{{plus}}" as="i" hint-placeholder-count="4"><li class="li"><span class="ck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>{{i.n}}</li></sc-for>
+      </ul>
+      <div class="col" style="gap:16px"><a class="btn pri lg" href="#">Start free trial</a><a href="#" style="font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:15px">Compare plans<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="w"><div class="ft">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px">
+    <a class="wm" href="#" aria-label="Sen3 home"><img src="/_blob/023800b0b22535898d3629d98ef1ba70" alt="Sen3" style="height:22px;width:auto;display:block"></a>
+    <span class="chip mono" style="background:oklch(1 0 0 / 0.05);color:oklch(0.73 0 0)">AGPL-3.0</span>
+    <span style="flex:1"></span>
+    <a class="lk" href="#">GitHub</a>
+    <a class="lk" href="#">Docs</a>
+  </div>
+</div></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3963}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {"stats":[{"v":"1,284","k":"events"},{"v":"312","k":"users"},{"v":"2m","k":"last seen"}],"bars":[{"s":"height:10%"},{"s":"height:16%"},{"s":"height:13%"},{"s":"height:22%"},{"s":"height:28%"},{"s":"height:55%;background:oklch(0.91 0.18 127)"},{"s":"height:73%;background:oklch(0.91 0.18 127)"},{"s":"height:100%;background:oklch(0.91 0.18 127)"}],"code":[{"n":"41","t":"  const cart = await getCart(id);","s":""},{"n":"42","t":"  return cart.total * rate;","s":"background:oklch(0.584 0.209 26.6 / 0.14);color:oklch(0.96 0 0)"},{"n":"43","t":"}","s":""}],"frames":[{"fn":"applyRate","at":"src/checkout.ts:18"},{"fn":"handleSubmit","at":"src/pay/form.tsx:77"},{"fn":"onClick","at":"src/ui/button.tsx:12"}],"tags":[{"t":"production"},{"t":"release 2.4.1"},{"t":"chrome 131"}],"features":[{"name":"Errors","text":"Grouped, deduplicated, with the full stack and the release that broke it.","icon":"M12 3l9.5 17h-19zM12 10v4M12 17.5v.01"},{"name":"Traces","text":"Follow one slow request span by span, across services.","icon":"M4 5h9M7 10h11M10 15h6M5 20h14"},{"name":"Logs","text":"Structured logs, filed next to the error they explain.","icon":"M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"},{"name":"AI agent traces","text":"Every model call, tool and token, in the order it ran.","icon":"M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"},{"name":"Crons and uptime","text":"Know when a job skips or a site goes dark.","icon":"M3 12h4l3-7 4 14 3-7h4"},{"name":"MCP for AI assistants","text":"Let your assistant read issues, find the cause and resolve them.","icon":"M9 3v4M15 3v4M6 7h12v4a6 6 0 01-12 0zM12 17v4"}],"sdks":[{"n":"JavaScript"},{"n":"Node.js"},{"n":"Python"},{"n":"Go"},{"n":"Rust"},{"n":"Ruby"},{"n":"PHP"},{"n":"Java"},{"n":"Kotlin"},{"n":".NET"},{"n":"Elixir"},{"n":"Swift"},{"n":"Flutter"},{"n":"React Native"}],"free":[{"n":"Errors, traces and logs"},{"n":"AI agent traces"},{"n":"Email alerts"},{"n":"One cron and one uptime monitor"}],"plus":[{"n":"Team, custom roles and SSO"},{"n":"Slack and webhook alerts"},{"n":"GitHub and GitLab"},{"n":"Retention over 30 days"}]};
+  }
+}
+</script>
+</body>
+</html>

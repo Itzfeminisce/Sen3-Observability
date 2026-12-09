@@ -216,13 +216,14 @@ pub(crate) async fn commit_batch_once(
     batch: &[PreparedEvent],
     cfg: &RateLimitConfig,
     events: &PluginEvents,
+    own_limits: bool,
 ) -> AppResult<BatchOutcome> {
     #[cfg(feature = "sqlite")]
     let mut tx = sqlx::Connection::begin_with(&mut *conn, "BEGIN IMMEDIATE").await?;
     #[cfg(feature = "postgres")]
     let mut tx = sqlx::Connection::begin(&mut *conn).await?;
 
-    let result = write_batch(&mut tx, batch, cfg, events).await;
+    let result = write_batch(&mut tx, batch, cfg, events, own_limits).await;
     crate::failpoint!("digest.mid_transaction");
 
     // sqlx keeps a connection's write buffer at the largest statement it
@@ -259,7 +260,7 @@ pub(crate) async fn try_batch(
     #[cfg(feature = "postgres")]
     let mut tx = sqlx::Connection::begin(&mut *conn).await?;
     // Rolled back: no plugin is told of what it would create.
-    let result = write_batch(&mut tx, batch, cfg, &PluginEvents::default()).await;
+    let result = write_batch(&mut tx, batch, cfg, &PluginEvents::default(), true).await;
     tx.rollback().await?;
     result
 }
@@ -278,6 +279,7 @@ async fn write_batch(
     batch: &[PreparedEvent],
     cfg: &RateLimitConfig,
     events: &PluginEvents,
+    own_limits: bool,
 ) -> AppResult<BatchOutcome> {
     let mut outcomes: Vec<Option<EventOutcome>> = batch.iter().map(|_| None).collect();
 
@@ -387,6 +389,9 @@ async fn write_batch(
     let mut admitted = Vec::new();
     if !fresh.is_empty() {
         let mut rows = lock_quota_rows(conn, &projects).await?;
+        if !own_limits {
+            rows.ignore_own_limits();
+        }
         let counted = fresh.iter().filter(|i| !batch[**i].performance);
         let mut scopes = admit_batch(
             &mut rows,

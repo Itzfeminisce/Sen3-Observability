@@ -47,6 +47,8 @@ import { useTranslations } from '@/shared/i18n/use-translations';
 import { searchOneOf } from '@/shared/lib/search-params';
 import { Link } from '@/shared/ui/components/link';
 import { PageLoading } from '@/shared/ui/components/page-loading';
+import { PlusChip } from '@/shared/ui/components/plus';
+import { usePlusLocked } from '@/shared/ui/components/plus-access';
 import { QueryState } from '@/shared/ui/components/query-state';
 import { usePermissionsLater } from '@/shared/ui/hooks/use-permissions';
 import { useToastFailure } from '@/shared/ui/hooks/use-toast-failure';
@@ -407,11 +409,19 @@ function NewMonitorButton({
   canCreate: boolean;
 }) {
   const tMetrics = useTranslations('metrics');
+  const locked = usePlusLocked('metric_monitors');
   if (!canCreate) return null;
   return (
-    <Button icon={NewIcon} render={<Link href={newMonitorHref(projectId)} />}>
-      {tMetrics('monitors.create')}
-    </Button>
+    <>
+      <PlusChip feature="metric_monitors" />
+      <Button
+        icon={NewIcon}
+        disabled={locked}
+        render={locked ? undefined : <Link href={newMonitorHref(projectId)} />}
+      >
+        {tMetrics('monitors.create')}
+      </Button>
+    </>
   );
 }
 

@@ -1,0 +1,40 @@
+---
+import Layout from '../layouts/plus-site.astro';
+import { PLUS_PORTAL_URL } from '../plus-links';
+import { START } from '../site';
+
+const title = 'You’re on Plus';
+const description =
+  'Your Plus key is in your inbox. Paste it in Settings, then License.';
+
+const steps = [
+  {
+    i: '1',
+    n: 'Copy the key from the email',
+    icon: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  },
+  {
+    i: '2',
+    n: 'Open Settings, then License',
+    icon: 'M12 2.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 15.9l-5.2 2.7 1-5.8L3.5 8.7l5.9-.9z',
+  },
+  { i: '3', n: 'Paste it and save', icon: 'M5 12.5l4.5 4.5L19 7.5' },
+];
+---
+
+<Layout title={title} description={description}>
+  <main class="w sec" style="display:flex;justify-content:center">
+    <div class="col" style="align-items:center;text-align:center;gap:1.25rem;width:100%;max-width:34rem">
+      <span style="width:72px;height:72px;border-radius:999px;display:grid;place-items:center;background:var(--l);color:var(--ink);box-shadow:0 0 0 10px oklch(0.91 0.18 127 / 0.1)"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true" style="stroke-width:2.4"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+      <h1 class="d1" style="font-size:clamp(2.5rem,6vw,4.25rem);margin-top:1rem">You’re on Plus</h1>
+      <p class="sub">Your key is in your inbox.</p>
+      <ol class="card" aria-label="Activate" style="list-style:none;margin:1rem 0 0;padding:0;width:100%;overflow:hidden">
+        {steps.map((s, k) => <li class="ms" style={k === 0 ? 'border-top:0' : ''}><b>{s.i}</b>{s.n}<svg viewBox="0 0 24 24" aria-hidden="true"><path d={s.icon}></path></svg></li>)}
+      </ol>
+      <div style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:1rem 1.5rem;margin-top:1rem">
+        <a class="btn pri lg" href={START}>Open docs<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        <a href={PLUS_PORTAL_URL} style="font-weight:500">Manage billing</a>
+      </div>
+    </div>
+  </main>
+</Layout>

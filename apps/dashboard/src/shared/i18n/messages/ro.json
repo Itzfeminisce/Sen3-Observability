@@ -189,7 +189,8 @@
     "mcpDescription": "Conectează asistenți AI prin MCP",
     "dataDescription": "Limite de evenimente și ce stochează proiectul",
     "githubDescription": "Leagă un depozit GitHub",
-    "pluginsDescription": "Instalează pluginuri și alege unde rulează"
+    "pluginsDescription": "Instalează pluginuri și alege unde rulează",
+    "licenseDescription": "Planul, cheia de licență și facturarea."
   },
   "charts": {
     "errors": "Erori",
@@ -2458,7 +2459,8 @@
       "groupAccess": "Acces",
       "groupConnections": "Conexiuni",
       "groupSystem": "Sistem",
-      "beta": "Beta"
+      "beta": "Beta",
+      "license": "Licență"
     },
     "loadProjectFailed": "Proiectul nu a putut fi încărcat",
     "loadProjectsFailed": "Proiectele nu au putut fi încărcate",
@@ -2741,7 +2743,8 @@
       "version": "Versiune",
       "limits": "Limite de ingestie",
       "limitsDescription": "Limitele serverului pe proiect. Un proiect poate seta doar limite mai mici, în setările Date.",
-      "unlimited": "Fără limită"
+      "unlimited": "Fără limită",
+      "signIn": "Autentificare"
     },
     "data": {
       "title": "Date",
@@ -3853,5 +3856,189 @@
       "environmentRequired": "Introdu un mediu.",
       "assertionJson": "Introdu un obiect JSON."
     }
+  },
+  "license": {
+    "meta": {
+      "title": "Licență | Sen3"
+    },
+    "title": "Licență",
+    "subtitle": "Planul, cheia și facturarea",
+    "cancel": "Anulează",
+    "name": {
+      "plus": "Sen3 Plus",
+      "free": "Sen3 Free"
+    },
+    "state": {
+      "current": "Curent",
+      "trial": "Probă",
+      "trialEnded": "Probă încheiată",
+      "active": "Activă",
+      "ended": "Încheiată pe {date}"
+    },
+    "line": {
+      "free": "Încearcă toate funcțiile Plus gratuit timp de 30 de zile. Fără card.",
+      "trial": "Toate funcțiile Plus, gratuit timp de 30 de zile",
+      "trialEnded": "Funcțiile Plus sunt oprite",
+      "renews": "Se reînnoiește pe {date}",
+      "renewsPlan": "Se reînnoiește {plan}, pe {date}",
+      "grace": "Reînnoirea necesită o nouă metodă de plată",
+      "expired": "Abonamentul s-a încheiat, funcțiile Plus sunt oprite"
+    },
+    "trial": {
+      "left": "{days, plural, one {# zi rămasă} few {# zile rămase} other {# de zile rămase}}",
+      "ends": "Se încheie pe {date}"
+    },
+    "action": {
+      "manage": "Gestionează facturarea",
+      "enterKey": "Introdu cheia",
+      "startTrial": "Începe proba gratuită",
+      "renew": "Reînnoiește",
+      "choosePlan": "Alege planul",
+      "removeKey": "Elimină cheia"
+    },
+    "checked": {
+      "now": "Verificată chiar acum",
+      "today": "Verificată astăzi",
+      "last": "Ultima verificare"
+    },
+    "key": {
+      "title": "Adaugă cheia de licență",
+      "label": "Cheie de licență",
+      "get": "Obține o cheie",
+      "billing": "Gestionează facturarea",
+      "activate": "Activează",
+      "invalid": "Această cheie nu este validă",
+      "invalidHint": "Verifică greșelile de tastare sau obține o cheie nouă",
+      "inUse": "Această cheie este folosită pe alt server",
+      "inUseHint": "Elimin-o acolo, apoi încearcă din nou",
+      "server": "Setată pe server"
+    },
+    "plan": {
+      "title": "Alege planul",
+      "billing": "Facturare",
+      "perMonth": "{price} pe lună",
+      "same": "Aceleași funcții în toate planurile",
+      "checkout": "Continuă către plată",
+      "name": {
+        "monthly": "Lunar",
+        "sixMonthly": "La fiecare 6 luni",
+        "yearly": "Anual"
+      },
+      "cadence": {
+        "monthly": "lunar",
+        "sixMonthly": "la fiecare 6 luni",
+        "yearly": "anual"
+      },
+      "save": {
+        "sixMonthly": "Economisești 17%",
+        "yearly": "Economisești 25%"
+      }
+    },
+    "remove": {
+      "title": "Elimini cheia de licență?",
+      "body": "Funcțiile Plus se opresc. Datele tale rămân.",
+      "confirm": "Elimină"
+    },
+    "banner": {
+      "grace": "{days, plural, one {Plata a eșuat · Plus rămâne activ încă # zi} few {Plata a eșuat · Plus rămâne activ încă # zile} other {Plata a eșuat · Plus rămâne activ încă # de zile}}",
+      "offline": "Nu am putut verifica cheia · Plus rămâne activ 7 zile",
+      "retry": "Reîncearcă",
+      "update": "Actualizează plata"
+    },
+    "features": {
+      "title": "Funcții Plus",
+      "on": "{count} active",
+      "off": "{count} oprite",
+      "enabled": "Activă",
+      "locked": "Blocată",
+      "team": "Echipă și invitații",
+      "roles": "Roluri personalizate",
+      "sso": "Autentificare unică",
+      "alerts": "Alerte Slack și webhook",
+      "metricMonitors": "Monitoare de metrici",
+      "github": "GitHub",
+      "gitlab": "GitLab",
+      "retention": "Retenție peste 30 de zile",
+      "quotas": "Cote pe proiect",
+      "monitors": "Mai multe monitoare cron și de disponibilitate"
+    },
+    "footer": {
+      "free": "Tot restul rămâne gratuit, pentru totdeauna.",
+      "trial": "Nu se pierde nimic când se termină proba.",
+      "trialEnded": "Datele tale sunt în siguranță. Free continuă să funcționeze.",
+      "expired": "Free continuă să funcționeze. Datele sunt păstrate.",
+      "server": "Datele tale rămân ale tale dacă Plus expiră.",
+      "plans": "Vezi planurile"
+    },
+    "toasts": {
+      "trialStarted": "Proba Plus a început",
+      "trialStartedDescription": "30 de zile, toate funcțiile Plus",
+      "trialFailed": "Nu s-a putut porni proba",
+      "activated": "Plus este activ",
+      "activatedDescription": "Mulțumim că susții Sen3",
+      "keyFailed": "Nu s-a putut activa cheia. Încearcă din nou.",
+      "removeFailed": "Nu s-a putut elimina cheia",
+      "portalFailed": "Nu s-a putut deschide facturarea"
+    }
+  },
+  "plus": {
+    "chip": "Plus",
+    "startTrial": "Începe perioada de probă gratuită",
+    "seePlans": "Vezi planurile",
+    "choosePlan": "Alege un plan",
+    "dismiss": "Închide",
+    "sidebar": "Plus · {days} z",
+    "banner": {
+      "trial": "{days, plural, =0 {Perioada de probă Plus se termină astăzi} one {Perioada de probă Plus se termină în # zi} few {Perioada de probă Plus se termină în # zile} other {Perioada de probă Plus se termină în # de zile}}"
+    },
+    "generic": {
+      "name": "Sen3 Plus",
+      "benefit": "Toate funcțiile Plus, gratuit 30 de zile"
+    },
+    "hint": {
+      "alerts": "Slack și webhook-urile vin cu Plus",
+      "sso": "Autentificarea unică vine cu Plus",
+      "quotas": "Cotele pe proiect vin cu Plus"
+    },
+    "features": {
+      "team": {
+        "name": "Echipă și invitații",
+        "benefit": "Adu-ți echipa în Sen3"
+      },
+      "roles": {
+        "name": "Roluri personalizate",
+        "benefit": "Potrivește accesul echipei tale"
+      },
+      "sso": {
+        "name": "Autentificare unică",
+        "benefit": "Conectează-te cu furnizorul tău de identitate"
+      },
+      "alerts": {
+        "name": "Slack și webhook-uri",
+        "benefit": "Trimite evenimente către orice URL"
+      },
+      "metric_monitors": {
+        "name": "Monitoare de metrici",
+        "benefit": "Primește alerte când o metrică depășește o limită"
+      },
+      "github": {
+        "name": "GitHub",
+        "benefit": "Leagă problemele de commit-uri și PR-uri"
+      },
+      "retention": {
+        "name": "Retenție peste 30 de zile",
+        "benefit": "Păstrează istoricul un an"
+      },
+      "quotas": {
+        "name": "Cote pe proiect",
+        "benefit": "Limitează ce poate trimite fiecare proiect"
+      },
+      "monitors": {
+        "name": "Mai multe monitoare cron și uptime",
+        "benefit": "Urmărește fiecare job și site"
+      }
+    },
+    "chipLabel": "{feature} · Plus",
+    "freeCount": "{used} din {limit} gratuit"
   }
 }

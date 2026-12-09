@@ -4,6 +4,7 @@ import {
   QueryClient,
   type QueryKey,
 } from '@tanstack/react-query';
+import { isPlusRequired, plusRequired } from './plus-required';
 import type { SessionStore } from './session';
 
 /**
@@ -68,6 +69,8 @@ const STALE_TIME_MS = 30_000;
  *   refetches it once it settles, success or not (a failed write may still
  *   have written some of it). The mutation's promise waits for those
  *   refetches, so whatever follows it sees the new data.
+ * - **A `402` opens the Plus popover** (`plus-required.ts`), whichever write
+ *   it answered.
  */
 export function createQueryClient(): QueryClient {
   const queryClient: QueryClient = new QueryClient({
@@ -75,6 +78,9 @@ export function createQueryClient(): QueryClient {
       queries: { staleTime: STALE_TIME_MS, retry: false },
     },
     mutationCache: new MutationCache({
+      onError: (error) => {
+        if (isPlusRequired(error)) plusRequired.emit();
+      },
       onSettled: (_data, _error, _variables, _context, mutation) => {
         const keys = mutation.meta?.invalidates;
         if (!keys) return;

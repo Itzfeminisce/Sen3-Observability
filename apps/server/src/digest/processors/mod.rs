@@ -143,6 +143,12 @@ impl Processors {
         self
     }
 
+    /// Slack and webhook alerts are delivered only while `license` has Plus.
+    pub fn with_license(mut self, license: Arc<crate::services::license::License>) -> Self {
+        self.errors.plus = Some(license);
+        self
+    }
+
     pub fn with_counters(mut self, counters: &'static crate::telemetry::Counters) -> Self {
         self.counters = counters;
         self.errors.counters = counters;

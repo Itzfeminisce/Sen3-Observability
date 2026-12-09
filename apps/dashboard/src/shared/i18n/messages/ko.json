@@ -189,7 +189,8 @@
     "mcpDescription": "MCP로 AI 어시스턴트 연결",
     "dataDescription": "이벤트 한도와 프로젝트가 저장하는 데이터",
     "githubDescription": "GitHub 저장소 연결",
-    "pluginsDescription": "플러그인 설치 및 실행 위치 선택"
+    "pluginsDescription": "플러그인 설치 및 실행 위치 선택",
+    "licenseDescription": "플랜, 라이선스 키, 결제."
   },
   "charts": {
     "errors": "오류",
@@ -2458,7 +2459,8 @@
       "groupAccess": "접근",
       "groupConnections": "연결",
       "groupSystem": "시스템",
-      "beta": "베타"
+      "beta": "베타",
+      "license": "라이선스"
     },
     "loadProjectFailed": "프로젝트를 불러오지 못했습니다",
     "loadProjectsFailed": "프로젝트 목록을 불러오지 못했습니다",
@@ -2741,7 +2743,8 @@
       "version": "버전",
       "limits": "수집 한도",
       "limitsDescription": "프로젝트별 서버 한도입니다. 프로젝트는 데이터 설정에서 이보다 낮은 한도만 지정할 수 있습니다.",
-      "unlimited": "제한 없음"
+      "unlimited": "제한 없음",
+      "signIn": "로그인"
     },
     "data": {
       "title": "데이터",
@@ -3853,5 +3856,189 @@
       "environmentRequired": "환경을 입력하세요.",
       "assertionJson": "JSON 객체를 입력하세요."
     }
+  },
+  "license": {
+    "meta": {
+      "title": "라이선스 | Sen3"
+    },
+    "title": "라이선스",
+    "subtitle": "플랜, 키, 결제",
+    "cancel": "취소",
+    "name": {
+      "plus": "Sen3 Plus",
+      "free": "Sen3 Free"
+    },
+    "state": {
+      "current": "현재",
+      "trial": "체험",
+      "trialEnded": "체험 종료",
+      "active": "활성",
+      "ended": "{date}에 종료"
+    },
+    "line": {
+      "free": "Plus 기능을 30일 동안 무료로 사용해 보세요. 카드 필요 없음.",
+      "trial": "모든 Plus 기능을 30일 동안 무료로",
+      "trialEnded": "Plus 기능이 꺼져 있습니다",
+      "renews": "{date}에 갱신",
+      "renewsPlan": "{plan} 갱신, {date}",
+      "grace": "갱신하려면 새 결제 수단이 필요합니다",
+      "expired": "구독이 종료되어 Plus 기능이 꺼져 있습니다"
+    },
+    "trial": {
+      "left": "{days, plural, other {#일 남음}}",
+      "ends": "{date}에 종료"
+    },
+    "action": {
+      "manage": "결제 관리",
+      "enterKey": "키 입력",
+      "startTrial": "무료 체험 시작",
+      "renew": "갱신",
+      "choosePlan": "플랜 선택",
+      "removeKey": "키 제거"
+    },
+    "checked": {
+      "now": "방금 확인됨",
+      "today": "오늘 확인됨",
+      "last": "마지막 확인"
+    },
+    "key": {
+      "title": "라이선스 키 추가",
+      "label": "라이선스 키",
+      "get": "키 받기",
+      "billing": "결제 관리",
+      "activate": "활성화",
+      "invalid": "이 키는 올바르지 않습니다",
+      "invalidHint": "오타를 확인하거나 새 키를 받으세요",
+      "inUse": "이 키는 다른 서버에서 사용 중입니다",
+      "inUseHint": "그곳에서 제거한 뒤 다시 시도하세요",
+      "server": "서버에서 설정됨"
+    },
+    "plan": {
+      "title": "플랜 선택",
+      "billing": "결제 주기",
+      "perMonth": "월 {price}",
+      "same": "모든 플랜의 기능은 동일합니다",
+      "checkout": "결제로 계속",
+      "name": {
+        "monthly": "월간",
+        "sixMonthly": "6개월마다",
+        "yearly": "연간"
+      },
+      "cadence": {
+        "monthly": "매월",
+        "sixMonthly": "6개월마다",
+        "yearly": "매년"
+      },
+      "save": {
+        "sixMonthly": "17% 절약",
+        "yearly": "25% 절약"
+      }
+    },
+    "remove": {
+      "title": "라이선스 키를 제거할까요?",
+      "body": "Plus 기능이 꺼집니다. 데이터는 유지됩니다.",
+      "confirm": "제거"
+    },
+    "banner": {
+      "grace": "{days, plural, other {결제 실패 · Plus는 #일 더 유지됩니다}}",
+      "offline": "키를 확인하지 못했습니다 · Plus는 7일 동안 유지됩니다",
+      "retry": "다시 시도",
+      "update": "결제 수단 업데이트"
+    },
+    "features": {
+      "title": "Plus 기능",
+      "on": "{count}개 켜짐",
+      "off": "{count}개 꺼짐",
+      "enabled": "켜짐",
+      "locked": "잠김",
+      "team": "팀과 초대",
+      "roles": "사용자 지정 역할",
+      "sso": "싱글 사인온",
+      "alerts": "Slack 및 웹훅 알림",
+      "metricMonitors": "메트릭 모니터",
+      "github": "GitHub",
+      "gitlab": "GitLab",
+      "retention": "30일 이상 보관",
+      "quotas": "프로젝트별 할당량",
+      "monitors": "더 많은 크론 및 가동 시간 모니터"
+    },
+    "footer": {
+      "free": "나머지는 영원히 무료입니다.",
+      "trial": "체험이 끝나도 잃는 것은 없습니다.",
+      "trialEnded": "데이터는 안전합니다. Free는 계속 작동합니다.",
+      "expired": "Free는 계속 작동합니다. 데이터는 유지됩니다.",
+      "server": "Plus가 만료되어도 데이터는 그대로 당신의 것입니다.",
+      "plans": "플랜 보기"
+    },
+    "toasts": {
+      "trialStarted": "Plus 체험이 시작되었습니다",
+      "trialStartedDescription": "30일 동안 모든 Plus 기능",
+      "trialFailed": "체험을 시작하지 못했습니다",
+      "activated": "Plus가 켜졌습니다",
+      "activatedDescription": "Sen3를 지원해 주셔서 감사합니다",
+      "keyFailed": "키를 활성화하지 못했습니다. 다시 시도하세요.",
+      "removeFailed": "키를 제거하지 못했습니다",
+      "portalFailed": "결제 페이지를 열지 못했습니다"
+    }
+  },
+  "plus": {
+    "chip": "Plus",
+    "startTrial": "무료 체험 시작",
+    "seePlans": "요금제 보기",
+    "choosePlan": "요금제 선택",
+    "dismiss": "닫기",
+    "sidebar": "Plus · {days}일",
+    "banner": {
+      "trial": "{days, plural, =0 {Plus 체험이 오늘 끝납니다} other {Plus 체험이 #일 후 끝납니다}}"
+    },
+    "generic": {
+      "name": "Sen3 Plus",
+      "benefit": "모든 Plus 기능을 30일간 무료로"
+    },
+    "hint": {
+      "alerts": "Slack과 웹훅은 Plus에서 사용할 수 있습니다",
+      "sso": "싱글 사인온은 Plus에서 사용할 수 있습니다",
+      "quotas": "프로젝트별 할당량은 Plus에서 사용할 수 있습니다"
+    },
+    "features": {
+      "team": {
+        "name": "팀과 초대",
+        "benefit": "팀을 Sen3로 초대하세요"
+      },
+      "roles": {
+        "name": "사용자 지정 역할",
+        "benefit": "팀에 맞게 접근 권한을 구성하세요"
+      },
+      "sso": {
+        "name": "싱글 사인온",
+        "benefit": "ID 공급자로 로그인"
+      },
+      "alerts": {
+        "name": "Slack과 웹훅",
+        "benefit": "이벤트를 원하는 URL로 전송"
+      },
+      "metric_monitors": {
+        "name": "지표 모니터",
+        "benefit": "지표가 기준선을 넘으면 알림"
+      },
+      "github": {
+        "name": "GitHub",
+        "benefit": "이슈를 커밋과 PR에 연결"
+      },
+      "retention": {
+        "name": "30일 초과 보존",
+        "benefit": "기록을 1년간 보관"
+      },
+      "quotas": {
+        "name": "프로젝트별 할당량",
+        "benefit": "프로젝트마다 보낼 수 있는 양을 제한"
+      },
+      "monitors": {
+        "name": "더 많은 크론 및 업타임 모니터",
+        "benefit": "모든 작업과 사이트를 감시"
+      }
+    },
+    "chipLabel": "{feature} · Plus",
+    "freeCount": "무료 {used}/{limit}"
   }
 }

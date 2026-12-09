@@ -4,26 +4,47 @@ use async_trait::async_trait;
 use chrono_tz::Tz;
 use serde_json::{Value, json};
 
+use crate::db::DbPool;
 use crate::digest::processors::Processors;
 use crate::error::AppResult;
 use crate::models::schedule::{IntervalUnit, Schedule};
 use crate::models::{CleanupState, RetentionSettings};
 use crate::scheduler::engine::{JobContext, Misfire, ScheduledJob};
 use crate::services::CleanupJob;
+use crate::services::license::{Feature, License};
+use crate::services::monitor_quota;
 use crate::services::sourcemap_store::SourceMapStore;
 use std::sync::Arc;
+use uuid::Uuid;
 
 /// Cron monitors: marks the check-ins that were missed or ran past their max
 /// runtime, once a minute, the granularity of every monitor schedule.
 pub struct MonitorSweepJob {
     processors: Arc<Processors>,
+    license: Option<Arc<License>>,
 }
 
 impl MonitorSweepJob {
     pub const KEY: &'static str = "monitor_sweep";
 
     pub fn new(processors: Arc<Processors>) -> Self {
-        Self { processors }
+        Self {
+            processors,
+            license: None,
+        }
+    }
+
+    /// Without Plus only the oldest monitor runs; the others are paused.
+    pub fn with_license(mut self, license: Arc<License>) -> Self {
+        self.license = Some(license);
+        self
+    }
+
+    async fn only(&self, pool: &DbPool) -> AppResult<Option<Uuid>> {
+        match &self.license {
+            Some(license) => monitor_quota::only_runner(license, pool).await,
+            None => Ok(None),
+        }
     }
 }
 
@@ -50,8 +71,14 @@ impl ScheduledJob for MonitorSweepJob {
     }
 
     async fn run(&self, ctx: JobContext<'_>) -> AppResult<Value> {
-        let failures =
-            crate::ingest::pipeline::run_monitor_sweep(&self.processors, ctx.pool, ctx.now).await?;
+        let only = self.only(ctx.pool).await?;
+        let failures = crate::ingest::pipeline::run_monitor_sweep_only(
+            &self.processors,
+            ctx.pool,
+            ctx.now,
+            only,
+        )
+        .await?;
         Ok(json!({ "failures": failures }))
     }
 }
@@ -60,13 +87,30 @@ impl ScheduledJob for MonitorSweepJob {
 /// the shortest interval Sentry allows.
 pub struct UptimeCheckJob {
     processors: Arc<Processors>,
+    license: Option<Arc<License>>,
 }
 
 impl UptimeCheckJob {
     pub const KEY: &'static str = "uptime_checks";
 
     pub fn new(processors: Arc<Processors>) -> Self {
-        Self { processors }
+        Self {
+            processors,
+            license: None,
+        }
+    }
+
+    /// Without Plus only the oldest monitor runs; the others are paused.
+    pub fn with_license(mut self, license: Arc<License>) -> Self {
+        self.license = Some(license);
+        self
+    }
+
+    async fn only(&self, pool: &DbPool) -> AppResult<Option<Uuid>> {
+        match &self.license {
+            Some(license) => monitor_quota::only_runner(license, pool).await,
+            None => Ok(None),
+        }
     }
 }
 
@@ -93,8 +137,14 @@ impl ScheduledJob for UptimeCheckJob {
     }
 
     async fn run(&self, ctx: JobContext<'_>) -> AppResult<Value> {
-        let (checks, reports) =
-            crate::ingest::pipeline::run_uptime_checks(&self.processors, ctx.pool, ctx.now).await?;
+        let only = self.only(ctx.pool).await?;
+        let (checks, reports) = crate::ingest::pipeline::run_uptime_checks_only(
+            &self.processors,
+            ctx.pool,
+            ctx.now,
+            only,
+        )
+        .await?;
         Ok(json!({ "checks": checks, "reports": reports }))
     }
 }
@@ -146,13 +196,23 @@ impl ScheduledJob for PluginTasksJob {
 /// window a monitor takes.
 pub struct MetricMonitorJob {
     processors: Arc<Processors>,
+    license: Option<Arc<License>>,
 }
 
 impl MetricMonitorJob {
     pub const KEY: &'static str = "metric_monitors";
 
     pub fn new(processors: Arc<Processors>) -> Self {
-        Self { processors }
+        Self {
+            processors,
+            license: None,
+        }
+    }
+
+    /// Without Plus nothing is evaluated.
+    pub fn with_license(mut self, license: Arc<License>) -> Self {
+        self.license = Some(license);
+        self
     }
 }
 
@@ -179,6 +239,11 @@ impl ScheduledJob for MetricMonitorJob {
     }
 
     async fn run(&self, ctx: JobContext<'_>) -> AppResult<Value> {
+        if let Some(license) = &self.license
+            && license.require(Feature::MetricMonitors).is_err()
+        {
+            return Ok(json!({ "breaches": 0, "skipped": "plus_required" }));
+        }
         let breaches =
             crate::ingest::pipeline::run_metric_monitors(&self.processors, ctx.pool, ctx.now)
                 .await?;
@@ -356,5 +421,48 @@ impl ScheduledJob for AutoResolveJob {
         let resolved =
             crate::services::IssueService::resolve_by_age(ctx.pool, ctx.now, 1000).await?;
         Ok(json!({ "resolved": resolved }))
+    }
+}
+
+/// Re-checks the Sen3 Plus key with the license service, daily. Without a
+/// key it does nothing.
+pub struct LicenseCheckJob {
+    license: Arc<crate::services::license::License>,
+}
+
+impl LicenseCheckJob {
+    pub const KEY: &'static str = "license_check";
+
+    pub fn new(license: Arc<crate::services::license::License>) -> Self {
+        Self { license }
+    }
+}
+
+#[async_trait]
+impl ScheduledJob for LicenseCheckJob {
+    fn key(&self) -> &'static str {
+        Self::KEY
+    }
+
+    fn schedule(&self, _settings: &Value) -> Option<(Schedule, Tz)> {
+        Some((
+            Schedule::Interval {
+                value: 1,
+                unit: IntervalUnit::Day,
+            },
+            Tz::UTC,
+        ))
+    }
+
+    fn misfire(&self) -> Misfire {
+        Misfire::RunOnce
+    }
+
+    async fn run(&self, _ctx: JobContext<'_>) -> AppResult<Value> {
+        if !self.license.has_key() {
+            return Ok(json!({ "checked": false }));
+        }
+        let view = self.license.check().await?;
+        Ok(json!({ "checked": true, "offline": view.offline }))
     }
 }
