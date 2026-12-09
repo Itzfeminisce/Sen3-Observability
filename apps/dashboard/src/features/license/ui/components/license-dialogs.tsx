@@ -236,9 +236,16 @@ export function PlanDialog({
         />
         <Button
           variant="primary"
-          render={
-            <a href={planUrl(plan)} target="_blank" rel="noopener noreferrer" />
-          }
+          render={(props) => (
+            <a
+              {...props}
+              href={planUrl(plan)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {props.children}
+            </a>
+          )}
           onClick={() => onOpenChange(false)}
         >
           {t('plan.checkout')}

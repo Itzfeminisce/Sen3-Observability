@@ -35,11 +35,8 @@ import {
   useFieldContext,
 } from '@/shared/ui/components/app-form';
 import { Link } from '@/shared/ui/components/link';
-import {
-  MonitorQuota,
-  PlusChip,
-  usePlusLocked,
-} from '@/shared/ui/components/plus';
+import { ExtraMonitorNote } from '@/shared/ui/components/plus';
+import { usePlusLocked } from '@/shared/ui/components/plus-access';
 import { useRouter } from '@/shared/ui/hooks/use-router';
 
 /** CodeMirror stays out of the page's bundle until the form is opened. */
@@ -67,6 +64,24 @@ function EditorSkeleton() {
   );
 }
 
+/** The free tier runs one monitor: a new one past the first is saved but idle. */
+function ExtraMonitors({
+  projectId,
+  monitor,
+}: {
+  projectId: number;
+  monitor?: UptimeMonitorResponse;
+}) {
+  const locked = usePlusLocked('monitors');
+  const existing = useQuery({
+    ...uptimeQueries.list(projectId),
+    enabled: !monitor && locked,
+  });
+  return (
+    <ExtraMonitorNote count={monitor ? 0 : (existing.data?.length ?? 0)} />
+  );
+}
+
 /** Creates an uptime monitor, or edits one. */
 export function UptimeForm({
   projectId,
@@ -82,13 +97,6 @@ export function UptimeForm({
   const create = useMutation(uptimeMutations.create(projectId));
   const update = useMutation(uptimeMutations.update(projectId));
   const isPending = create.isPending || update.isPending;
-  // The free tier runs one monitor: a new one past the first is saved but idle.
-  const monitorsLocked = usePlusLocked('monitors');
-  const existing = useQuery({
-    ...uptimeQueries.list(projectId),
-    enabled: !monitor && monitorsLocked,
-  });
-  const extra = !monitor && (existing.data?.length ?? 0) > 0;
 
   const schema = useMemo(() => uptimeFormSchema(t), [t]);
   const form = useAppForm({
@@ -359,12 +367,7 @@ export function UptimeForm({
           <Button variant="secondary" render={<Link href={cancelHref} />}>
             {t('form.cancel')}
           </Button>
-          {extra ? (
-            <>
-              <MonitorQuota count={existing.data?.length ?? 0} />
-              <PlusChip feature="monitors" />
-            </>
-          ) : null}
+          <ExtraMonitors projectId={projectId} monitor={monitor} />
           <Button variant="primary" type="submit" loading={isPending}>
             {t(monitor ? 'form.save' : 'form.create')}
           </Button>

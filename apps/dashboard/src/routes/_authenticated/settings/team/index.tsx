@@ -21,7 +21,8 @@ import { TeamMembersList } from '@/features/user/ui/components/team-members-list
 import { accessQueries, startIfAllowed } from '@/shared/api/permissions';
 import { useTranslations } from '@/shared/i18n/use-translations';
 import { PageLoading } from '@/shared/ui/components/page-loading';
-import { PlusChip, usePlusLocked } from '@/shared/ui/components/plus';
+import { PlusChip } from '@/shared/ui/components/plus';
+import { usePlusLocked } from '@/shared/ui/components/plus-access';
 import { usePermissions } from '@/shared/ui/hooks/use-permissions';
 import { useSessionUser } from '@/shared/ui/hooks/use-session-user';
 

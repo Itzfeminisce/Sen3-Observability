@@ -7,7 +7,8 @@ import { useFormatter } from 'use-intl';
 import { projectMutations } from '@/features/project/api/mutations';
 import { parseRateLimit } from '@/features/project/model/rate-limit';
 import { useTranslations } from '@/shared/i18n/use-translations';
-import { PlusHint, usePlusLocked } from '@/shared/ui/components/plus';
+import { PlusHint } from '@/shared/ui/components/plus';
+import { usePlusLocked } from '@/shared/ui/components/plus-access';
 import { useToastFailure } from '@/shared/ui/hooks/use-toast-failure';
 
 type LimitField = 'rate_limit_per_minute' | 'rate_limit_per_hour';

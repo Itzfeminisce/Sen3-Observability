@@ -1,7 +1,8 @@
 import { Select, SelectItem } from '@rustrak/ui';
 import { presetsWith } from '@/features/storage/model/retention';
 import { useTranslations } from '@/shared/i18n/use-translations';
-import { PlusChip, usePlusLocked } from '@/shared/ui/components/plus';
+import { PlusChip } from '@/shared/ui/components/plus';
+import { usePlusLocked } from '@/shared/ui/components/plus-access';
 
 const FOREVER = 'forever';
 const FREE_DAYS = 30;

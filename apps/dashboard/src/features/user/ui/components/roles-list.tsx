@@ -26,7 +26,8 @@ import {
   splitPermissions,
 } from '@/shared/lib/permission-matrix';
 import { Link } from '@/shared/ui/components/link';
-import { PlusChip, usePlusLocked } from '@/shared/ui/components/plus';
+import { PlusChip } from '@/shared/ui/components/plus';
+import { usePlusLocked } from '@/shared/ui/components/plus-access';
 import { usePermissionsLater } from '@/shared/ui/hooks/use-permissions';
 import { useRouter } from '@/shared/ui/hooks/use-router';
 import { useToastFailure } from '@/shared/ui/hooks/use-toast-failure';

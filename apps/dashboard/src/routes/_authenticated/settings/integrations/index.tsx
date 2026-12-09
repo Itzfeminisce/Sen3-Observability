@@ -14,7 +14,8 @@ import { cn } from '@/shared/lib/utils';
 import { GitHubMark } from '@/shared/ui/components/github-mark';
 import { Link } from '@/shared/ui/components/link';
 import { LoadFailure } from '@/shared/ui/components/load-failure';
-import { PlusChip, usePlusLocked } from '@/shared/ui/components/plus';
+import { PlusChip } from '@/shared/ui/components/plus';
+import { usePlusLocked } from '@/shared/ui/components/plus-access';
 
 export const Route = createFileRoute('/_authenticated/settings/integrations/')({
   validateSearch: (search: Record<string, unknown>) => ({

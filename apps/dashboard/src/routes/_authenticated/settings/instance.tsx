@@ -7,7 +7,8 @@ import { serverVersionQuery } from '@/shared/api/server-version';
 import { APP_VERSION } from '@/shared/config/constants';
 import { useTranslations } from '@/shared/i18n/use-translations';
 import { describeError } from '@/shared/lib/error-copy';
-import { PlusHint, usePlusLocked } from '@/shared/ui/components/plus';
+import { PlusHint } from '@/shared/ui/components/plus';
+import { usePlusLocked } from '@/shared/ui/components/plus-access';
 
 export const Route = createFileRoute('/_authenticated/settings/instance')({
   // Both are rows the page paints without: it never suspends on them.

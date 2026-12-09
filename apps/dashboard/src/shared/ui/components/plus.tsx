@@ -1,37 +1,12 @@
 import { Button, NewIcon, Popover, StarIcon } from '@rustrak/ui';
-import { createContext, type ReactNode, use } from 'react';
+import type { ReactNode } from 'react';
 import {
   FREE_MONITORS,
   type PlusFeature,
   PRICING_URL,
 } from '@/shared/config/plus';
 import { useTranslations } from '@/shared/i18n/use-translations';
-
-/** What the frame knows about the license, for features that may not import it. */
-export interface PlusAccess {
-  locked: (feature: PlusFeature) => boolean;
-  /** An owner on a Free install: the one reader who can start the trial. */
-  canTrial: boolean;
-  startTrial: () => void;
-  trialPending: boolean;
-}
-
-const OPEN: PlusAccess = {
-  locked: () => false,
-  canTrial: false,
-  startTrial: () => {},
-  trialPending: false,
-};
-
-const PlusContext = createContext<PlusAccess>(OPEN);
-
-export const PlusProvider = PlusContext.Provider;
-
-export const usePlus = () => use(PlusContext);
-
-/** Whether the control for `feature` is shut on this install. */
-export const usePlusLocked = (feature: PlusFeature) =>
-  usePlus().locked(feature);
+import { usePlus, usePlusLocked } from './plus-access';
 
 type Key = `features.${PlusFeature}.name` | `features.${PlusFeature}.benefit`;
 
@@ -58,9 +33,16 @@ export function PlusPanel({ feature }: { feature: PlusFeature | null }) {
           </Button>
         ) : null}
         <Button
-          render={
-            <a href={PRICING_URL} target="_blank" rel="noopener noreferrer" />
-          }
+          render={(props) => (
+            <a
+              {...props}
+              href={PRICING_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {props.children}
+            </a>
+          )}
         >
           {t('seePlans')}
         </Button>
@@ -160,5 +142,16 @@ export function LockedNewMonitor({
       </Button>
       <PlusChip feature="monitors" />
     </div>
+  );
+}
+
+/** The form footer's note on a monitor past the free one: the count and the chip. */
+export function ExtraMonitorNote({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <>
+      <MonitorQuota count={count} />
+      <PlusChip feature="monitors" />
+    </>
   );
 }

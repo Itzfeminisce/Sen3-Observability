@@ -26,11 +26,8 @@ import {
   useFieldContext,
 } from '@/shared/ui/components/app-form';
 import { Link } from '@/shared/ui/components/link';
-import {
-  MonitorQuota,
-  PlusChip,
-  usePlusLocked,
-} from '@/shared/ui/components/plus';
+import { ExtraMonitorNote } from '@/shared/ui/components/plus';
+import { usePlusLocked } from '@/shared/ui/components/plus-access';
 import { TimeZoneCombobox } from '@/shared/ui/components/time-zone-combobox';
 import { useRouter } from '@/shared/ui/hooks/use-router';
 
@@ -39,6 +36,24 @@ import { useRouter } from '@/shared/ui/hooks/use-router';
  * preview of the next runs is what makes a crontab trustworthy, and it needs
  * the room beside the fields.
  */
+/** The free tier runs one monitor: a new one past the first is saved but idle. */
+function ExtraMonitors({
+  projectId,
+  monitor,
+}: {
+  projectId: number;
+  monitor?: MonitorResponse;
+}) {
+  const locked = usePlusLocked('monitors');
+  const existing = useQuery({
+    ...monitorQueries.list(projectId),
+    enabled: !monitor && locked,
+  });
+  return (
+    <ExtraMonitorNote count={monitor ? 0 : (existing.data?.length ?? 0)} />
+  );
+}
+
 export function MonitorForm({
   projectId,
   monitor,
@@ -54,13 +69,6 @@ export function MonitorForm({
   const create = useMutation(monitorMutations.create(projectId));
   const update = useMutation(monitorMutations.update(projectId));
   const isPending = create.isPending || update.isPending;
-  // The free tier runs one monitor: a new one past the first is saved but idle.
-  const monitorsLocked = usePlusLocked('monitors');
-  const existing = useQuery({
-    ...monitorQueries.list(projectId),
-    enabled: !monitor && monitorsLocked,
-  });
-  const extra = !monitor && (existing.data?.length ?? 0) > 0;
 
   const schema = useMemo(() => monitorFormSchema(t), [t]);
   const form = useAppForm({
@@ -227,12 +235,7 @@ export function MonitorForm({
             <Button variant="secondary" render={<Link href={cancelHref} />}>
               {t('form.cancel')}
             </Button>
-            {extra ? (
-              <>
-                <MonitorQuota count={existing.data?.length ?? 0} />
-                <PlusChip feature="monitors" />
-              </>
-            ) : null}
+            <ExtraMonitors projectId={projectId} monitor={monitor} />
             <Button variant="primary" type="submit" loading={isPending}>
               {t(monitor ? 'form.save' : 'form.create')}
             </Button>

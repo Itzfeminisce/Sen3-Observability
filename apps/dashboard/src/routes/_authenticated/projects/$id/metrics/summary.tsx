@@ -65,7 +65,8 @@ import {
   EnvironmentSegment,
   PeriodFilter,
 } from '@/shared/ui/components/period-filter';
-import { PlusChip, usePlusLocked } from '@/shared/ui/components/plus';
+import { PlusChip } from '@/shared/ui/components/plus';
+import { usePlusLocked } from '@/shared/ui/components/plus-access';
 import { QueryState } from '@/shared/ui/components/query-state';
 import { ScopeBar } from '@/shared/ui/components/scope-bar';
 import { usePageTrail } from '@/shared/ui/hooks/use-page-trail';

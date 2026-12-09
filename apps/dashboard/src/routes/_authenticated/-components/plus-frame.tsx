@@ -22,11 +22,11 @@ import { plusRequired } from '@/shared/api/plus-required';
 import { useNow } from '@/shared/i18n/use-now';
 import { useTranslations } from '@/shared/i18n/use-translations';
 import { Link } from '@/shared/ui/components/link';
+import { PlusPanel } from '@/shared/ui/components/plus';
 import {
   type PlusAccess,
-  PlusPanel,
   PlusProvider,
-} from '@/shared/ui/components/plus';
+} from '@/shared/ui/components/plus-access';
 import { usePermissionsLater } from '@/shared/ui/hooks/use-permissions';
 
 /**
