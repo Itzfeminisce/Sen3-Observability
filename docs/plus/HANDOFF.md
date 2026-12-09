@@ -24,10 +24,11 @@
 - [ ] T2 sonnet: server gates for the 9 features (specs/T2-gates.md)
 - [ ] T3 sonnet: client + Settings > License page, 15 License* frames (specs/T3-license-page.md)
 - [ ] T4 sonnet: Plus chip, popover, trial bar, sidebar chip, Locked* frames (specs/T4-locked-ui.md)
-- [ ] T5 opus: Pages Function license proxy (specs/T5-proxy.md)
+- [x] T5 opus: Pages Function license proxy (specs/T5-proxy.md)
 - [x] T6 sonnet: public site pages + install.sh (specs/T6-site.md)
 - [ ] T7 sonnet: public ghcr image workflow + Pages deploy (specs/T7-ship.md)
 
 ## Log
 - T1: license table (20261219000000), services/license (state, proxy, gate), /api/license routes, daily license_check job, openapi regenerated.
 - T6: public site (landing, /pricing, /install, /thanks) in apps/docs on layouts/plus-site.astro + styles/plus-site.css; Creem URL placeholders in src/plus-links.ts; public/install.sh (shellcheck clean).
+- T5: apps/docs/functions/api/license/[action].ts over pure functions/_license/proxy.ts (node:test); Creem 404/400 invalid_key, activate 403 key_in_use, outages 502; portal walks the product's subscribers (Creem has no license-to-customer lookup, 45-subrequest cap); no per-IP limit (Pages has no rate limiting binding).
