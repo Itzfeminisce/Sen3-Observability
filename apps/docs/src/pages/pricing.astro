@@ -1,22 +1,79 @@
 ---
 import Layout from '../layouts/plus-site.astro';
-import { PLUS_MONTHLY_URL, PLUS_SIX_MONTH_URL, PLUS_YEARLY_URL } from '../plus-links';
+import {
+  PLUS_MONTHLY_URL,
+  PLUS_SIX_MONTH_URL,
+  PLUS_YEARLY_URL,
+} from '../plus-links';
 
 const title = 'Sen3 pricing: free to run, Plus to grow';
-const description = 'The whole tracker is free on your server. Plus adds team, SSO, alerts, integrations and retention. Every Plus feature is free for 30 days.';
+const description =
+  'The whole tracker is free on your server. Plus adds team, SSO, alerts, integrations and retention. Every Plus feature is free for 30 days.';
 
-const free = ['Errors, traces and logs', 'AI agent traces', 'Email alerts', 'MCP for AI assistants', 'One cron and one uptime monitor'];
-const plusTop = ['Team, custom roles and SSO', 'Slack and webhook alerts', 'GitHub and GitLab', 'Longer retention and quotas'];
-const plus = ['Team and invites', 'Custom roles', 'Single sign-on', 'Slack and webhook alerts', 'Metric monitors', 'GitHub', 'GitLab', 'Retention over 30 days', 'Per-project quotas', 'More cron and uptime monitors'];
+const free = [
+  'Errors, traces and logs',
+  'AI agent traces',
+  'Email alerts',
+  'MCP for AI assistants',
+  'One cron and one uptime monitor',
+];
+const plusTop = [
+  'Team, custom roles and SSO',
+  'Slack and webhook alerts',
+  'GitHub and GitLab',
+  'Longer retention and quotas',
+];
+const plus = [
+  'Team and invites',
+  'Custom roles',
+  'Single sign-on',
+  'Slack and webhook alerts',
+  'Metric monitors',
+  'GitHub',
+  'GitLab',
+  'Retention over 30 days',
+  'Per-project quotas',
+  'More cron and uptime monitors',
+];
 const faq = [
-  { q: 'Is it still open source?', a: 'Yes. Sen3 is AGPL-3.0, and the free version has no time limit.' },
-  { q: 'Can I switch billing?', a: 'Any time, from Manage billing. The features are the same at every length.' },
-  { q: 'Where does my key go?', a: 'In Settings > License, or on the server itself.' },
+  {
+    q: 'Is it still open source?',
+    a: 'Yes. Sen3 is AGPL-3.0, and the free version has no time limit.',
+  },
+  {
+    q: 'Can I switch billing?',
+    a: 'Any time, from Manage billing. The features are the same at every length.',
+  },
+  {
+    q: 'Where does my key go?',
+    a: 'In Settings > License, or on the server itself.',
+  },
 ];
 const periods = [
-  { id: 'monthly', label: 'Monthly', price: '$12', note: 'Billed $12 monthly', chip: 'Monthly', url: PLUS_MONTHLY_URL },
-  { id: 'six', label: '6 months', price: '$10', note: 'Billed $60 every 6 months', chip: '6 months', url: PLUS_SIX_MONTH_URL },
-  { id: 'yearly', label: 'Yearly', price: '$9', note: 'Billed $108 yearly', chip: 'Yearly', url: PLUS_YEARLY_URL },
+  {
+    id: 'monthly',
+    label: 'Monthly',
+    price: '$12',
+    note: 'Billed $12 monthly',
+    chip: 'Monthly',
+    url: PLUS_MONTHLY_URL,
+  },
+  {
+    id: 'six',
+    label: '6 months',
+    price: '$10',
+    note: 'Billed $60 every 6 months',
+    chip: '6 months',
+    url: PLUS_SIX_MONTH_URL,
+  },
+  {
+    id: 'yearly',
+    label: 'Yearly',
+    price: '$9',
+    note: 'Billed $108 yearly',
+    chip: 'Yearly',
+    url: PLUS_YEARLY_URL,
+  },
 ];
 const CHECK = 'M5 12.5l4.5 4.5L19 7.5';
 const LOCK = 'M7 11V8a5 5 0 0110 0v3M5 11h14v10H5z';

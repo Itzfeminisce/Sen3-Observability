@@ -3,7 +3,8 @@ import Layout from '../layouts/plus-site.astro';
 import { START } from '../site';
 
 const title = 'Install Sen3';
-const description = 'One command installs Sen3 with Docker and Caddy on your own Linux server. About five minutes.';
+const description =
+  'One command installs Sen3 with Docker and Caddy on your own Linux server. About five minutes.';
 
 const docs = [
   { n: 'Install', href: '/install/', cur: true },
@@ -15,13 +16,31 @@ const docs = [
 ];
 const reqs = [
   { n: 'Linux server', icon: 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01' },
-  { n: 'Docker', icon: 'M3 12h18c0 5-4 8-9 8s-8-3-9-8zM6 12V8h3v4M9 8h3v4M12 8h3v4M9 8V5h3v3' },
-  { n: '1 GB RAM', icon: 'M6 6h12v12H6zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4' },
+  {
+    n: 'Docker',
+    icon: 'M3 12h18c0 5-4 8-9 8s-8-3-9-8zM6 12V8h3v4M9 8h3v4M12 8h3v4M9 8V5h3v3',
+  },
+  {
+    n: '1 GB RAM',
+    icon: 'M6 6h12v12H6zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4',
+  },
 ];
 const next = [
-  { n: 'Connect an SDK', t: 'Send your first error.', href: '/getting-started/quickstart/' },
-  { n: 'Backups', t: 'Keep a copy off the box.', href: '/configuration/database/' },
-  { n: 'Configuration', t: 'Domain, email and limits.', href: '/configuration/production/' },
+  {
+    n: 'Connect an SDK',
+    t: 'Send your first error.',
+    href: '/getting-started/quickstart/',
+  },
+  {
+    n: 'Backups',
+    t: 'Keep a copy off the box.',
+    href: '/configuration/database/',
+  },
+  {
+    n: 'Configuration',
+    t: 'Domain, email and limits.',
+    href: '/configuration/production/',
+  },
 ];
 ---
 

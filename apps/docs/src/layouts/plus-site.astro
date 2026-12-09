@@ -3,7 +3,11 @@ import '../styles/plus-site.css';
 import { GITHUB, START } from '../site';
 import Base from './base.astro';
 
-type Props = { title: string; description: string; current?: 'docs' | 'pricing' };
+type Props = {
+  title: string;
+  description: string;
+  current?: 'docs' | 'pricing';
+};
 const { title, description, current } = Astro.props;
 
 const GH =

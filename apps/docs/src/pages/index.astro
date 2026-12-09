@@ -11,7 +11,9 @@ const stats = [
   { v: '312', k: 'users' },
   { v: '2m', k: 'last seen' },
 ];
-const heights = [9, 14, 11, 18, 16, 20, 18, 25, 23, 30, 27, 34, 41, 55, 73, 100];
+const heights = [
+  9, 14, 11, 18, 16, 20, 18, 25, 23, 30, 27, 34, 41, 55, 73, 100,
+];
 const bars = heights.map((h, i) => ({ h, hot: i >= 13 }));
 const code = [
   { n: '41', t: '  const cart = await getCart(id);', hot: false },
@@ -25,16 +27,65 @@ const frames = [
 ];
 const tags = ['production', 'release 2.4.1', 'chrome 131'];
 const features = [
-  { name: 'Errors', text: 'Grouped, deduplicated, with the full stack and the release that broke it.', icon: 'M12 3l9.5 17h-19zM12 10v4M12 17.5v.01' },
-  { name: 'Traces', text: 'Follow one slow request span by span, across services.', icon: 'M4 5h9M7 10h11M10 15h6M5 20h14' },
-  { name: 'Logs', text: 'Structured logs, filed next to the error they explain.', icon: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3' },
-  { name: 'AI agent traces', text: 'Every model call, tool and token, in the order it ran.', icon: 'M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z' },
-  { name: 'Crons and uptime', text: 'Know when a job skips or a site goes dark.', icon: 'M3 12h4l3-7 4 14 3-7h4' },
-  { name: 'MCP for AI assistants', text: 'Let your assistant read issues, find the cause and resolve them.', icon: 'M9 3v4M15 3v4M6 7h12v4a6 6 0 01-12 0zM12 17v4' },
+  {
+    name: 'Errors',
+    text: 'Grouped, deduplicated, with the full stack and the release that broke it.',
+    icon: 'M12 3l9.5 17h-19zM12 10v4M12 17.5v.01',
+  },
+  {
+    name: 'Traces',
+    text: 'Follow one slow request span by span, across services.',
+    icon: 'M4 5h9M7 10h11M10 15h6M5 20h14',
+  },
+  {
+    name: 'Logs',
+    text: 'Structured logs, filed next to the error they explain.',
+    icon: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3',
+  },
+  {
+    name: 'AI agent traces',
+    text: 'Every model call, tool and token, in the order it ran.',
+    icon: 'M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z',
+  },
+  {
+    name: 'Crons and uptime',
+    text: 'Know when a job skips or a site goes dark.',
+    icon: 'M3 12h4l3-7 4 14 3-7h4',
+  },
+  {
+    name: 'MCP for AI assistants',
+    text: 'Let your assistant read issues, find the cause and resolve them.',
+    icon: 'M9 3v4M15 3v4M6 7h12v4a6 6 0 01-12 0zM12 17v4',
+  },
 ];
-const sdks = ['JavaScript', 'Node.js', 'Python', 'Go', 'Rust', 'Ruby', 'PHP', 'Java', 'Kotlin', '.NET', 'Elixir', 'Swift', 'Flutter', 'React Native'];
-const free = ['Errors, traces and logs', 'AI agent traces', 'Email alerts', 'One cron and one uptime monitor'];
-const plus = ['Team, custom roles and SSO', 'Slack and webhook alerts', 'GitHub and GitLab', 'Retention over 30 days'];
+const sdks = [
+  'JavaScript',
+  'Node.js',
+  'Python',
+  'Go',
+  'Rust',
+  'Ruby',
+  'PHP',
+  'Java',
+  'Kotlin',
+  '.NET',
+  'Elixir',
+  'Swift',
+  'Flutter',
+  'React Native',
+];
+const free = [
+  'Errors, traces and logs',
+  'AI agent traces',
+  'Email alerts',
+  'One cron and one uptime monitor',
+];
+const plus = [
+  'Team, custom roles and SSO',
+  'Slack and webhook alerts',
+  'GitHub and GitLab',
+  'Retention over 30 days',
+];
 const RED = 'oklch(0.584 0.209 26.6)';
 ---
 

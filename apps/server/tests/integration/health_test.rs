@@ -72,10 +72,9 @@ async fn test_readiness_returns_ready_with_healthy_db() {
 async fn test_readiness_returns_not_ready_with_closed_pool() {
     let db = TestDb::new().await;
 
-    // Close the pool to simulate unhealthy database
-    db.pool.close().await;
-
+    // The state loads the license at startup, so close the pool after it is built.
     let app = crate::common::app(&db.pool).await;
+    db.pool.close().await;
 
     let req = test::TestRequest::get().uri("/health/ready").to_request();
 
