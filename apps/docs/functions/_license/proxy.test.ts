@@ -81,9 +81,13 @@ test('activate sends key and instance name and maps the license', async () => {
   assert.deepEqual(calls[0].body, { key: KEY, instance_name: 'srv' });
 });
 
-test('activation limit is key_in_use', async () => {
+const creemError = (status: number, message: string[]) =>
+  json({ trace_id: 't', status, error: 'x', message, timestamp: 1 }, status);
+
+test('activation limit in a 400 body is key_in_use', async () => {
   const { fetch } = fake({
-    '/v1/licenses/activate': () => json({ status: 403 }, 403),
+    '/v1/licenses/activate': () =>
+      creemError(400, ['License activation limit reached']),
   });
   const reply = await handle(env, fetch, 'activate', {
     key: KEY,
@@ -92,16 +96,37 @@ test('activation limit is key_in_use', async () => {
   assert.deepEqual(reply, { status: 409, body: { error: 'key_in_use' } });
 });
 
-test('unknown key or instance is invalid_key', async () => {
-  for (const status of [400, 404]) {
-    const { fetch } = fake({
-      '/v1/licenses/validate': () => json({ status }, status),
-    });
-    const reply = await handle(env, fetch, 'validate', {
+test('a 403 is a bad API key, so 502', async () => {
+  const { fetch } = fake({
+    '/v1/licenses/activate': () => creemError(403, ['Forbidden']),
+  });
+  const reply = await handle(env, fetch, 'activate', {
+    key: KEY,
+    instance_name: 'srv',
+  });
+  assert.equal(reply.status, 502);
+});
+
+test('only Creem-shaped key errors refuse the key', async () => {
+  const call = (res: () => Response) =>
+    handle(env, fake({ '/v1/licenses/validate': res }).fetch, 'validate', {
       key: KEY,
       instance_id: 'ins_1',
     });
-    assert.deepEqual(reply, { status, body: { error: 'invalid_key' } });
+  assert.deepEqual(await call(() => creemError(400, ['Invalid license key'])), {
+    status: 400,
+    body: { error: 'invalid_key' },
+  });
+  assert.deepEqual(await call(() => creemError(404, ['License not found'])), {
+    status: 404,
+    body: { error: 'invalid_key' },
+  });
+  for (const res of [
+    () => json({ status: 400 }, 400),
+    () => new Response('<html>', { status: 404 }),
+    () => creemError(400, ['product_id must be a string']),
+  ]) {
+    assert.equal((await call(res)).status, 502);
   }
 });
 
@@ -201,18 +226,56 @@ test('portal finds the customer and returns the billing link', async () => {
   assert.deepEqual(calls.at(-1)?.body, { customer_id: 'cust_b' });
 });
 
-test('portal with no owning customer answers without a url', async () => {
+const LOGIN = 'https://creem.io/portal/login';
+const portalInput = { key: KEY, instance_id: 'ins_1' };
+
+test('portal falls back to the sign-in page when no customer is found', async () => {
   const { fetch } = fake({
     '/v1/licenses/validate': () => json(license()),
     '/v1/subscriptions/search': () =>
       json({ items: [], pagination: { next_page: null } }),
   });
-  const reply = await handle(env, fetch, 'portal', {
-    key: KEY,
-    instance_id: 'ins_1',
-  });
+  const reply = await handle(env, fetch, 'portal', portalInput);
   assert.equal(reply.status, 200);
-  assert.equal(reply.body?.url, undefined);
+  assert.equal(reply.body?.url, LOGIN);
+});
+
+test('portal falls back when the walk fails or billing fails', async () => {
+  const walkFails = fake({
+    '/v1/licenses/validate': () => json(license()),
+    '/v1/subscriptions/search': () => json({}, 500),
+  });
+  assert.equal(
+    (await handle(env, walkFails.fetch, 'portal', portalInput)).body?.url,
+    LOGIN,
+  );
+  const billingFails = fake({
+    '/v1/licenses/validate': () => json(license()),
+    '/v1/subscriptions/search': () =>
+      json({ items: [{ customer: 'c' }], pagination: { next_page: null } }),
+    '/v1/customers/c/licenses': () =>
+      json({ items: [{ id: 'lk_1' }], pagination: { next_page: null } }),
+    '/v1/customers/billing': () => json({}, 500),
+  });
+  assert.equal(
+    (await handle(env, billingFails.fetch, 'portal', portalInput)).body?.url,
+    LOGIN,
+  );
+});
+
+test('portal needs the sent instance to be live, with no walk', async () => {
+  for (const instance of [
+    { id: 'ins_other', status: 'active' },
+    { id: 'ins_1', status: 'deactivated' },
+    null,
+  ]) {
+    const { fetch, calls } = fake({
+      '/v1/licenses/validate': () => json(license({ instance })),
+    });
+    const reply = await handle(env, fetch, 'portal', portalInput);
+    assert.deepEqual(reply, { status: 400, body: { error: 'invalid_key' } });
+    assert.equal(calls.length, 1);
+  }
 });
 
 test('an unknown action is a bare 404', async () => {

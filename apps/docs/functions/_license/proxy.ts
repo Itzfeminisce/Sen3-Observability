@@ -38,6 +38,8 @@ type License = {
 // Each portal lookup stays under the free plan's 50 subrequests.
 const PORTAL_BUDGET = 45;
 const PAGE_SIZE = 50;
+// Creem's public portal sign-in, the fallback when no billing link is found.
+const PORTAL_LOGIN = 'https://creem.io/portal/login';
 
 const refuse = (status: number, error: 'invalid_key' | 'key_in_use') => ({
   status,
@@ -86,17 +88,30 @@ export function answerOf(
   };
 }
 
+// Only Creem's own error shape refuses a key; anything else is our config.
+function keyRefusal(creemStatus: number, body: unknown): Reply {
+  const e = body as { trace_id?: unknown; status?: unknown; message?: unknown };
+  if (typeof e?.trace_id !== 'string' || typeof e.status !== 'number') {
+    return outage;
+  }
+  if (creemStatus === 404) return refuse(404, 'invalid_key');
+  const said = (Array.isArray(e.message) ? e.message : [e.message])
+    .filter((m): m is string => typeof m === 'string')
+    .join(' ');
+  if (/activation limit/i.test(said)) return refuse(409, 'key_in_use');
+  if (/license|key|instance/i.test(said)) return refuse(400, 'invalid_key');
+  return outage;
+}
+
 /** Creem's refusal of a license call, as the proxy answers it. */
 export function refusalOf(
   action: Action,
   creemStatus: number,
   instanceId: string | null,
+  body: unknown = null,
 ): Reply {
   if (creemStatus === 400 || creemStatus === 404) {
-    return refuse(creemStatus, 'invalid_key');
-  }
-  if (action === 'activate' && creemStatus === 403) {
-    return refuse(409, 'key_in_use');
+    return keyRefusal(creemStatus, body);
   }
   if (action === 'deactivate' && creemStatus === 409) {
     return ok({
@@ -278,10 +293,11 @@ async function withPortal(
   answer: Answer,
 ): Promise<Reply> {
   const customerId = await customerOf(env, fetchFn, license);
-  if (customerId === undefined) return outage;
-  if (customerId === null) return ok(answer);
-  const url = await portalUrl(env, fetchFn, customerId);
-  return url ? ok({ ...answer, url }) : outage;
+  const url =
+    typeof customerId === 'string'
+      ? await portalUrl(env, fetchFn, customerId)
+      : null;
+  return ok({ ...answer, url: url ?? PORTAL_LOGIN });
 }
 
 /** One proxy call: the action from the path and the parsed JSON body. */
@@ -308,12 +324,26 @@ export async function handle(
       : { key: fields.key, instance_id: fields.instance as string },
   );
   if (!response) return outage;
-  if (!response.ok) return refusalOf(act, response.status, fields.instance);
+  if (!response.ok) {
+    return refusalOf(
+      act,
+      response.status,
+      fields.instance,
+      await json(response),
+    );
+  }
 
   const license = await json(response);
   if (!isLicense(license)) return outage;
   const answer = answerOf(env, license, fields.instance);
   if (!answer) return outage;
+  if (
+    act === 'portal' &&
+    (license.instance?.id !== fields.instance ||
+      license.instance?.status === 'deactivated')
+  ) {
+    return refuse(400, 'invalid_key');
+  }
   return act === 'portal'
     ? withPortal(env, fetchFn, license, answer)
     : ok(answer);
