@@ -1,0 +1,26 @@
+# Sen3 Plus: handoff
+
+## Rules
+- Never read a file whole: grep -n / rg -l, then sed -n exact ranges. Never open files over 300 lines in full, lockfiles or build output.
+- Read only your spec in docs/plus/specs/ and the frames it names (grep docs/plus/frames/INDEX.md, open only those .dc.html).
+- Read the LATEST official docs live for any API or crate you use (Creem, Cloudflare Pages, sqlx, actix). Never from memory. Name the pages in your report.
+- New migrations only, in both apps/server/migrations/sqlite and /postgres, named after the latest one. Never edit an existing migration.
+- Never print, log or commit a key. Tests use obviously fake keys (S3P-TEST-0000).
+- UI copy matches frames verbatim. No vendor names, env vars or error codes in the UI. Every string in all 7 locales (apps/dashboard/src/shared/i18n/messages).
+- Pure logic (license state, gate decisions) is pure functions with unit tests; I/O at the edges.
+- Checks: only for what you touched, output piped through tail/grep. Server: `cd apps/server && cargo fmt && cargo clippy --all-targets -- -D warnings 2>&1 | tail -5 && cargo test <filter> 2>&1 | tail -5`. Dashboard: `pnpm --filter @rustrak/dashboard exec tsc --noEmit | head -20` and `biome check <files>`.
+- Commit messages: `type: description`, no attribution lines. Tick your task and add one log line.
+- Report in 2-4 lines.
+
+## Conventions (T1 fills, 6 lines max)
+
+## Tasks
+- [ ] T1 opus: server license core (specs/T1-license-core.md)
+- [ ] T2 sonnet: server gates for the 9 features (specs/T2-gates.md)
+- [ ] T3 sonnet: client + Settings > License page, 15 License* frames (specs/T3-license-page.md)
+- [ ] T4 sonnet: Plus chip, popover, trial bar, sidebar chip, Locked* frames (specs/T4-locked-ui.md)
+- [ ] T5 opus: Pages Function license proxy (specs/T5-proxy.md)
+- [ ] T6 sonnet: public site pages + install.sh (specs/T6-site.md)
+- [ ] T7 sonnet: public ghcr image workflow + Pages deploy (specs/T7-ship.md)
+
+## Log

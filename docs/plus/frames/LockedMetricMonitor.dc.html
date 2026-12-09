@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Project, Metrics (Free)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:oklch(0.2 0 0)}
+a{color:oklch(0.91 0.18 127)}a:hover{color:oklch(0.94 0.15 127)}
+.nv{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border-radius:8px;color:oklch(0.73 0 0);font-size:13px;text-decoration:none}
+.nv svg{width:16px;height:16px;flex:none}
+.nv.on{background:oklch(1 0 0 / 0.06);color:oklch(0.96 0 0)}
+.grp{font-size:11px;font-weight:500;color:oklch(0.57 0 0);padding:14px 10px 6px;letter-spacing:.02em}
+.card{background:oklch(0.268 0 0);border:1px solid oklch(1 0 0 / 0.06);border-radius:12px}
+.btn{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:8px;font:500 13px Inter,sans-serif;border:1px solid oklch(1 0 0 / 0.1);background:oklch(1 0 0 / 0.03);color:oklch(0.89 0 0);cursor:pointer}
+.btn.pri{background:oklch(0.91 0.18 127);border-color:oklch(0.91 0.18 127);color:oklch(0.22 0.05 127)}
+.btn.dis{background:transparent;border-color:oklch(1 0 0 / 0.07);color:oklch(0.68 0 0)}
+.btn.sm{height:26px;padding:0 10px;font-size:12px}
+.btn svg{width:15px;height:15px}
+.row{display:flex;align-items:center;gap:12px;height:44px;padding:0 16px;border-top:1px solid oklch(1 0 0 / 0.035);font-size:13px;color:oklch(0.82 0 0)}
+.row svg{width:16px;height:16px;color:oklch(0.64 0 0);flex:none}
+.chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;font:500 11.5px Inter,sans-serif}
+.plus{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:999px;background:oklch(0.91 0.18 127 / 0.12);color:oklch(0.91 0.18 127);font:500 11px Inter,sans-serif;white-space:nowrap;flex:none}
+.plus svg{width:11px;height:11px}
+.tab{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:8px;font-size:13px;color:oklch(0.73 0 0);text-decoration:none}
+.tab.on{background:oklch(1 0 0 / 0.06);color:oklch(0.96 0 0)}
+.pop{position:absolute;z-index:5;width:300px;box-sizing:border-box;padding:16px;border-radius:12px;background:oklch(0.232 0 0);border:1px solid oklch(1 0 0 / 0.1);box-shadow:0 12px 32px oklch(0 0 0 / 0.5);display:flex;flex-direction:column;gap:12px;text-align:left}
+.pop i{position:absolute;top:-5px;width:9px;height:9px;transform:rotate(45deg);background:oklch(0.232 0 0);border-left:1px solid oklch(1 0 0 / 0.1);border-top:1px solid oklch(1 0 0 / 0.1)}
+.sw{all:unset;box-sizing:border-box;width:34px;height:20px;border-radius:999px;padding:2px;cursor:pointer;display:flex}
+</style>
+</helmet>
+<div style="position:relative;width:1280px;height:800px;display:flex;font-family:Inter,sans-serif;background:oklch(0.2 0 0);color:oklch(0.89 0 0)">
+  <nav aria-label="Project" style="width:232px;flex:none;padding:14px 10px;box-sizing:border-box;display:flex;flex-direction:column;gap:2px">
+    <button type="button" style="all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;margin-bottom:10px;border-radius:8px;cursor:pointer;color:oklch(0.96 0 0);font:600 14px Inter,sans-serif">
+      <span style="width:22px;height:22px;border-radius:6px;background:oklch(0.91 0.18 127);color:oklch(0.22 0.05 127);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600">k</span>kosmos
+      <span style="flex:1"></span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="oklch(0.64 0 0)" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+    </button>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16h.01"/>"/></svg>Issues</a>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Feedback</a>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><path d="M7.5 8h.01"/></svg>Releases</a>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Performance</a>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Logs</a>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>"/></svg>Crons</a>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Uptime</a>
+    <a class="nv on" href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 16v-4M11 16V8M16 16v-6"/></svg>Metrics</a>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 14h.01M15 14h.01"/>"/></svg>Agents</a>
+    <span style="flex:1"></span>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>"/></svg>Settings</a>
+  </nav>
+  <main style="flex:1;margin:8px 8px 8px 0;background:oklch(0.25 0 0);border:1px solid oklch(1 0 0 / 0.045);border-radius:12px;overflow:hidden;display:flex;justify-content:center">
+    <div style="width:720px;padding:44px 0;display:flex;flex-direction:column;gap:24px">
+      <header style="display:flex;align-items:center;gap:12px">
+        <div style="display:flex;flex-direction:column;gap:6px;flex:1">
+          <h1 style="margin:0;font-size:24px;font-weight:600;letter-spacing:-0.022em;color:oklch(0.96 0 0)">Metrics</h1>
+          <p style="margin:0;font-size:13px;color:oklch(0.68 0 0)">Numbers your app reports</p>
+        </div><div style="position:relative;display:flex;align-items:center;gap:10px">
+          <button class="btn dis" type="button" aria-disabled="true" aria-haspopup="dialog" aria-expanded="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M3 20h18M6 16l4-5 3 3 5-7"/></svg>Create monitor</button><span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 15.9l-5.2 2.7 1-5.8L3.5 8.7l5.9-.9z"/></svg>Plus</span>
+          <div class="pop" role="dialog" aria-label="Metric monitors" style="top:calc(100% + 12px);right:0"><i style="right:21px"></i>
+  <div style="display:flex;align-items:center;gap:10px"><span style="width:28px;height:28px;border-radius:8px;background:oklch(0.91 0.18 127 / 0.12);color:oklch(0.91 0.18 127);display:flex;align-items:center;justify-content:center;flex:none"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 15.9l-5.2 2.7 1-5.8L3.5 8.7l5.9-.9z"/></svg></span><span style="font-size:14px;font-weight:600;color:oklch(0.96 0 0)">Metric monitors</span></div>
+  <p style="margin:0;font-size:13px;line-height:18px;color:oklch(0.68 0 0)">Get alerted when a metric crosses a line</p>
+  <div style="display:flex;align-items:center;gap:14px"><button class="btn pri" type="button">Start free trial</button><a href="#" style="font-size:13px;text-decoration:none">See plans</a></div>
+</div>
+        </div>
+      </header>
+      <section class="card">
+        <div style="display:flex;align-items:center;gap:10px;padding:14px 16px">
+          <span style="font-size:13.5px;font-weight:600;color:oklch(0.96 0 0);font-family:Geist Mono,monospace">checkout.latency</span><span class="chip" style="background:oklch(1 0 0 / 0.045);color:oklch(0.73 0 0)">ms</span>
+          <span style="flex:1"></span><div style="display:flex;gap:4px"><a class="tab" href="#" style="height:26px;padding:0 10px;font-size:12px">1h</a><a class="tab on" href="#" aria-current="true" style="height:26px;padding:0 10px;font-size:12px">12h</a><a class="tab" href="#" style="height:26px;padding:0 10px;font-size:12px">7d</a></div>
+        </div>
+        <svg viewBox="0 0 680 210" width="688" height="214" role="img" aria-label="Metric over the last 12 hours" style="display:block;margin:0 16px 12px">
+          <path d="M44 176.0H664" stroke="oklch(1 0 0 / 0.06)"/><text x="34" y="180.0" text-anchor="end" font-size="12" fill="oklch(0.57 0 0)" font-family="Geist Mono,monospace">0</text><path d="M44 136.0H664" stroke="oklch(1 0 0 / 0.06)"/><text x="34" y="140.0" text-anchor="end" font-size="12" fill="oklch(0.57 0 0)" font-family="Geist Mono,monospace">100</text><path d="M44 96.0H664" stroke="oklch(1 0 0 / 0.06)"/><text x="34" y="100.0" text-anchor="end" font-size="12" fill="oklch(0.57 0 0)" font-family="Geist Mono,monospace">200</text><path d="M44 56.0H664" stroke="oklch(1 0 0 / 0.06)"/><text x="34" y="60.0" text-anchor="end" font-size="12" fill="oklch(0.57 0 0)" font-family="Geist Mono,monospace">300</text><path d="M44 16.0H664" stroke="oklch(1 0 0 / 0.06)"/><text x="34" y="20.0" text-anchor="end" font-size="12" fill="oklch(0.57 0 0)" font-family="Geist Mono,monospace">400</text><text x="44.0" y="200" text-anchor="middle" font-size="12" fill="oklch(0.57 0 0)" font-family="Inter,sans-serif">09:00</text><text x="205.7" y="200" text-anchor="middle" font-size="12" fill="oklch(0.57 0 0)" font-family="Inter,sans-serif">12:00</text><text x="367.5" y="200" text-anchor="middle" font-size="12" fill="oklch(0.57 0 0)" font-family="Inter,sans-serif">15:00</text><text x="529.2" y="200" text-anchor="middle" font-size="12" fill="oklch(0.57 0 0)" font-family="Inter,sans-serif">18:00</text><text x="664.0" y="200" text-anchor="middle" font-size="12" fill="oklch(0.57 0 0)" font-family="Inter,sans-serif">21:00</text>
+          <path d="M44.0 115.2 L71.0 108.8 L97.9 112.0 L124.9 100.8 L151.8 104.0 L178.8 92.8 L205.7 97.6 L232.7 88.0 L259.7 80.0 L286.6 83.2 L313.6 73.6 L340.5 78.4 L367.5 64.0 L394.4 70.4 L421.4 76.8 L448.3 67.2 L475.3 57.6 L502.3 62.4 L529.2 51.2 L556.2 59.2 L583.1 65.6 L610.1 56.0 L637.0 44.8 L664.0 49.6 L664 176 L44 176Z" fill="oklch(0.91 0.18 127 / 0.1)"/>
+          <path d="M44.0 115.2 L71.0 108.8 L97.9 112.0 L124.9 100.8 L151.8 104.0 L178.8 92.8 L205.7 97.6 L232.7 88.0 L259.7 80.0 L286.6 83.2 L313.6 73.6 L340.5 78.4 L367.5 64.0 L394.4 70.4 L421.4 76.8 L448.3 67.2 L475.3 57.6 L502.3 62.4 L529.2 51.2 L556.2 59.2 L583.1 65.6 L610.1 56.0 L637.0 44.8 L664.0 49.6" fill="none" stroke="oklch(0.91 0.18 127)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="664.0" cy="49.6" r="4" fill="oklch(0.91 0.18 127)"/>
+        </svg>
+        <div style="display:flex;gap:16px;padding:14px 16px;border-top:1px solid oklch(1 0 0 / 0.035)"><div style="display:flex;flex-direction:column;gap:3px;flex:1"><span style="font-size:12px;color:oklch(0.68 0 0)">Latest</span><span style="font-size:18px;font-weight:600;color:oklch(0.96 0 0);font-family:Geist Mono,monospace">296</span></div><div style="display:flex;flex-direction:column;gap:3px;flex:1"><span style="font-size:12px;color:oklch(0.68 0 0)">Average</span><span style="font-size:18px;font-weight:600;color:oklch(0.96 0 0);font-family:Geist Mono,monospace">238</span></div><div style="display:flex;flex-direction:column;gap:3px;flex:1"><span style="font-size:12px;color:oklch(0.68 0 0)">Peak</span><span style="font-size:18px;font-weight:600;color:oklch(0.96 0 0);font-family:Geist Mono,monospace">328</span></div></div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {  };
+  }
+}
+</script>
+</body>
+</html>

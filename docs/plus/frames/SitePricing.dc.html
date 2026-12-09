@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sen3 pricing</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--c:oklch(0.2 0 0);--cd:oklch(0.268 0 0);--pn:oklch(0.25 0 0);--fl:oklch(0.232 0 0);--bd:oklch(1 0 0 / 0.06);--fg:oklch(0.89 0 0);--st:oklch(0.96 0 0);--sc:oklch(0.68 0 0);--mt:oklch(0.57 0 0);--l:oklch(0.91 0.18 127);--ink:oklch(0.22 0.05 127)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--c)}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.col{display:flex;flex-direction:column}
+a{color:var(--l);text-decoration:none}a:hover{color:oklch(0.94 0.15 127)}
+.pg{width:100%;font-family:Inter,sans-serif;color:var(--fg);background:var(--c);-webkit-font-smoothing:antialiased}
+.w{max-width:1200px;margin:0 auto;padding-left:clamp(1.25rem,4vw,2.5rem);padding-right:clamp(1.25rem,4vw,2.5rem)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1.5rem;padding-top:1.25rem;padding-bottom:1.25rem}
+.wm{display:inline-flex;align-items:center;gap:.5rem;font-weight:700;font-size:1.375rem;letter-spacing:-.05em;color:var(--st)}
+.lk{display:inline-flex;align-items:center;gap:.4rem;font-size:.9rem;font-weight:500;color:oklch(0.73 0 0)}
+.lk:hover,.lk[aria-current]{color:var(--st)}
+.lk svg,.btn svg{width:16px;height:16px;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:8px;font:500 14px Inter,sans-serif;border:1px solid oklch(1 0 0 / 0.1);background:oklch(1 0 0 / 0.03);color:var(--fg);cursor:pointer;white-space:nowrap}
+.btn:hover{color:var(--st);background:var(--bd)}
+.btn.pri{background:var(--l);border-color:var(--l);color:var(--ink);font-weight:600}
+.btn.lg{height:46px;padding:0 22px;font-size:15px}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font:500 12px Inter,sans-serif;white-space:nowrap}
+.lime{background:oklch(0.91 0.18 127 / 0.12);color:var(--l)}
+.mono{font-family:'Geist Mono',ui-monospace,monospace}
+.d1{margin:0;font-size:clamp(2.75rem,6.2vw,5.25rem);font-weight:700;letter-spacing:-.035em;line-height:.98;color:var(--st)}
+.d2{margin:0;font-size:clamp(2rem,4vw,3rem);font-weight:700;letter-spacing:-.035em;line-height:1.02;color:var(--st)}
+.sub{margin:0;font-size:clamp(1.05rem,1.6vw,1.25rem);line-height:1.5;color:var(--sc)}
+.ck{width:18px;height:18px;flex:none;color:var(--l)}
+.ft{border-top:1px solid var(--bd);padding-top:2.5rem;padding-bottom:3rem}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--fl);border:1px solid var(--bd)}
+.seg button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px;border-radius:8px;font-size:14px;font-weight:500;color:var(--sc)}
+.seg button[aria-pressed=true]{background:var(--cd);color:var(--st);box-shadow:inset 0 0 0 1px oklch(1 0 0 / 0.08)}
+.pr{font-size:4rem;font-weight:700;letter-spacing:-.04em;line-height:1;color:var(--st)}
+.nm{font-size:1.125rem;font-weight:600;color:var(--st)}
+.ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.75rem}
+.li{display:flex;align-items:center;gap:.75rem;font-size:.95rem;color:oklch(0.82 0 0)}
+table{width:100%;min-width:32rem;border-collapse:collapse;font-size:.95rem}
+th,td{height:48px;padding:0 1.5rem;text-align:left;border-top:1px solid oklch(1 0 0 / 0.045);color:oklch(0.82 0 0)}
+th{font-weight:600;color:var(--st)}
+td+td,th+th{width:7rem;text-align:center}
+td svg{width:18px;height:18px;vertical-align:middle}
+.gp td{height:40px;font:500 12px 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mt);background:var(--pn)}
+details{border-top:1px solid var(--bd)}
+summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:1rem;padding:1.35rem 0;font-size:1.125rem;font-weight:600;color:var(--st)}
+summary::-webkit-details-marker{display:none}
+summary svg{margin-left:auto;width:20px;height:20px;color:var(--sc);transition:transform .2s}
+details[open] summary svg{transform:rotate(45deg)}
+details p{margin:0;padding:0 0 1.5rem;max-width:44rem;font-size:1rem;line-height:1.6;color:var(--sc)}
+</style>
+</helmet>
+<div class="pg">
+<header class="w top">
+  <a class="wm" href="#" aria-label="Sen3 home"><img src="/_blob/023800b0b22535898d3629d98ef1ba70" alt="Sen3" style="height:34px;width:auto;display:block"></a>
+  <span style="flex:1"></span>
+  <nav aria-label="Site" style="display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.5rem">
+    <a class="lk" href="#">Docs</a><a class="lk" href="#" aria-current="page">Pricing</a>
+    <a class="lk" href="#" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 00-1-3.5c3 0 6-2 6-5.5.1-1.3-.3-2.5-1-3.5.3-1.2.3-2.4 0-3.5 0 0-1 0-3 1.5a14 14 0 00-8 0C6 2 5 2 5 2c-.3 1.2-.3 2.4 0 3.5A5.4 5.4 0 004 9c0 3.5 3 5.5 6 5.5-.4.5-.7 1-.8 1.7-.2.6-.2 1.2-.2 1.8v4M9 18c-4.5 2-5-2-7-2"/></svg></a>
+    <a class="btn pri" href="#">Install</a>
+  </nav>
+</header>
+<main class="w">
+<section class="col" style="align-items:center;text-align:center;gap:1.25rem;padding:clamp(3rem,7vw,5.5rem) 0 2.5rem">
+  <h1 class="d1">Free to run.<br>Plus to grow.</h1>
+  <p class="sub">Every Plus feature, free for 30 days.</p>
+  <div style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.75rem;margin-top:1rem">
+    <div class="seg" role="group" aria-label="Billing">
+      <button type="button" aria-pressed="false">Monthly</button>
+      <button type="button" aria-pressed="false">6 months</button>
+      <button type="button" aria-pressed="true">Yearly</button>
+    </div>
+    <span class="chip lime">Save 25%</span>
+  </div>
+</section>
+
+<section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1rem;max-width:56rem;margin:0 auto">
+  <div class="card col" style="padding:2rem;gap:1.5rem">
+    <span class="nm">Free</span>
+    <div class="col" style="gap:.5rem"><div style="display:flex;align-items:baseline;gap:.5rem;color:var(--sc)"><span class="pr">$0</span>forever</div><span style="font-size:.9rem;color:var(--sc)">The whole tracker, on your server.</span></div>
+    <a class="btn lg" href="#">Install</a>
+    <ul class="ul">
+      <sc-for list="{{free}}" as="i" hint-placeholder-count="5"><li class="li"><span class="ck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>{{i.n}}</li></sc-for>
+    </ul>
+  </div>
+  <div class="card col" style="padding:2rem;gap:1.5rem;border-color:oklch(0.91 0.18 127 / 0.5)">
+    <div style="display:flex;align-items:center;gap:.75rem"><span class="nm">Plus</span><span class="chip lime">Yearly</span></div>
+    <div class="col" style="gap:.5rem"><div style="display:flex;align-items:baseline;gap:.5rem;color:var(--sc)"><span class="pr">$9</span>/mo</div><span style="font-size:.9rem;color:oklch(0.82 0 0)">Billed $108 yearly</span><span style="font-size:12px;color:var(--mt)">Or $12 monthly, or $60 every 6 months</span></div>
+    <div class="col" style="gap:.6rem"><a class="btn pri lg" href="#">Start 30-day trial</a><span style="display:inline-flex;align-items:center;justify-content:center;gap:.4rem;font-size:12px;color:var(--sc)"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>No card</span></div>
+    <ul class="ul">
+      <li class="li" style="color:var(--sc)">Everything in Free, and</li>
+      <sc-for list="{{plusTop}}" as="i" hint-placeholder-count="4"><li class="li"><span class="ck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>{{i.n}}</li></sc-for>
+    </ul>
+  </div>
+</section>
+
+<section class="col" style="gap:1.5rem;margin-top:clamp(4rem,8vw,6rem)">
+  <h2 class="d2">Compare</h2>
+  <div class="card" style="overflow-x:auto">
+    <table>
+      <thead><tr><th scope="col" style="border-top:0">Feature</th><th scope="col" style="border-top:0">Free</th><th scope="col" style="border-top:0">Plus</th></tr></thead>
+      <tbody>
+        <tr class="gp"><td colspan="3">Free</td></tr>
+        <sc-for list="{{free}}" as="r" hint-placeholder-count="5"><tr><td>{{r.n}}</td><td><svg viewBox="0 0 24 24" role="img" aria-label="Included" style="color:var(--l)"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></td><td><svg viewBox="0 0 24 24" role="img" aria-label="Included" style="color:var(--l)"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></td></tr></sc-for>
+        <tr class="gp"><td colspan="3">Plus</td></tr>
+        <sc-for list="{{plus}}" as="r" hint-placeholder-count="10"><tr><td>{{r.n}}</td><td><svg viewBox="0 0 24 24" role="img" aria-label="Plus only" style="color:var(--mt)"><path d="M7 11V8a5 5 0 0110 0v3M5 11h14v10H5z"/></svg></td><td><svg viewBox="0 0 24 24" role="img" aria-label="Included" style="color:var(--l)"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></td></tr></sc-for>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="col" style="gap:1.5rem;margin-top:clamp(4rem,8vw,6rem);padding-bottom:clamp(4rem,8vw,6rem)">
+  <h2 class="d2">Questions</h2>
+  <div>
+    <details open><summary>What happens when Plus ends?<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Plus features turn off. The free version keeps working, and nothing is deleted.</p></details>
+    <sc-for list="{{faq}}" as="q" hint-placeholder-count="3">
+      <details><summary>{{q.q}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>{{q.a}}</p></details>
+    </sc-for>
+  </div>
+</section>
+</main>
+<footer class="w"><div class="ft">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:1rem 1.5rem">
+    <a class="wm" href="#" aria-label="Sen3 home"><img src="/_blob/023800b0b22535898d3629d98ef1ba70" alt="Sen3" style="height:26px;width:auto;display:block"></a>
+    <span class="chip mono" style="background:oklch(1 0 0 / 0.05);color:oklch(0.73 0 0)">AGPL-3.0</span>
+    <span style="flex:1"></span>
+    <a class="lk" href="#">GitHub</a>
+    <a class="lk" href="#">Docs</a>
+  </div>
+</div></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2740}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {"free":[{"n":"Errors, traces and logs"},{"n":"AI agent traces"},{"n":"Email alerts"},{"n":"MCP for AI assistants"},{"n":"One cron and one uptime monitor"}],"plusTop":[{"n":"Team, custom roles and SSO"},{"n":"Slack and webhook alerts"},{"n":"GitHub and GitLab"},{"n":"Longer retention and quotas"}],"plus":[{"n":"Team and invites"},{"n":"Custom roles"},{"n":"Single sign-on"},{"n":"Slack and webhook alerts"},{"n":"Metric monitors"},{"n":"GitHub"},{"n":"GitLab"},{"n":"Retention over 30 days"},{"n":"Per-project quotas"},{"n":"More cron and uptime monitors"}],"faq":[{"q":"Is it still open source?","a":"Yes. Sen3 is AGPL-3.0, and the free version has no time limit."},{"q":"Can I switch billing?","a":"Any time, from Manage billing. The features are the same at every length."},{"q":"Where does my key go?","a":"In Settings > License, or on the server itself."}]};
+  }
+}
+</script>
+</body>
+</html>
