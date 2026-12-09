@@ -1,4 +1,4 @@
-export const PRICING_URL = 'https://sen3.pages.dev/pricing';
+export const PRICING_URL = 'https://sen3.penv.cloud/pricing';
 
 /** The gates the server answers with `402 plus_required`, by wire code. */
 export const PLUS_FEATURES = [

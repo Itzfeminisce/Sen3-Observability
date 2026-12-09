@@ -15,7 +15,7 @@ const now = new Date('2026-12-09T12:00:00Z');
 describe('license model', () => {
   it('links a plan to the pricing page', () => {
     expect(planUrl('six_monthly')).toBe(
-      'https://sen3.pages.dev/pricing?plan=six_monthly',
+      'https://sen3.penv.cloud/pricing?plan=six_monthly',
     );
   });
 

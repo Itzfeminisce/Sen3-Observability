@@ -1,6 +1,6 @@
 #!/bin/sh
 # Sen3 installer: Docker + Caddy + SQLite on one server.
-# Usage: curl -fsSL https://sen3.pages.dev/install.sh | sh
+# Usage: curl -fsSL https://sen3.penv.cloud/install.sh | sh
 set -eu
 
 IMAGE="${SEN3_IMAGE:-ghcr.io/itzfeminisce/sen3:latest}"
@@ -11,7 +11,7 @@ die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 # Prompts read the terminal, so they work under `curl | sh`.
 TTY=/dev/tty
-[ -r "$TTY" ] || die "no terminal for prompts. Run: curl -fsSL https://sen3.pages.dev/install.sh -o install.sh && sh install.sh"
+[ -r "$TTY" ] || die "no terminal for prompts. Run: curl -fsSL https://sen3.penv.cloud/install.sh -o install.sh && sh install.sh"
 
 ask() { # ask VAR "question" [default]
   _def="${3:-}"

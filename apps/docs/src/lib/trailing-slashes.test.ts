@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { absoluteLinks, fixHref } from './trailing-slashes.mjs';
 
-const site = 'https://rustrak.dev';
+const site = 'https://sen3.penv.cloud';
 const href = (h: string) => fixHref(`<a href="${h}">`, site);
 
 test('adds the slash to page links, keeping query and hash', () => {
@@ -13,8 +13,8 @@ test('adds the slash to page links, keeping query and hash', () => {
 
 test('adds it to absolute links on our own site', () => {
   assert.equal(
-    href('https://rustrak.dev/upgrading/0-15'),
-    '<a href="https://rustrak.dev/upgrading/0-15/">',
+    href('https://sen3.penv.cloud/upgrading/0-15'),
+    '<a href="https://sen3.penv.cloud/upgrading/0-15/">',
   );
 });
 
@@ -26,7 +26,7 @@ test('leaves files, slashed paths and other sites alone', () => {
     '/x.md',
     '//cdn.example.com/a',
     'https://example.com/a',
-    'https://rustrak.dev.evil.com/a',
+    'https://sen3.penv.cloud.evil.com/a',
     '#top',
   ])
     assert.equal(href(h), `<a href="${h}">`);
@@ -38,6 +38,6 @@ test('makes Markdown site links absolute and slashed', () => {
       '[a](/sdks/client) [b](/x#y) [c](/x.md) [d](/) [e](//cdn.x/a) [f](https://example.com/a)',
       site,
     ),
-    '[a](https://rustrak.dev/sdks/client/) [b](https://rustrak.dev/x/#y) [c](https://rustrak.dev/x.md) [d](https://rustrak.dev/) [e](//cdn.x/a) [f](https://example.com/a)',
+    '[a](https://sen3.penv.cloud/sdks/client/) [b](https://sen3.penv.cloud/x/#y) [c](https://sen3.penv.cloud/x.md) [d](https://sen3.penv.cloud/) [e](//cdn.x/a) [f](https://example.com/a)',
   );
 });

@@ -383,7 +383,7 @@ impl Default for Config {
             self_environment: None,
             github_api_url: "https://api.github.com".to_string(),
             license_key: None,
-            license_url: "https://sen3.pages.dev/api/license".to_string(),
+            license_url: "https://sen3.penv.cloud/api/license".to_string(),
         }
     }
 }
