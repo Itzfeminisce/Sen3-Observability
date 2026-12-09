@@ -1,5 +1,5 @@
 /* Public site (landing, pricing, install, thanks). Scoped under .px. */
-.px{--c:oklch(0.2 0 0);--cd:oklch(0.268 0 0);--pn:oklch(0.25 0 0);--fl:oklch(0.232 0 0);--bd:oklch(1 0 0 / 0.06);--fg:oklch(0.89 0 0);--st:oklch(0.96 0 0);--sc:oklch(0.68 0 0);--mt:oklch(0.57 0 0);--l:oklch(0.91 0.18 127);--ink:oklch(0.22 0.05 127)}
+.px{--c:oklch(0.2 0 0);--cd:oklch(0.268 0 0);--pn:oklch(0.25 0 0);--fl:oklch(0.232 0 0);--bd:oklch(1 0 0 / 0.06);--fg:oklch(0.89 0 0);--st:oklch(0.96 0 0);--sc:oklch(0.68 0 0);--mt:oklch(0.68 0 0);--l:oklch(0.91 0.18 127);--ink:oklch(0.22 0.05 127)}
 .px *{box-sizing:border-box}
 .px svg {fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .px .col {display:flex;flex-direction:column}

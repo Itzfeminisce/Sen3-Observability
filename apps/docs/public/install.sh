@@ -23,6 +23,7 @@ ask() { # ask VAR "question" [default]
 
 ask_secret() { # ask_secret VAR "question"
   printf '%s: ' "$2" >"$TTY"
+  trap 'stty echo <"$TTY" 2>/dev/null' EXIT INT TERM
   stty -echo <"$TTY" 2>/dev/null || true
   IFS= read -r _ans <"$TTY" || _ans=""
   stty echo <"$TTY" 2>/dev/null || true
@@ -35,41 +36,53 @@ docker info >/dev/null 2>&1 || die "Docker is installed but this user cannot use
 docker compose version >/dev/null 2>&1 || die "Docker Compose v2 is missing. See https://docs.docker.com/compose/install/"
 
 if [ -e "$DIR/.env" ]; then
-  die "$DIR/.env already exists. Set SEN3_DIR to install elsewhere, or remove it to start over."
-fi
-
-ask ADMIN_EMAIL "Admin email"
-[ -n "$ADMIN_EMAIL" ] || die "an admin email is required"
-ask_secret ADMIN_PASSWORD "Admin password (12 characters or more)"
-[ "${#ADMIN_PASSWORD}" -ge 12 ] || die "the admin password needs at least 12 characters"
-ask DOMAIN "Domain pointing at this server (blank for localhost)" "localhost"
-ask_secret LICENSE_KEY "Plus license key (press Enter to skip)"
-
-if command -v openssl >/dev/null 2>&1; then
-  SESSION_KEY="$(openssl rand -hex 32)"
+  say "$DIR/.env exists, reusing it."
 else
-  SESSION_KEY="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
-fi
+  ask ADMIN_EMAIL "Admin email"
+  [ -n "$ADMIN_EMAIL" ] || die "an admin email is required"
+  ask_secret ADMIN_PASSWORD "Admin password (12 characters or more)"
+  [ "${#ADMIN_PASSWORD}" -ge 12 ] || die "the admin password needs at least 12 characters"
+  ask DOMAIN "Domain pointing at this server (blank for localhost)" "localhost"
+  ask_secret LICENSE_KEY "Plus license key (press Enter to skip)"
 
-mkdir -p "$DIR"
-umask 077
-{
-  printf 'SESSION_SECRET_KEY=%s\n' "$SESSION_KEY"
-  printf 'CREATE_SUPERUSER=%s:%s\n' "$ADMIN_EMAIL" "$ADMIN_PASSWORD"
-  printf 'DOMAIN=%s\n' "$DOMAIN"
-  [ -z "$LICENSE_KEY" ] || printf 'SEN3_LICENSE_KEY=%s\n' "$LICENSE_KEY"
-} >"$DIR/.env"
-umask 022
+  NL="$(printf '\n.')"; NL="${NL%.}"
+  for _v in "$ADMIN_EMAIL" "$ADMIN_PASSWORD" "$DOMAIN" "$LICENSE_KEY"; do
+    case "$_v" in
+      *"'"* | *"$NL"*) die "values cannot contain a single quote or a newline" ;;
+    esac
+  done
 
-if [ "$DOMAIN" = "localhost" ]; then SCHEME="http"; else SCHEME="https"; fi
+  if command -v openssl >/dev/null 2>&1; then
+    SESSION_KEY="$(openssl rand -hex 32)"
+  else
+    SESSION_KEY="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+  fi
 
-cat >"$DIR/Caddyfile" <<CADDY
-{\$DOMAIN} {
+  mkdir -p "$DIR"
+  umask 077
+  {
+    printf "SESSION_SECRET_KEY='%s'\n" "$SESSION_KEY"
+    printf "CREATE_SUPERUSER='%s:%s'\n" "$ADMIN_EMAIL" "$ADMIN_PASSWORD"
+    printf "DOMAIN='%s'\n" "$DOMAIN"
+    [ -z "$LICENSE_KEY" ] || printf "SEN3_LICENSE_KEY='%s'\n" "$LICENSE_KEY"
+  } >"$DIR/.env"
+  umask 022
+
+  if [ "$DOMAIN" = "localhost" ]; then
+    SCHEME="http"
+    SITE="http://localhost"
+  else
+    SCHEME="https"
+    SITE="{\$DOMAIN}"
+  fi
+
+  cat >"$DIR/Caddyfile" <<CADDY
+$SITE {
 	reverse_proxy sen3:8080
 }
 CADDY
 
-cat >"$DIR/docker-compose.yml" <<COMPOSE
+  cat >"$DIR/docker-compose.yml" <<COMPOSE
 services:
   sen3:
     image: ${IMAGE}
@@ -82,7 +95,8 @@ services:
   caddy:
     image: caddy:2
     restart: unless-stopped
-    env_file: .env
+    environment:
+      DOMAIN: \${DOMAIN}
     ports:
       - "80:80"
       - "443:443"
@@ -95,10 +109,15 @@ volumes:
   sen3-data:
   caddy-data:
 COMPOSE
+fi
 
 say "Starting Sen3 in $DIR ..."
 ( cd "$DIR" && docker compose up -d ) || die "docker compose failed. Check the output above."
 
 say ""
-say "Sen3 is starting. Open ${SCHEME}://${DOMAIN} and sign in as ${ADMIN_EMAIL}."
+if [ -n "${SCHEME:-}" ]; then
+  say "Sen3 is starting. Open ${SCHEME}://${DOMAIN} and sign in as ${ADMIN_EMAIL}."
+else
+  say "Sen3 is starting. Open the address you chose earlier and sign in with your admin email."
+fi
 say "Your settings are in $DIR/.env. Keep that file private."
