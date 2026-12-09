@@ -7,9 +7,9 @@ use crate::db::dialect::{
 use crate::db::payload::{self, Column, Decompress};
 use crate::db::{Db, DbPool};
 use crate::error::{AppError, AppResult};
+use crate::models::StatusChange;
 use crate::models::rbac::ProjectScope;
 use crate::models::resolution::{self, ProjectReleases, ResolveTarget};
-use crate::models::StatusChange;
 use crate::models::{Grouping, Issue};
 use crate::pagination::{IssueCategory, IssueFilter, IssueSort, SortOrder};
 use crate::services::github;
@@ -192,19 +192,18 @@ fn extract_raw_tags(tags: &serde_json::Value) -> Vec<(String, String)> {
         serde_json::Value::Array(items) => {
             for item in items {
                 if let Some(arr) = item.as_array() {
-                    if arr.len() == 2 {
-                        if let (Some(k), Some(v)) = (arr[0].as_str(), value_to_tag_string(&arr[1]))
-                        {
-                            out.push((k.to_string(), v));
-                        }
-                    }
-                } else if let Some(obj) = item.as_object() {
-                    if let (Some(k), Some(v)) = (
-                        obj.get("key").and_then(|k| k.as_str()),
-                        obj.get("value").and_then(value_to_tag_string_opt),
-                    ) {
+                    if arr.len() == 2
+                        && let (Some(k), Some(v)) = (arr[0].as_str(), value_to_tag_string(&arr[1]))
+                    {
                         out.push((k.to_string(), v));
                     }
+                } else if let Some(obj) = item.as_object()
+                    && let (Some(k), Some(v)) = (
+                        obj.get("key").and_then(|k| k.as_str()),
+                        obj.get("value").and_then(value_to_tag_string_opt),
+                    )
+                {
+                    out.push((k.to_string(), v));
                 }
             }
         }
@@ -237,10 +236,10 @@ pub(crate) fn user_identity_from_user_field(user: &serde_json::Value) -> Option<
         ("email", "email"),
         ("ip_address", "ip"),
     ] {
-        if let Some(s) = user.get(field).and_then(|v| v.as_str()) {
-            if !s.is_empty() {
-                return Some(format!("{key}:{s}"));
-            }
+        if let Some(s) = user.get(field).and_then(|v| v.as_str())
+            && !s.is_empty()
+        {
+            return Some(format!("{key}:{s}"));
         }
     }
     None
@@ -539,7 +538,7 @@ impl IssueService {
             denormalized,
             level,
             platform,
-            category,
+            (category, category),
         )
         .await
     }
@@ -547,6 +546,7 @@ impl IssueService {
     /// Creates an issue for its first event on the caller's connection, so
     /// the digest creates it in the transaction that groups the event. The
     /// caller serialises writers per project: `digest_order` is the next one.
+    /// `kind` is the issue's `(issue_category, issue_type)`.
     pub async fn create_in(
         conn: &mut <Db as sqlx::Database>::Connection,
         project_id: i32,
@@ -554,7 +554,7 @@ impl IssueService {
         denormalized: &DenormalizedFields,
         level: Option<&str>,
         platform: Option<&str>,
-        category: &str,
+        (category, issue_type): (&str, &str),
     ) -> AppResult<Issue> {
         let max_order: Option<i32> =
             sqlx::query_scalar("SELECT MAX(digest_order) FROM issues WHERE project_id = $1")
@@ -573,7 +573,7 @@ impl IssueService {
             )
             VALUES (
                 $1, $2, $3, $4, $4, 1, 1, $5, $6, $7, $8, $9, $10, $11, $12,
-                'unresolved', 'new', $13, $14, $15, $16, $16, $17, $17, {NEXT_NUMERIC_ID}
+                'unresolved', 'new', $13, $14, $15, $16, $16, $18, $17, {NEXT_NUMERIC_ID}
             )
             RETURNING *
             "#,
@@ -595,6 +595,7 @@ impl IssueService {
         .bind(&denormalized.logger)
         .bind(&denormalized.release)
         .bind(category)
+        .bind(issue_type)
         .fetch_one(&mut *conn)
         .await?)
     }
@@ -683,9 +684,10 @@ impl IssueService {
     }
 
     /// Auto resolve (Sentry's `auto_resolve_project_issues`): resolves, in
-    /// every project with a `resolve_age`, the unresolved issues last seen
-    /// that many hours before `now`, `batch` per transaction so the write
-    /// lock is never held for long. Returns how many it resolved.
+    /// every project with a `resolve_age`, the unresolved errors and
+    /// performance issues (never a feedback) last seen that many hours
+    /// before `now`, `batch` per transaction so the write lock is never held
+    /// for long. Returns how many it resolved.
     pub async fn resolve_by_age(pool: &DbPool, now: DateTime<Utc>, batch: i64) -> AppResult<u64> {
         let projects: Vec<(i32, i64)> =
             sqlx::query_as("SELECT id, resolve_age FROM projects WHERE resolve_age IS NOT NULL AND deleted_at IS NULL")
@@ -703,7 +705,9 @@ impl IssueService {
             let sql = format!(
                 "UPDATE issues SET status = 'resolved', substatus = NULL, status_details = '{{}}' \
                  WHERE status = 'unresolved' AND {} AND id IN (SELECT id FROM issues \
-                     WHERE project_id = $1 AND status = 'unresolved' AND issue_category = 'error' \
+                     WHERE project_id = $1 AND status = 'unresolved' \
+                     AND issue_category IN ('error', 'performance') \
+                     AND issue_type <> 'uptime_domain_failure' \
                      AND EXISTS (SELECT 1 FROM projects p WHERE p.id = $1 AND p.deleted_at IS NULL \
                          AND p.resolve_age = $4) \
                      AND {} AND NOT EXISTS (SELECT 1 FROM issue_activity a \

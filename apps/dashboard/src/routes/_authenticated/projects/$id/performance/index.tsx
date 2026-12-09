@@ -7,6 +7,7 @@ import type {
   TransactionsListQueriesResponse,
 } from '@rustrak/client';
 import {
+  type DataTableQuery,
   EmptyState,
   type FilterVariants,
   Page,
@@ -21,7 +22,6 @@ import {
 import { noop, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Navigate } from '@tanstack/react-router';
 import { type ReactNode, useDeferredValue } from 'react';
-import { useTranslations } from 'use-intl';
 import { projectQueries } from '@/features/project/api/queries';
 import { savedViewQueries } from '@/features/saved-view/api/queries';
 import { SavedViews } from '@/features/saved-view/ui/components/saved-views';
@@ -47,12 +47,12 @@ import {
 } from '@/features/transaction/ui/components/overview';
 import { QueriesTable } from '@/features/transaction/ui/components/queries-table';
 import { TopQueries } from '@/features/transaction/ui/components/top-queries';
+import { useTranslations } from '@/shared/i18n/use-translations';
 import {
-  DEFAULT_PERIOD,
+  lastPeriod,
   PERFORMANCE_PERIODS,
   type PerformancePeriod,
   performancePeriod,
-  periodParam,
 } from '@/shared/lib/period';
 import {
   filterList,
@@ -89,8 +89,8 @@ interface PerformanceSearch extends TableSearch {
 const table = tableSearch({
   variants: VARIANTS,
   pageSize: PAGE_SIZE,
-  // The API ranks by one known column, always from the most down. The two
-  // tabs share the address, so a sort either of them knows is kept.
+  // The API ranks by one known column, either way. The two tabs share the
+  // address, so a sort either of them knows is kept.
   normalise: (query) => ({
     ...query,
     sorting: query.sorting
@@ -99,12 +99,22 @@ const table = tableSearch({
           SORTS.includes(s.id as StatsSort) ||
           QUERY_SORTS.includes(s.id as QuerySort),
       )
-      .slice(0, 1)
-      .map((s) => ({ ...s, desc: true })),
+      .slice(0, 1),
   }),
   // The ranking the page is about, shown as the sort it is.
   defaultSort: { id: 'time_spent', desc: true },
 });
+
+/**
+ * Ascending only when asked, for a sort this tab knows: the API ranks largest
+ * first by default, and an unknown sort falls back to its default ranking.
+ */
+function sortOrder(query: DataTableQuery, known: readonly string[]) {
+  const [sort] = query.sorting;
+  return sort && known.includes(sort.id) && !sort.desc
+    ? ('asc' as const)
+    : undefined;
+}
 
 function statsParams(
   search: PerformanceSearch,
@@ -113,8 +123,9 @@ function statsParams(
   return {
     environment: filterList(query, 'environment'),
     query: query.search || undefined,
-    period: search.period ?? DEFAULT_PERIOD,
+    period: search.period ?? lastPeriod.read(performancePeriod),
     sort: SORTS.find((s) => s === query.sorting[0]?.id),
+    order: sortOrder(query, SORTS),
     page: query.pagination.pageIndex + 1,
     per_page: query.pagination.pageSize,
     kind: search.kind,
@@ -127,7 +138,7 @@ function overviewParams(
 ): NonNullable<TransactionsGetOverviewData['query']> {
   return {
     environment: filterList(table.read(search), 'environment'),
-    period: search.period ?? DEFAULT_PERIOD,
+    period: search.period ?? lastPeriod.read(performancePeriod),
     kind: search.kind,
   };
 }
@@ -140,8 +151,9 @@ function queriesParams(
   return {
     environment: filterList(query, 'environment'),
     query: query.search || undefined,
-    period: search.period ?? DEFAULT_PERIOD,
+    period: search.period ?? lastPeriod.read(performancePeriod),
     sort: QUERY_SORTS.find((s) => s === query.sorting[0]?.id),
+    order: sortOrder(query, QUERY_SORTS),
     page: query.pagination.pageIndex + 1,
     per_page: query.pagination.pageSize,
   };
@@ -153,7 +165,7 @@ function topQueriesParams(
 ): NonNullable<TransactionsListQueriesData['query']> {
   return {
     environment: filterList(table.read(search), 'environment'),
-    period: search.period ?? DEFAULT_PERIOD,
+    period: search.period ?? lastPeriod.read(performancePeriod),
     per_page: TOP_QUERIES,
   };
 }
@@ -344,7 +356,7 @@ function PerformanceScreen({
   const { id: projectId } = Route.useParams();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const period = search.period ?? DEFAULT_PERIOD;
+  const period = search.period ?? lastPeriod.read(performancePeriod);
   const view = search.view ?? 'overview';
 
   return (
@@ -411,7 +423,7 @@ function PerformanceScreen({
                 navigate({
                   search: (prev) => ({
                     ...prev,
-                    period: periodParam(next),
+                    period: next,
                     page: undefined,
                   }),
                 })
@@ -466,7 +478,7 @@ function OverviewBody({
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const query = table.read(search);
-  const period = search.period ?? DEFAULT_PERIOD;
+  const period = search.period ?? lastPeriod.read(performancePeriod);
   const shown = scope ?? search;
   const shownEnvironment = filterList(table.read(shown), 'environment');
   const overview = useQuery({
@@ -592,10 +604,10 @@ function OverviewBody({
               endpointHref(
                 projectId,
                 { name: row.transaction_name, op: row.op },
-                // The page's own period: the endpoint page reads a missing
-                // one as the default.
+                // The window the rows were read with, written out: the
+                // endpoint page would read a missing one as the last pick.
                 {
-                  period: shown.period,
+                  period: shown.period ?? lastPeriod.read(performancePeriod),
                   environment: shownEnvironment,
                 },
               ),
@@ -644,7 +656,8 @@ function QueriesBody({
         onOpen={(row) =>
           router.push(
             queryHref(projectId, row.group, {
-              period: (scope ?? search).period,
+              period:
+                (scope ?? search).period ?? lastPeriod.read(performancePeriod),
               environment: filterList(
                 table.read(scope ?? search),
                 'environment',

@@ -3,14 +3,14 @@ use std::collections::HashMap;
 use chrono::{DateTime, Utc};
 use sqlx::{FromRow, QueryBuilder, Row};
 
+use crate::db::DbPool;
 use crate::db::dialect::{bucket, bucket_time, in_list, json_list, since_utc};
 use crate::db::payload::Stored;
-use crate::db::DbPool;
 use crate::error::{AppError, AppResult};
 use crate::models::{
-    span_attributes, AgentConversation, AgentConversationSummary, AgentDurationPoint,
-    AgentModelRow, AgentSummary, AgentTimeseriesPoint, AgentToolRow, AgentTraceSummary,
-    ConversationSpan, GenAiBreakdownRow, SpanColumns, SpanDetailResponse, SpanResponse,
+    AgentConversation, AgentConversationSummary, AgentDurationPoint, AgentModelRow, AgentSummary,
+    AgentTimeseriesPoint, AgentToolRow, AgentTraceSummary, ConversationSpan, GenAiBreakdownRow,
+    SpanColumns, SpanDetailResponse, SpanResponse, span_attributes,
 };
 use crate::services::transaction::percentile_cont;
 
@@ -124,9 +124,10 @@ pub struct AgentTraceFilters {
     /// Only traces with a failing AI span.
     pub errors: bool,
     pub sort: AgentTraceSort,
+    pub order: crate::pagination::SortOrder,
 }
 
-/// How the agent traces are ranked; every ranking but newest is largest first.
+/// How the agent traces are ranked.
 #[derive(Debug, Default, Clone, Copy, serde::Deserialize, PartialEq, Eq, schemars::JsonSchema)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(rename_all = "snake_case")]
@@ -142,14 +143,14 @@ pub enum AgentTraceSort {
 }
 
 impl AgentTraceSort {
-    fn order_by(self) -> &'static str {
+    fn column(self) -> &'static str {
         match self {
-            Self::Newest => "started_at DESC",
-            Self::Duration => "longest DESC",
-            Self::Tokens => "total_tokens DESC",
-            Self::LlmCalls => "llm_call_count DESC",
-            Self::ToolCalls => "tool_call_count DESC",
-            Self::Errors => "error_count DESC",
+            Self::Newest => "started_at",
+            Self::Duration => "longest",
+            Self::Tokens => "total_tokens",
+            Self::LlmCalls => "llm_call_count",
+            Self::ToolCalls => "tool_call_count",
+            Self::Errors => "error_count",
         }
     }
 }
@@ -336,25 +337,23 @@ impl SpanService {
             .push(") AS hits");
         let (hits,): (i64,) = count.build_query_as().fetch_one(pool).await?;
 
-        let mut select = QueryBuilder::new(
-            concat!(
-                "SELECT id, transaction_id, span_id, trace_id, ",
-                crate::span_hex_id!("parent_span_id"),
-                ", op, ",
-                crate::span_description!(),
-                ", status, \
+        let mut select = QueryBuilder::new(concat!(
+            "SELECT id, transaction_id, span_id, trace_id, ",
+            crate::span_hex_id!("parent_span_id"),
+            ", op, ",
+            crate::span_description!(),
+            ", status, \
                     start_timestamp, timestamp, duration_ms, exclusive_time_ms, \
                     is_segment, ",
-                crate::span_hex_id!("segment_id"),
-                ", ",
-                crate::span_scope!(),
-                ", \
+            crate::span_hex_id!("segment_id"),
+            ", ",
+            crate::span_scope!(),
+            ", \
                     gen_ai_operation_type, gen_ai_agent_name, \
                     gen_ai_request_model, gen_ai_response_model, \
                     gen_ai_tool_name, gen_ai_conversation_id, \
                     gen_ai_usage_input_tokens, gen_ai_usage_output_tokens, gen_ai_usage_total_tokens"
-            ),
-        );
+        ));
         select.push(filters.from());
         filters.push_where(&mut select, project_id);
         select
@@ -1008,7 +1007,7 @@ impl SpanService {
             .bind(trace.errors)
             .fetch_one(pool)
             .await?;
-        let order_by = trace.sort.order_by();
+        let order_by = format!("{} {}", trace.sort.column(), trace.order);
 
         // total_tokens excludes operation_type='agent' rows: an 'agent' span
         // represents orchestration, not token consumption — its own

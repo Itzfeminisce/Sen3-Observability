@@ -2,7 +2,6 @@ import type { Vital } from '@rustrak/client';
 import { Page, PageHeader, Panel, PanelPlaceholder } from '@rustrak/ui';
 import { noop, useQuery } from '@tanstack/react-query';
 import { createFileRoute, notFound } from '@tanstack/react-router';
-import { useTranslations } from 'use-intl';
 import { webVitalQueries } from '@/features/web-vital/api/queries';
 import {
   pageHref,
@@ -19,12 +18,12 @@ import {
   VitalReading,
   WorstPages,
 } from '@/features/web-vital/ui/components/web-vitals';
+import { useTranslations } from '@/shared/i18n/use-translations';
 import { searchString } from '@/shared/lib/search-params';
 import { QueryState } from '@/shared/ui/components/query-state';
 import { usePageTrail } from '@/shared/ui/hooks/use-page-trail';
 import {
   apiScope,
-  scopeChange,
   validateScope,
   type WebVitalsScope,
 } from './-components/scope';
@@ -164,7 +163,7 @@ function MetricPage() {
             browsers={summary.data?.browsers ?? []}
             onChange={(next) =>
               navigate({
-                search: (prev) => ({ ...prev, ...scopeChange(next) }),
+                search: (prev) => ({ ...prev, ...next }),
                 replace: true,
               })
             }

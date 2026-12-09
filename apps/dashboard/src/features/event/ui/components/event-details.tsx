@@ -1,7 +1,9 @@
 import type { EventDetailResponse } from '@rustrak/client';
 import { Button, CopyIcon, SelectedIcon } from '@rustrak/ui';
-import { useFormatter, useTranslations } from 'use-intl';
+import { useFormatter } from 'use-intl';
 import { isNonEmpty } from '@/features/event/lib/event-payload';
+import { useTranslations } from '@/shared/i18n/use-translations';
+import { stripAnsi } from '@/shared/lib/ansi';
 import { cn } from '@/shared/lib/utils';
 import { useCopy } from '@/shared/ui/hooks/use-copy';
 
@@ -156,8 +158,14 @@ function LogEntry({ logentry }: { logentry: EventPayload['logentry'] }) {
 
   return (
     <Section title={t('details.logEntry')}>
-      <DetailRow label={t('details.message')} value={logentry.message} />
-      <DetailRow label={t('details.formatted')} value={logentry.formatted} />
+      <DetailRow
+        label={t('details.message')}
+        value={logentry.message && stripAnsi(logentry.message)}
+      />
+      <DetailRow
+        label={t('details.formatted')}
+        value={logentry.formatted && stripAnsi(logentry.formatted)}
+      />
       <DetailRow
         label={t('details.params')}
         value={

@@ -265,6 +265,39 @@ export type AssembleResponse = {
     state: string;
 };
 
+export type Assertion = {
+    root: AssertionOp;
+};
+
+/**
+ * One node of the tree.
+ */
+export type AssertionOp = {
+    children: Array<AssertionOp>;
+    op: 'and';
+} | {
+    children: Array<AssertionOp>;
+    op: 'or';
+} | {
+    op: 'not';
+    operand: AssertionOp;
+} | {
+    op: 'status_code_check';
+    operator: Comparison;
+    value: number;
+} | {
+    op: 'json_path';
+    operand?: JsonPathOperand;
+    operator?: Comparison;
+    value: string;
+} | {
+    key_op: Comparison;
+    key_operand: HeaderOperand;
+    op: 'header_check';
+    value_op: Comparison;
+    value_operand: HeaderOperand;
+};
+
 export type AssignmentInput = {
     /**
      * `null` reaches every project.
@@ -336,6 +369,11 @@ export type AuthTokenResponse = {
     expires_at: string | null;
     id: number;
     last_used_at: string | null;
+    /**
+     * The token that created it: revoking that one revokes this one too.
+     * `null`: created from a session.
+     */
+    parent_token_id: number | null;
     /**
      * `null`: everything its owner may do.
      */
@@ -536,9 +574,14 @@ export type ChunkUploadOptions = {
  * be left with zero events and therefore deleted.
  */
 export type CleanupCounts = {
+    cron_checkins: number;
     events: number;
     issues_removed: number;
     logs: number;
+    /**
+     * Missing in results saved before metrics existed.
+     */
+    metrics: number;
     /**
      * Plugins' history rows deleted; only a retention cleanup removes them.
      */
@@ -549,6 +592,7 @@ export type CleanupCounts = {
     source_maps: number;
     spans: number;
     transactions: number;
+    uptime_checks: number;
 };
 
 /**
@@ -571,6 +615,11 @@ export type CleanupKind = 'cleanup' | 'compaction';
  */
 export type CleanupRequest = {
     /**
+     * Whether to purge cron check-ins. Left out, it follows the other flags
+     * as `include_uptime` does.
+     */
+    include_crons?: boolean | null;
+    /**
      * Whether to purge error events (and the issues they empty). Defaults to
      * `true` so an older client that omits it keeps the "delete everything"
      * behaviour.
@@ -581,9 +630,20 @@ export type CleanupRequest = {
      */
     include_logs?: boolean;
     /**
+     * Whether to purge application metrics. Left out, it follows the other
+     * flags as `include_uptime` does.
+     */
+    include_metrics?: boolean | null;
+    /**
      * Whether to purge transactions (and their cascaded spans). Defaults to `true`.
      */
     include_transactions?: boolean;
+    /**
+     * Whether to purge uptime checks. Left out, it follows the other flags:
+     * `true` only when none of them leaves a kind out, so a cleanup scoped
+     * by a client from before this kind never reaches it.
+     */
+    include_uptime?: boolean | null;
     older_than_days: number;
     /**
      * Plugins whose history (their tables with `created_at`) goes too, older
@@ -741,6 +801,20 @@ export type Compaction = {
     tables: Array<TableSize>;
 };
 
+export type Comparison = {
+    cmp: 'always';
+} | {
+    cmp: 'never';
+} | {
+    cmp: 'less_than';
+} | {
+    cmp: 'greater_than';
+} | {
+    cmp: 'equals';
+} | {
+    cmp: 'not_equal';
+};
+
 export type ConfigurePlugin = {
     /**
      * Active in every project, those created later included.
@@ -752,7 +826,20 @@ export type ConfigurePlugin = {
     projects?: Array<number>;
 };
 
+export type ConfirmPasswordRequest = {
+    /**
+     * The signed-in user's current password.
+     */
+    password: string;
+};
+
 export type ConfirmSsoLinkRequest = {
+    /**
+     * The code from the authenticator app, or a recovery code, for an
+     * account with two-factor sign-in on. Without it such an account gets
+     * 202 and nothing is linked.
+     */
+    code?: string | null;
     password: string;
 };
 
@@ -982,6 +1069,31 @@ export type CreateSavedView = {
      * `owner` (default) or `project`.
      */
     visibility?: ViewVisibility;
+};
+
+/**
+ * Request body for creating an account ahead of its first SSO sign-in.
+ */
+export type CreateTeamUser = {
+    email: string;
+    role: UserRole;
+    /**
+     * The provider's `sub` for this person. The account is then linked to
+     * it now, and the email claim is never used to find it.
+     */
+    sso_subject?: string | null;
+};
+
+/**
+ * Body of `POST /api/projects/{project_id}/uptime`.
+ */
+export type CreateUptimeMonitor = {
+    config: UptimeConfigInput;
+    /**
+     * The environment of the issues it opens; `production` when left out.
+     */
+    environment?: string | null;
+    name: string;
 };
 
 /**
@@ -1309,6 +1421,10 @@ export type GitHubStatus = {
     webhook_url: string;
 };
 
+export type GlobPattern = {
+    value: string;
+};
+
 /**
  * Grouping model - maps a grouping key to an issue
  */
@@ -1319,6 +1435,16 @@ export type Grouping = {
     id: number;
     issue_id: string;
     project_id: number;
+};
+
+export type HeaderOperand = {
+    header_op: 'none';
+} | {
+    header_op: 'literal';
+    value: string;
+} | {
+    header_op: 'glob';
+    pattern: GlobPattern;
 };
 
 /**
@@ -1380,7 +1506,7 @@ export type IssueAggregates = {
  * Which kind of issue a list shows. Feedback is kept out of the default
  * list, as Sentry's `FeedbackGroup` is (`in_default_search=False`).
  */
-export type IssueCategory = 'error' | 'feedback';
+export type IssueCategory = 'error' | 'feedback' | 'performance';
 
 /**
  * Filter for issues listing
@@ -1544,6 +1670,16 @@ export type IssueUpdate = {
     substatus?: string | null;
 };
 
+export type JsonPathOperand = {
+    jsonpath_op: 'none';
+} | {
+    jsonpath_op: 'literal';
+    value: string;
+} | {
+    jsonpath_op: 'glob';
+    pattern: GlobPattern;
+};
+
 /**
  * How long ago a kind of data arrived: rows per age bucket, and the oldest.
  */
@@ -1699,6 +1835,38 @@ export type MemberRole = {
 };
 
 /**
+ * How a metric's samples are folded into one value per bucket: Sentry's
+ * Explore → Metrics aggregations.
+ */
+export type MetricAggregate = 'sum' | 'per_second' | 'per_minute' | 'min' | 'max' | 'avg' | 'count' | 'p50' | 'p75' | 'p90' | 'p95' | 'p99';
+
+/**
+ * One group's aggregates.
+ */
+export type MetricAggregateRow = {
+    /**
+     * The attribute's value; null for the samples without it, or with no
+     * `group_by`.
+     */
+    group: string | null;
+    /**
+     * One value per distinct aggregate requested, in the order each was
+     * first asked for: a repeat is read once.
+     */
+    values: Array<number | null>;
+};
+
+/**
+ * Each of a metric's aggregates over the whole window, one row per group.
+ */
+export type MetricAggregates = {
+    /**
+     * One row, or with `group_by` the groups with most samples, most first.
+     */
+    rows: Array<MetricAggregateRow>;
+};
+
+/**
  * A counter measured over the requested window alongside the same counter
  * over the window immediately before it.
  *
@@ -1709,6 +1877,253 @@ export type MemberRole = {
 export type MetricDelta = {
     current: number;
     previous: number | null;
+};
+
+/**
+ * A monitor as the API reads and writes it: the query, the rule, and (read
+ * only) where it stands.
+ */
+export type MetricMonitor = {
+    aggregate: MetricAggregate;
+    comparison: ThresholdComparison;
+    created_at: string;
+    environment: string | null;
+    id: string;
+    last_evaluated_at: string | null;
+    /**
+     * The aggregate at the last evaluation; null before the first. A window
+     * with no samples reads 0 for a sum, a count or a rate, and null for
+     * the rest (min, max, avg, percentiles).
+     */
+    last_value: number | null;
+    metric_name: string;
+    metric_type: MetricType;
+    /**
+     * The metric's unit, `none` for samples sent without one; null reads
+     * any unit.
+     */
+    metric_unit: string | null;
+    name: string;
+    project_id: number;
+    /**
+     * `key:value` attribute filters, all of which must hold.
+     */
+    query: string | null;
+    status: MetricMonitorStatus;
+    threshold: number;
+    updated_at: string;
+    window_minutes: number;
+};
+
+/**
+ * What a monitor is: the body of a create, and of an update, which
+ * replaces it whole.
+ */
+export type MetricMonitorInput = {
+    /**
+     * One the metric type offers, as in the metrics timeseries.
+     */
+    aggregate: MetricAggregate;
+    /**
+     * `above` or `below`.
+     */
+    comparison: ThresholdComparison;
+    environment?: string | null;
+    metric_name: string;
+    /**
+     * `counter`, `gauge` or `distribution`.
+     */
+    metric_type: MetricType;
+    /**
+     * The metric's unit, `none` for samples sent without one; any unit if
+     * absent.
+     */
+    metric_unit?: string | null;
+    name: string;
+    /**
+     * `key:value` attribute filters, space separated.
+     */
+    query?: string | null;
+    threshold: number;
+    /**
+     * 5, 10, 15, 30, 60, 120, 180, 240, 360, 720 or 1440.
+     */
+    window_minutes: number;
+};
+
+/**
+ * Where a monitor stood at its last evaluation.
+ */
+export type MetricMonitorStatus = 'ok' | 'triggered';
+
+/**
+ * One bucket of a metric series.
+ */
+export type MetricPoint = {
+    /**
+     * Where the bucket starts.
+     */
+    bucket: string;
+    /**
+     * The aggregate over the bucket's samples. A sum, count or rate of an
+     * empty bucket is 0; any other aggregate of one is null, a gap.
+     */
+    value: number | null;
+};
+
+/**
+ * One sample as the SDK sent it.
+ */
+export type MetricSample = {
+    /**
+     * The typed attribute map (`{"key":{"value":x,"type":"string"}}`).
+     */
+    attributes: {
+        [key: string]: unknown;
+    };
+    environment: string | null;
+    id: string;
+    metric_type: MetricType;
+    name: string;
+    span_id: string | null;
+    timestamp: string;
+    trace_id: string;
+    unit: string | null;
+    value: number;
+};
+
+/**
+ * The order of a metric's samples.
+ */
+export type MetricSampleSort = '-timestamp' | 'timestamp' | '-value' | 'value';
+
+/**
+ * One line of the chart: all the samples, or those of one group.
+ */
+export type MetricSeries = {
+    /**
+     * The aggregate this line folds the samples into.
+     */
+    aggregate: MetricAggregate;
+    /**
+     * The `group_by` attribute's value; null for the samples without it,
+     * and for the one series of an ungrouped query.
+     */
+    group: string | null;
+    points: Array<MetricPoint>;
+};
+
+/**
+ * One metric a project sends, as the metric picker lists it. A name sent
+ * as two types is two metrics, as in Sentry.
+ */
+export type MetricSummary = {
+    /**
+     * Samples in the window.
+     */
+    count: number;
+    /**
+     * The latest sample's timestamp.
+     */
+    last_seen: string;
+    metric_type: MetricType;
+    name: string;
+    /**
+     * Its unit; null for samples sent without one. A name sent in two
+     * units is two metrics, as in Sentry.
+     */
+    unit: string | null;
+};
+
+/**
+ * A metric's aggregate over time.
+ */
+export type MetricTimeseries = {
+    /**
+     * The buckets' width.
+     */
+    interval_seconds: number;
+    /**
+     * One series, or with `group_by` the five groups with most samples.
+     */
+    series: Array<MetricSeries>;
+};
+
+/**
+ * One metric's samples per bucket.
+ */
+export type MetricTrend = {
+    /**
+     * Samples per bucket, aligned with the overview's `series`.
+     */
+    counts: Array<number>;
+    metric_type: MetricType;
+    name: string;
+    /**
+     * Its unit; null for samples sent without one.
+     */
+    unit: string | null;
+};
+
+/**
+ * Relay's `MetricType`. An unknown type is `InvalidTraceMetric`.
+ */
+export type MetricType = 'counter' | 'gauge' | 'distribution';
+
+/**
+ * A project's metrics at a glance: the window against the one before it,
+ * the samples per bucket by type, and each metric's samples per bucket.
+ */
+export type MetricsOverview = {
+    /**
+     * The window.
+     */
+    current: MetricsWindow;
+    /**
+     * The buckets' width, the same as a timeseries over the window.
+     */
+    interval_seconds: number;
+    /**
+     * The window of the same length just before it.
+     */
+    previous: MetricsWindow;
+    /**
+     * Every bucket of the window, the empty ones too.
+     */
+    series: Array<MetricsVolumePoint>;
+    /**
+     * One per metric seen in the window, ordered as the list; each count is
+     * the bucket of `series` at the same index.
+     */
+    trends: Array<MetricTrend>;
+};
+
+/**
+ * One bucket's samples by metric type.
+ */
+export type MetricsVolumePoint = {
+    /**
+     * Where the bucket starts.
+     */
+    bucket: string;
+    counter: number;
+    distribution: number;
+    gauge: number;
+};
+
+/**
+ * What a window received.
+ */
+export type MetricsWindow = {
+    /**
+     * The latest sample's timestamp; null when the window has none.
+     */
+    last_seen: string | null;
+    /**
+     * Distinct metrics (name, type and unit).
+     */
+    metrics: number;
+    samples: number;
 };
 
 /**
@@ -1840,6 +2255,52 @@ export type MyAccess = {
 export type MyPluginAccess = {
     everywhere: Array<PluginGrant>;
     projects: Array<ProjectPluginPermissions>;
+};
+
+/**
+ * One N+1 found in a transaction. A query repeated in several places of
+ * the same transaction is one problem: its spans and times add up.
+ */
+export type NPlusOneQuery = {
+    /**
+     * The query that came before the repeats (a plain N+1), or the loop's
+     * queries (a cycle), as Sentry's `cause_span_ids`.
+     */
+    cause_span_ids: Array<string>;
+    /**
+     * Time taken by the repeated spans, overlaps within a run counted once
+     * and the runs of one query added up, to the tenth of a millisecond.
+     */
+    duration_ms: number;
+    /**
+     * The repeated spans.
+     */
+    offender_span_ids: Array<string>;
+    /**
+     * The repeated query's op, `db.sql.active_record` say.
+     */
+    op: string;
+    /**
+     * That span as Sentry shows it, `op - description`.
+     */
+    parent_span: string;
+    /**
+     * The span the queries run under.
+     */
+    parent_span_id: string;
+    /**
+     * Every query shape of the loop, in order: one for a plain N+1.
+     */
+    pattern: Array<string>;
+    /**
+     * The repeated query's shape. A cycle's is the smallest shape among its
+     * queries, so a loop is named the same whichever record it was caught at.
+     */
+    query: string;
+    /**
+     * How many times the query (or the loop) ran.
+     */
+    repeats: number;
 };
 
 /**
@@ -2015,6 +2476,10 @@ export type PluginSummary = {
     database: boolean;
     description: string | null;
     /**
+     * The core events it receives (`issue.created`, ...), with their data.
+     */
+    events: Array<string>;
+    /**
      * A `@rustrak/ui` icon name.
      */
     icon: string | null;
@@ -2031,6 +2496,14 @@ export type PluginSummary = {
         [key: string]: unknown;
     };
     name: string;
+    /**
+     * The hosts it may call (`*.domain` and `*` included); none, no network.
+     */
+    network: Array<string>;
+    /**
+     * Its settings where the admin adds hosts it may call.
+     */
+    networkSettings: Array<string>;
     /**
      * The permissions it adds to roles.
      */
@@ -2111,16 +2584,27 @@ export type PreviewTemplateResponse = {
  * with a 200 as Relay drops filtered data, so nothing new is stored and the
  * SDK does not retry. What was already stored stays.
  */
-export type Product = 'issues' | 'feedback' | 'releases' | 'performance' | 'agents' | 'logs' | 'crons';
+export type Product = 'issues' | 'feedback' | 'releases' | 'performance' | 'agents' | 'logs' | 'metrics' | 'crons';
+
+/**
+ * Whether a project had an issue seen inside a window.
+ */
+export type ProjectActivity = 'active' | 'inactive';
 
 export type ProjectAge = {
+    /**
+     * Cron check-ins.
+     */
+    crons: KindAge;
     events: KindAge;
     logs: KindAge;
+    metrics: KindAge;
     project_id: number;
     /**
      * Transactions; their spans are as old.
      */
     transactions: KindAge;
+    uptime: KindAge;
 };
 
 /**
@@ -2228,6 +2712,16 @@ export type ProjectResponse = {
      */
     disabled_products: Array<Product>;
     dsn: string | null;
+    /**
+     * The Sentry DSN incoming envelopes are also sent to, or `null` when
+     * none is. `null` without `client-keys:read` on the project, as is
+     * `dsn`: its key lets anyone send to that Sentry.
+     */
+    forward_dsn: string | null;
+    /**
+     * Whether `forward_dsn` is sent to. Off keeps the DSN.
+     */
+    forward_enabled: boolean;
     id: number;
     name: string;
     platform: string | null;
@@ -2269,10 +2763,22 @@ export type ProjectResponse = {
  * kind is set: an override replaces the defaults whole.
  */
 export type ProjectRetention = {
+    /**
+     * Left out by clients from before cron retention: kept forever.
+     */
+    crons_days: number | null;
     events_days: number | null;
     logs_days: number | null;
+    /**
+     * Missing in settings saved before metrics existed: kept forever.
+     */
+    metrics_days: number | null;
     project_id: number;
     transactions_days: number | null;
+    /**
+     * Left out by clients from before uptime monitors: kept forever.
+     */
+    uptime_days: number | null;
 };
 
 /**
@@ -2307,14 +2813,19 @@ export type ProjectStatsSummary = {
  * Per-project storage breakdown, one row per project (including empty ones).
  *
  * Counts are exact. `estimated_bytes` estimates the JSON payload length this
- * project holds across events, transactions, spans and logs: a sample of its
- * newest rows per table (spans, which have no ingest time, are sampled in no
- * particular order), scaled by the row count. It is exact for a project with
- * no more rows than the sample.
+ * project holds across events, transactions, spans, logs, metrics, uptime
+ * checks and cron check-ins: a sample of its newest rows per table (spans, which have no
+ * ingest time, are sampled in no particular order), scaled by the row count.
+ * It is exact for a project with no more rows than the sample.
  */
 export type ProjectStorage = {
+    cron_checkins_count: number;
     /**
-     * `events_bytes + transactions_bytes + logs_bytes`.
+     * Cron check-ins, estimated from their rows' columns.
+     */
+    crons_bytes: number;
+    /**
+     * `events_bytes + transactions_bytes + logs_bytes + metrics_bytes + uptime_bytes + crons_bytes`.
      */
     estimated_bytes: number;
     /**
@@ -2324,6 +2835,8 @@ export type ProjectStorage = {
     events_count: number;
     logs_bytes: number;
     logs_count: number;
+    metrics_bytes: number;
+    metrics_count: number;
     project_id: number;
     project_name: string;
     source_maps_count: number;
@@ -2333,6 +2846,11 @@ export type ProjectStorage = {
      */
     transactions_bytes: number;
     transactions_count: number;
+    /**
+     * Uptime checks, estimated from their rows' columns.
+     */
+    uptime_bytes: number;
+    uptime_checks_count: number;
 };
 
 /**
@@ -2455,6 +2973,13 @@ export type ReadinessChecks = {
 export type ReadinessResponse = {
     checks: ReadinessChecks;
     status: string;
+};
+
+export type RecoveryCodesResponse = {
+    /**
+     * Shown this once: only their hashes are kept.
+     */
+    recovery_codes: Array<string>;
 };
 
 /**
@@ -2589,7 +3114,7 @@ export type RepoCommit = {
 /**
  * Every resource a permission can name.
  */
-export type Resource = 'projects' | 'users' | 'invitations' | 'roles' | 'api-tokens' | 'integrations' | 'github-app' | 'storage' | 'mcp' | 'telemetry' | 'issues' | 'performance' | 'logs' | 'sessions' | 'releases' | 'source-maps' | 'alert-rules' | 'monitors' | 'project' | 'client-keys' | 'project-members' | 'project-github';
+export type Resource = 'projects' | 'users' | 'invitations' | 'roles' | 'api-tokens' | 'integrations' | 'github-app' | 'storage' | 'mcp' | 'telemetry' | 'issues' | 'performance' | 'logs' | 'metrics' | 'sessions' | 'releases' | 'source-maps' | 'alert-rules' | 'monitors' | 'uptime' | 'project' | 'client-keys' | 'project-members' | 'project-github';
 
 export type RetentionResponse = {
     last_run: RetentionRun | null;
@@ -2646,15 +3171,18 @@ export type RetentionSettings = {
  * How long each kind of data is kept, in days. `None` keeps it forever.
  */
 export type RetentionWindows = {
+    crons_days: number | null;
     /**
      * Error events, and the issues they leave empty.
      */
     events_days: number | null;
     logs_days: number | null;
+    metrics_days: number | null;
     /**
      * Transactions with their spans.
      */
     transactions_days: number | null;
+    uptime_days: number | null;
 };
 
 /**
@@ -3271,8 +3799,10 @@ export type StorageAge = {
  * while `source_maps` is exact (summed `size` columns).
  */
 export type StorageSummary = {
+    cron_checkins_count: number;
     events_count: number;
     logs_count: number;
+    metrics_count: number;
     /**
      * Exact source-map weight + file count.
      */
@@ -3283,6 +3813,7 @@ export type StorageSummary = {
      */
     total_db_size_bytes: number;
     transactions_count: number;
+    uptime_checks_count: number;
 };
 
 export type SubscriptionResponse = {
@@ -3336,6 +3867,10 @@ export type TeamMemberResponse = {
     is_primary: boolean;
     last_login: string | null;
     role: UserRole;
+    /**
+     * Whether the user signs in with a second factor.
+     */
+    two_factor_enabled: boolean;
 };
 
 export type TelemetryPreview = {
@@ -3377,6 +3912,11 @@ export type TestIntegrationBody = {
         [key: string]: unknown;
     } | null;
 };
+
+/**
+ * Which side of the threshold is the problem.
+ */
+export type ThresholdComparison = 'above' | 'below';
 
 /**
  * Where one endpoint's time goes, averaged per call over its latest calls
@@ -3424,6 +3964,28 @@ export type ToggleRequest = {
 };
 
 /**
+ * What a project stored for one trace, each count `null` when the caller
+ * cannot read that data.
+ */
+export type TraceSummary = {
+    /**
+     * Error events sent in the trace, of those stored since trace ids were
+     * indexed: older ones are not counted.
+     */
+    errors: number | null;
+    logs: number | null;
+    /**
+     * Metric samples.
+     */
+    metrics: number | null;
+    /**
+     * Stored spans. A transaction's own root span is one only when it is
+     * an AI agent's root, which is stored as a span too.
+     */
+    spans: number | null;
+};
+
+/**
  * Response model for a single transaction detail view.
  *
  * Carries the same summary fields as [`TransactionResponse`] plus the full
@@ -3467,6 +4029,17 @@ export type TransactionOverviewResponse = {
      * Every bucket of the window, oldest first.
      */
     series: Array<TransactionTimeseriesPoint>;
+};
+
+/**
+ * An N+1 query found in a transaction.
+ */
+export type TransactionPerformanceIssue = NPlusOneQuery & {
+    /**
+     * The performance issue it is grouped in, once the digest has created
+     * it.
+     */
+    issue_id: string | null;
 };
 
 /**
@@ -3538,6 +4111,56 @@ export type TransactionTimeseriesPoint = {
     failures: number;
     p50_ms: number;
     p95_ms: number;
+};
+
+/**
+ * The answer to a correct password for an account with two-factor sign-in.
+ */
+export type TwoFactorChallengeResponse = {
+    /**
+     * Always true. After a password or SSO login, the code from the
+     * authenticator app, or a recovery code, goes to
+     * `POST /auth/login/two-factor`; after `POST /auth/sso/link`, send the
+     * password again with the code to that same endpoint.
+     */
+    two_factor_required: boolean;
+};
+
+export type TwoFactorCodeRequest = {
+    /**
+     * Six digits from the authenticator app, or a recovery code.
+     */
+    code: string;
+};
+
+export type TwoFactorEnableRequest = {
+    /**
+     * Six digits from the authenticator app, from the secret of the setup.
+     */
+    code: string;
+};
+
+export type TwoFactorSetupResponse = {
+    /**
+     * The `otpauth://` URI to show as a QR code.
+     */
+    otpauth_uri: string;
+    /**
+     * The base32 secret, for typing into an app that cannot scan.
+     */
+    secret: string;
+};
+
+export type TwoFactorStatusResponse = {
+    enabled: boolean;
+    /**
+     * When it was turned on, or `null` while it is off.
+     */
+    enabled_at: string | null;
+    /**
+     * Recovery codes not used yet; 0 while it is off.
+     */
+    recovery_codes_remaining: number;
 };
 
 export type UiPage = {
@@ -3656,6 +4279,16 @@ export type UpdateProject = {
      * cannot be one of them (400). Data already stored is kept.
      */
     disabled_products?: Array<Product> | null;
+    /**
+     * A Sentry DSN to also send every incoming envelope to, best effort,
+     * so Sentry keeps receiving what it does today. Rejected with a 400 if
+     * it is not a DSN. Absent leaves it as it is; `null` or `""` stops it.
+     */
+    forward_dsn?: string | null;
+    /**
+     * Turns forwarding off or back on, keeping `forward_dsn`.
+     */
+    forward_enabled?: boolean | null;
     name?: string | null;
     /**
      * Manual override of the project's platform, such as `python-django` or
@@ -3705,7 +4338,7 @@ export type UpdateProject = {
 export type UpdateProjectRepository = {
     /**
      * The same filters an alert rule takes: `min_level`, `environments`,
-     * `min_events`.
+     * `min_events`, `issue_type`.
      */
     auto_create_conditions?: {
         [key: string]: unknown;
@@ -3743,11 +4376,145 @@ export type UpdateSavedView = {
 };
 
 /**
+ * Body of `PUT /api/projects/{project_id}/uptime/{id}`. Fields left out keep
+ * their value, including each field of `config`.
+ */
+export type UpdateUptimeMonitor = {
+    config?: UptimeConfigInput | null;
+    environment?: string | null;
+    name?: string | null;
+    status?: UptimeMonitorStatus | null;
+};
+
+/**
  * Request body for changing a user's global role.
  */
 export type UpdateUserRole = {
     role: UserRole;
 };
+
+/**
+ * Why a check failed, Sentry's `CheckStatusReasonType`.
+ */
+export type UptimeCheckReason = 'timeout' | 'dns_error' | 'tls_error' | 'connection_error' | 'redirect_error' | 'failure' | 'assertion_evaluation_error';
+
+/**
+ * One check, as the dashboard reads it: Sentry's uptime check entry.
+ */
+export type UptimeCheckResponse = {
+    created_at: string;
+    duration_ms: number | null;
+    http_status_code: number | null;
+    id: string;
+    scheduled_at: string;
+    status: UptimeCheckStatus;
+    status_reason: string | null;
+    status_reason_type: UptimeCheckReason | null;
+    /**
+     * The trace of the `sentry-trace` header the request carried.
+     */
+    trace_id: string;
+};
+
+/**
+ * The result of a check, as `UptimeCheckResponse.status` holds it.
+ */
+export type UptimeCheckStatus = 'success' | 'failure';
+
+/**
+ * A validated uptime check, every default filled in.
+ */
+export type UptimeConfig = {
+    assertion: Assertion | null;
+    body: string | null;
+    /**
+     * Consecutive failed checks before the monitor is down.
+     */
+    downtime_threshold: number;
+    /**
+     * `[name, value]` pairs, sent as given. Every response shows the values
+     * as `****`.
+     */
+    headers: Array<[
+        string,
+        string
+    ]>;
+    /**
+     * One of 60, 300, 600, 1200, 1800 or 3600.
+     */
+    interval_seconds: number;
+    method: UptimeMethod;
+    /**
+     * Consecutive successful checks before it is up again.
+     */
+    recovery_threshold: number;
+    timeout_ms: number;
+    /**
+     * Sends the request's `sentry-trace` header as sampled.
+     */
+    trace_sampling: boolean;
+    url: string;
+};
+
+/**
+ * An uptime check as the dashboard sends it: every field optional.
+ */
+export type UptimeConfigInput = {
+    assertion?: Assertion | null;
+    body?: string | null;
+    downtime_threshold?: number | null;
+    /**
+     * Extra request headers as `[name, value]` pairs. A value sent back as
+     * `****` keeps the stored one, unless the URL moved to another scheme,
+     * host or port or the number of headers of that name changed: then the
+     * values must be sent again. `host`, `content-length`,
+     * `transfer-encoding` and `sentry-trace` are refused.
+     */
+    headers?: Array<[
+        string,
+        string
+    ]> | null;
+    /**
+     * Seconds between checks: 60, 300, 600, 1200, 1800 or 3600.
+     */
+    interval_seconds?: number | null;
+    method?: UptimeMethod | null;
+    recovery_threshold?: number | null;
+    timeout_ms?: number | null;
+    trace_sampling?: boolean | null;
+    url?: string | null;
+};
+
+/**
+ * Sentry's `SupportedHTTPMethods`.
+ */
+export type UptimeMethod = 'GET' | 'POST' | 'HEAD' | 'PUT' | 'DELETE' | 'PATCH' | 'OPTIONS';
+
+export type UptimeMonitorResponse = {
+    config: UptimeConfig;
+    created_at: string;
+    environment: string;
+    id: string;
+    last_checked_at: string | null;
+    name: string;
+    next_check_at: string | null;
+    status: UptimeMonitorStatus;
+    uptime_status: UptimeStatus;
+};
+
+/**
+ * Whether a monitor runs its checks.
+ */
+export type UptimeMonitorStatus = 'active' | 'disabled';
+
+/**
+ * Whether the URL is up: Sentry's `UptimeStatus`. It turns `Failed` after
+ * `downtime_threshold` failed checks in a row and back to `Ok` only after
+ * `recovery_threshold` successful ones, so a monitor recovering stays
+ * `Failed` until then. It is the monitor's health, not the state of its
+ * issue, which can be resolved by hand while it is down.
+ */
+export type UptimeStatus = 'ok' | 'failed';
 
 /**
  * Everything a user holds.
@@ -3792,6 +4559,11 @@ export type UserResponse = {
      */
     clock_24h: boolean | null;
     email: string;
+    /**
+     * False for an account that signs in through SSO only: it has no
+     * password to change or to confirm a change with.
+     */
+    has_password: boolean;
     id: number;
     /**
      * Convenience flag derived from `role` (kept for backward compatibility).
@@ -5981,7 +6753,7 @@ export type IssuesListAllData = {
          */
         filter?: IssueFilter;
         /**
-         * Issue category: error (default) or feedback
+         * Issue category: error (default), feedback or performance
          */
         category?: IssueCategory;
         /**
@@ -6279,6 +7051,20 @@ export type ProjectsListData = {
          * way.
          */
         stats_period?: string | null;
+        /**
+         * Keeps the projects with (`active`) or without (`inactive`) an issue
+         * seen inside `activity_period`
+         */
+        activity?: ProjectActivity | null;
+        /**
+         * Window for `activity` (e.g. `24h`, `7d`, up to `90d`; default `24h`)
+         */
+        activity_period?: string | null;
+        /**
+         * Keeps the projects on these platforms, comma-separated (e.g.
+         * `python,javascript`)
+         */
+        platform?: string | null;
     };
     url: '/api/projects';
 };
@@ -6305,6 +7091,16 @@ export type ProjectsListResponses = {
              */
             disabled_products: Array<Product>;
             dsn: string | null;
+            /**
+             * The Sentry DSN incoming envelopes are also sent to, or `null` when
+             * none is. `null` without `client-keys:read` on the project, as is
+             * `dsn`: its key lets anyone send to that Sentry.
+             */
+            forward_dsn: string | null;
+            /**
+             * Whether `forward_dsn` is sent to. Off keeps the DSN.
+             */
+            forward_enabled: boolean;
             id: number;
             name: string;
             platform: string | null;
@@ -6471,6 +7267,10 @@ export type ProjectsUpdateErrors = {
      * Unauthorized
      */
     401: ErrorResponse;
+    /**
+     * Forwarding settings without client-keys read
+     */
+    403: ErrorResponse;
     /**
      * Not found
      */
@@ -7052,9 +7852,14 @@ export type AgentsTracesData = {
          */
         errors?: boolean;
         /**
-         * How the agent traces are ranked; every ranking but newest is largest first.
+         * How the agent traces are ranked.
          */
         sort?: 'newest' | 'duration' | 'tokens' | 'llm_calls' | 'tool_calls' | 'errors';
+        /**
+         * Largest or newest first (`desc`, the default), or smallest or oldest
+         * first (`asc`).
+         */
+        order?: SortOrder;
     };
     url: '/api/projects/{project_id}/agents/traces';
 };
@@ -7842,7 +8647,7 @@ export type IssuesListData = {
          */
         filter?: IssueFilter;
         /**
-         * Issue category: error (default) or feedback
+         * Issue category: error (default), feedback or performance
          */
         category?: IssueCategory;
         /**
@@ -9331,6 +10136,643 @@ export type MembersRemoveResponses = {
 
 export type MembersRemoveResponse = MembersRemoveResponses[keyof MembersRemoveResponses];
 
+export type MetricMonitorsListData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/metric-monitors';
+};
+
+export type MetricMonitorsListErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type MetricMonitorsListError = MetricMonitorsListErrors[keyof MetricMonitorsListErrors];
+
+export type MetricMonitorsListResponses = {
+    /**
+     * The project's metric monitors, by name
+     */
+    200: Array<MetricMonitor>;
+};
+
+export type MetricMonitorsListResponse = MetricMonitorsListResponses[keyof MetricMonitorsListResponses];
+
+export type MetricMonitorsCreateData = {
+    body: MetricMonitorInput;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/metric-monitors';
+};
+
+export type MetricMonitorsCreateErrors = {
+    /**
+     * A field the evaluator could not run
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type MetricMonitorsCreateError = MetricMonitorsCreateErrors[keyof MetricMonitorsCreateErrors];
+
+export type MetricMonitorsCreateResponses = {
+    /**
+     * The monitor, evaluated from the next minute
+     */
+    201: MetricMonitor;
+};
+
+export type MetricMonitorsCreateResponse = MetricMonitorsCreateResponses[keyof MetricMonitorsCreateResponses];
+
+export type MetricMonitorsDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+        /**
+         * Metric monitor ID
+         */
+        monitor_id: string;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/metric-monitors/{monitor_id}';
+};
+
+export type MetricMonitorsDeleteErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type MetricMonitorsDeleteError = MetricMonitorsDeleteErrors[keyof MetricMonitorsDeleteErrors];
+
+export type MetricMonitorsDeleteResponses = {
+    /**
+     * Deleted; its issue stays
+     */
+    204: void;
+};
+
+export type MetricMonitorsDeleteResponse = MetricMonitorsDeleteResponses[keyof MetricMonitorsDeleteResponses];
+
+export type MetricMonitorsGetData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+        /**
+         * Metric monitor ID
+         */
+        monitor_id: string;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/metric-monitors/{monitor_id}';
+};
+
+export type MetricMonitorsGetErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type MetricMonitorsGetError = MetricMonitorsGetErrors[keyof MetricMonitorsGetErrors];
+
+export type MetricMonitorsGetResponses = {
+    /**
+     * The metric monitor
+     */
+    200: MetricMonitor;
+};
+
+export type MetricMonitorsGetResponse = MetricMonitorsGetResponses[keyof MetricMonitorsGetResponses];
+
+export type MetricMonitorsUpdateData = {
+    body: MetricMonitorInput;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+        /**
+         * Metric monitor ID
+         */
+        monitor_id: string;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/metric-monitors/{monitor_id}';
+};
+
+export type MetricMonitorsUpdateErrors = {
+    /**
+     * A field the evaluator could not run
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type MetricMonitorsUpdateError = MetricMonitorsUpdateErrors[keyof MetricMonitorsUpdateErrors];
+
+export type MetricMonitorsUpdateResponses = {
+    /**
+     * The monitor as it now is
+     */
+    200: MetricMonitor;
+};
+
+export type MetricMonitorsUpdateResponse = MetricMonitorsUpdateResponses[keyof MetricMonitorsUpdateResponses];
+
+export type MetricsListData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query?: {
+        /**
+         * Only this window (`24h`, `7d`...); the last 90 days if absent.
+         */
+        period?: string | null;
+        /**
+         * Only the samples sent from this environment.
+         */
+        environment?: string | null;
+    };
+    url: '/api/projects/{project_id}/metrics';
+};
+
+export type MetricsListErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type MetricsListError = MetricsListErrors[keyof MetricsListErrors];
+
+export type MetricsListResponses = {
+    /**
+     * The metrics, by name then type
+     */
+    200: Array<MetricSummary>;
+};
+
+export type MetricsListResponse = MetricsListResponses[keyof MetricsListResponses];
+
+export type MetricsAggregatesData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query: {
+        /**
+         * The metric's name.
+         */
+        name: string;
+        /**
+         * The metric's type.
+         */
+        type: MetricType;
+        /**
+         * The metric's unit, `none` for samples sent without one; any unit if
+         * absent.
+         */
+        unit?: string | null;
+        /**
+         * How the samples are folded, one or more, comma separated: each its
+         * own series on a timeseries, its own value in an aggregates row. `sum`, `per_second` or
+         * `per_minute` for a counter; `min`, `max`, `avg`, `sum`, `count` or the
+         * rates for a gauge; any of those or `p50`...`p99` for a distribution.
+         */
+        aggregate: string;
+        /**
+         * An attribute to split the series by, keeping the values with most
+         * samples: five series in all, one value at least per aggregate, on a
+         * timeseries; fifty rows in the aggregates.
+         */
+        group_by?: string | null;
+        /**
+         * `key:value` attribute filters, space separated, all of which must hold.
+         */
+        query?: string | null;
+        /**
+         * Only this window (`24h`, `7d`...); the last 90 days if absent.
+         */
+        period?: string | null;
+        /**
+         * Only the samples sent from this environment.
+         */
+        environment?: string | null;
+    };
+    url: '/api/projects/{project_id}/metrics/aggregates';
+};
+
+export type MetricsAggregatesErrors = {
+    /**
+     * Unknown type, an aggregate the type has not, or a malformed query
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type MetricsAggregatesError = MetricsAggregatesErrors[keyof MetricsAggregatesErrors];
+
+export type MetricsAggregatesResponses = {
+    /**
+     * The aggregates over the window, per group
+     */
+    200: MetricAggregates;
+};
+
+export type MetricsAggregatesResponse = MetricsAggregatesResponses[keyof MetricsAggregatesResponses];
+
+export type MetricsAttributesData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query: {
+        /**
+         * The metric's name.
+         */
+        name: string;
+        /**
+         * The metric's type.
+         */
+        type: MetricType;
+        /**
+         * The metric's unit, `none` for samples sent without one; any unit if
+         * absent.
+         */
+        unit?: string | null;
+        /**
+         * `key:value` attribute filters, space separated, all of which must hold.
+         */
+        query?: string | null;
+        /**
+         * Only this window (`24h`, `7d`...); the last 90 days if absent.
+         */
+        period?: string | null;
+        /**
+         * Only the samples sent from this environment.
+         */
+        environment?: string | null;
+    };
+    url: '/api/projects/{project_id}/metrics/attributes';
+};
+
+export type MetricsAttributesErrors = {
+    /**
+     * Unknown type or a malformed query
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type MetricsAttributesError = MetricsAttributesErrors[keyof MetricsAttributesErrors];
+
+export type MetricsAttributesResponses = {
+    /**
+     * Attribute keys, sorted
+     */
+    200: Array<string>;
+};
+
+export type MetricsAttributesResponse = MetricsAttributesResponses[keyof MetricsAttributesResponses];
+
+export type MetricsOverviewData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query?: {
+        /**
+         * Only this window (`24h`, `7d`...); the last 90 days if absent.
+         */
+        period?: string | null;
+        /**
+         * Only the samples sent from this environment.
+         */
+        environment?: string | null;
+    };
+    url: '/api/projects/{project_id}/metrics/overview';
+};
+
+export type MetricsOverviewErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type MetricsOverviewError = MetricsOverviewErrors[keyof MetricsOverviewErrors];
+
+export type MetricsOverviewResponses = {
+    /**
+     * The window against the one before, samples per bucket by type and per metric
+     */
+    200: MetricsOverview;
+};
+
+export type MetricsOverviewResponse = MetricsOverviewResponses[keyof MetricsOverviewResponses];
+
+export type MetricsSamplesData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query: {
+        /**
+         * The metric's name.
+         */
+        name: string;
+        /**
+         * The metric's type.
+         */
+        type: MetricType;
+        /**
+         * The metric's unit, `none` for samples sent without one; any unit if
+         * absent.
+         */
+        unit?: string | null;
+        /**
+         * `key:value` attribute filters, space separated, all of which must hold.
+         */
+        query?: string | null;
+        /**
+         * Only this window (`24h`, `7d`...); the last 90 days if absent.
+         */
+        period?: string | null;
+        /**
+         * Only the samples sent from this environment.
+         */
+        environment?: string | null;
+        /**
+         * Page number (1-indexed, default: 1)
+         */
+        page?: number;
+        /**
+         * Items per page (default: 20, max: 100)
+         */
+        per_page?: number;
+        /**
+         * The samples' order: `-timestamp` (newest first, the default),
+         * `timestamp`, `-value` or `value`.
+         */
+        sort?: MetricSampleSort;
+    };
+    url: '/api/projects/{project_id}/metrics/samples';
+};
+
+export type MetricsSamplesErrors = {
+    /**
+     * Unknown type or sort, or a malformed query
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type MetricsSamplesError = MetricsSamplesErrors[keyof MetricsSamplesErrors];
+
+export type MetricsSamplesResponses = {
+    /**
+     * Offset-based paginated response wrapper
+     */
+    200: {
+        items: Array<{
+            /**
+             * The typed attribute map (`{"key":{"value":x,"type":"string"}}`).
+             */
+            attributes: {
+                [key: string]: unknown;
+            };
+            environment: string | null;
+            id: string;
+            metric_type: MetricType;
+            name: string;
+            span_id: string | null;
+            timestamp: string;
+            trace_id: string;
+            unit: string | null;
+            value: number;
+        }>;
+        page: number;
+        per_page: number;
+        total_count: number;
+        total_pages: number;
+    };
+};
+
+export type MetricsSamplesResponse = MetricsSamplesResponses[keyof MetricsSamplesResponses];
+
+export type MetricsTimeseriesData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query: {
+        /**
+         * The metric's name.
+         */
+        name: string;
+        /**
+         * The metric's type.
+         */
+        type: MetricType;
+        /**
+         * The metric's unit, `none` for samples sent without one; any unit if
+         * absent.
+         */
+        unit?: string | null;
+        /**
+         * How the samples are folded, one or more, comma separated: each its
+         * own series on a timeseries, its own value in an aggregates row. `sum`, `per_second` or
+         * `per_minute` for a counter; `min`, `max`, `avg`, `sum`, `count` or the
+         * rates for a gauge; any of those or `p50`...`p99` for a distribution.
+         */
+        aggregate: string;
+        /**
+         * An attribute to split the series by, keeping the values with most
+         * samples: five series in all, one value at least per aggregate, on a
+         * timeseries; fifty rows in the aggregates.
+         */
+        group_by?: string | null;
+        /**
+         * `key:value` attribute filters, space separated, all of which must hold.
+         */
+        query?: string | null;
+        /**
+         * Only this window (`24h`, `7d`...); the last 90 days if absent.
+         */
+        period?: string | null;
+        /**
+         * Only the samples sent from this environment.
+         */
+        environment?: string | null;
+    };
+    url: '/api/projects/{project_id}/metrics/timeseries';
+};
+
+export type MetricsTimeseriesErrors = {
+    /**
+     * Unknown type, an aggregate the type has not, or a malformed query
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type MetricsTimeseriesError = MetricsTimeseriesErrors[keyof MetricsTimeseriesErrors];
+
+export type MetricsTimeseriesResponses = {
+    /**
+     * The aggregate bucket by bucket
+     */
+    200: MetricTimeseries;
+};
+
+export type MetricsTimeseriesResponse = MetricsTimeseriesResponses[keyof MetricsTimeseriesResponses];
+
 export type MonitorsStatsData = {
     body?: never;
     path: {
@@ -10269,6 +11711,44 @@ export type StatsGetSummaryResponses = {
 
 export type StatsGetSummaryResponse = StatsGetSummaryResponses[keyof StatsGetSummaryResponses];
 
+export type TracesSummaryData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+        /**
+         * Trace ID
+         */
+        trace_id: string;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/traces/{trace_id}/summary';
+};
+
+export type TracesSummaryErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type TracesSummaryError = TracesSummaryErrors[keyof TracesSummaryErrors];
+
+export type TracesSummaryResponses = {
+    /**
+     * The trace's counts
+     */
+    200: TraceSummary;
+};
+
+export type TracesSummaryResponse = TracesSummaryResponses[keyof TracesSummaryResponses];
+
 export type TransactionsListData = {
     body?: never;
     path: {
@@ -10464,6 +11944,10 @@ export type TransactionsListQueriesData = {
          * How the queries are ranked.
          */
         sort?: 'time_spent' | 'count' | 'avg' | 'max';
+        /**
+         * Largest first (`desc`, the default) or smallest first (`asc`).
+         */
+        order?: SortOrder;
     };
     url: '/api/projects/{project_id}/transactions/queries';
 };
@@ -10616,6 +12100,10 @@ export type TransactionsGetStatsData = {
          * How the endpoints are ranked.
          */
         sort?: 'time_spent' | 'count' | 'avg' | 'failure_rate';
+        /**
+         * Largest first (`desc`, the default) or smallest first (`asc`).
+         */
+        order?: SortOrder;
         /**
          * Which transactions a read counts: all of them, the web requests a
          * server answers, or the background jobs a worker runs.
@@ -10876,6 +12364,54 @@ export type TransactionsGetResponses = {
 
 export type TransactionsGetResponse = TransactionsGetResponses[keyof TransactionsGetResponses];
 
+export type TransactionsGetPerformanceIssuesData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+        /**
+         * Transaction ID
+         */
+        transaction_id: string;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/transactions/{transaction_id}/performance-issues';
+};
+
+export type TransactionsGetPerformanceIssuesErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * No permission to read performance data
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type TransactionsGetPerformanceIssuesError = TransactionsGetPerformanceIssuesErrors[keyof TransactionsGetPerformanceIssuesErrors];
+
+export type TransactionsGetPerformanceIssuesResponses = {
+    /**
+     * An N+1 query found in a transaction.
+     */
+    200: Array<NPlusOneQuery & {
+        /**
+         * The performance issue it is grouped in, once the digest has created
+         * it.
+         */
+        issue_id: string | null;
+    }>;
+};
+
+export type TransactionsGetPerformanceIssuesResponse = TransactionsGetPerformanceIssuesResponses[keyof TransactionsGetPerformanceIssuesResponses];
+
 export type TransactionsGetSpansData = {
     body?: never;
     path: {
@@ -10961,6 +12497,290 @@ export type TransactionsGetSpansResponses = {
 };
 
 export type TransactionsGetSpansResponse = TransactionsGetSpansResponses[keyof TransactionsGetSpansResponses];
+
+export type UptimeListData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/uptime';
+};
+
+export type UptimeListErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Lacks the uptime permission
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type UptimeListError = UptimeListErrors[keyof UptimeListErrors];
+
+export type UptimeListResponses = {
+    /**
+     * Every uptime monitor of the project
+     */
+    200: Array<UptimeMonitorResponse>;
+};
+
+export type UptimeListResponse = UptimeListResponses[keyof UptimeListResponses];
+
+export type UptimeCreateData = {
+    body: CreateUptimeMonitor;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/uptime';
+};
+
+export type UptimeCreateErrors = {
+    /**
+     * Invalid name, environment or config
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Lacks the uptime permission
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type UptimeCreateError = UptimeCreateErrors[keyof UptimeCreateErrors];
+
+export type UptimeCreateResponses = {
+    /**
+     * Created
+     */
+    201: UptimeMonitorResponse;
+};
+
+export type UptimeCreateResponse = UptimeCreateResponses[keyof UptimeCreateResponses];
+
+export type UptimeDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+        /**
+         * Uptime monitor ID
+         */
+        monitor_id: string;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/uptime/{monitor_id}';
+};
+
+export type UptimeDeleteErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Lacks the uptime permission
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type UptimeDeleteError = UptimeDeleteErrors[keyof UptimeDeleteErrors];
+
+export type UptimeDeleteResponses = {
+    /**
+     * Deleted with its checks; its issues stay
+     */
+    204: void;
+};
+
+export type UptimeDeleteResponse = UptimeDeleteResponses[keyof UptimeDeleteResponses];
+
+export type UptimeGetData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+        /**
+         * Uptime monitor ID
+         */
+        monitor_id: string;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/uptime/{monitor_id}';
+};
+
+export type UptimeGetErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Lacks the uptime permission
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type UptimeGetError = UptimeGetErrors[keyof UptimeGetErrors];
+
+export type UptimeGetResponses = {
+    /**
+     * The monitor
+     */
+    200: UptimeMonitorResponse;
+};
+
+export type UptimeGetResponse = UptimeGetResponses[keyof UptimeGetResponses];
+
+export type UptimeUpdateData = {
+    body: UpdateUptimeMonitor;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+        /**
+         * Uptime monitor ID
+         */
+        monitor_id: string;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/uptime/{monitor_id}';
+};
+
+export type UptimeUpdateErrors = {
+    /**
+     * Invalid name, environment or config
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Lacks the uptime permission
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type UptimeUpdateError = UptimeUpdateErrors[keyof UptimeUpdateErrors];
+
+export type UptimeUpdateResponses = {
+    /**
+     * Updated
+     */
+    200: UptimeMonitorResponse;
+};
+
+export type UptimeUpdateResponse = UptimeUpdateResponses[keyof UptimeUpdateResponses];
+
+export type UptimeListChecksData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+        /**
+         * Uptime monitor ID
+         */
+        monitor_id: string;
+    };
+    query?: {
+        /**
+         * Page number (1-indexed, default: 1)
+         */
+        page?: number;
+        /**
+         * Items per page (default: 50, max: 100)
+         */
+        per_page?: number;
+    };
+    url: '/api/projects/{project_id}/uptime/{monitor_id}/checks';
+};
+
+export type UptimeListChecksErrors = {
+    /**
+     * per_page out of range
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Lacks the uptime permission
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type UptimeListChecksError = UptimeListChecksErrors[keyof UptimeListChecksErrors];
+
+export type UptimeListChecksResponses = {
+    /**
+     * Offset-based paginated response wrapper
+     */
+    200: {
+        items: Array<{
+            created_at: string;
+            duration_ms: number | null;
+            http_status_code: number | null;
+            id: string;
+            scheduled_at: string;
+            status: UptimeCheckStatus;
+            status_reason: string | null;
+            status_reason_type: UptimeCheckReason | null;
+            /**
+             * The trace of the `sentry-trace` header the request carried.
+             */
+            trace_id: string;
+        }>;
+        page: number;
+        per_page: number;
+        total_count: number;
+        total_pages: number;
+    };
+};
+
+export type UptimeListChecksResponse = UptimeListChecksResponses[keyof UptimeListChecksResponses];
 
 export type SavedViewsListData = {
     body?: never;
@@ -12374,8 +14194,13 @@ export type StorageGetProjectsResponses = {
      * Per-project storage breakdown
      */
     200: Array<{
+        cron_checkins_count: number;
         /**
-         * `events_bytes + transactions_bytes + logs_bytes`.
+         * Cron check-ins, estimated from their rows' columns.
+         */
+        crons_bytes: number;
+        /**
+         * `events_bytes + transactions_bytes + logs_bytes + metrics_bytes + uptime_bytes + crons_bytes`.
          */
         estimated_bytes: number;
         /**
@@ -12385,6 +14210,8 @@ export type StorageGetProjectsResponses = {
         events_count: number;
         logs_bytes: number;
         logs_count: number;
+        metrics_bytes: number;
+        metrics_count: number;
         project_id: number;
         project_name: string;
         source_maps_count: number;
@@ -12394,6 +14221,11 @@ export type StorageGetProjectsResponses = {
          */
         transactions_bytes: number;
         transactions_count: number;
+        /**
+         * Uptime checks, estimated from their rows' columns.
+         */
+        uptime_bytes: number;
+        uptime_checks_count: number;
     }>;
 };
 
@@ -12627,6 +14459,43 @@ export type TeamListResponses = {
 
 export type TeamListResponse = TeamListResponses[keyof TeamListResponses];
 
+export type TeamCreateUserData = {
+    body: CreateTeamUser;
+    path?: never;
+    query?: never;
+    url: '/api/team';
+};
+
+export type TeamCreateUserErrors = {
+    /**
+     * Invalid email or role, or SSO is not configured
+     */
+    400: ErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Email already a user or pending invite, or subject already linked
+     */
+    409: ErrorResponse;
+};
+
+export type TeamCreateUserError = TeamCreateUserErrors[keyof TeamCreateUserErrors];
+
+export type TeamCreateUserResponses = {
+    /**
+     * Account created
+     */
+    201: TeamMemberResponse;
+};
+
+export type TeamCreateUserResponse = TeamCreateUserResponses[keyof TeamCreateUserResponses];
+
 export type TeamDeleteUserData = {
     body?: never;
     path: {
@@ -12715,6 +14584,44 @@ export type TeamUpdateRoleResponses = {
 
 export type TeamUpdateRoleResponse = TeamUpdateRoleResponses[keyof TeamUpdateRoleResponses];
 
+export type TeamResetTwoFactorData = {
+    body?: never;
+    path: {
+        /**
+         * User ID
+         */
+        user_id: number;
+    };
+    query?: never;
+    url: '/api/team/{user_id}/two-factor';
+};
+
+export type TeamResetTwoFactorErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden, or the caller's own account
+     */
+    403: ErrorResponse;
+    /**
+     * User not found, or two-factor sign-in was off
+     */
+    404: ErrorResponse;
+};
+
+export type TeamResetTwoFactorError = TeamResetTwoFactorErrors[keyof TeamResetTwoFactorErrors];
+
+export type TeamResetTwoFactorResponses = {
+    /**
+     * Two-factor sign-in is off for the user
+     */
+    204: void;
+};
+
+export type TeamResetTwoFactorResponse = TeamResetTwoFactorResponses[keyof TeamResetTwoFactorResponses];
+
 export type TelemetryPreviewData = {
     body?: never;
     path?: never;
@@ -12782,7 +14689,7 @@ export type TokensCreateData = {
 
 export type TokensCreateErrors = {
     /**
-     * An expiry that is not in the future
+     * An expiry that is not in the future or later than the creating token's, a permission its resource does not support, or a token too far down a chain to create more
      */
     400: ErrorResponse;
     /**
@@ -12790,7 +14697,7 @@ export type TokensCreateErrors = {
      */
     401: ErrorResponse;
     /**
-     * Called with a token, missing api-tokens:create, or a permission the caller lacks
+     * Missing api-tokens:create, or a permission or project the caller lacks
      */
     403: ErrorResponse;
 };
@@ -12930,7 +14837,7 @@ export type UsersSetAssignmentsData = {
 
 export type UsersSetAssignmentsErrors = {
     /**
-     * Unknown role, or personal permissions with no project
+     * Unknown role, personal permissions with no project, or one its resource does not support
      */
     400: ErrorResponse;
     /**
@@ -13230,9 +15137,42 @@ export type AuthLoginResponses = {
      * Logged in
      */
     200: AuthResponse;
+    /**
+     * Password accepted; the account has two-factor sign-in on, so `POST /auth/login/two-factor` completes it
+     */
+    202: TwoFactorChallengeResponse;
 };
 
 export type AuthLoginResponse = AuthLoginResponses[keyof AuthLoginResponses];
+
+export type AuthCompleteTwoFactorLoginData = {
+    body: TwoFactorCodeRequest;
+    path?: never;
+    query?: never;
+    url: '/auth/login/two-factor';
+};
+
+export type AuthCompleteTwoFactorLoginErrors = {
+    /**
+     * Wrong, reused or expired code, or no sign-in is waiting for one
+     */
+    401: ErrorResponse;
+    /**
+     * Five wrong codes for this account in the last fifteen minutes; `Retry-After` says when to try again
+     */
+    429: ErrorResponse;
+};
+
+export type AuthCompleteTwoFactorLoginError = AuthCompleteTwoFactorLoginErrors[keyof AuthCompleteTwoFactorLoginErrors];
+
+export type AuthCompleteTwoFactorLoginResponses = {
+    /**
+     * Logged in
+     */
+    200: AuthResponse;
+};
+
+export type AuthCompleteTwoFactorLoginResponse = AuthCompleteTwoFactorLoginResponses[keyof AuthCompleteTwoFactorLoginResponses];
 
 export type AuthLogoutData = {
     body?: never;
@@ -13333,6 +15273,179 @@ export type AuthChangePasswordResponses = {
 
 export type AuthChangePasswordResponse = AuthChangePasswordResponses[keyof AuthChangePasswordResponses];
 
+export type AuthGetTwoFactorData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/auth/me/two-factor';
+};
+
+export type AuthGetTwoFactorErrors = {
+    /**
+     * Not authenticated
+     */
+    401: ErrorResponse;
+};
+
+export type AuthGetTwoFactorError = AuthGetTwoFactorErrors[keyof AuthGetTwoFactorErrors];
+
+export type AuthGetTwoFactorResponses = {
+    /**
+     * Two-factor state of the current user
+     */
+    200: TwoFactorStatusResponse;
+};
+
+export type AuthGetTwoFactorResponse = AuthGetTwoFactorResponses[keyof AuthGetTwoFactorResponses];
+
+export type AuthDisableTwoFactorData = {
+    body: ConfirmPasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/auth/me/two-factor/disable';
+};
+
+export type AuthDisableTwoFactorErrors = {
+    /**
+     * Wrong password
+     */
+    400: ErrorResponse;
+    /**
+     * Not authenticated
+     */
+    401: ErrorResponse;
+    /**
+     * Two-factor sign-in was already off
+     */
+    404: ErrorResponse;
+    /**
+     * Too many password attempts for this account; `Retry-After` says when to try again
+     */
+    429: ErrorResponse;
+};
+
+export type AuthDisableTwoFactorError = AuthDisableTwoFactorErrors[keyof AuthDisableTwoFactorErrors];
+
+export type AuthDisableTwoFactorResponses = {
+    /**
+     * Two-factor sign-in is off
+     */
+    204: void;
+};
+
+export type AuthDisableTwoFactorResponse = AuthDisableTwoFactorResponses[keyof AuthDisableTwoFactorResponses];
+
+export type AuthEnableTwoFactorData = {
+    body: TwoFactorEnableRequest;
+    path?: never;
+    query?: never;
+    url: '/auth/me/two-factor/enable';
+};
+
+export type AuthEnableTwoFactorErrors = {
+    /**
+     * Wrong code
+     */
+    400: ErrorResponse;
+    /**
+     * Not authenticated
+     */
+    401: ErrorResponse;
+    /**
+     * No setup is in progress in this session
+     */
+    404: ErrorResponse;
+    /**
+     * Two-factor sign-in is already on
+     */
+    409: ErrorResponse;
+};
+
+export type AuthEnableTwoFactorError = AuthEnableTwoFactorErrors[keyof AuthEnableTwoFactorErrors];
+
+export type AuthEnableTwoFactorResponses = {
+    /**
+     * Two-factor sign-in is on and every other session ended; the recovery codes are shown this once
+     */
+    200: RecoveryCodesResponse;
+};
+
+export type AuthEnableTwoFactorResponse = AuthEnableTwoFactorResponses[keyof AuthEnableTwoFactorResponses];
+
+export type AuthRegenerateRecoveryCodesData = {
+    body: ConfirmPasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/auth/me/two-factor/recovery-codes';
+};
+
+export type AuthRegenerateRecoveryCodesErrors = {
+    /**
+     * Wrong password
+     */
+    400: ErrorResponse;
+    /**
+     * Not authenticated
+     */
+    401: ErrorResponse;
+    /**
+     * Two-factor sign-in is off
+     */
+    404: ErrorResponse;
+    /**
+     * Too many password attempts for this account; `Retry-After` says when to try again
+     */
+    429: ErrorResponse;
+};
+
+export type AuthRegenerateRecoveryCodesError = AuthRegenerateRecoveryCodesErrors[keyof AuthRegenerateRecoveryCodesErrors];
+
+export type AuthRegenerateRecoveryCodesResponses = {
+    /**
+     * New recovery codes; the old ones stop working
+     */
+    200: RecoveryCodesResponse;
+};
+
+export type AuthRegenerateRecoveryCodesResponse = AuthRegenerateRecoveryCodesResponses[keyof AuthRegenerateRecoveryCodesResponses];
+
+export type AuthSetupTwoFactorData = {
+    body: ConfirmPasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/auth/me/two-factor/setup';
+};
+
+export type AuthSetupTwoFactorErrors = {
+    /**
+     * Wrong password
+     */
+    400: ErrorResponse;
+    /**
+     * Not authenticated
+     */
+    401: ErrorResponse;
+    /**
+     * Two-factor sign-in is already on
+     */
+    409: ErrorResponse;
+    /**
+     * Too many password attempts for this account; `Retry-After` says when to try again
+     */
+    429: ErrorResponse;
+};
+
+export type AuthSetupTwoFactorError = AuthSetupTwoFactorErrors[keyof AuthSetupTwoFactorErrors];
+
+export type AuthSetupTwoFactorResponses = {
+    /**
+     * A new secret, not active until a code confirms it
+     */
+    200: TwoFactorSetupResponse;
+};
+
+export type AuthSetupTwoFactorResponse = AuthSetupTwoFactorResponses[keyof AuthSetupTwoFactorResponses];
+
 export type AuthSsoCallbackData = {
     body?: never;
     path?: never;
@@ -13370,6 +15483,10 @@ export type AuthSsoCallbackResponses = {
      * SSO login completed
      */
     200: AuthResponse;
+    /**
+     * The account has two-factor sign-in on, so `POST /auth/login/two-factor` completes it
+     */
+    202: TwoFactorChallengeResponse;
 };
 
 export type AuthSsoCallbackResponse = AuthSsoCallbackResponses[keyof AuthSsoCallbackResponses];
@@ -13424,7 +15541,7 @@ export type AuthConfirmSsoLinkData = {
 
 export type AuthConfirmSsoLinkErrors = {
     /**
-     * Wrong password
+     * Wrong password or code
      */
     401: ErrorResponse;
     /**
@@ -13435,6 +15552,10 @@ export type AuthConfirmSsoLinkErrors = {
      * The identity belongs to another account
      */
     409: ErrorResponse;
+    /**
+     * Five wrong codes for this account in the last fifteen minutes; `Retry-After` says when to try again
+     */
+    429: ErrorResponse;
 };
 
 export type AuthConfirmSsoLinkError = AuthConfirmSsoLinkErrors[keyof AuthConfirmSsoLinkErrors];
@@ -13444,6 +15565,10 @@ export type AuthConfirmSsoLinkResponses = {
      * Identity linked and signed in
      */
     200: AuthResponse;
+    /**
+     * Password accepted; the account has two-factor sign-in on, so send it again with `code`. Nothing is linked yet
+     */
+    202: TwoFactorChallengeResponse;
 };
 
 export type AuthConfirmSsoLinkResponse = AuthConfirmSsoLinkResponses[keyof AuthConfirmSsoLinkResponses];

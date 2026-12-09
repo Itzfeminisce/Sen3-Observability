@@ -89,7 +89,7 @@ macro_rules! catalog {
 catalog! {
     // Instance: the workspace (projects, people, access)
     Projects = "projects", "workspace", Instance, [C];
-    Users = "users", "workspace", Instance, [R, U, D];
+    Users = "users", "workspace", Instance, [R, C, U, D];
     Invitations = "invitations", "workspace", Instance, [R, C, D];
     Roles = "roles", "workspace", Instance, [R, C, U, D];
     ApiTokens = "api-tokens", "workspace", Instance, [R, C, D];
@@ -104,6 +104,7 @@ catalog! {
     Issues = "issues", "issues", Project, [R, U, D];
     Performance = "performance", "monitoring", Project, [R];
     Logs = "logs", "monitoring", Project, [R];
+    Metrics = "metrics", "monitoring", Project, [R];
     Sessions = "sessions", "monitoring", Project, [R];
     // Project: releases
     Releases = "releases", "releases", Project, [R, C, U, D];
@@ -111,6 +112,7 @@ catalog! {
     // Project: alerting
     AlertRules = "alert-rules", "alerts", Project, [R, C, U, D];
     Monitors = "monitors", "alerts", Project, [R, C, U, D];
+    Uptime = "uptime", "alerts", Project, [R, C, U, D];
     // Project: the project itself. Seeing it needs no permission of its own:
     // any permission on the project implies it.
     Project = "project", "project", Project, [U, D];

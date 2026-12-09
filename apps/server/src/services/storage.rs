@@ -13,9 +13,9 @@ use crate::db::DbPool;
 use crate::error::{AppError, AppResult};
 use crate::models::storage::validate_retention;
 use crate::models::{
-    CleanupCounts, CleanupFilter, CleanupKind, CleanupState, CleanupStatus, KindAge, ProjectAge,
-    ProjectStorage, RetentionSettings, SourceMapGcResult, SourceMapStorage, StorageAge,
-    StorageSummary, AGE_BUCKET_DAYS,
+    AGE_BUCKET_DAYS, CleanupCounts, CleanupFilter, CleanupKind, CleanupState, CleanupStatus,
+    KindAge, ProjectAge, ProjectStorage, RetentionSettings, SourceMapGcResult, SourceMapStorage,
+    StorageAge, StorageSummary,
 };
 use crate::services::sourcemap_store::SourceMapStore;
 
@@ -70,7 +70,7 @@ const SIZE_SAMPLE_ROWS: i64 = 200;
 /// order, which yields whichever rows a plan reaches first.
 /// `length(CAST(.. AS TEXT))` is the character length, the same measure on
 /// both backends; a compressed payload counts its bytes (`length` of a blob).
-/// Logs are stored one way and keep their newest rows.
+/// Logs and metrics are stored one way and keep their newest rows.
 macro_rules! payload_sample {
     ($from:literal) => {
         concat!(
@@ -88,20 +88,52 @@ const SPANS_SAMPLE: &str = payload_sample!("spans WHERE project_id = $1 ORDER BY
 const LOGS_SAMPLE: &str = "SELECT COALESCE(SUM(COALESCE(length(CAST(body AS TEXT)), 0) \
      + COALESCE(length(CAST(attributes AS TEXT)), 0)), 0), COUNT(*) \
      FROM (SELECT body, attributes FROM logs WHERE project_id = $1 ORDER BY ingested_at DESC LIMIT $2) AS sample";
+const METRICS_SAMPLE: &str = "SELECT COALESCE(SUM(length(name) \
+     + COALESCE(length(CAST(attributes AS TEXT)), 0)), 0), COUNT(*) \
+     FROM (SELECT name, attributes FROM trace_metrics WHERE project_id = $1 ORDER BY ingested_at DESC LIMIT $2) AS sample";
+/// Uptime checks hold no payload: a row is its text columns plus about 80
+/// bytes of ids, timestamps and numbers. Newest rows, like logs.
+const UPTIME_SAMPLE: &str = "SELECT COALESCE(SUM(80 + length(status) + length(trace_id) \
+     + COALESCE(length(status_reason_type), 0) + COALESCE(length(status_reason), 0)), 0), COUNT(*) \
+     FROM (SELECT status, trace_id, status_reason_type, status_reason FROM uptime_checks \
+     WHERE project_id = $1 ORDER BY created_at DESC LIMIT $2) AS sample";
+/// Cron check-ins hold no payload either: their status and trace plus about
+/// 120 bytes of ids, timestamps and numbers. Newest rows.
+const CRONS_SAMPLE: &str = "SELECT COALESCE(SUM(120 + length(status) \
+     + COALESCE(length(trace_id), 0)), 0), COUNT(*) \
+     FROM (SELECT status, trace_id FROM monitor_checkins \
+     WHERE project_id = $1 ORDER BY date_added DESC LIMIT $2) AS sample";
 
 /// One table's rows per project newer than each of the six age cuts (`$1`
 /// to `$6`), its total and its oldest ingest time.
 macro_rules! age_sql {
     ($table:literal) => {
+        age_sql!($table, "ingested_at")
+    };
+    ($table:literal, $at:literal) => {
         concat!(
             "SELECT project_id, ",
-            "SUM(CASE WHEN ingested_at >= $1 THEN 1 ELSE 0 END), ",
-            "SUM(CASE WHEN ingested_at >= $2 THEN 1 ELSE 0 END), ",
-            "SUM(CASE WHEN ingested_at >= $3 THEN 1 ELSE 0 END), ",
-            "SUM(CASE WHEN ingested_at >= $4 THEN 1 ELSE 0 END), ",
-            "SUM(CASE WHEN ingested_at >= $5 THEN 1 ELSE 0 END), ",
-            "SUM(CASE WHEN ingested_at >= $6 THEN 1 ELSE 0 END), ",
-            "COUNT(*), MIN(ingested_at) FROM ",
+            "SUM(CASE WHEN ",
+            $at,
+            " >= $1 THEN 1 ELSE 0 END), ",
+            "SUM(CASE WHEN ",
+            $at,
+            " >= $2 THEN 1 ELSE 0 END), ",
+            "SUM(CASE WHEN ",
+            $at,
+            " >= $3 THEN 1 ELSE 0 END), ",
+            "SUM(CASE WHEN ",
+            $at,
+            " >= $4 THEN 1 ELSE 0 END), ",
+            "SUM(CASE WHEN ",
+            $at,
+            " >= $5 THEN 1 ELSE 0 END), ",
+            "SUM(CASE WHEN ",
+            $at,
+            " >= $6 THEN 1 ELSE 0 END), ",
+            "COUNT(*), MIN(",
+            $at,
+            ") FROM ",
             $table,
             " GROUP BY project_id"
         )
@@ -271,15 +303,13 @@ impl CleanupJob {
                         if tokio::time::timeout(REFRESH_WAIT, self.reading.lock())
                             .await
                             .is_ok()
-                        {
-                            if let Some((_, fresh)) = self
+                            && let Some((_, fresh)) = self
                                 .snapshot
                                 .lock()
                                 .unwrap_or_else(PoisonError::into_inner)
                                 .clone()
-                            {
-                                return Ok(fresh);
-                            }
+                        {
+                            return Ok(fresh);
                         }
                         return Ok(snapshot);
                     };
@@ -325,10 +355,9 @@ impl CleanupJob {
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
                 .as_ref()
+                && !cleaned_since(*read_at, &lock(&status))
             {
-                if !cleaned_since(*read_at, &lock(&status)) {
-                    return Ok(Arc::clone(snapshot));
-                }
+                return Ok(Arc::clone(snapshot));
             }
             let read_at = Utc::now();
             let snapshot = Arc::new(StorageService::snapshot(&pool).await?);
@@ -1011,6 +1040,84 @@ impl StorageService {
                 }
             }
 
+            if filter.include_metrics {
+                loop {
+                    let metrics = sqlx::query(
+                        "DELETE FROM trace_metrics WHERE id IN ( \
+                             SELECT id FROM trace_metrics \
+                             WHERE project_id = $1 AND ingested_at < $2 LIMIT $3)",
+                    )
+                    .bind(project_id)
+                    .bind(cutoff)
+                    .bind(batch_size)
+                    .execute(pool)
+                    .await?
+                    .rows_affected() as i64;
+                    if metrics == 0 {
+                        break;
+                    }
+                    counts.metrics += metrics;
+                    on_batch(counts);
+                    crate::db::maintenance::yield_to_writers().await;
+                }
+            }
+
+            if filter.include_uptime {
+                loop {
+                    let checks = sqlx::query(
+                        "DELETE FROM uptime_checks WHERE id IN ( \
+                             SELECT id FROM uptime_checks \
+                             WHERE project_id = $1 AND created_at < $2 LIMIT $3)",
+                    )
+                    .bind(project_id)
+                    .bind(cutoff)
+                    .bind(batch_size)
+                    .execute(pool)
+                    .await?
+                    .rows_affected() as i64;
+                    if checks == 0 {
+                        break;
+                    }
+                    counts.uptime_checks += checks;
+                    on_batch(counts);
+                    crate::db::maintenance::yield_to_writers().await;
+                }
+            }
+
+            // A run still in progress stays: its result would have nothing
+            // to update. The timeout sweep ends it first. So do the newest
+            // 720 of each environment (`MAX_THRESHOLD`), the most a failure
+            // threshold counts: without them a failing job never opens its
+            // issue. The probe stops at the 720th newer row, through the
+            // `(monitor_environment_id, date_added)` index, instead of
+            // counting them all.
+            if filter.include_crons {
+                loop {
+                    let checkins = sqlx::query(
+                        "DELETE FROM monitor_checkins WHERE id IN ( \
+                             SELECT id FROM monitor_checkins c \
+                             WHERE c.project_id = $1 AND c.date_added < $2 \
+                             AND c.status <> 'in_progress' \
+                             AND EXISTS (SELECT 1 FROM monitor_checkins n \
+                                  WHERE n.monitor_environment_id = c.monitor_environment_id \
+                                  AND n.date_added > c.date_added \
+                                  ORDER BY n.date_added LIMIT 1 OFFSET 719) LIMIT $3)",
+                    )
+                    .bind(project_id)
+                    .bind(cutoff)
+                    .bind(batch_size)
+                    .execute(pool)
+                    .await?
+                    .rows_affected() as i64;
+                    if checkins == 0 {
+                        break;
+                    }
+                    counts.cron_checkins += checkins;
+                    on_batch(counts);
+                    crate::db::maintenance::yield_to_writers().await;
+                }
+            }
+
             // Events (and the issue bookkeeping they drive) only when in scope:
             // a transaction- or log-only purge leaves error history, its issues
             // and the denormalized counters untouched.
@@ -1198,7 +1305,14 @@ impl StorageService {
         project_id: Option<i32>,
         filter: CleanupFilter,
     ) -> AppResult<CleanupCounts> {
-        let (events, issues_removed, logs): (i64, i64, i64) = sqlx::query_as(
+        let (events, issues_removed, logs, metrics, uptime_checks, cron_checkins): (
+            i64,
+            i64,
+            i64,
+            i64,
+            i64,
+            i64,
+        ) = sqlx::query_as(
             r#"
             SELECT
                 (SELECT COUNT(*) FROM events e
@@ -1212,7 +1326,20 @@ impl StorageService {
                       )),
                 (SELECT COUNT(*) FROM logs l
                     WHERE l.ingested_at < $7
-                      AND l.project_id IN (SELECT id FROM projects WHERE $8 IS NULL OR id = $9))
+                      AND l.project_id IN (SELECT id FROM projects WHERE $8 IS NULL OR id = $9)),
+                (SELECT COUNT(*) FROM trace_metrics m
+                    WHERE m.ingested_at < $10
+                      AND m.project_id IN (SELECT id FROM projects WHERE $11 IS NULL OR id = $12)),
+                (SELECT COUNT(*) FROM uptime_checks u
+                    WHERE u.created_at < $13
+                      AND u.project_id IN (SELECT id FROM projects WHERE $14 IS NULL OR id = $15)),
+                (SELECT COUNT(*) FROM monitor_checkins c
+                    WHERE c.date_added < $16 AND c.status <> 'in_progress'
+                      AND EXISTS (SELECT 1 FROM monitor_checkins n
+                           WHERE n.monitor_environment_id = c.monitor_environment_id
+                           AND n.date_added > c.date_added
+                           ORDER BY n.date_added LIMIT 1 OFFSET 719)
+                      AND c.project_id IN (SELECT id FROM projects WHERE $17 IS NULL OR id = $18))
             "#,
         )
         .bind(cutoff)
@@ -1221,6 +1348,15 @@ impl StorageService {
         .bind(project_id)
         .bind(project_id)
         .bind(cutoff)
+        .bind(cutoff)
+        .bind(project_id)
+        .bind(project_id)
+        .bind(cutoff)
+        .bind(project_id)
+        .bind(project_id)
+        .bind(cutoff)
+        .bind(project_id)
+        .bind(project_id)
         .bind(cutoff)
         .bind(project_id)
         .bind(project_id)
@@ -1265,6 +1401,7 @@ impl StorageService {
             transactions,
             spans,
             logs: if filter.include_logs { logs } else { 0 },
+            metrics: if filter.include_metrics { metrics } else { 0 },
             issues_removed: if filter.include_events {
                 issues_removed
             } else {
@@ -1272,6 +1409,16 @@ impl StorageService {
             },
             source_maps: 0,
             plugin_rows: 0,
+            uptime_checks: if filter.include_uptime {
+                uptime_checks
+            } else {
+                0
+            },
+            cron_checkins: if filter.include_crons {
+                cron_checkins
+            } else {
+                0
+            },
         })
     }
 
@@ -1290,6 +1437,9 @@ impl StorageService {
             transactions_count: sum(|p| p.transactions_count),
             spans_count: sum(|p| p.spans_count),
             logs_count: sum(|p| p.logs_count),
+            metrics_count: sum(|p| p.metrics_count),
+            uptime_checks_count: sum(|p| p.uptime_checks_count),
+            cron_checkins_count: sum(|p| p.cron_checkins_count),
             source_maps: Self::source_map_storage(pool).await?,
         };
         Ok(StorageSnapshot {
@@ -1356,6 +1506,9 @@ impl StorageService {
             let events_count = total(|a| &a.events);
             let transactions_count = total(|a| &a.transactions);
             let logs_count = total(|a| &a.logs);
+            let metrics_count = total(|a| &a.metrics);
+            let uptime_checks_count = total(|a| &a.uptime);
+            let cron_checkins_count = total(|a| &a.crons);
             let spans_count = standalone_spans
                 + Self::estimate_transaction_spans(
                     pool,
@@ -1377,6 +1530,12 @@ impl StorageService {
                     + Self::estimate_bytes(pool, SPANS_SAMPLE, project_id, spans_count).await?;
             let logs_bytes =
                 Self::estimate_bytes(pool, LOGS_SAMPLE, project_id, logs_count).await?;
+            let metrics_bytes =
+                Self::estimate_bytes(pool, METRICS_SAMPLE, project_id, metrics_count).await?;
+            let uptime_bytes =
+                Self::estimate_bytes(pool, UPTIME_SAMPLE, project_id, uptime_checks_count).await?;
+            let crons_bytes =
+                Self::estimate_bytes(pool, CRONS_SAMPLE, project_id, cron_checkins_count).await?;
             breakdown.push(ProjectStorage {
                 project_id,
                 project_name,
@@ -1384,11 +1543,22 @@ impl StorageService {
                 transactions_count,
                 spans_count,
                 logs_count,
+                metrics_count,
+                uptime_checks_count,
+                cron_checkins_count,
                 source_maps_count,
-                estimated_bytes: events_bytes + transactions_bytes + logs_bytes,
+                estimated_bytes: events_bytes
+                    + transactions_bytes
+                    + logs_bytes
+                    + metrics_bytes
+                    + uptime_bytes
+                    + crons_bytes,
                 events_bytes,
                 transactions_bytes,
                 logs_bytes,
+                metrics_bytes,
+                uptime_bytes,
+                crons_bytes,
             });
         }
         Ok(breakdown)
@@ -1462,12 +1632,21 @@ impl StorageService {
                 events: empty_age(),
                 transactions: empty_age(),
                 logs: empty_age(),
+                metrics: empty_age(),
+                uptime: empty_age(),
+                crons: empty_age(),
             })
             .collect();
         for (table, sql) in [
             ("events", age_sql!("events")),
             ("transactions", age_sql!("transactions")),
             ("logs", age_sql!("logs")),
+            ("trace_metrics", age_sql!("trace_metrics")),
+            ("uptime_checks", age_sql!("uptime_checks", "created_at")),
+            (
+                "monitor_checkins",
+                age_sql!("monitor_checkins", "date_added"),
+            ),
         ] {
             // (project, newer than each cut, total, oldest)
             type AgeRow = (
@@ -1501,7 +1680,10 @@ impl StorageService {
                 match table {
                     "events" => row.events = age,
                     "transactions" => row.transactions = age,
-                    _ => row.logs = age,
+                    "logs" => row.logs = age,
+                    "trace_metrics" => row.metrics = age,
+                    "uptime_checks" => row.uptime = age,
+                    _ => row.crons = age,
                 }
             }
         }

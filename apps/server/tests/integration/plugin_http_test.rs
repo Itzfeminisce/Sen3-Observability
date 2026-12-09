@@ -6,7 +6,7 @@ use actix_web::http::StatusCode;
 use actix_web::test;
 use rustrak::plugins::host::Source;
 
-use crate::common::{self, plugins::hello_rtp, TestDb};
+use crate::common::{self, TestDb, plugins::hello_rtp};
 
 async fn body(resp: actix_web::dev::ServiceResponse) -> String {
     String::from_utf8(test::read_body(resp).await.to_vec()).unwrap()
@@ -242,8 +242,9 @@ async fn what_the_code_declares_cannot_be_written_in_the_manifest() {
             "\n[[routes]]\nmethod = \"GET\"\npath = \"/count\"\nauth = \"public\"\nscope = \"project\"\n",
             "a route made public",
         ),
-        ("\n[capabilities]\nsql = false\n", "the database hidden"),
+        ("\nsql = false\n", "the database hidden"),
     ] {
+        // Appended to the manifest's last table: hello's [capabilities].
         let rtp = common::plugins::hello_rtp_with(|m| format!("{m}{edit}"));
         let Err(err) = state.plugins.install(&db.pool, rtp, Source::Upload).await else {
             panic!("{why} should be refused");
@@ -297,4 +298,32 @@ async fn calls_are_counted_by_registry_id_or_as_upload() {
         assert_eq!(resp.status(), StatusCode::NO_CONTENT);
         assert!(calls(key) > before, "{key} was not counted");
     }
+}
+
+/// A component that declares an event but cannot take one (no `on-events`
+/// export) would install, then fail every delivery: refused instead.
+#[actix_web::test]
+async fn a_package_declaring_events_without_taking_them_is_refused() {
+    let db = TestDb::new().await;
+    let state = common::state(&db.pool, common::config()).await;
+    // hello with its export renamed: it still declares its events.
+    let mut wasm = common::plugins::hello_wasm().to_vec();
+    let mut at = 0;
+    while let Some(i) = wasm[at..].windows(9).position(|w| w == b"on-events") {
+        wasm[at + i + 8] = b'z';
+        at += i + 9;
+    }
+    assert!(at > 0);
+    let files: Vec<_> = common::plugins::files_of(&common::plugins::hello_rtp())
+        .into_iter()
+        .map(|(path, bytes)| match path.as_str() {
+            "server.wasm" => (path, wasm.clone()),
+            _ => (path, bytes),
+        })
+        .collect();
+    let rtp = common::plugins::zip_with_manifest(&files);
+    let Err(err) = state.plugins.install(&db.pool, rtp, Source::Upload).await else {
+        panic!("should be refused");
+    };
+    assert!(err.to_string().contains("on-events"), "{err}");
 }

@@ -12,6 +12,7 @@ import {
   IssuesIcon,
   interactiveTransition,
   LogsIcon,
+  MetricsIcon,
   PerformanceIcon,
   ReleasesIcon,
   SettingSection,
@@ -20,7 +21,6 @@ import {
 } from '@rustrak/ui';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useTranslations } from 'use-intl';
 import { projectMutations } from '@/features/project/api/mutations';
 import {
   keepsProduct,
@@ -28,6 +28,7 @@ import {
   orderedProducts,
   PRODUCTS,
 } from '@/features/project/model/products';
+import { useTranslations } from '@/shared/i18n/use-translations';
 import { useToastFailure } from '@/shared/ui/hooks/use-toast-failure';
 
 const ICONS: Record<Product, IconComponent> = {
@@ -36,6 +37,7 @@ const ICONS: Record<Product, IconComponent> = {
   releases: ReleasesIcon,
   performance: PerformanceIcon,
   logs: LogsIcon,
+  metrics: MetricsIcon,
   crons: CronsIcon,
   agents: AgentsIcon,
 };

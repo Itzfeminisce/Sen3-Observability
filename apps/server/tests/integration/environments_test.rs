@@ -2,7 +2,7 @@
 //! (`ProjectGroupIndexEndpoint`): the issues seen in it (`GroupEnvironment`),
 //! with that environment's numbers (`group.py`, `__seen_stats_impl`).
 
-use crate::common::{null_sourcemap_provider, process_error_event, TestDb};
+use crate::common::{TestDb, null_sourcemap_provider, process_error_event};
 use actix_web::test;
 use chrono::{DateTime, Duration, Utc};
 use rustrak::config::RateLimitConfig;
@@ -10,7 +10,7 @@ use rustrak::db::DbPool;
 use rustrak::ingest::EventMetadata;
 use rustrak::models::{CreateAuthToken, CreateProject};
 use rustrak::services::{AuthTokenService, EventService, ProjectService};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use uuid::Uuid;
 
 /// Digests an error event of type `exc_type` at `at` by `user`, in
@@ -326,6 +326,7 @@ async fn a_releases_new_issues_in_an_environment_outlive_its_events() {
     // Created by CI, so 1.0 keeps its row once its events are gone.
     rustrak::services::ReleaseService::create(
         &db.pool,
+        &Default::default(),
         project_id,
         rustrak::models::CreateRelease {
             version: "1.0".to_string(),

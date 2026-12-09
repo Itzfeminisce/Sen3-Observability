@@ -1,5 +1,29 @@
 # @rustrak/server
 
+## 0.38.2
+
+### Patch Changes
+
+- [`8bba74f`](https://github.com/rustrak/rustrak/commit/8bba74ff3aef848b188ecedb6d8a05a2be0e5714) Thanks [@AbianS](https://github.com/AbianS)! - Admins can create SSO accounts before the first sign-in, from Settings > Members, `POST /api/team` or the MCP `create_team_member` tool. Linux and Android NDK native events are symbolicated with ELF debug files (@5aaee9). The dashboard draws ANSI colours in logs, issue titles and exceptions (@Goldloli), adds a Korean locale (@everyt) and keeps the selected time window across pages. Plugins can subscribe to issue, release and monitor events. Also includes SSO account linking fixes and serde_json 1.0.157 for RUSTSEC-2026-0649.
+
+## 0.38.1
+
+### Patch Changes
+
+- [`1e7aa0b`](https://github.com/rustrak/rustrak/commit/1e7aa0beb2dcb4fd9b14897847a391a487b50a9b) Thanks [@AbianS](https://github.com/AbianS)! - Forward a project's incoming events to a Sentry DSN, so Sentry keeps receiving them while you try Rustrak. Filter the projects list by platform and by recent activity. The Docker image now has a `HEALTHCHECK`, run by the new `rustrak healthcheck` subcommand. Built with Rust 1.100 and edition 2024.
+
+## 0.38.0
+
+### Minor Changes
+
+- [`d617bd4`](https://github.com/rustrak/rustrak/commit/d617bd43e85795ec23d951ecf01fae6ea6b96946) Thanks [@AbianS](https://github.com/AbianS)! - Two-factor sign-in with an authenticator app, asked on password, SSO and SSO linking, with recovery codes, admin reset, security emails and `OIDC_TRUST_PROVIDER_MFA` (@nasrulgunawan). Application metrics from Sentry `trace_metric` items, with metric pages, metric monitors, an API, MCP tools and a `metrics` permission. N+1 query detection that raises performance issues, tuned with `RUSTRAK_N_PLUS_ONE_*` variables (@Florian95). Uptime assertions on status code, headers and JSON body, in Sentry's format. Alert rules filter by issue type. Artifact bundles are assembled on disk one chunk at a time instead of in memory (@DanMeon).
+
+## 0.37.0
+
+### Minor Changes
+
+- [`283cbfa`](https://github.com/rustrak/rustrak/commit/283cbfae2ff143ecceac3f059dab696974c50577) Thanks [@AbianS](https://github.com/AbianS)! - Uptime monitoring: Rustrak requests a URL on an interval, opens an issue after consecutive failures and resolves it on recovery, with dashboard pages, MCP tools and an `uptime` RBAC resource. Uptime checks and cron check-ins are their own storage kinds, and cron check-ins no longer have a fixed 90-day purge. Plugins gain scheduled tasks, background jobs and outbound HTTP to declared hosts. An API token can create narrower tokens, revoked with it. Unsupported permission pairs return a 400 naming the pair. Performance, queries and agent traces sort both ways (@Florian95). Streamed query spans keep their transaction, and an endpoint's totals sum every run (@simpros).
+
 ## 0.36.1
 
 ### Patch Changes

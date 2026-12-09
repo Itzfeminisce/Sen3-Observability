@@ -12,15 +12,16 @@ use sqlx::types::Json;
 use uuid::Uuid;
 
 use crate::db::dialect::epoch;
-use crate::db::{begin_write, Db, DbPool};
+use crate::db::{Db, DbPool, begin_write};
 use crate::error::{AppError, AppResult, FieldErrorCode};
-use crate::models::monitor::{
-    slugify_monitor_slug, validate_monitor_name, CheckIn, CheckInResponse, CheckInStatus,
-    CreateMonitor, FailureReason, MonitorConfig, MonitorEnvironmentResponse,
-    MonitorEnvironmentStats, MonitorEnvironmentStatus, MonitorFailure, MonitorResponse,
-    MonitorStatsBucket, UpdateMonitor, MAX_MAX_RUNTIME,
-};
 use crate::models::Product;
+use crate::models::monitor::{
+    CheckIn, CheckInResponse, CheckInStatus, CreateMonitor, FailureReason, MAX_MAX_RUNTIME,
+    MonitorConfig, MonitorEnvironmentResponse, MonitorEnvironmentStats, MonitorEnvironmentStatus,
+    MonitorFailure, MonitorResponse, MonitorStatsBucket, UpdateMonitor, slugify_monitor_slug,
+    validate_monitor_name,
+};
+use crate::plugins::events::{MONITOR_FAILED, PluginEvents};
 use crate::protocol::clamp;
 use crate::services::hash_grouping_key;
 
@@ -30,10 +31,6 @@ type Tx<'a> = sqlx::Transaction<'a, Db>;
 const RECENT_CHECKINS: i64 = 48;
 /// Buckets on a stats axis, whatever the window.
 const STATS_BUCKETS: i64 = 60;
-/// How long check-ins are kept (Sentry keeps them 90 days).
-const CHECKIN_RETENTION_DAYS: i64 = 90;
-/// Most check-ins deleted per sweep.
-const RETENTION_BATCH: i64 = 5_000;
 /// Longest duration stored, in ms (Sentry's `BoundedPositiveIntegerField`).
 const MAX_DURATION_MS: i64 = i32::MAX as i64;
 /// Monitors a check-in may create in one project: Sentry's
@@ -88,6 +85,7 @@ impl MonitorService {
     /// issue events (empty unless an incident opened or is ongoing).
     pub async fn process_check_in(
         pool: &DbPool,
+        events: &PluginEvents,
         project_id: i32,
         check_in: CheckIn,
         received: DateTime<Utc>,
@@ -208,6 +206,7 @@ impl MonitorService {
             Vec::new()
         };
 
+        publish_failures(&mut tx, events, &failures).await?;
         tx.commit().await?;
         Ok(failures)
     }
@@ -215,7 +214,11 @@ impl MonitorService {
     /// Marks missed and timed-out check-ins as of `now`. Returns the
     /// failures to report. Idempotent: a second run at the same instant
     /// finds nothing.
-    pub async fn sweep(pool: &DbPool, now: DateTime<Utc>) -> AppResult<Vec<MonitorFailure>> {
+    pub async fn sweep(
+        pool: &DbPool,
+        events: &PluginEvents,
+        now: DateTime<Utc>,
+    ) -> AppResult<Vec<MonitorFailure>> {
         let now = now.duration_trunc(Duration::minutes(1)).unwrap_or(now);
         let mut failures = Vec::new();
 
@@ -234,7 +237,7 @@ impl MonitorService {
         // mid-sweep) is logged and skipped instead of dropping the reports of
         // those already committed.
         for (env_id, monitor_id, project_id) in due {
-            match sweep_missed(pool, project_id, env_id, monitor_id, now).await {
+            match sweep_missed(pool, events, project_id, env_id, monitor_id, now).await {
                 Ok(found) => failures.extend(found),
                 Err(e) => log::error!("Monitor sweep skipped environment {env_id}: {e}"),
             }
@@ -251,25 +254,15 @@ impl MonitorService {
         .fetch_all(pool)
         .await?;
         for (checkin_id, monitor_id, env_id, project_id) in open {
-            match sweep_timeout(pool, project_id, checkin_id, monitor_id, env_id, now).await {
+            match sweep_timeout(
+                pool, events, project_id, checkin_id, monitor_id, env_id, now,
+            )
+            .await
+            {
                 Ok(found) => failures.extend(found),
                 Err(e) => log::error!("Monitor sweep skipped check-in {checkin_id}: {e}"),
             }
         }
-
-        // Retention: a bounded batch per sweep keeps the write lock short and
-        // still outpaces any schedule (one check-in a minute per monitor).
-        sqlx::query(
-            r#"
-            DELETE FROM monitor_checkins WHERE id IN (
-                SELECT id FROM monitor_checkins WHERE date_added < $1 LIMIT $2
-            )
-            "#,
-        )
-        .bind(now - Duration::days(CHECKIN_RETENTION_DAYS))
-        .bind(RETENTION_BATCH)
-        .execute(pool)
-        .await?;
 
         Ok(failures)
     }
@@ -512,6 +505,7 @@ async fn lock_project(tx: &mut Tx<'_>, project_id: i32) -> AppResult<()> {
 /// Records the missed check-in of one due environment.
 async fn sweep_missed(
     pool: &DbPool,
+    events: &PluginEvents,
     project_id: i32,
     env_id: Uuid,
     monitor_id: Uuid,
@@ -562,6 +556,7 @@ async fn sweep_missed(
     update_environment(&mut tx, &env, config, env.last_checkin, most_recent, None).await?;
     let env = reload_environment(&mut tx, env.id).await?;
     let failures = mark_failed(&mut tx, &monitor, &env, &missed, FailureReason::Missed).await?;
+    publish_failures(&mut tx, events, &failures).await?;
     tx.commit().await?;
     Ok(failures)
 }
@@ -569,6 +564,7 @@ async fn sweep_missed(
 /// Times out one check-in left open past its max runtime.
 async fn sweep_timeout(
     pool: &DbPool,
+    events: &PluginEvents,
     project_id: i32,
     checkin_id: Uuid,
     monitor_id: Uuid,
@@ -602,6 +598,7 @@ async fn sweep_timeout(
         let env = reload_environment(&mut tx, env_id).await?;
         failures = mark_failed(&mut tx, &monitor, &env, &timed_out, FailureReason::Timeout).await?;
     }
+    publish_failures(&mut tx, events, &failures).await?;
     tx.commit().await?;
     Ok(failures)
 }
@@ -965,6 +962,23 @@ async fn try_resolution(
     .execute(&mut **tx)
     .await?;
     Ok(true)
+}
+
+/// Queues `failures` for the plugins that take `monitor.failed`, in the
+/// transaction that records them.
+async fn publish_failures(
+    tx: &mut Tx<'_>,
+    events: &PluginEvents,
+    failures: &[MonitorFailure],
+) -> AppResult<()> {
+    for failure in failures {
+        events
+            .publish(tx, MONITOR_FAILED, failure.project_id, || {
+                events.monitor_failed(failure)
+            })
+            .await?;
+    }
+    Ok(())
 }
 
 /// Sentry's `try_incident_threshold`: opens an incident once

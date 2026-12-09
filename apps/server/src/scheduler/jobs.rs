@@ -2,15 +2,15 @@
 
 use async_trait::async_trait;
 use chrono_tz::Tz;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::digest::processors::Processors;
 use crate::error::AppResult;
 use crate::models::schedule::{IntervalUnit, Schedule};
 use crate::models::{CleanupState, RetentionSettings};
 use crate::scheduler::engine::{JobContext, Misfire, ScheduledJob};
-use crate::services::sourcemap_store::SourceMapStore;
 use crate::services::CleanupJob;
+use crate::services::sourcemap_store::SourceMapStore;
 use std::sync::Arc;
 
 /// Cron monitors: marks the check-ins that were missed or ran past their max
@@ -53,6 +53,136 @@ impl ScheduledJob for MonitorSweepJob {
         let failures =
             crate::ingest::pipeline::run_monitor_sweep(&self.processors, ctx.pool, ctx.now).await?;
         Ok(json!({ "failures": failures }))
+    }
+}
+
+/// Uptime monitors: requests every URL whose check is due, once a minute,
+/// the shortest interval Sentry allows.
+pub struct UptimeCheckJob {
+    processors: Arc<Processors>,
+}
+
+impl UptimeCheckJob {
+    pub const KEY: &'static str = "uptime_checks";
+
+    pub fn new(processors: Arc<Processors>) -> Self {
+        Self { processors }
+    }
+}
+
+#[async_trait]
+impl ScheduledJob for UptimeCheckJob {
+    fn key(&self) -> &'static str {
+        Self::KEY
+    }
+
+    fn schedule(&self, _settings: &Value) -> Option<(Schedule, Tz)> {
+        Some((
+            Schedule::Interval {
+                value: 1,
+                unit: IntervalUnit::Minute,
+            },
+            Tz::UTC,
+        ))
+    }
+
+    /// Each monitor keeps its own next check, so one run catches up on any
+    /// downtime without replaying it.
+    fn misfire(&self) -> Misfire {
+        Misfire::RunOnce
+    }
+
+    async fn run(&self, ctx: JobContext<'_>) -> AppResult<Value> {
+        let (checks, reports) =
+            crate::ingest::pipeline::run_uptime_checks(&self.processors, ctx.pool, ctx.now).await?;
+        Ok(json!({ "checks": checks, "reports": reports }))
+    }
+}
+
+/// Plugins' scheduled tasks: starts the ones whose crontab names this
+/// minute. They run in the background, so the job returns at once.
+pub struct PluginTasksJob {
+    plugins: Arc<crate::plugins::host::PluginHost>,
+}
+
+impl PluginTasksJob {
+    pub const KEY: &'static str = "plugin_tasks";
+
+    pub fn new(plugins: Arc<crate::plugins::host::PluginHost>) -> Self {
+        Self { plugins }
+    }
+}
+
+#[async_trait]
+impl ScheduledJob for PluginTasksJob {
+    fn key(&self) -> &'static str {
+        Self::KEY
+    }
+
+    fn schedule(&self, _settings: &Value) -> Option<(Schedule, Tz)> {
+        Some((
+            Schedule::Interval {
+                value: 1,
+                unit: IntervalUnit::Minute,
+            },
+            Tz::UTC,
+        ))
+    }
+
+    /// A slot missed while the server was down is not run late, as cron
+    /// does: a task that must catch up reads what it last did from its
+    /// own database.
+    fn misfire(&self) -> Misfire {
+        Misfire::Skip
+    }
+
+    async fn run(&self, ctx: JobContext<'_>) -> AppResult<Value> {
+        let started = self.plugins.run_due_tasks(ctx.scheduled_for);
+        Ok(json!({ "started": started.len() }))
+    }
+}
+
+/// Metric monitors: reads each over its window once a minute, the finest
+/// window a monitor takes.
+pub struct MetricMonitorJob {
+    processors: Arc<Processors>,
+}
+
+impl MetricMonitorJob {
+    pub const KEY: &'static str = "metric_monitors";
+
+    pub fn new(processors: Arc<Processors>) -> Self {
+        Self { processors }
+    }
+}
+
+#[async_trait]
+impl ScheduledJob for MetricMonitorJob {
+    fn key(&self) -> &'static str {
+        Self::KEY
+    }
+
+    fn schedule(&self, _settings: &Value) -> Option<(Schedule, Tz)> {
+        Some((
+            Schedule::Interval {
+                value: 1,
+                unit: IntervalUnit::Minute,
+            },
+            Tz::UTC,
+        ))
+    }
+
+    /// Each run reads the window ending at its own time: after downtime one
+    /// run is the present, and the minutes missed are not worth replaying.
+    fn misfire(&self) -> Misfire {
+        Misfire::RunOnce
+    }
+
+    async fn run(&self, ctx: JobContext<'_>) -> AppResult<Value> {
+        let breaches =
+            crate::ingest::pipeline::run_metric_monitors(&self.processors, ctx.pool, ctx.now)
+                .await?;
+        Ok(json!({ "breaches": breaches }))
     }
 }
 

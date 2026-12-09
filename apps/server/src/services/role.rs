@@ -5,7 +5,7 @@ use crate::db::{Db, DbPool};
 use crate::error::{AppError, AppResult, FieldErrorCode};
 use crate::models::rbac::{self, Access, Action, Assignment, Grants, Resource, Scope};
 use crate::models::{
-    grants_of, Permission, PersonalAccess, PluginGrant, Role, RoleAssignment, User, UserRole,
+    Permission, PersonalAccess, PluginGrant, Role, RoleAssignment, User, UserRole, grants_of,
 };
 use crate::plugins::host::PluginHost;
 
@@ -14,6 +14,22 @@ pub struct RoleService;
 /// The refusal of handing out access the caller does not hold.
 pub fn beyond_your_own() -> AppError {
     AppError::Forbidden("You cannot grant permissions you do not hold".to_string())
+}
+
+/// Refuses a permission whose resource does not take its action, such as
+/// `project:read`, rather than dropping it.
+pub fn check_supported(permissions: &[Permission]) -> AppResult<()> {
+    let Some(p) = permissions.iter().find(|p| !p.resource.accepts(p.action)) else {
+        return Ok(());
+    };
+    let supports: Vec<_> = p.resource.actions().iter().map(|a| a.key()).collect();
+    Err(AppError::Validation(format!(
+        "\"{}\" does not support \"{}\" (supports: {})",
+        p.resource.key(),
+        p.action.key(),
+        supports.join(", ")
+    ))
+    .with_field("permissions", FieldErrorCode::Invalid))
 }
 
 type RoleRow = (i32, String, String, DateTime<Utc>, i64);

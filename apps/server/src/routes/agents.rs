@@ -9,7 +9,7 @@
 //! self-hosted, single-maintainer project can promise. Token counts (exact,
 //! straight from the SDK) are shown instead.
 
-use actix_web::{web, HttpResponse};
+use actix_web::{HttpResponse, web};
 
 use crate::auth::ApiActor;
 use crate::db::DbPool;
@@ -127,6 +127,11 @@ pub struct AgentTracesQuery {
     #[serde(default)]
     #[cfg_attr(feature = "openapi", param(inline))]
     pub sort: crate::services::span::AgentTraceSort,
+
+    /// Largest or newest first (`desc`, the default), or smallest or oldest
+    /// first (`asc`).
+    #[serde(default)]
+    pub order: crate::pagination::SortOrder,
 }
 
 impl AgentTracesQuery {
@@ -138,6 +143,7 @@ impl AgentTracesQuery {
             tool: set(&self.tool),
             errors: self.errors,
             sort: self.sort,
+            order: self.order,
         }
     }
 }

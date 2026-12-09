@@ -25,14 +25,6 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
-env:
-  # `pnpm version-packages` ends in `cargo run --bin gen_openapi`, a cold
-  # compile of the server in the dev profile. Same settings as ci.yml: no
-  # incremental state to keep, no debugger to serve.
-  CARGO_TERM_COLOR: always
-  CARGO_INCREMENTAL: "0"
-  CARGO_PROFILE_DEV_DEBUG: "line-tables-only"
-
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -176,8 +168,11 @@ jobs:
             # Strip the key rather than splitting on ':', so titles that
             # themselves contain a colon survive intact.
             TITLE=$(awk '/^title: /{sub(/^title: */, ""); print; exit}' "$ENTRY")
-            # Drop the MDX frontmatter, keep the prose.
-            awk 'BEGIN{n=0} /^---[[:space:]]*$/ && n<2 {n++; next} n>=2' "$ENTRY" > "$NOTES_FILE"
+            # Drop the MDX frontmatter, keep the prose. Links in the entry are
+            # site-relative (`/usage/...`); on GitHub they would resolve
+            # against github.com, so point them at the docs site.
+            awk 'BEGIN{n=0} /^---[[:space:]]*$/ && n<2 {n++; next} n>=2' "$ENTRY" \
+              | sed 's#](/#](https://rustrak.dev/#g' > "$NOTES_FILE"
           else
             echo "No changelog entry for $VERSION, falling back to CHANGELOG.md"
             TITLE=""

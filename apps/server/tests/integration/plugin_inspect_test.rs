@@ -28,11 +28,73 @@ fn routes_are_read_from_every_file_of_the_code() {
             "method:GET,path:/greet,auth:user,scope:project,requires:null",
             "method:GET,path:/hits,auth:user,scope:project,requires:hits:read",
             "method:GET,path:/nap,auth:user,scope:instance,requires:null",
+            "method:GET,path:/received,auth:user,scope:project,requires:stats:read",
             "method:GET,path:/sleep,auth:user,scope:instance,requires:null",
             "method:GET,path:/spin,auth:user,scope:instance,requires:null",
             "method:POST,path:/echo,auth:user,scope:project,requires:null",
+            "method:POST,path:/fetch,auth:user,scope:instance,requires:null",
             "method:POST,path:/hit,auth:public,scope:project,requires:null",
             "method:POST,path:/hits,auth:user,scope:project,requires:null",
+            "method:POST,path:/later,auth:user,scope:project,requires:null",
+        ]
+    );
+}
+
+#[test]
+fn scheduled_tasks_are_read_with_their_crontabs() {
+    let mut tasks: Vec<String> = inspect(hello_wasm())
+        .unwrap()
+        .tasks
+        .iter()
+        .map(|t| {
+            format!(
+                "{} {}",
+                t.name,
+                t.cron.as_deref().or(t.setting.as_deref()).unwrap()
+            )
+        })
+        .collect();
+    tasks.sort();
+    assert_eq!(
+        tasks,
+        [
+            "broken * * * * *",
+            "digest digestSchedule",
+            "heartbeat * * * * *",
+            "slow * * * * *",
+            "yearly 0 0 1 1 *",
+        ]
+    );
+}
+
+#[test]
+fn jobs_are_read_by_name() {
+    let mut jobs: Vec<_> = inspect(hello_wasm())
+        .unwrap()
+        .jobs
+        .into_iter()
+        .map(|j| j.name)
+        .collect();
+    jobs.sort();
+    assert_eq!(jobs, ["flaky", "record"]);
+}
+
+#[test]
+fn event_handlers_are_read_with_their_versions() {
+    let mut events: Vec<_> = inspect(hello_wasm())
+        .unwrap()
+        .events
+        .into_iter()
+        .map(|e| (e.kind, e.version))
+        .collect();
+    events.sort();
+    assert_eq!(
+        events,
+        [
+            ("issue.created".to_string(), 1),
+            ("issue.unresolved".to_string(), 1),
+            ("monitor.failed".to_string(), 1),
+            ("release.created".to_string(), 1),
         ]
     );
 }

@@ -1,6 +1,7 @@
 import type { LogAttribute, LogsVolumeResponse } from '@rustrak/client';
 import { type FilterVariants, formatFilterQuery } from '@rustrak/ui';
 import type { ColumnFiltersState } from '@tanstack/react-table';
+import { type AnsiStyle, ansiSpans } from '@/shared/lib/ansi';
 
 /** The six levels, least severe first. */
 export const LOG_LEVELS = [
@@ -67,39 +68,67 @@ export function matchParts(
   return parts;
 }
 
-export interface AttributeGroup {
-  /** What the keys start with before their first dot; '' for bare keys. */
-  name: string;
-  attributes: { key: string; value: string }[];
+export interface MessagePart {
+  text: string;
+  match: boolean;
+  /** The ANSI style in force where the run came from. */
+  style: AnsiStyle;
+  /** Where the run starts in the plain text: its identity in the message. */
+  offset: number;
 }
 
 /**
- * A log's attributes as Sentry's attribute tree shows them: grouped by
- * namespace (`sentry.`, `user.`...), bare keys first, each value as text.
- * Logs carry the OTel-style typed map (`{ value, type }`); anything else is
- * shown as JSON.
+ * A log body as the list draws it: its ANSI colours, cut again where the
+ * search matched.
+ *
+ * The match is found in the **plain** text and then mapped back onto the runs,
+ * because that is the text the reader sees and the text the server searched.
+ * Matching each run on its own would miss a term that a colour change splits
+ * in two, which is exactly what a highlighted `error:` in a log line looks
+ * like.
  */
-export function attributeGroups(attributes: unknown): AttributeGroup[] {
-  const groups = new Map<string, AttributeGroup['attributes']>();
-  const entries = Object.entries((attributes ?? {}) as Record<string, unknown>);
-  for (const [key, raw] of entries.sort(([a], [b]) => a.localeCompare(b))) {
-    const dot = key.indexOf('.');
-    const name = dot > 0 ? key.slice(0, dot) : '';
-    const group = groups.get(name) ?? [];
-    group.push({ key, value: attributeText(raw) });
-    groups.set(name, group);
+export function messageParts(text: string, query: string): MessagePart[] {
+  const spans = ansiSpans(text);
+  // One span is the common case -- a message with no escapes, or one coloured
+  // all the way through -- but its text is the *parsed* text, not `text`: the
+  // escapes are gone and an erased progress bar's line is not there either.
+  if (spans.length === 1) {
+    let offset = 0;
+    return matchParts(spans[0].text, query).map((part) => {
+      const at = offset;
+      offset += part.text.length;
+      return { ...part, style: spans[0].style, offset: at };
+    });
   }
-  return [...groups]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([name, attributes]) => ({ name, attributes }));
-}
 
-function attributeText(raw: unknown): string {
-  const value =
-    raw !== null && typeof raw === 'object' && 'value' in raw
-      ? (raw as { value: unknown }).value
-      : raw;
-  return typeof value === 'string' ? value : JSON.stringify(value);
+  // Each character of the plain text, and which run it came from.
+  let plain = '';
+  const run: number[] = [];
+  for (const [index, span] of spans.entries()) {
+    plain += span.text;
+    for (let i = 0; i < span.text.length; i++) run.push(index);
+  }
+
+  const parts: MessagePart[] = [];
+  let from = 0;
+  for (const part of matchParts(plain, query)) {
+    const end = from + part.text.length;
+    let at = from;
+    while (at < end) {
+      const index = run[at];
+      let next = at;
+      while (next < end && run[next] === index) next += 1;
+      parts.push({
+        text: plain.slice(at, next),
+        match: part.match,
+        style: spans[index].style,
+        offset: at,
+      });
+      at = next;
+    }
+    from = end;
+  }
+  return parts;
 }
 
 /** `value` as a quoted search value, its own quotes and backslashes escaped. */

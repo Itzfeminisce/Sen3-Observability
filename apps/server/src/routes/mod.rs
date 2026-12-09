@@ -11,6 +11,7 @@ pub mod issues;
 pub mod logs;
 pub mod mcp;
 pub mod members;
+pub mod metric_monitors;
 pub mod metrics;
 pub mod monitors;
 pub mod oauth;
@@ -32,7 +33,11 @@ pub mod storage;
 pub mod team;
 pub mod telemetry;
 pub mod tokens;
+pub mod trace_metrics;
+pub mod traces;
 pub mod transactions;
+pub mod two_factor;
+pub mod uptime;
 pub mod web_vitals;
 
 use actix_web::web;
@@ -74,14 +79,18 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 .configure(github::configure_project)
                 .configure(issues::configure_project)
                 .configure(logs::configure_project)
+                .configure(metric_monitors::configure_project)
                 .configure(members::configure_project)
                 .configure(saved_views::configure_project)
                 .configure(monitors::configure_project)
+                .configure(uptime::configure_project)
                 .configure(plugins::configure_project)
                 .configure(releases::configure_project)
                 .configure(sessions::configure_project)
                 .configure(spans::configure_project)
                 .configure(stats::configure_project)
+                .configure(trace_metrics::configure_project)
+                .configure(traces::configure_project)
                 .configure(transactions::configure_project)
                 .configure(web_vitals::configure_project),
         );
