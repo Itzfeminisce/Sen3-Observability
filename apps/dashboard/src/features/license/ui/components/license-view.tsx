@@ -31,6 +31,7 @@ import {
 import { useNow } from '@/shared/i18n/use-now';
 import { useTranslations } from '@/shared/i18n/use-translations';
 import { RelativeTime } from '@/shared/ui/components/relative-time';
+import { usePortal } from '../hooks/use-portal';
 import { KeyDialog, PlanDialog, RemoveKeyDialog } from './license-dialogs';
 
 type Dialogs = 'key' | 'plan' | 'remove' | null;
@@ -39,9 +40,12 @@ type Dialogs = 'key' | 'plan' | 'remove' | null;
 export function LicenseView({
   title,
   subtitle,
+  canManage,
 }: {
   title: string;
   subtitle: string;
+  /** Only the owner changes the plan; the server refuses anyone else. */
+  canManage: boolean;
 }) {
   const { data: license } = useSuspenseQuery(licenseQueries.current());
   const [dialog, setDialog] = useState<Dialogs>(null);
@@ -50,19 +54,29 @@ export function LicenseView({
   return (
     <div className="min-w-0">
       <SettingsHeader title={title} description={subtitle} />
-      <Banner license={license} />
-      <PlanCard license={license} onOpen={setDialog} />
+      <Banner license={license} canManage={canManage} />
+      <PlanCard license={license} onOpen={setDialog} canManage={canManage} />
       <Features license={license} />
       <Footer license={license} />
-      <KeyDialog open={dialog === 'key'} onOpenChange={close} />
-      <PlanDialog open={dialog === 'plan'} onOpenChange={close} />
-      <RemoveKeyDialog open={dialog === 'remove'} onOpenChange={close} />
+      {canManage ? (
+        <>
+          <KeyDialog open={dialog === 'key'} onOpenChange={close} />
+          <PlanDialog open={dialog === 'plan'} onOpenChange={close} />
+          <RemoveKeyDialog open={dialog === 'remove'} onOpenChange={close} />
+        </>
+      ) : null}
     </div>
   );
 }
 
 /** Payment failed, or the last check could not reach the license service. */
-function Banner({ license }: { license: License }) {
+function Banner({
+  license,
+  canManage,
+}: {
+  license: License;
+  canManage: boolean;
+}) {
   const t = useTranslations('license');
   const now = useNow();
   const refetch = useQuery(licenseQueries.current());
@@ -92,7 +106,7 @@ function Banner({ license }: { license: License }) {
           {t('banner.retry')}
         </Button>
       )}
-      {grace ? (
+      {grace && canManage ? (
         <Button size="sm" loading={portal.isPending} onClick={portal.open}>
           {t('banner.update')}
         </Button>
@@ -101,26 +115,14 @@ function Banner({ license }: { license: License }) {
   );
 }
 
-/** Opens the billing portal; a failure is a toast, not a page. */
-function usePortal() {
-  const t = useTranslations('license');
-  const mutation = useMutation(licenseMutations.portal());
-  return {
-    isPending: mutation.isPending,
-    open: () =>
-      mutation.mutate(undefined, {
-        onSuccess: ({ url }) => window.open(url, '_blank', 'noopener'),
-        onError: () => toast.error(t('toasts.portalFailed')),
-      }),
-  };
-}
-
 function PlanCard({
   license,
   onOpen,
+  canManage,
 }: {
   license: License;
   onOpen: (dialog: Dialogs) => void;
+  canManage: boolean;
 }) {
   const t = useTranslations('license');
   const format = useFormatter();
@@ -197,10 +199,13 @@ function PlanCard({
             </span>
           </div>
         ) : null}
-        <PlanActions license={license} onOpen={onOpen} />
+        <PlanActions license={license} onOpen={onOpen} canManage={canManage} />
       </div>
       {hasKey(license) && license.key_hint ? (
-        <KeyLine license={license} onRemove={() => onOpen('remove')} />
+        <KeyLine
+          license={license}
+          onRemove={canManage ? () => onOpen('remove') : null}
+        />
       ) : null}
     </section>
   );
@@ -210,9 +215,11 @@ function PlanCard({
 function PlanActions({
   license,
   onOpen,
+  canManage,
 }: {
   license: License;
   onOpen: (dialog: Dialogs) => void;
+  canManage: boolean;
 }) {
   const t = useTranslations('license');
   const portal = usePortal();
@@ -226,6 +233,7 @@ function PlanActions({
       onError: () => toast.error(t('toasts.trialFailed')),
     });
 
+  if (!canManage) return null;
   if (isPaid(license)) {
     return (
       <div className="flex flex-wrap gap-2">
@@ -267,7 +275,7 @@ function KeyLine({
   onRemove,
 }: {
   license: License;
-  onRemove: () => void;
+  onRemove: (() => void) | null;
 }) {
   const t = useTranslations('license');
   const now = useNow();
@@ -288,7 +296,7 @@ function KeyLine({
           </>
         ) : null}
       </span>
-      {canRemoveKey(license) ? (
+      {onRemove && canRemoveKey(license) ? (
         <Button variant="ghost" size="sm" onClick={onRemove}>
           {t('action.removeKey')}
         </Button>

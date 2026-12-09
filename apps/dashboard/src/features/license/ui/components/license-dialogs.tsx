@@ -10,11 +10,14 @@ import {
   FieldLabel,
   Input,
 } from '@rustrak/ui';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { licenseMutations } from '@/features/license/api/mutations';
+import { licenseQueries } from '@/features/license/api/queries';
 import {
+  BILLING_LOGIN_URL,
+  hasKey,
   type KeyRefusal,
   keyRefusal,
   type Plan,
@@ -23,6 +26,7 @@ import {
 } from '@/features/license/model/license';
 import { ApiError } from '@/shared/api/query';
 import { useTranslations } from '@/shared/i18n/use-translations';
+import { usePortal } from '../hooks/use-portal';
 
 const link = 'text-fg-brand hover:underline';
 
@@ -38,6 +42,8 @@ export function KeyDialog({
   const setKey = useMutation(licenseMutations.setKey());
   const [key, setValue] = useState('');
   const [refusal, setRefusal] = useState<KeyRefusal | null>(null);
+  const { data: license } = useQuery(licenseQueries.current());
+  const portal = usePortal();
 
   const close = (next: boolean) => {
     if (setKey.isPending) return;
@@ -96,14 +102,32 @@ export function KeyDialog({
       </DialogBody>
       <DialogFooter
         hint={
-          <a
-            href={PRICING_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={link}
-          >
-            {t('key.get')}
-          </a>
+          <span className="flex items-center gap-3">
+            <a
+              href={PRICING_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={link}
+            >
+              {t('key.get')}
+            </a>
+            {refusal === 'key_in_use' ? (
+              license && hasKey(license) ? (
+                <button type="button" className={link} onClick={portal.open}>
+                  {t('key.billing')}
+                </button>
+              ) : (
+                <a
+                  href={BILLING_LOGIN_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={link}
+                >
+                  {t('key.billing')}
+                </a>
+              )
+            ) : null}
+          </span>
         }
       >
         <DialogClose

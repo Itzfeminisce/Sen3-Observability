@@ -3904,6 +3904,7 @@
       "title": "Ajouter une clé de licence",
       "label": "Clé de licence",
       "get": "Obtenir une clé",
+      "billing": "Gérer la facturation",
       "activate": "Activer",
       "invalid": "Cette clé n’est pas valide",
       "invalidHint": "Vérifiez la saisie ou obtenez une nouvelle clé",

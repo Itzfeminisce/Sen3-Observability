@@ -73,3 +73,6 @@ export type KeyRefusal = 'invalid_key' | 'key_in_use';
 export function keyRefusal(message: string): KeyRefusal | null {
   return message === 'invalid_key' || message === 'key_in_use' ? message : null;
 }
+
+/** Where a key that is not held here is managed: no portal session exists yet. */
+export const BILLING_LOGIN_URL = 'https://creem.io/portal/login';

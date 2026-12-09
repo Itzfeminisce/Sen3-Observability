@@ -3904,6 +3904,7 @@
       "title": "Adaugă cheia de licență",
       "label": "Cheie de licență",
       "get": "Obține o cheie",
+      "billing": "Gestionează facturarea",
       "activate": "Activează",
       "invalid": "Această cheie nu este validă",
       "invalidHint": "Verifică greșelile de tastare sau obține o cheie nouă",

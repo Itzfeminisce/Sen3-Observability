@@ -3904,6 +3904,7 @@
       "title": "Añadir clave de licencia",
       "label": "Clave de licencia",
       "get": "Obtener una clave",
+      "billing": "Gestionar facturación",
       "activate": "Activar",
       "invalid": "Esta clave no es válida",
       "invalidHint": "Revisa errores o consigue una clave nueva",

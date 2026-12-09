@@ -3904,6 +3904,7 @@
       "title": "Add license key",
       "label": "License key",
       "get": "Get a key",
+      "billing": "Manage billing",
       "activate": "Activate",
       "invalid": "This key isn't valid",
       "invalidHint": "Check for typos or get a new key",

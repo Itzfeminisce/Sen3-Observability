@@ -3904,6 +3904,7 @@
       "title": "添加许可证密钥",
       "label": "许可证密钥",
       "get": "获取密钥",
+      "billing": "管理账单",
       "activate": "激活",
       "invalid": "此密钥无效",
       "invalidHint": "请检查是否有拼写错误，或获取新密钥",
