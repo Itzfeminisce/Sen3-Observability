@@ -157,10 +157,14 @@ impl QuotaRows {
 }
 
 /// `project` as the quota sees it: with its own limits only when `own_limits`
-/// (Plus), else under the operator's alone.
-pub fn quota_project(project: &Project, own_limits: bool) -> std::borrow::Cow<'_, Project> {
-    if own_limits
-        || (project.rate_limit_per_minute.is_none() && project.rate_limit_per_hour.is_none())
+/// (Plus), else under the operator's alone. `own_limits` runs only for a
+/// project that has limits of its own.
+pub fn quota_project(
+    project: &Project,
+    own_limits: impl FnOnce() -> bool,
+) -> std::borrow::Cow<'_, Project> {
+    if (project.rate_limit_per_minute.is_none() && project.rate_limit_per_hour.is_none())
+        || own_limits()
     {
         return std::borrow::Cow::Borrowed(project);
     }

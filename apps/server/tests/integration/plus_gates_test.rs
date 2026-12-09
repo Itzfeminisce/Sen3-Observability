@@ -85,8 +85,21 @@ async fn roles_need_plus() {
 
 #[actix_web::test]
 async fn sso_needs_plus_and_password_login_stays() {
+    // With no account linked yet, SSO has nobody to sign in without Plus.
     let g = gates().await;
     g.gated("POST", "/auth/sso/start", json!({}), "sso").await;
+
+    let g = gates().await;
+    g.gated(
+        "POST",
+        "/api/team",
+        json!({ "email": "ahead@example.com", "role": "member" }),
+        "sso",
+    )
+    .await;
+
+    let g = gates().await;
+    g.gated("GET", "/auth/sso/link", json!({}), "sso").await;
 
     let g = gates().await;
     let (status, config) = g.call("GET", "/auth/sso/config", json!({})).await;

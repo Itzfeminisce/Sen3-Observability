@@ -8,6 +8,7 @@ pub mod state;
 
 use std::future::{Ready, ready};
 use std::sync::RwLock;
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 
 use actix_web::body::{EitherBody, MessageBody};
 use actix_web::dev::{Service, ServiceRequest, ServiceResponse, Transform, forward_ready};
@@ -108,7 +109,13 @@ pub struct License {
     row: RwLock<LicenseRow>,
     /// Serializes the read-modify-write of every change.
     writes: tokio::sync::Mutex<()>,
+    /// `plus_enabled` as of `plus_at` (unix seconds), for the per-event paths.
+    plus: AtomicBool,
+    plus_at: AtomicI64,
 }
+
+/// How long the per-event Plus flag is trusted before the row is evaluated again.
+const PLUS_TICK_SECS: i64 = 60;
 
 impl License {
     /// Loads the row and applies `SEN3_LICENSE_KEY`, which wins over a key
@@ -121,6 +128,8 @@ impl License {
             proxy: Proxy::new(&config.license_url),
             instance_name: config.base_url(),
             writes: tokio::sync::Mutex::new(()),
+            plus: AtomicBool::new(false),
+            plus_at: AtomicI64::new(i64::MIN),
         };
         let _guard = license.writes.lock().await;
         let row = license.row();
@@ -160,6 +169,27 @@ impl License {
     /// `Result<_, actix_web::Error>`, or [`gate`] on a scope.
     pub fn require(&self, feature: Feature) -> Result<(), PlusRequired> {
         require_plus(&self.view(), feature)
+    }
+
+    /// Whether Plus is on, without evaluating the row on every call: set by
+    /// every save and re-evaluated once a tick, so a trial still ends on time.
+    pub fn plus(&self) -> bool {
+        let now = Utc::now();
+        if now
+            .timestamp()
+            .saturating_sub(self.plus_at.load(Ordering::Acquire))
+            < PLUS_TICK_SECS
+        {
+            return self.plus.load(Ordering::Acquire);
+        }
+        self.refresh_plus(&self.row(), now)
+    }
+
+    fn refresh_plus(&self, row: &LicenseRow, now: DateTime<Utc>) -> bool {
+        let plus = plus_enabled(evaluate(row, now).state);
+        self.plus.store(plus, Ordering::Release);
+        self.plus_at.store(now.timestamp(), Ordering::Release);
+        plus
     }
 
     pub fn has_key(&self) -> bool {
@@ -288,6 +318,7 @@ impl License {
         .bind(row.grace_started_at)
         .execute(&self.pool)
         .await?;
+        self.refresh_plus(&row, Utc::now());
         *self.row.write().expect("license lock poisoned") = row;
         Ok(())
     }

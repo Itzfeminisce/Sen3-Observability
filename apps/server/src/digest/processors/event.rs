@@ -298,11 +298,7 @@ impl ErrorProcessor {
     /// The commit gate; see `Processors::processing_slot`.
     /// Whether a project's own rate limits count (Plus); else only the operator's.
     pub(crate) fn own_quotas(&self) -> bool {
-        self.plus.as_ref().is_none_or(|license| {
-            license
-                .require(crate::services::license::Feature::Quotas)
-                .is_ok()
-        })
+        self.plus.as_ref().is_none_or(|license| license.plus())
     }
 
     pub(crate) fn commit_gate(&self) -> &Arc<tokio::sync::Semaphore> {
@@ -1046,7 +1042,7 @@ impl ErrorProcessor {
         if occurrence.is_none()
             && RateLimitService::check_quota(
                 &installation_quota,
-                &crate::services::rate_limit::quota_project(&project, self.own_quotas()),
+                &crate::services::rate_limit::quota_project(&project, || self.own_quotas()),
                 &self.rate_limit_config,
                 Default::default(),
             )
