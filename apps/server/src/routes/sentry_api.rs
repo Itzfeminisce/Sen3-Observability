@@ -1,12 +1,12 @@
 //! Sentry management API subset (`/api/0/...`): what GitLab's error tracking
 //! (`lib/error_tracking/sentry_client` in GitLab) reads, so a GitLab project
-//! can list, inspect and resolve Rustrak issues.
+//! can list, inspect and resolve Sen3 issues.
 //!
 //! Every response is shaped after the Sentry serializer named on it (Sentry
-//! monolith, `src/sentry/...`). A field is only sent when Rustrak can back it
+//! monolith, `src/sentry/...`). A field is only sent when Sen3 can back it
 //! with real data; the rest of Sentry's payload is left out rather than faked.
 //!
-//! Rustrak has no organizations: one synthetic org stands in for the whole
+//! Sen3 has no organizations: one synthetic org stands in for the whole
 //! instance, and an `{org_slug}` in a path is accepted and ignored, as in
 //! `sourcemaps.rs` and `releases.rs`.
 
@@ -35,7 +35,7 @@ use crate::services::{EventService, IssueService, IssueSocialService, ProjectSer
 /// The synthetic organization's id, slug and name.
 const ORG_ID: &str = "1";
 const ORG_SLUG: &str = "rustrak";
-const ORG_NAME: &str = "Rustrak";
+const ORG_NAME: &str = "Sen3";
 
 /// Sentry's page size cap (`api/base.py`, `per_page` max 100).
 const MAX_PER_PAGE: i64 = 100;
@@ -84,7 +84,7 @@ pub struct SentryProject {
     #[cfg_attr(feature = "openapi", schema(required))]
     pub platform: Option<String>,
     pub date_created: DateTime<Utc>,
-    /// `STATUS_LABELS[ObjectStatus.ACTIVE]`: Rustrak only lists live projects.
+    /// `STATUS_LABELS[ObjectStatus.ACTIVE]`: Sen3 only lists live projects.
     pub status: &'static str,
     pub organization: SentryOrganization,
 }
@@ -209,7 +209,7 @@ pub struct SentryIssue {
     pub user_count: i64,
     pub first_seen: DateTime<Utc>,
     pub last_seen: DateTime<Utc>,
-    /// Links to external issues; Rustrak keeps none, so always empty.
+    /// Links to external issues; Sen3 keeps none, so always empty.
     #[cfg_attr(feature = "openapi", schema(value_type = Vec<Object>))]
     pub annotations: Vec<serde_json::Value>,
     /// `[unix_ts, count]` per bucket, keyed by stats period.
@@ -253,7 +253,7 @@ pub struct SentryIssueDetails {
 
 impl SentryIssue {
     fn new(issue: &Issue, project: &Project, user_count: i64) -> Self {
-        // Rustrak titles an issue after its main exception, and falls back to
+        // Sen3 titles an issue after its main exception, and falls back to
         // "Log Message" / "Unknown" only when there is none, which is when
         // Sentry's event type is `default` rather than `error`
         // (`eventtypes/error.py`, `eventtypes/base.py`).
@@ -448,7 +448,7 @@ impl Page {
     /// (`utils/cursors.py`), or the first page of `limit` rows without one.
     /// For offset pagination `value` is the page size and `offset` the page
     /// number, and the cursor's size wins over `limit` (`api/paginator.py`,
-    /// `OffsetPaginator`); `is_prev` is parsed but unused. A cursor Rustrak
+    /// `OffsetPaginator`); `is_prev` is parsed but unused. A cursor Sen3
     /// could not have issued is a 400.
     fn from_cursor(raw: Option<&str>, limit: i64) -> AppResult<Self> {
         // An empty `cursor` is none, as Sentry's `if request.GET.get("cursor")`.
@@ -649,7 +649,7 @@ async fn issue_list(
     .await?;
 
     let ids: Vec<Uuid> = issues.iter().map(|i| i.id).collect();
-    // Users seen in the last 24h, as Rustrak's own issue list counts them;
+    // Users seen in the last 24h, as Sen3's own issue list counts them;
     // in an environment, its users and series (`group_stream.py:206-229`).
     let list_stats =
         IssueService::list_stats(pool.get_ref(), &ids, Scope::environment(environment)).await?;
@@ -687,7 +687,7 @@ async fn issue_list(
 }
 
 /// An issue by its Sentry id, once the actor may perform `action` on it.
-/// Anything that is not one of Rustrak's numeric ids is a 404, as an unknown
+/// Anything that is not one of Sen3's numeric ids is a 404, as an unknown
 /// group is in Sentry (`issues/endpoints/bases/group.py`).
 async fn issue_for(
     pool: &DbPool,
@@ -1057,7 +1057,7 @@ pub async fn latest_event(
 }
 
 /// Body of an issue update: the fields of `GroupValidator`
-/// (`api/helpers/group_index/validators/group.py`) Rustrak acts on.
+/// (`api/helpers/group_index/validators/group.py`) Sen3 acts on.
 #[derive(Debug, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct IssueUpdate {
@@ -1088,7 +1088,7 @@ pub struct IssueUpdate {
     security(("bearer_auth" = [])),
 ))]
 /// Sets an issue's status and returns the issue (Sentry's
-/// `GroupDetailsEndpoint.put`). The change goes through Rustrak's own
+/// `GroupDetailsEndpoint.put`). The change goes through Sen3's own
 /// issue update, so it is recorded and mirrored like any other.
 pub async fn update_issue(
     pool: web::Data<DbPool>,
@@ -1153,7 +1153,7 @@ pub async fn update_issue(
     security(("bearer_auth" = [])),
 ))]
 /// The code repositories connected to the organization (Sentry's
-/// `OrganizationRepositoriesEndpoint`). Rustrak connects none through
+/// `OrganizationRepositoriesEndpoint`). Sen3 connects none through
 /// Sentry's integrations, so the list is always empty.
 pub async fn list_repos(_actor: ApiActor) -> AppResult<HttpResponse> {
     Ok(HttpResponse::Ok().json([(); 0]))
@@ -1176,7 +1176,7 @@ pub async fn list_repos(_actor: ApiActor) -> AppResult<HttpResponse> {
     security((), ("session_cookie" = []), ("bearer_auth" = [])),
 ))]
 /// The issue page GitLab's "View in Sentry" opens: Sentry redirects this
-/// legacy path to the issue (`static/app/router/routes.tsx`), Rustrak to its
+/// legacy path to the issue (`static/app/router/routes.tsx`), Sen3 to its
 /// dashboard. A visitor who is not signed in goes to the login page instead,
 /// so a stranger learns nothing about which issues exist.
 pub async fn issue_link(

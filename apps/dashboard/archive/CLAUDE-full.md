@@ -1,4 +1,4 @@
-# Rustrak Dashboard
+# Sen3 Dashboard
 
 React 19, TanStack Router in file-based mode, Vite, Tailwind and shadcn/ui,
 `use-intl` for `en`, `zh`, `fr`, `es`, `ro` and `ja`. Root context: `/CLAUDE.md`.

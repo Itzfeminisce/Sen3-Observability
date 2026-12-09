@@ -1,10 +1,10 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Rustrak",
+    "title": "Sen3",
     "description": "Ultra-lightweight error tracking server compatible with Sentry SDKs",
     "contact": {
-      "name": "Rustrak Team"
+      "name": "Sen3 Team"
     },
     "license": {
       "name": "AGPL-3.0-only",
@@ -74,7 +74,7 @@
         "tags": [
           "Sentry API"
         ],
-        "summary": "Sets an issue's status and returns the issue (Sentry's\n`GroupDetailsEndpoint.put`). The change goes through Rustrak's own\nissue update, so it is recorded and mirrored like any other.",
+        "summary": "Sets an issue's status and returns the issue (Sentry's\n`GroupDetailsEndpoint.put`). The change goes through Sen3's own\nissue update, so it is recorded and mirrored like any other.",
         "operationId": "sentry.updateIssue",
         "parameters": [
           {
@@ -871,7 +871,7 @@
             }
           },
           "400": {
-            "description": "Invalid commits, or refs to a repository Rustrak does not have",
+            "description": "Invalid commits, or refs to a repository Sen3 does not have",
             "content": {
               "application/json": {
                 "schema": {
@@ -1328,7 +1328,7 @@
         "tags": [
           "Sentry API"
         ],
-        "summary": "The code repositories connected to the organization (Sentry's\n`OrganizationRepositoriesEndpoint`). Rustrak connects none through\nSentry's integrations, so the list is always empty.",
+        "summary": "The code repositories connected to the organization (Sentry's\n`OrganizationRepositoriesEndpoint`). Sen3 connects none through\nSentry's integrations, so the list is always empty.",
         "operationId": "sentry.listRepos",
         "parameters": [
           {
@@ -18432,11 +18432,11 @@
         "tags": [
           "plugins"
         ],
-        "summary": "Lists the plugins the signed registry publishes, with the version this Rustrak runs.",
+        "summary": "Lists the plugins the signed registry publishes, with the version this Sen3 runs.",
         "operationId": "plugins.registry",
         "responses": {
           "200": {
-            "description": "The published plugins this Rustrak runs, or why there are none",
+            "description": "The published plugins this Sen3 runs, or why there are none",
             "content": {
               "application/json": {
                 "schema": {
@@ -18468,7 +18468,7 @@
         "tags": [
           "plugins"
         ],
-        "summary": "Installs a published plugin, its newest version this Rustrak runs, verified against the signed index.",
+        "summary": "Installs a published plugin, its newest version this Sen3 runs, verified against the signed index.",
         "operationId": "plugins.installFromRegistry",
         "parameters": [
           {
@@ -18493,7 +18493,7 @@
             }
           },
           "400": {
-            "description": "Not a package this Rustrak can run",
+            "description": "Not a package this Sen3 can run",
             "content": {
               "application/json": {
                 "schema": {
@@ -21580,7 +21580,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Validate the provider response, resolve or provision the local account, and\nestablish the normal Rustrak session.",
+        "summary": "Validate the provider response, resolve or provision the local account, and\nestablish the normal Sen3 session.",
         "operationId": "auth.ssoCallback",
         "parameters": [
           {
@@ -21958,7 +21958,7 @@
         "tags": [
           "Sentry API"
         ],
-        "summary": "The issue page GitLab's \"View in Sentry\" opens: Sentry redirects this\nlegacy path to the issue (`static/app/router/routes.tsx`), Rustrak to its\ndashboard. A visitor who is not signed in goes to the login page instead,\nso a stranger learns nothing about which issues exist.",
+        "summary": "The issue page GitLab's \"View in Sentry\" opens: Sentry redirects this\nlegacy path to the issue (`static/app/router/routes.tsx`), Sen3 to its\ndashboard. A visitor who is not signed in goes to the login page instead,\nso a stranger learns nothing about which issues exist.",
         "operationId": "sentry.openIssue",
         "parameters": [
           {
@@ -23683,7 +23683,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Plugins whose history (their tables with `created_at`) goes too, older\nthan the same window. Only for every project: their history has no\nproject Rustrak knows."
+            "description": "Plugins whose history (their tables with `created_at`) goes too, older\nthan the same window. Only for every project: their history has no\nproject Sen3 knows."
           },
           "project_id": {
             "type": [
@@ -23920,7 +23920,7 @@
       },
       "Compaction": {
         "type": "object",
-        "description": "Whether the database can give the space a cleanup frees back to the\ndisk, and what compacting it would take.\n\nSQLite: a database created before Rustrak set `auto_vacuum =\nINCREMENTAL` keeps SQLite's default, `NONE`: its freed pages are reused\nbut the file never shrinks. One `VACUUM` rewrites it in incremental mode.\n\nPostgres: always `needed`. Vacuum makes a deleted row's space reusable\nbut leaves it in the table's files; only rewriting the table (`VACUUM\nFULL`) hands it back, so the compaction is on offer at any time.",
+        "description": "Whether the database can give the space a cleanup frees back to the\ndisk, and what compacting it would take.\n\nSQLite: a database created before Sen3 set `auto_vacuum =\nINCREMENTAL` keeps SQLite's default, `NONE`: its freed pages are reused\nbut the file never shrinks. One `VACUUM` rewrites it in incremental mode.\n\nPostgres: always `needed`. Vacuum makes a deleted row's space reusable\nbut leaves it in the table's files; only rewriting the table (`VACUUM\nFULL`) hands it back, so the compaction is on offer at any time.",
         "required": [
           "needed",
           "file_bytes",
@@ -24385,7 +24385,7 @@
               "string",
               "null"
             ],
-            "description": "A GitHub login. Defaults to the Rustrak assignee's; `\"\"` sends none."
+            "description": "A GitHub login. Defaults to the Sen3 assignee's; `\"\"` sends none."
           },
           "body": {
             "type": [
@@ -24409,7 +24409,7 @@
               "string",
               "null"
             ],
-            "description": "Defaults to the Rustrak issue's title."
+            "description": "Defaults to the Sen3 issue's title."
           }
         }
       },
@@ -25221,7 +25221,7 @@
               "string",
               "null"
             ],
-            "description": "The Rustrak assignee's GitHub login, if they set one."
+            "description": "The Sen3 assignee's GitHub login, if they set one."
           },
           "assignees": {
             "type": "array",
@@ -25929,7 +25929,7 @@
           },
           "name": {
             "type": "string",
-            "description": "Display name for the tag key. Real Sentry has a reserved-key display\nname table; Rustrak doesn't, so this currently just mirrors `key`."
+            "description": "Display name for the tag key. Real Sentry has a reserved-key display\nname table; Sen3 doesn't, so this currently just mirrors `key`."
           },
           "value": {
             "type": "string"
@@ -25938,7 +25938,7 @@
       },
       "IssueTemplate": {
         "type": "object",
-        "description": "What a GitHub issue Rustrak opens starts with. A project's template goes\non top of the instance's: its labels add to them, and its title prefix\nand body footer replace theirs unless empty.",
+        "description": "What a GitHub issue Sen3 opens starts with. A project's template goes\non top of the instance's: its labels add to them, and its title prefix\nand body footer replace theirs unless empty.",
         "properties": {
           "body_footer": {
             "type": "string",
@@ -25952,13 +25952,13 @@
           },
           "title_prefix": {
             "type": "string",
-            "description": "Put before the Rustrak issue's title, e.g. `[Rustrak] `."
+            "description": "Put before the Sen3 issue's title, e.g. `[Sen3] `."
           }
         }
       },
       "IssueUpdate": {
         "type": "object",
-        "description": "Body of an issue update: the fields of `GroupValidator`\n(`api/helpers/group_index/validators/group.py`) Rustrak acts on.",
+        "description": "Body of an issue update: the fields of `GroupValidator`\n(`api/helpers/group_index/validators/group.py`) Sen3 acts on.",
         "properties": {
           "status": {
             "type": [
@@ -27586,7 +27586,7 @@
       },
       "PluginGrant": {
         "type": "object",
-        "description": "One grant of a plugin's permission: `hello:hits`, as its manifest\ndeclares it. Kept apart from `Permission`, whose resource is Rustrak's own.",
+        "description": "One grant of a plugin's permission: `hello:hits`, as its manifest\ndeclares it. Kept apart from `Permission`, whose resource is Sen3's own.",
         "required": [
           "resource",
           "action"
@@ -27606,7 +27606,7 @@
       },
       "PluginSettingsView": {
         "type": "object",
-        "description": "One plugin's settings at one level, for the form Rustrak draws.",
+        "description": "One plugin's settings at one level, for the form Sen3 draws.",
         "required": [
           "values",
           "resolved",
@@ -28881,14 +28881,14 @@
               "string",
               "null"
             ],
-            "description": "Its logo, served by Rustrak once checked against the index."
+            "description": "Its logo, served by Sen3 once checked against the index."
           },
           "name": {
             "type": "string"
           },
           "version": {
             "type": "string",
-            "description": "The newest version this Rustrak runs."
+            "description": "The newest version this Sen3 runs."
           }
         }
       },
@@ -29813,7 +29813,7 @@
             "items": {
               "type": "object"
             },
-            "description": "Links to external issues; Rustrak keeps none, so always empty."
+            "description": "Links to external issues; Sen3 keeps none, so always empty."
           },
           "count": {
             "type": "string",
@@ -30005,7 +30005,7 @@
           },
           "status": {
             "type": "string",
-            "description": "`STATUS_LABELS[ObjectStatus.ACTIVE]`: Rustrak only lists live projects."
+            "description": "`STATUS_LABELS[ObjectStatus.ACTIVE]`: Sen3 only lists live projects."
           }
         }
       },
@@ -30851,7 +30851,7 @@
       },
       "StorageSummary": {
         "type": "object",
-        "description": "Instance-wide storage summary: what Rustrak is holding right now.\n\nRow counts are exact (indexed `COUNT(*)`). `total_db_size_bytes` is a\nbest-effort figure from the backend (`pg_database_size` / SQLite page count),\nwhile `source_maps` is exact (summed `size` columns).",
+        "description": "Instance-wide storage summary: what Sen3 is holding right now.\n\nRow counts are exact (indexed `COUNT(*)`). `total_db_size_bytes` is a\nbest-effort figure from the backend (`pg_database_size` / SQLite page count),\nwhile `source_maps` is exact (summed `size` columns).",
         "required": [
           "total_db_size_bytes",
           "events_count",
@@ -31813,7 +31813,7 @@
             "items": {
               "$ref": "#/components/schemas/RefInput"
             },
-            "description": "Commits to fetch from a repository integration. Rustrak has none,\nso any is refused as Sentry refuses an unknown repository; an empty\nlist clears the release's commits."
+            "description": "Commits to fetch from a repository integration. Sen3 has none,\nso any is refused as Sentry refuses an unknown repository; an empty\nlist clears the release's commits."
           },
           "url": {
             "type": [

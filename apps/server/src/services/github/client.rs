@@ -470,7 +470,7 @@ fn repository_from_json(installation_id: i64, repo: &Value) -> GitHubRepository 
     }
 }
 
-/// The parts of a GitHub issue Rustrak keeps.
+/// The parts of a GitHub issue Sen3 keeps.
 #[derive(Debug, Clone)]
 pub struct RemoteIssue {
     pub number: i64,

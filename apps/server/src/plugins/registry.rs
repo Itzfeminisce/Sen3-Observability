@@ -11,14 +11,6 @@ use semver::{Version, VersionReq};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-/// Where the official index lives.
-pub const OFFICIAL_INDEX: &str =
-    "https://raw.githubusercontent.com/rustrak/plugins/main/registry/index.json";
-
-/// The keys the official index is signed with (minisign public keys, the
-/// base64 line). Its secret half signs in rustrak/plugins' CI only.
-pub const OFFICIAL_KEYS: &[&str] = &["RWRAGDfsq0nE5fXbtMG+ipN20lntQ9hSTXSGGMFhDMooCJ2uUKAXkPeV"];
-
 /// How long a fetched index is kept before it is fetched again.
 const FRESH: Duration = Duration::from_secs(600);
 
@@ -32,7 +24,7 @@ pub enum RegistryError {
     Signature(String),
     #[error("the registry's index is not valid: {0}")]
     Invalid(String),
-    #[error("{0} is not in the registry, or has no version for this Rustrak")]
+    #[error("{0} is not in the registry, or has no version for this Sen3")]
     NotListed(String),
     #[error("the package downloaded for {0} is not the one the index signed")]
     Tampered(String),
@@ -69,7 +61,7 @@ pub struct IndexFile {
 #[derive(Debug, Clone, Deserialize)]
 pub struct IndexVersion {
     pub version: Version,
-    /// The Rustrak versions it runs on.
+    /// The Sen3 versions it runs on.
     pub rustrak: VersionReq,
     /// Absolute, or relative to the index.
     pub url: String,
@@ -77,7 +69,7 @@ pub struct IndexVersion {
 }
 
 impl IndexPlugin {
-    /// Its newest version this Rustrak runs.
+    /// Its newest version this Sen3 runs.
     pub fn compatible(&self, host: &Version) -> Option<&IndexVersion> {
         self.versions
             .iter()
@@ -98,10 +90,10 @@ pub struct RegistryPlugin {
     pub icon: Option<String>,
     #[cfg_attr(feature = "openapi", schema(required))]
     pub author: Option<String>,
-    /// Its logo, served by Rustrak once checked against the index.
+    /// Its logo, served by Sen3 once checked against the index.
     #[cfg_attr(feature = "openapi", schema(required))]
     pub logo: Option<String>,
-    /// The newest version this Rustrak runs.
+    /// The newest version this Sen3 runs.
     pub version: String,
     /// What is installed now, if any.
     #[cfg_attr(feature = "openapi", schema(required))]
@@ -176,7 +168,7 @@ impl Registry {
         Ok(index)
     }
 
-    /// The package of `id` this Rustrak runs, checked against the index,
+    /// The package of `id` this Sen3 runs, checked against the index,
     /// with the version the index lists it as.
     pub async fn download(
         &self,

@@ -1,6 +1,6 @@
-# Contributing to Rustrak
+# Contributing to Sen3
 
-Thank you for your interest in contributing to Rustrak! This guide will help you get started with the project and understand our development workflow.
+Thank you for your interest in contributing to Sen3! This guide will help you get started with the project and understand our development workflow.
 
 ## Table of Contents
 - [Getting Started](#getting-started)
@@ -156,7 +156,7 @@ docs: update API documentation for events endpoint
 
 ## Project Structure
 
-Rustrak is a monorepo managed with Turborepo and pnpm:
+Sen3 is a monorepo managed with Turborepo and pnpm:
 
 ```
 rustrak/
@@ -257,4 +257,4 @@ Contributors will be acknowledged in release notes and the project's README.
 
 ---
 
-Thank you for contributing to Rustrak! Your efforts help make error tracking more accessible and lightweight for everyone.
+Thank you for contributing to Sen3! Your efforts help make error tracking more accessible and lightweight for everyone.

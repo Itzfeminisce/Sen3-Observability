@@ -13,7 +13,7 @@ tags: [releases, issues, configuration, sso, api]
 
 ## Resolve in a release
 
-Releases used to be compared as strings. During a staggered rollout, an event from a server still running the old build reopened an issue that was already fixed. Releases now have an order, and a resolution knows which release it belongs to ([#576](https://github.com/rustrak/rustrak/issues/576)).
+Releases used to be compared as strings. During a staggered rollout, an event from a server still running the old build reopened an issue that was already fixed. Releases now have an order, and a resolution knows which release it belongs to ([#576](https://github.com/Itzfeminisce/sen3-observability/issues/576)).
 
 - A release exists from the first event that names it, or from `sentry-cli releases new`, whichever comes first
 - `package@version` releases are compared by version, prereleases and build numbers included, once most of a project's recent releases use that format. Otherwise the release registered later is the newer one
@@ -22,7 +22,7 @@ Releases used to be compared as strings. During a staggered rollout, an event fr
 
 ## Bootstrap file
 
-Set `RUSTRAK_CONFIG` to the path of a `rustrak.toml` and Rustrak applies it at every start, before it listens ([#41](https://github.com/rustrak/rustrak/issues/41)):
+Set `RUSTRAK_CONFIG` to the path of a `rustrak.toml` and Sen3 applies it at every start, before it listens ([#41](https://github.com/Itzfeminisce/sen3-observability/issues/41)):
 
 ```toml
 [bootstrap.superuser]
@@ -48,7 +48,7 @@ See [Bootstrap file](/configuration/bootstrap-file).
 
 ## Fixes
 
-- An unreachable OIDC provider no longer stops the server. Discovery retries in the background with backoff, ingest and password login keep working, and the SSO button appears once the provider answers ([#360](https://github.com/rustrak/rustrak/issues/360), [@Goldloli](https://github.com/Goldloli))
+- An unreachable OIDC provider no longer stops the server. Discovery retries in the background with backoff, ingest and password login keep working, and the SSO button appears once the provider answers ([#360](https://github.com/Itzfeminisce/sen3-observability/issues/360), [@Goldloli](https://github.com/Goldloli))
 - The transaction failure rate no longer counts `cancelled` and `unknown`, matching Sentry's `failure_rate()` ([@Goldloli](https://github.com/Goldloli))
 - A check-in id that is 32 hex digits but not an RFC 4122 UUID no longer breaks the Crons page ([@HEOJUNFO](https://github.com/HEOJUNFO))
 - Settings header actions wrap under the title on phones

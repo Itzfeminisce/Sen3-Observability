@@ -24,7 +24,7 @@ impl Modify for SecurityAddon {
 
 #[derive(OpenApi)]
 #[openapi(
-    info(title = "Rustrak", version = env!("CARGO_PKG_VERSION")),
+    info(title = "Sen3", version = env!("CARGO_PKG_VERSION")),
     paths(
         crate::routes::projects::list_projects,
         crate::routes::projects::get_project,

@@ -36,7 +36,7 @@ fn do_not_track_disables_it_even_with_a_key() {
     );
 }
 
-/// A binary built without `RUSTRAK_TELEMETRY_KEY` (a local build, a fork, a
+/// A binary built without `SEN3_TELEMETRY_KEY` (a local build, a fork, a
 /// contributor's `cargo run`) never sends anything, and says why.
 #[test]
 fn a_binary_without_a_compiled_in_key_stays_quiet() {
@@ -55,7 +55,7 @@ fn each_reason_names_itself_for_the_startup_log() {
     assert!(
         Disabled::SwitchedOff
             .to_string()
-            .contains("RUSTRAK_TELEMETRY")
+            .contains("SEN3_TELEMETRY")
     );
     assert!(Disabled::DoNotTrack.to_string().contains("DO_NOT_TRACK"));
     assert!(Disabled::NoKeyCompiledIn.to_string().contains("key"));

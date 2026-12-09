@@ -45,10 +45,10 @@ describe('buildManifest', () => {
     expect(toml).toContain('icon = "star"');
   });
 
-  it('leaves what the code declares to Rustrak, which reads it from the component', () => {
+  it('leaves what the code declares to Sen3, which reads it from the component', () => {
     expect(toml).not.toContain('[[routes]]');
     expect(toml).not.toContain('sql');
-    // No quota of its own: no [capabilities] at all, Rustrak's default.
+    // No quota of its own: no [capabilities] at all, Sen3's default.
     expect(toml).not.toContain('[capabilities]');
   });
 

@@ -1,5 +1,5 @@
 ---
-description: "What the anonymous telemetry report Rustrak sends every six hours contains, why it exists, and how to turn it off."
+description: "What the anonymous telemetry report Sen3 sends every six hours contains, why it exists, and how to turn it off."
 ---
 
 # Telemetry
@@ -14,7 +14,7 @@ RUSTRAK_TELEMETRY=off   # and nothing leaves, ever
 
 ## Why it exists
 
-Rustrak is installed on machines we never see. Without a signal from them,
+Sen3 is installed on machines we never see. Without a signal from them,
 "is 0.16 leaking memory for anyone?" and "does anyone still run SQLite on
 ARM?" are guesses. The report is what turns those into answers: which
 versions are alive, what they cost in memory, which routes throw errors,
@@ -89,7 +89,7 @@ breaking.
 | `http_5xx_by_route` | Server errors per **route pattern**, such as `/api/issues/{id}`. The real path never appears |
 | `alerts_failed_by_provider` | Alert deliveries that failed, per provider kind (`slack`, `webhook`, …) |
 | `db_errors_by_code` | Database errors behind a server error or a failed digest, per error code alone: a SQLSTATE on PostgreSQL (`22001`), a result code on SQLite. The message, which can name tables and values, is never included |
-| `panics` | Panics per source location inside Rustrak's own code (`src/digest/mod.rs:212`). The panic message is never included, because it could carry a path or a query |
+| `panics` | Panics per source location inside Sen3's own code (`src/digest/mod.rs:212`). The panic message is never included, because it could carry a path or a query |
 | `plugins.calls`, `plugins.timeouts`, `plugins.traps` | Calls into plugins, the ones that ran past their time budget, and the ones that crashed, per registry plugin id. Uploaded plugins add up under `upload`. The crash message is never included |
 | `plugins.latency_ms.{p50,p99}` | Plugin call latency percentiles, on the same scale as ingest |
 | `plugins.busy` | Plugin calls refused because every plugin thread was taken |
@@ -119,7 +119,7 @@ user or a project ever leaves the machine.
 
 ## Where it goes
 
-To the Rustrak project's telemetry store, with IP storage and location
+To the Sen3 project's telemetry store, with IP storage and location
 lookups switched off. The maintainers see aggregate charts; there is no way
 to look up a machine from what is stored.
 
@@ -175,5 +175,5 @@ carries on. An air-gapped installation loses nothing and logs nothing at
 
 The instance id is printed at startup and returned by the preview endpoint.
 It is a random value that says nothing about you, so it is safe to post:
-open an issue on [GitHub](https://github.com/rustrak/rustrak/issues) titled
+open an issue on [GitHub](https://github.com/Itzfeminisce/sen3-observability/issues) titled
 "Telemetry deletion" with the id, and the corresponding records are deleted.

@@ -487,7 +487,7 @@ impl OidcService {
 
     /// Exchange an authorization code and return identity claims after
     /// validation, and whether the provider's own second factor counts as
-    /// Rustrak's (`OIDC_TRUST_PROVIDER_MFA` and an `amr` holding `mfa`).
+    /// Sen3's (`OIDC_TRUST_PROVIDER_MFA` and an `amr` holding `mfa`).
     pub async fn exchange_code(
         &self,
         code: String,

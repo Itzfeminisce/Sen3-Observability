@@ -20,15 +20,15 @@
     "clockSaveFailed": "No se pudo guardar el formato de hora."
   },
   "app": {
-    "title": "Rustrak - Sistema de seguimiento de errores",
+    "title": "Sen3 - Sistema de seguimiento de errores",
     "description": "Seguimiento de errores ligero y autoalojado, compatible con los SDK de Sentry"
   },
   "common": {
     "reload": "Recargar",
     "copyAs": "Copiar como",
     "clipboardUnavailable": "Portapapeles no disponible",
-    "clipboardUnavailableHint": "Selecciona el contenido y cópialo manualmente, o accede a Rustrak por HTTPS.",
-    "clipboardLabelHint": "Selecciona el contenido ({label}) y cópialo manualmente, o accede a Rustrak por HTTPS.",
+    "clipboardUnavailableHint": "Selecciona el contenido y cópialo manualmente, o accede a Sen3 por HTTPS.",
+    "clipboardLabelHint": "Selecciona el contenido ({label}) y cópialo manualmente, o accede a Sen3 por HTTPS.",
     "openSidebar": "Abrir barra lateral",
     "showSidebar": "Mostrar barra lateral",
     "closeSidebar": "Cerrar barra lateral",
@@ -59,13 +59,6 @@
     "dark": "Oscuro",
     "system": "Sistema",
     "label": "Tema"
-  },
-  "update": {
-    "srAvailable": "Rustrak {version} está disponible.",
-    "shapeTitle": "Forma del aviso de actualización",
-    "available": "disponible",
-    "dismiss": "Descartar el aviso de actualización de la versión {version}",
-    "viewChangelog": "Ver registro de cambios"
   },
   "platforms": {
     "searchPlaceholder": "Buscar en todas las plataformas",
@@ -171,7 +164,7 @@
     "storageDescription": "Ventanas de retención y limpieza de source maps.",
     "accountDescription": "Tu perfil y tu contraseña.",
     "appearanceDescription": "Claro, oscuro o lo que indique el sistema.",
-    "aboutDescription": "Qué versión de Rustrak es esta.",
+    "aboutDescription": "Qué versión de Sen3 es esta.",
     "noResultsFor": "Sin resultados para «{query}»",
     "resultsHeading": "Resultados",
     "projectsHeading": "Proyectos",
@@ -213,7 +206,7 @@
   },
   "errorScreen": {
     "brandStatement": "Tus datos están a salvo",
-    "brandDescription": "No se ha perdido nada y tu sesión está intacta. Esta pantalla trata de cómo llegar a Rustrak, no de lo que hay almacenado en él."
+    "brandDescription": "No se ha perdido nada y tu sesión está intacta. Esta pantalla trata de cómo llegar a Sen3, no de lo que hay almacenado en él."
   },
   "formErrors": {
     "required": "Falta {subject}.",
@@ -227,22 +220,22 @@
   },
   "error": {
     "describe": {
-      "networkTimeout": "La API de Rustrak tardó demasiado en responder.",
-      "networkUnreachable": "No se pudo alcanzar la API de Rustrak.",
-      "serverError": "La API de Rustrak falló al responder. Inténtalo de nuevo en un momento.",
+      "networkTimeout": "La API de Sen3 tardó demasiado en responder.",
+      "networkUnreachable": "No se pudo alcanzar la API de Sen3.",
+      "serverError": "La API de Sen3 falló al responder. Inténtalo de nuevo en un momento.",
       "forbidden": "Tu cuenta no tiene permiso para hacer esto.",
       "rateLimited": "Demasiadas solicitudes. Inténtalo de nuevo {window}.",
-      "invalidResponse": "La API de Rustrak respondió con datos que este panel no pudo leer."
+      "invalidResponse": "La API de Sen3 respondió con datos que este panel no pudo leer."
     },
     "guidance": {
       "network": "Sigues con la sesión iniciada. Recarga la página cuando la API vuelva a funcionar.",
-      "rateLimited": "Este límite suele venir de un proxy situado delante de Rustrak, no del propio Rustrak.",
+      "rateLimited": "Este límite suele venir de un proxy situado delante de Sen3, no del propio Sen3.",
       "forbidden": "Pide acceso a un administrador si crees que deberías tenerlo.",
       "invalidResponse": "Probablemente el panel y la API ejecutan versiones distintas. Recargar no servirá de nada.",
       "notFound": "El servidor respondió con normalidad; simplemente no había nada en esa dirección."
     },
     "headline": {
-      "network": "Rustrak no responde",
+      "network": "Sen3 no responde",
       "forbidden": "No tienes acceso",
       "rateLimited": "Demasiadas solicitudes",
       "invalidResponse": "Este panel no pudo leer la API",
@@ -783,7 +776,7 @@
     "membersList": {
       "empty": "Aún no hay miembros en el equipo",
       "title": "Miembros",
-      "description": "Personas con acceso a esta instancia de Rustrak"
+      "description": "Personas con acceso a esta instancia de Sen3"
     },
     "removeMember": {
       "title": "¿Eliminar a «{email}»?",
@@ -1001,7 +994,7 @@
       "switch": "Reenviar eventos",
       "enabled": "El reenvío a Sentry está activado",
       "disabled": "El reenvío a Sentry está desactivado. El DSN se mantiene.",
-      "switchDescription": "Envía también a Sentry los eventos que recibe este proyecto, siempre que pueda seguir el ritmo, para que puedas probar Rustrak sin dejarlo. Al desactivarlo se mantiene el DSN."
+      "switchDescription": "Envía también a Sentry los eventos que recibe este proyecto, siempre que pueda seguir el ritmo, para que puedas probar Sen3 sin dejarlo. Al desactivarlo se mantiene el DSN."
     }
   },
   "alerts": {
@@ -1128,7 +1121,7 @@
           "first_seen": "Cuándo se vio por primera vez",
           "last_seen": "Cuándo se vio por última vez"
         },
-        "issue_url": "Enlace al problema en Rustrak",
+        "issue_url": "Enlace al problema en Sen3",
         "project": {
           "name": "Nombre del proyecto",
           "slug": "Slug del proyecto",
@@ -1137,7 +1130,7 @@
         "alert_type": "Qué disparó esta alerta",
         "alert_id": "Id de este envío",
         "triggered_at": "Cuándo saltó la alerta",
-        "actor": "Quién la envía, siempre Rustrak"
+        "actor": "Quién la envía, siempre Sen3"
       },
       "help": "Abrir la documentación",
       "startFrom": "Empezar desde",
@@ -1220,7 +1213,7 @@
       "passwordLabel": "Contraseña (opcional)",
       "passwordPlaceholder": "••••••••",
       "fromLabel": "Dirección de origen",
-      "fromPlaceholder": "alerts@rustrak.local",
+      "fromPlaceholder": "alerts@sen3.local",
       "sendTestTitle": "Enviar una prueba",
       "testRecipientsAria": "Destinatarios de prueba",
       "testRecipientsPlaceholder": "test@example.com",
@@ -1298,7 +1291,7 @@
     "types": {
       "new_issue": {
         "name": "Problema nuevo",
-        "description": "Aparece un error que Rustrak no había visto nunca."
+        "description": "Aparece un error que Sen3 no había visto nunca."
       },
       "regression": {
         "name": "Regresión",
@@ -1423,8 +1416,8 @@
       "pausedToast": "Alerta en pausa"
     },
     "overview": {
-      "metaTitle": "Alertas | Rustrak",
-      "ruleMetaTitle": "{name} | Alertas | Rustrak",
+      "metaTitle": "Alertas | Sen3",
+      "ruleMetaTitle": "{name} | Alertas | Sen3",
       "title": "Alertas",
       "loadFailed": "No se pudieron cargar las alertas",
       "activeCount": "{count, plural, =0 {Ninguna alerta activa} one {# alerta activa} other {# alertas activas}}",
@@ -1439,10 +1432,10 @@
       "deleteDescription": "Ya no se enviará nada por ella. Su historial de envíos se conserva.",
       "new": "Nueva alerta",
       "newSummary": "Qué detecta, a quién avisa y cada cuánto.",
-      "newMetaTitle": "Nueva alerta | Rustrak",
+      "newMetaTitle": "Nueva alerta | Sen3",
       "edit": "Editar",
       "editTitle": "Editar {name}",
-      "editMetaTitle": "Editar {name} | Alertas | Rustrak",
+      "editMetaTitle": "Editar {name} | Alertas | Sen3",
       "emptyTitle": "Aún no hay alertas",
       "emptyDescription": "Elige de qué quieres enterarte para empezar. Puedes tener tantas alertas como quieras: por ejemplo, problemas nuevos de producción por email y todos los problemas nuevos a Slack.",
       "noRules": "Aún no hay reglas de alerta.",
@@ -1503,8 +1496,8 @@
       "empty": "No hay breadcrumbs disponibles",
       "viewMore": "Ver {count} más"
     },
-    "clipboardValueHint": "Selecciona el valor y cópialo manualmente, o accede a Rustrak por HTTPS.",
-    "clipboardJsonHint": "Selecciona el JSON y cópialo manualmente, o accede a Rustrak por HTTPS.",
+    "clipboardValueHint": "Selecciona el valor y cópialo manualmente, o accede a Sen3 por HTTPS.",
+    "clipboardJsonHint": "Selecciona el JSON y cópialo manualmente, o accede a Sen3 por HTTPS.",
     "context": {
       "empty": "No hay datos de contexto disponibles",
       "user": "Usuario",
@@ -1800,7 +1793,7 @@
     },
     "conversations": {
       "title": "Conversaciones",
-      "metaTitle": "{conversation} | Conversaciones | Rustrak",
+      "metaTitle": "{conversation} | Conversaciones | Sen3",
       "empty": "No hay conversaciones en este periodo. Envía gen_ai.conversation.id en los spans de tus agentes para agrupar sus turnos.",
       "pageOf": "Página {page} de {total}",
       "newer": "Conversaciones más recientes",
@@ -2040,11 +2033,11 @@
       "plugin": "Historial de {plugin}"
     },
     "compaction": {
-      "title": "Esta base de datos se creó con una versión anterior de Rustrak",
+      "title": "Esta base de datos se creó con una versión anterior de Sen3",
       "description": "Las bases de datos de versiones anteriores nunca devuelven al disco el espacio de lo borrado: lo que borra la retención se reutiliza, pero el archivo nunca encoge. Compactarla una vez lo arregla para siempre; las creadas con esta versión no lo necesitan. Ahora se liberarían {size}.",
       "action": "Compactar base de datos",
       "dialogTitle": "¿Compactar la base de datos?",
-      "dialogDescription": "Rustrak reescribe el archivo una vez, como ya están las bases de datos creadas con esta versión, y libera {size}. A partir de ahí cada limpieza devuelve su espacio al disco y este aviso desaparece.",
+      "dialogDescription": "Sen3 reescribe el archivo una vez, como ya están las bases de datos creadas con esta versión, y libera {size}. A partir de ahí cada limpieza devuelve su espacio al disco y este aviso desaparece.",
       "disk": "Necesita {required} libres en disco · hay {free}",
       "diskUnknown": "Necesita {required} libres en disco",
       "pause": "Mientras dura, la base de datos no acepta escrituras: los errores se guardan y se procesan después, pero los logs, trazas y sesiones que lleguen mientras tanto se pierden.",
@@ -2056,15 +2049,15 @@
       "description": "PostgreSQL reutiliza el espacio que libera la retención dentro de sus tablas, pero casi nunca lo devuelve al disco: la base de datos sigue ocupando {size} tras una limpieza. Compactar reescribe cada tabla para devolverlo.",
       "action": "Compactar tablas",
       "dialogTitle": "¿Compactar las tablas?",
-      "dialogDescription": "Rustrak reescribe con VACUUM FULL cada tabla de la que borra la retención, de la más pequeña a la más grande, y devuelve al disco el espacio de sus filas borradas.",
+      "dialogDescription": "Sen3 reescribe con VACUUM FULL cada tabla de la que borra la retención, de la más pequeña a la más grande, y devuelve al disco el espacio de sus filas borradas.",
       "tableSize": "{table} · {indexes} de índices",
-      "disk": "Necesita unos {required} libres en el disco del servidor PostgreSQL mientras dura, el tamaño de la tabla más grande, y otro tanto para el WAL si está en el mismo disco. Rustrak no ve ese disco: compruébalo antes.",
+      "disk": "Necesita unos {required} libres en el disco del servidor PostgreSQL mientras dura, el tamaño de la tabla más grande, y otro tanto para el WAL si está en el mismo disco. Sen3 no ve ese disco: compruébalo antes.",
       "lock": "Cada tabla queda bloqueada mientras se reescribe, unos segundos por GB que conserva. Los errores se siguen aceptando y se guardan cuando su tabla termina. Las transacciones, spans y logs que lleguen mientras se reescribe su tabla se rechazan y se pierden (los SDK dejan de enviarlos durante 10 segundos), y las páginas que muestran esa tabla dan error hasta que termine.",
       "duration": "La tabla más grande es la que más tarda. Hazlo en un momento tranquilo, o usa pg_repack, que solo bloquea cada tabla un momento al empezar y al acabar."
     },
     "plugins": {
       "title": "Plugins",
-      "description": "Los datos propios de cada plugin. Su historial, las tablas con created_at, lo borra la misma limpieza que los de Rustrak.",
+      "description": "Los datos propios de cada plugin. Su historial, las tablas con created_at, lo borra la misma limpieza que los de Sen3.",
       "none": "No hay plugins instalados",
       "size": "{used} de {quota}",
       "history": "{rows} filas de historial en {tables}",
@@ -2076,13 +2069,13 @@
   "errors": {
     "notFound": {
       "meta": {
-        "title": "No encontrada | Rustrak"
+        "title": "No encontrada | Sen3"
       },
       "brandStatement": "Nada por aquí",
       "brandDescription": "No falló nada de camino a esta página. El servidor respondió con normalidad y simplemente no tenía nada en esta dirección.",
       "headline": "Página no encontrada",
-      "description": "Esta dirección no coincide con ninguna página de esta instancia de Rustrak.",
-      "guidance": "Si seguiste un enlace desde dentro de Rustrak, el proyecto, el problema o el evento al que apuntaba puede haberse eliminado desde entonces."
+      "description": "Esta dirección no coincide con ninguna página de esta instancia de Sen3.",
+      "guidance": "Si seguiste un enlace desde dentro de Sen3, el proyecto, el problema o el evento al que apuntaba puede haberse eliminado desde entonces."
     },
     "goToProjects": "Ir a Proyectos",
     "errorId": "ID del error: {id}",
@@ -2099,7 +2092,7 @@
   },
   "auth": {
     "meta": {
-      "title": "Iniciar sesión | Rustrak"
+      "title": "Iniciar sesión | Sen3"
     },
     "form": {
       "title": "Iniciar sesión",
@@ -2131,17 +2124,17 @@
       "waitHours": "{count, plural, =1 {# hora} other {# horas}}"
     },
     "link": {
-      "metaTitle": "Vincula tu cuenta | Rustrak",
+      "metaTitle": "Vincula tu cuenta | Sen3",
       "title": "Vincula tu cuenta",
-      "description": "Ya tienes una cuenta de Rustrak con {email}. Escribe su contraseña una vez para conectarla con {provider}. Después bastará con {provider} para entrar.",
+      "description": "Ya tienes una cuenta de Sen3 con {email}. Escribe su contraseña una vez para conectarla con {provider}. Después bastará con {provider} para entrar.",
       "emailLabel": "Cuenta",
       "passwordLabel": "Contraseña",
-      "passwordPlaceholder": "Tu contraseña de Rustrak",
+      "passwordPlaceholder": "Tu contraseña de Sen3",
       "passwordRequired": "Escribe tu contraseña",
       "submit": "Vincular e iniciar sesión",
       "submitting": "Vinculando...",
       "invalidPassword": "La contraseña no es correcta",
-      "alreadyLinked": "Esta cuenta de {provider} ya está vinculada a otra cuenta de Rustrak.",
+      "alreadyLinked": "Esta cuenta de {provider} ya está vinculada a otra cuenta de Sen3.",
       "failure": "No se pudo vincular la cuenta. Inténtalo de nuevo.",
       "cancel": "Usar otra cuenta",
       "expiredTitle": "No hay nada que vincular",
@@ -2169,7 +2162,7 @@
   },
   "invite": {
     "meta": {
-      "title": "Aceptar invitación | Rustrak"
+      "title": "Aceptar invitación | Sen3"
     },
     "form": {
       "title": "Aceptar invitación",
@@ -2198,10 +2191,10 @@
     }
   },
   "projectPages": {
-    "projectTitle": "{project} | Rustrak",
+    "projectTitle": "{project} | Sen3",
     "projectsList": {
       "meta": {
-        "title": "Proyectos | Rustrak"
+        "title": "Proyectos | Sen3"
       },
       "title": "Proyectos",
       "subtitle": "Gestiona tus proyectos de seguimiento de errores",
@@ -2227,7 +2220,7 @@
     },
     "newProject": {
       "meta": {
-        "title": "Nuevo proyecto | Rustrak"
+        "title": "Nuevo proyecto | Sen3"
       },
       "backToProjects": "Volver a proyectos",
       "title": "Crear un nuevo proyecto",
@@ -2293,7 +2286,7 @@
     },
     "logs": {
       "meta": {
-        "title": "Logs | {project} | Rustrak"
+        "title": "Logs | {project} | Sen3"
       },
       "title": "Logs",
       "emptyTitle": "Aún no hay registros",
@@ -2301,7 +2294,7 @@
     },
     "metrics": {
       "meta": {
-        "title": "Métricas | {project} | Rustrak"
+        "title": "Métricas | {project} | Sen3"
       },
       "title": "Métricas",
       "emptyTitle": "Aún no hay métricas",
@@ -2309,36 +2302,36 @@
     },
     "performance": {
       "meta": {
-        "title": "Rendimiento | {project} | Rustrak"
+        "title": "Rendimiento | {project} | Sen3"
       },
       "title": "Rendimiento"
     },
     "transaction": {
       "meta": {
-        "title": "{name} | Rendimiento | Rustrak",
-        "fallbackTitle": "Transacción | Rustrak"
+        "title": "{name} | Rendimiento | Sen3",
+        "fallbackTitle": "Transacción | Sen3"
       }
     },
     "summary": {
       "meta": {
-        "title": "{name} | Rendimiento | Rustrak",
+        "title": "{name} | Rendimiento | Sen3",
         "fallbackName": "Transacción"
       }
     },
     "releases": {
       "meta": {
-        "title": "Versiones | {project} | Rustrak"
+        "title": "Versiones | {project} | Sen3"
       },
       "title": "Versiones"
     },
     "releaseDetail": {
       "meta": {
-        "title": "{release} | {project} | Rustrak"
+        "title": "{release} | {project} | Sen3"
       }
     },
     "agents": {
       "meta": {
-        "title": "Agentes | {project} | Rustrak"
+        "title": "Agentes | {project} | Sen3"
       },
       "title": "Agentes",
       "loadFailed": "No se pudo cargar la actividad de agentes",
@@ -2347,7 +2340,7 @@
     },
     "trace": {
       "meta": {
-        "title": "{traceId} | Agentes | Rustrak"
+        "title": "{traceId} | Agentes | Sen3"
       },
       "loadFailed": "No se pudo cargar la traza",
       "unnamed": "(agente sin nombre)",
@@ -2357,7 +2350,7 @@
     },
     "event": {
       "meta": {
-        "noEvents": "Sin eventos | {issue} | Rustrak"
+        "noEvents": "Sin eventos | {issue} | Sen3"
       },
       "lastSeen": "Visto por última vez",
       "firstSeen": "Visto por primera vez",
@@ -2429,7 +2422,7 @@
     "spanCount": "{count, plural, =1 {# span} other {# spans}}",
     "metricDetail": {
       "meta": {
-        "title": "{name} | Métricas | Rustrak"
+        "title": "{name} | Métricas | Sen3"
       }
     }
   },
@@ -2472,32 +2465,32 @@
     "notAuthorized": "Sin autorización",
     "general": {
       "meta": {
-        "title": "Configuración general | Rustrak"
+        "title": "Configuración general | Sen3"
       },
       "title": "Configuración general",
       "subtitle": "Configura tu proyecto y consulta los detalles de integración."
     },
     "clientKeys": {
       "meta": {
-        "title": "Claves de cliente | Rustrak"
+        "title": "Claves de cliente | Sen3"
       },
       "title": "SDK",
       "subtitle": "Conecta una aplicación a este proyecto."
     },
     "alerts": {
       "meta": {
-        "title": "Configuración de alertas | Rustrak"
+        "title": "Configuración de alertas | Sen3"
       },
       "loadFailed": "No se pudo cargar la configuración de alertas"
     },
     "members": {
       "meta": {
-        "title": "Miembros del proyecto | Rustrak"
+        "title": "Miembros del proyecto | Sen3"
       }
     },
     "tokens": {
       "meta": {
-        "title": "Tokens de API | Rustrak"
+        "title": "Tokens de API | Sen3"
       },
       "title": "Tokens de API",
       "subtitle": "Gestiona tus tokens de API para acceso programático",
@@ -2506,7 +2499,7 @@
     },
     "team": {
       "meta": {
-        "title": "Equipo | Rustrak"
+        "title": "Equipo | Sen3"
       },
       "title": "Miembros",
       "subtitle": "Gestiona a los miembros de tu equipo y las invitaciones",
@@ -2514,10 +2507,10 @@
     },
     "integrations": {
       "meta": {
-        "title": "Integraciones | Rustrak"
+        "title": "Integraciones | Sen3"
       },
       "title": "Integraciones",
-      "subtitle": "Conecta Rustrak con tus herramientas y servicios para automatizar flujos de trabajo y estar al tanto de los errores.",
+      "subtitle": "Conecta Sen3 con tus herramientas y servicios para automatizar flujos de trabajo y estar al tanto de los errores.",
       "backToAlerts": "Volver a las alertas",
       "backToProjects": "Volver a proyectos",
       "loadFailed": "No se pudieron cargar las integraciones",
@@ -2525,7 +2518,7 @@
     },
     "mcp": {
       "meta": {
-        "title": "Asistentes de IA | Rustrak"
+        "title": "Asistentes de IA | Sen3"
       },
       "title": "Asistentes de IA",
       "subtitle": "Deja que Claude, ChatGPT o Cursor lean y gestionen tus errores.",
@@ -2546,13 +2539,13 @@
       "oauth": {
         "title": "Iniciar sesión con tu cuenta",
         "recommended": "Recomendado",
-        "description": "El asistente abre Rustrak, inicias sesión y lo apruebas. Sin tokens que copiar ni renovar.",
+        "description": "El asistente abre Sen3, inicias sesión y lo apruebas. Sin tokens que copiar ni renovar.",
         "clients": "Funciona con claude.ai, ChatGPT, Claude Code, Cursor y VS Code.",
         "step1": "Copia la URL del endpoint de arriba.",
         "step2": "Añádela a tu asistente como servidor MCP o conector personalizado.",
-        "step3": "Inicia sesión en Rustrak cuando te lo pida y aprueba el acceso.",
+        "step3": "Inicia sesión en Sen3 cuando te lo pida y aprueba el acceso.",
         "note": "Actúa con tus permisos. Puedes desconectarlo cuando quieras en Asistentes conectados.",
-        "needsPublicUrl": "El inicio de sesión está desactivado: configura DASHBOARD_URL o PUBLIC_URL en el servidor con la dirección por la que llegan los asistentes (p. ej. https://rustrak.example.com) y reinícialo. Mientras tanto, usa un token de API."
+        "needsPublicUrl": "El inicio de sesión está desactivado: configura DASHBOARD_URL o PUBLIC_URL en el servidor con la dirección por la que llegan los asistentes (p. ej. https://sen3.example.com) y reinícialo. Mientras tanto, usa un token de API."
       },
       "token": {
         "title": "Token de API",
@@ -2592,7 +2585,7 @@
         "offMember": "Pide a un administrador que lo active.",
         "enable": "Activar",
         "connect": "Conectar un asistente",
-        "webHint": "Añade un conector personalizado y pega la URL de arriba. Inicias sesión en Rustrak y lo apruebas.",
+        "webHint": "Añade un conector personalizado y pega la URL de arriba. Inicias sesión en Sen3 y lo apruebas.",
         "tokenHint": "Este servidor no tiene DASHBOARD_URL ni PUBLIC_URL, así que los asistentes se conectan con un token de API.",
         "help": "Cómo funciona",
         "helpTitle": "Dos formas de conectar",
@@ -2600,7 +2593,7 @@
         "oauthName": "Iniciar sesión",
         "tokenName": "Token de API",
         "oauth1": "claude.ai, ChatGPT, Claude Code, Cursor, VS Code",
-        "oauth2": "Inicias sesión en Rustrak y lo apruebas",
+        "oauth2": "Inicias sesión en Sen3 y lo apruebas",
         "oauth3": "Nada que copiar ni renovar",
         "token1": "Scripts, CI y clientes sin inicio de sesión",
         "token2": "Pegas un token en el cliente",
@@ -2611,16 +2604,16 @@
     },
     "storage": {
       "meta": {
-        "title": "Almacenamiento | Rustrak"
+        "title": "Almacenamiento | Sen3"
       },
       "title": "Almacenamiento",
-      "subtitle": "Qué guarda Rustrak y cuánto tiempo lo guarda",
+      "subtitle": "Qué guarda Sen3 y cuánto tiempo lo guarda",
       "notAuthorizedDescription": "Tu acceso no incluye el almacenamiento. Contacta con un propietario para solicitarlo.",
       "loadFailed": "No se pudo leer el almacenamiento"
     },
     "account": {
       "meta": {
-        "title": "Cuenta | Rustrak"
+        "title": "Cuenta | Sen3"
       },
       "title": "Cuenta",
       "subtitle": "Gestiona la información de tu cuenta",
@@ -2630,7 +2623,7 @@
       "role": "Rol",
       "administrator": "Administrador",
       "regional": "Idioma y región",
-      "regionalDescription": "Cómo se lee Rustrak para ti, guardado en tu cuenta",
+      "regionalDescription": "Cómo se lee Sen3 para ti, guardado en tu cuenta",
       "password": {
         "title": "Contraseña",
         "current": "Contraseña actual",
@@ -2685,19 +2678,19 @@
     },
     "appearance": {
       "meta": {
-        "title": "Apariencia | Rustrak"
+        "title": "Apariencia | Sen3"
       },
       "title": "Apariencia",
-      "subtitle": "Personaliza cómo se ve Rustrak en tu dispositivo",
+      "subtitle": "Personaliza cómo se ve Sen3 en tu dispositivo",
       "theme": "Tema",
       "themeDescription": "Elige tu esquema de colores preferido"
     },
     "about": {
       "meta": {
-        "title": "Acerca de | Rustrak"
+        "title": "Acerca de | Sen3"
       },
       "title": "Acerca de",
-      "subtitle": "Información sobre tu instalación de Rustrak",
+      "subtitle": "Información sobre tu instalación de Sen3",
       "cardDescription": "Sistema de seguimiento de errores ligero",
       "webviewVersion": "Versión de WebView",
       "serverVersion": "Versión del servidor",
@@ -2713,7 +2706,7 @@
     "products": {
       "title": "Productos",
       "subtitle": "Qué guarda este proyecto y en qué orden aparece en su sidebar.",
-      "note": "Desactivar un producto lo quita del sidebar y deja de guardar sus datos al recibirlos: el SDK sigue enviándolos y Rustrak los descarta. Lo que ya está guardado se conserva y vuelve a verse si lo reactivas.",
+      "note": "Desactivar un producto lo quita del sidebar y deja de guardar sus datos al recibirlos: el SDK sigue enviándolos y Sen3 los descarta. Lo que ya está guardado se conserva y vuelve a verse si lo reactivas.",
       "alwaysOn": "Siempre activo",
       "saved": "Guardado",
       "saveFailed": "No se pudieron guardar los productos",
@@ -2737,14 +2730,14 @@
     },
     "preferences": {
       "title": "Preferencias",
-      "subtitle": "Cómo te muestra Rustrak las cosas: idioma, zona horaria y tema.",
+      "subtitle": "Cómo te muestra Sen3 las cosas: idioma, zona horaria y tema.",
       "display": "Visualización",
       "theme": "Tema",
       "themeDescription": "Claro, oscuro o el de tu sistema."
     },
     "instance": {
       "title": "Instancia",
-      "subtitle": "Qué versión de Rustrak corre y qué límites aplica.",
+      "subtitle": "Qué versión de Sen3 corre y qué límites aplica.",
       "version": "Versión",
       "limits": "Límites de ingesta",
       "limitsDescription": "Los límites del servidor por proyecto. Un proyecto solo puede fijar otros más bajos, en sus ajustes de Datos.",
@@ -2758,17 +2751,17 @@
     "workspaceNotAuthorizedDescription": "Tu acceso no incluye esta sección. Contacta con un propietario para solicitarlo.",
     "plugins": {
       "meta": {
-        "title": "Plugins | Rustrak"
+        "title": "Plugins | Sen3"
       },
       "title": "Plugins",
-      "subtitle": "Haz Rustrak a tu medida. Instala lo que necesites con un clic.",
+      "subtitle": "Haz Sen3 a tu medida. Instala lo que necesites con un clic.",
       "install": "Instalar desde archivo",
       "installing": "Instalando…",
       "installed": "{name} {version} instalado",
       "installFailed": "No se pudo instalar el plugin",
       "configureFailed": "No se pudo actualizar el plugin",
       "empty": "No hay plugins instalados",
-      "emptyHint": "Instala uno desde un archivo .rtp para añadir páginas, widgets y funciones a Rustrak.",
+      "emptyHint": "Instala uno desde un archivo .rtp para añadir páginas, widgets y funciones a Sen3.",
       "active": "Activo",
       "inactive": "Inactivo",
       "versionBy": "{version} · de {author}",
@@ -2869,7 +2862,7 @@
       },
       "local": {
         "title": "¿Instalar un plugin desde un archivo?",
-        "description": "Un plugin instalado desde un archivo no está verificado: Rustrak no puede comprobar quién lo hizo ni si fue modificado. Su código de servidor se ejecuta aislado, pero instala solo plugins en los que confíes.",
+        "description": "Un plugin instalado desde un archivo no está verificado: Sen3 no puede comprobar quién lo hizo ni si fue modificado. Su código de servidor se ejecuta aislado, pero instala solo plugins en los que confíes.",
         "confirm": "Elegir archivo"
       }
     }
@@ -2883,7 +2876,7 @@
     "cancel": "Cancelar",
     "connection": {
       "description": "Issues, commits y responsables del código de tus repositorios",
-      "intro": "Rustrak crea una GitHub App privada para este servidor. GitHub te pide confirmarla y después eliges qué repositorios puede ver.",
+      "intro": "Sen3 crea una GitHub App privada para este servidor. GitHub te pide confirmarla y después eliges qué repositorios puede ver.",
       "organizationLabel": "¿Dónde están tus repositorios? Déjalo vacío para tu cuenta personal o escribe el nombre de la organización. GitHub solo deja instalar la app ahí.",
       "organizationPlaceholder": "Organización (opcional)",
       "connect": "Conectar GitHub",
@@ -2898,7 +2891,7 @@
       "unreachable": "GitHub no puede acceder a {url}, así que no llegarán cierres, comentarios ni commits. Configura PUBLIC_URL con una dirección accesible desde GitHub.",
       "disconnect": "Desconectar GitHub",
       "disconnectTitle": "¿Desconectar GitHub?",
-      "disconnectDescription": "Rustrak olvida la app y el repositorio de cada proyecto. Los issues enlazados conservan sus enlaces. Borra también la app en GitHub si ya no la necesitas.",
+      "disconnectDescription": "Sen3 olvida la app y el repositorio de cada proyecto. Los issues enlazados conservan sus enlaces. Borra también la app en GitHub si ya no la necesitas.",
       "disconnectFailed": "No se pudo desconectar GitHub",
       "notInstalled": "Sin instalar"
     },
@@ -2915,7 +2908,7 @@
       "openOnGitHub": "Abrir en GitHub · {branch}",
       "stackTraces": "Stack traces",
       "mappings": "Rutas del código",
-      "mappingsDescription": "Convierte una ruta del stack trace en un fichero del repositorio, p. ej. /app/ → src/. Sin ninguna, Rustrak lo deduce de la ruta.",
+      "mappingsDescription": "Convierte una ruta del stack trace en un fichero del repositorio, p. ej. /app/ → src/. Sin ninguna, Sen3 lo deduce de la ruta.",
       "stackRoot": "Ruta en el stack trace",
       "sourceRoot": "Ruta en el repositorio",
       "addMapping": "Añadir ruta",
@@ -2967,7 +2960,7 @@
     },
     "account": {
       "title": "Usuario de GitHub",
-      "description": "Asignarte un issue en Rustrak te asigna sus issues enlazados de GitHub, y al revés.",
+      "description": "Asignarte un issue en Sen3 te asigna sus issues enlazados de GitHub, y al revés.",
       "saved": "Usuario de GitHub guardado",
       "saveFailed": "No se pudo guardar tu usuario de GitHub"
     },
@@ -2979,7 +2972,7 @@
       "organization": "Organización",
       "organizationHint": "Déjalo vacío para tu cuenta personal. La app solo se puede instalar donde se crea.",
       "installTitle": "Elegir repositorios",
-      "installDescription": "Instala la app y elige los repositorios que Rustrak puede leer.",
+      "installDescription": "Instala la app y elige los repositorios que Sen3 puede leer.",
       "linkTitle": "Vincular cada proyecto a su repositorio",
       "linkDescription": "En los ajustes de cada proyecto, en GitHub.",
       "featuresTitle": "Qué añade",
@@ -2998,7 +2991,7 @@
     },
     "template": {
       "section": "Plantilla de issues de GitHub",
-      "instanceDescription": "Con lo que empieza cada issue de GitHub que abre Rustrak, en todos los proyectos. Cada proyecto puede añadir la suya encima.",
+      "instanceDescription": "Con lo que empieza cada issue de GitHub que abre Sen3, en todos los proyectos. Cada proyecto puede añadir la suya encima.",
       "projectDescription": "Se aplica encima de la plantilla de la instancia: estas labels se suman a las suyas, y un prefijo o pie definido aquí sustituye al suyo.",
       "labels": "Labels",
       "labelsDescription": "Separadas por comas. GitHub crea las que aún no existan.",
@@ -3019,10 +3012,10 @@
   },
   "crons": {
     "meta": {
-      "listTitle": "Crons | {project} | Rustrak",
-      "newTitle": "Nuevo monitor | {project} | Rustrak",
-      "editTitle": "Editar {monitor} | Crons | Rustrak",
-      "detailTitle": "{monitor} | Crons | Rustrak"
+      "listTitle": "Crons | {project} | Sen3",
+      "newTitle": "Nuevo monitor | {project} | Sen3",
+      "editTitle": "Editar {monitor} | Crons | Sen3",
+      "detailTitle": "{monitor} | Crons | Sen3"
     },
     "title": "Crons",
     "newMonitor": "Nuevo monitor",
@@ -3060,7 +3053,7 @@
     },
     "empty": {
       "title": "Monitoriza tus tareas programadas",
-      "description": "Rustrak te avisa cuando un cron no se ejecuta a tiempo, falla o tarda más de lo debido. Añade un check-in a tu tarea: su monitor se crea en la primera ejecución.",
+      "description": "Sen3 te avisa cuando un cron no se ejecuta a tiempo, falla o tarda más de lo debido. Añade un check-in a tu tarea: su monitor se crea en la primera ejecución.",
       "upsertNote": "Este ejemplo hace check-in en el monitor my-job cada hora y lo crea en la primera ejecución. Cambia el slug y la programación por los de tu tarea.",
       "orManual": "¿Prefieres configurarlo a mano?",
       "manual": "Crear un monitor",
@@ -3075,7 +3068,7 @@
         },
         "alert": {
           "title": "Recibe avisos",
-          "description": "Rustrak te avisa cuando una ejecución no llega, falla o tarda demasiado."
+          "description": "Sen3 te avisa cuando una ejecución no llega, falla o tarda demasiado."
         }
       }
     },
@@ -3151,7 +3144,7 @@
     },
     "form": {
       "newTitle": "Nuevo monitor",
-      "newDescription": "Indica a Rustrak cuándo debe ejecutarse tu tarea y cuánto retraso o duración es demasiado.",
+      "newDescription": "Indica a Sen3 cuándo debe ejecutarse tu tarea y cuánto retraso o duración es demasiado.",
       "editTitle": "Editar {monitor}",
       "editDescription": "Una programación nueva se aplica desde el siguiente check-in. Una tarea que envía su propio monitor_config sobrescribe lo que envía.",
       "sectionMonitor": "Monitor",
@@ -3246,9 +3239,9 @@
   },
   "oauth": {
     "meta": {
-      "title": "Autorizar acceso | Rustrak"
+      "title": "Autorizar acceso | Sen3"
     },
-    "title": "{client} quiere acceder a tu cuenta de Rustrak",
+    "title": "{client} quiere acceder a tu cuenta de Sen3",
     "signedInAs": "Has iniciado sesión como {email}",
     "canDo": "Si lo apruebas, podrá:",
     "canRead": "Leer las incidencias, eventos, datos de rendimiento y logs de tus proyectos",
@@ -3260,7 +3253,7 @@
     "deny": "Denegar",
     "decideFailed": "No se pudo completar la autorización",
     "failedTitle": "No se puede completar esta solicitud",
-    "failedDescription": "El asistente envió una solicitud de autorización que Rustrak no pudo verificar, así que no se ha compartido nada. Vuelve a iniciar la conexión desde el asistente."
+    "failedDescription": "El asistente envió una solicitud de autorización que Sen3 no pudo verificar, así que no se ha compartido nada. Vuelve a iniciar la conexión desde el asistente."
   },
   "performance": {
     "count": "{count, plural, one {# endpoint} other {# endpoints}}",
@@ -3405,7 +3398,7 @@
   },
   "access": {
     "meta": {
-      "title": "Roles | Rustrak"
+      "title": "Roles | Sen3"
     },
     "title": "Roles",
     "subtitle": "Conjuntos de permisos reutilizables para asignar el mismo acceso a varios miembros.",
@@ -3506,7 +3499,7 @@
       "deleted": "Rol eliminado",
       "deleteFailed": "No se pudo eliminar el rol",
       "assignedTo": "{count, plural, =0 {Sin asignar} one {# asignación} other {# asignaciones}}",
-      "meta": "{name} | Roles | Rustrak",
+      "meta": "{name} | Roles | Sen3",
       "descriptionPlaceholder": "Finalidad de este rol y acceso que proporciona.",
       "descriptionHint": "Se muestra allí donde se asigna este rol.",
       "allProjects": "Todos los proyectos",
@@ -3525,8 +3518,8 @@
       "integrations": "Slack, webhooks y envío de email para alertas e invitaciones.",
       "github-app": "La app de GitHub que enlaza stack traces y releases con los repositorios.",
       "storage": "Uso de disco y retención de datos: configurar los periodos de retención y eliminar o compactar datos históricos.",
-      "mcp": "Activar o desactivar el servidor MCP que da acceso a Rustrak a los asistentes de IA.",
-      "telemetry": "Ver el informe de uso anónimo que envía Rustrak.",
+      "mcp": "Activar o desactivar el servidor MCP que da acceso a Sen3 a los asistentes de IA.",
+      "telemetry": "Ver el informe de uso anónimo que envía Sen3.",
       "issues": "Errores y sus eventos: ver, resolver, ignorar, asignar, fusionar y borrar.",
       "performance": "Transacciones, spans, endpoints y trazas de agentes de IA.",
       "logs": "Flujo de logs del proyecto.",
@@ -3595,7 +3588,7 @@
     "workspace": "Espacio de trabajo",
     "allIssues": "Issues de todos los proyectos",
     "install": "Instalar app",
-    "installHint": "Abre Rustrak desde tu pantalla de inicio, a pantalla completa",
+    "installHint": "Abre Sen3 desde tu pantalla de inicio, a pantalla completa",
     "installIntro": "Safari instala las web apps desde su menú de compartir. Son tres toques.",
     "installStep1": "Toca Compartir <share></share> en la barra de Safari",
     "installStep2": "Elige Añadir a pantalla de inicio",
@@ -3757,7 +3750,7 @@
     },
     "empty": {
       "title": "Entérate cuando una URL deja de responder",
-      "description": "Rustrak consulta una URL cada cierto tiempo y abre una incidencia cuando falla varias veces seguidas. Añade una con Nuevo monitor."
+      "description": "Sen3 consulta una URL cada cierto tiempo y abre una incidencia cuando falla varias veces seguidas. Añade una con Nuevo monitor."
     },
     "status": {
       "up": "Activo",

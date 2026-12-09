@@ -1,5 +1,5 @@
 //! `rustrak.toml`: the declarative bootstrap file, read once at startup from
-//! the path in `RUSTRAK_CONFIG`.
+//! the path in `SEN3_CONFIG`.
 //!
 //! Parsing refuses everything no database could accept (a misspelled field,
 //! two projects with one id, a malformed token) before a database is touched,

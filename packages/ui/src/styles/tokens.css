@@ -1,5 +1,5 @@
 /*
- * Rustrak UI · token system
+ * Sen3 UI · token system
  * ---------------------------------------------------------------------------
  * Three layers, in this order and with no exceptions:
  *
@@ -17,7 +17,7 @@
  *
  * The palette is not invented here. The greys and the lime are the product's
  * own, and the severity and chart ramps are its `sev-*` and `chart-*` in oklch.
- * Dark is the reference theme -- Rustrak is a dark product and every screen of
+ * Dark is the reference theme -- Sen3 is a dark product and every screen of
  * it is dark. Light is derived so the switch keeps working, but it is not what
  * the design was drawn against.
  */

@@ -33,7 +33,7 @@ export const States: Story = {
         <FieldLabel>DSN</FieldLabel>
         <Input
           readOnly
-          value="https://a1b2@ingest.rustrak.dev/42"
+          value="https://a1b2@ingest.sen3.example/42"
           className="font-mono"
         />
         <FieldHint>Read-only: rotate it from project settings.</FieldHint>

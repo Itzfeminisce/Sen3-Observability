@@ -1,5 +1,5 @@
 //! OTLP/HTTP JSON traces (`ExportTraceServiceRequest`, the OTel spec's JSON
-//! mapping) as Spans Protocol v2 entries, the format Rustrak already stores
+//! mapping) as Spans Protocol v2 entries, the format Sen3 already stores
 //! standalone spans in. Pure: the route resolves what a batch cannot.
 //!
 //! A span with no parent (or a remote one) is a segment root, which the v2

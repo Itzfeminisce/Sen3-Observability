@@ -43,7 +43,7 @@ pub struct RemoveMemberArgs {
 #[tool_router(router = team_tools, vis = "pub(super)")]
 impl RustrakMcp {
     #[tool(
-        description = "List all users on this Rustrak instance with their global role (admin/member) and status. Requires users:read.",
+        description = "List all users on this Sen3 instance with their global role (admin/member) and status. Requires users:read.",
         annotations(read_only_hint = true)
     )]
     async fn list_team_members(&self, Parameters(_): Parameters<NoArgs>) -> CallToolResult {

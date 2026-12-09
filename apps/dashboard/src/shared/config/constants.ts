@@ -6,7 +6,7 @@ import packageJson from '../../../package.json';
  * Read out of `package.json` at build time, which is the same number the
  * server carries: `@rustrak/server`, `@rustrak/dashboard` and
  * `@rustrak/client` are a `fixed` changeset group precisely so that one
- * number identifies the Rustrak release rather than the semver of any single
+ * number identifies the Sen3 release rather than the semver of any single
  * artifact.
  *
  * They can still differ, and the About page shows both for that reason: the

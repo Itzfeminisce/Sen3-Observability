@@ -18,7 +18,7 @@ impl Permission {
 }
 
 /// One grant of a plugin's permission: `hello:hits`, as its manifest
-/// declares it. Kept apart from `Permission`, whose resource is Rustrak's own.
+/// declares it. Kept apart from `Permission`, whose resource is Sen3's own.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct PluginGrant {
@@ -27,7 +27,7 @@ pub struct PluginGrant {
     pub action: Action,
 }
 
-/// Rustrak's grants and the plugins' ones, as one.
+/// Sen3's grants and the plugins' ones, as one.
 pub fn grants_of(permissions: &[Permission], plugins: &[PluginGrant]) -> Grants {
     Permission::grants(permissions)
         .with_plugins(plugins.iter().map(|p| (p.resource.clone(), p.action)))

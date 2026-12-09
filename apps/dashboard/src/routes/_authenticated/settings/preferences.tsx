@@ -11,7 +11,7 @@ export const Route = createFileRoute('/_authenticated/settings/preferences')({
 });
 
 /**
- * How Rustrak reads to the reader: language, time zone and clock, saved on
+ * How Sen3 reads to the reader: language, time zone and clock, saved on
  * the account, and the theme, kept on this device.
  */
 function PreferencesPage() {
@@ -19,7 +19,7 @@ function PreferencesPage() {
 
   return (
     <>
-      <title>{`${t('preferences.title')} | Rustrak`}</title>
+      <title>{`${t('preferences.title')} | Sen3`}</title>
       <SettingsHeader
         title={t('preferences.title')}
         description={t('preferences.subtitle')}

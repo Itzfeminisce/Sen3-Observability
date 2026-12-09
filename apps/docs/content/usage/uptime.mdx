@@ -1,12 +1,12 @@
 ---
-description: "Watch any URL with Rustrak uptime monitors: it requests the URL on an interval and opens an issue when it stops answering. Same settings and limits as Sentry Uptime Monitoring."
+description: "Watch any URL with Sen3 uptime monitors: it requests the URL on an interval and opens an issue when it stops answering. Same settings and limits as Sentry Uptime Monitoring."
 ---
 
 # Uptime
 
-An uptime monitor tells you when a URL stops answering, before your users do. Rustrak requests the URL on an interval, and after a few failed checks in a row it opens an issue, so your [alerts](/usage/alerts) fire.
+An uptime monitor tells you when a URL stops answering, before your users do. Sen3 requests the URL on an interval, and after a few failed checks in a row it opens an issue, so your [alerts](/usage/alerts) fire.
 
-The settings and their limits follow Sentry Uptime Monitoring. Nothing needs an SDK: the request leaves from the Rustrak server itself.
+The settings and their limits follow Sentry Uptime Monitoring. Nothing needs an SDK: the request leaves from the Sen3 server itself.
 
 ## Create a monitor
 
@@ -18,7 +18,7 @@ Open a project, go to **Uptime** and press **New monitor**. Give it a name and t
 |---|---|---|
 | URL | | An `http` or `https` URL, at most 255 characters |
 | Method | `GET` | `GET`, `POST`, `HEAD`, `PUT`, `DELETE`, `PATCH` or `OPTIONS` |
-| Headers | none | Sent with every request, except `sentry-trace`, which Rustrak sets. Their values never come back from the API or the dashboard: they show as `****`, and saving a form that still shows `****` keeps the stored value. When the URL moves to another scheme, host or port, or you add or remove a header with the same name as a stored one, the stored values are not carried over: send them again |
+| Headers | none | Sent with every request, except `sentry-trace`, which Sen3 sets. Their values never come back from the API or the dashboard: they show as `****`, and saving a form that still shows `****` keeps the stored value. When the URL moves to another scheme, host or port, or you add or remove a header with the same name as a stored one, the stored values are not carried over: send them again |
 | Body | none | Sent as is with every request |
 | Interval | Every minute | Every minute, 5, 10, 20 or 30 minutes, or every hour |
 | Timeout | `5000` ms | How long a request may take before it fails, from 1,000 to 60,000 ms |
@@ -141,14 +141,14 @@ The monitor's page lists every check, newest first, with its status code, durati
 
 ## Where the checks run
 
-The request leaves from the Rustrak server, so it can reach internal addresses (`http://10.0.0.12:8080/health`, a service on the same Docker network) as well as public ones. Who may create monitors is the `uptime` [permission](/usage/roles).
+The request leaves from the Sen3 server, so it can reach internal addresses (`http://10.0.0.12:8080/health`, a service on the same Docker network) as well as public ones. Who may create monitors is the `uptime` [permission](/usage/roles).
 
 Two things follow from running on your own server:
 
-- If the Rustrak server is down, nothing is checked and nothing alerts. Watch Rustrak itself from somewhere else.
-- A check sees the URL from your network, not from your users'. Sentry checks from several regions; Rustrak checks from one place.
+- If the Sen3 server is down, nothing is checked and nothing alerts. Watch Sen3 itself from somewhere else.
+- A check sees the URL from your network, not from your users'. Sentry checks from several regions; Sen3 checks from one place.
 
-Rustrak does not auto-detect URLs from your events, does not keep the response of a failed check, and does not read `robots.txt`.
+Sen3 does not auto-detect URLs from your events, does not keep the response of a failed check, and does not read `robots.txt`.
 
 ## How long checks are kept
 

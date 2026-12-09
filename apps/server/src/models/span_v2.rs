@@ -26,7 +26,7 @@ pub struct SpanV2Entry {
     pub span_id: String,
     #[serde(default, deserialize_with = "crate::models::lenient")]
     pub parent_span_id: Option<String>,
-    /// Human-readable span label (maps to Rustrak's `description` column —
+    /// Human-readable span label (maps to Sen3's `description` column —
     /// v2 has no separate `op`/`description` split at the top level).
     #[serde(default, deserialize_with = "crate::models::lenient")]
     pub name: Option<String>,
@@ -44,7 +44,7 @@ pub struct SpanV2Entry {
     pub end_timestamp: Option<DateTime<Utc>>,
     /// Typed attribute map: `{"key": {"value": ..., "type": "string"|...}}`.
     /// Use [`Self::flat_attributes`] to unwrap into the plain `{key: value}`
-    /// shape the rest of Rustrak's span-storage/gen_ai code expects.
+    /// shape the rest of Sen3's span-storage/gen_ai code expects.
     #[serde(default, deserialize_with = "crate::models::lenient")]
     pub attributes: Map<String, Value>,
 }
@@ -82,7 +82,7 @@ impl SpanV2Entry {
     /// attribute rather than repairing it — its comment gives the reason, and
     /// it is not the Kafka-schema concern an earlier version of this comment
     /// claimed: downstream consumers need attribute shapes they can rely on.
-    /// Rustrak has such a consumer in `models::transaction::span_attributes`,
+    /// Sen3 has such a consumer in `models::transaction::span_attributes`,
     /// which reads a nested object as a legacy attribute bag; letting an
     /// object-valued attribute through would let one key masquerade as the
     /// whole bag and hide every sibling.

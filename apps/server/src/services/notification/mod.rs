@@ -25,7 +25,7 @@ pub struct NotificationResult {
     pub error_message: Option<String>,
     /// What the endpoint answered, when it answered anything.
     ///
-    /// Rustrak judges a delivery by the HTTP status and does not interpret
+    /// Sen3 judges a delivery by the HTTP status and does not interpret
     /// the body, so the body has to be visible instead: a group bot that
     /// refuses a message still answers 200 and explains itself in here, and
     /// a reader testing an integration has no other way to find that out.
@@ -123,7 +123,7 @@ static PRIVATE_DESTINATIONS_ALLOWED: std::sync::atomic::AtomicBool =
 
 /// Lets alerts reach private and loopback addresses, for an install whose
 /// chat server or automation lives on its own network. Set once at startup
-/// from `RUSTRAK_ALERTS_ALLOW_PRIVATE_NETWORKS`, which is also when the shared
+/// from `SEN3_ALERTS_ALLOW_PRIVATE_NETWORKS`, which is also when the shared
 /// client is built, so a client that cannot be built stops startup.
 pub fn allow_private_destinations(allowed: bool) {
     PRIVATE_DESTINATIONS_ALLOWED.store(allowed, std::sync::atomic::Ordering::Relaxed);

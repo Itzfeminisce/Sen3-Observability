@@ -1,5 +1,5 @@
 //! Forwarding a project's incoming events to a Sentry DSN, so someone trying
-//! Rustrak keeps their Sentry until they decide to switch (#714).
+//! Sen3 keeps their Sentry until they decide to switch (#714).
 
 use std::io::Write as _;
 use std::time::Duration;
@@ -131,7 +131,7 @@ where
     patch(app, project, json!({ "forward_dsn": dsn })).await
 }
 
-/// An envelope whose header names the project's own Rustrak DSN, as SDKs
+/// An envelope whose header names the project's own Sen3 DSN, as SDKs
 /// send it.
 fn envelope(project: &Project) -> String {
     let own_dsn = format!(
@@ -309,8 +309,8 @@ async fn ingest_answers_as_usual_when_sentry_refuses_or_is_down() {
     assert_eq!(test::call_service(&app, req).await.status(), 200);
 }
 
-/// Sentry keeps receiving what it did before Rustrak was in front of it,
-/// whatever Rustrak's own quota says.
+/// Sentry keeps receiving what it did before Sen3 was in front of it,
+/// whatever Sen3's own quota says.
 #[actix_web::test]
 async fn an_envelope_past_the_quota_is_still_forwarded() {
     let db = TestDb::new().await;
@@ -402,7 +402,7 @@ async fn a_forward_dsn_that_is_not_a_dsn_is_refused() {
     assert_eq!(status, 200, "{body}");
 }
 
-/// A DSN that leads back to a Rustrak, this one or another forwarding here,
+/// A DSN that leads back to a Sen3, this one or another forwarding here,
 /// must not send an event round forever: a forward is marked, and a marked
 /// request is stored but never forwarded again.
 #[actix_web::test]

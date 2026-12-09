@@ -9,7 +9,7 @@ const meta = {
   args: {
     title: 'Plugins',
     description:
-      'Extend Rustrak with plugins. Each one runs sandboxed, with its own database.',
+      'Extend Sen3 with plugins. Each one runs sandboxed, with its own database.',
   },
 } satisfies Meta<typeof SettingsHeader>;
 
@@ -31,13 +31,13 @@ export const States: Story = {
       <article>
         <SettingsHeader
           title="Storage"
-          description="What Rustrak keeps, and for how long."
+          description="What Sen3 keeps, and for how long."
         />
       </article>
       <article>
         <SettingsHeader
           title="Plugins"
-          description="Extend Rustrak with plugins."
+          description="Extend Sen3 with plugins."
           actions={<Button size="sm">Install</Button>}
         />
       </article>

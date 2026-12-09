@@ -2,9 +2,9 @@
 name = "rustrak-plugin"
 version = "0.38.2"
 edition = "2024"
-description = "The framework for writing Rustrak plugins: routes, permissions and the plugin's own database."
+description = "The framework for writing Sen3 plugins: routes, permissions and the plugin's own database."
 license = "MIT"
-repository = "https://github.com/rustrak/rustrak"
+repository = "https://github.com/Itzfeminisce/sen3-observability"
 
 [dependencies]
 rustrak-plugin-macros = { path = "macros", version = "0.38.2" }

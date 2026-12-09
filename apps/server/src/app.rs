@@ -162,8 +162,7 @@ impl AppState {
                     github_connected: false,
                     quota_customized: config.rate_limit.is_customized(),
                     plugin_registry: config.plugin_registry.is_some(),
-                    plugin_registry_custom_keys: config.plugin_registry_keys.len()
-                        > crate::plugins::registry::OFFICIAL_KEYS.len(),
+                    plugin_registry_custom_keys: !config.plugin_registry_keys.is_empty(),
                 },
                 sqlite_path: telemetry::sqlite_path_from_url(&config.database.url),
                 ingest_dir: config.ingest_dir.clone(),
@@ -334,7 +333,7 @@ impl AppState {
             }
         });
 
-        // Rustrak's events, on their way to the plugins that take them.
+        // Sen3's events, on their way to the plugins that take them.
         supervise("plugin events", {
             let pool = pool.clone();
             let plugins = self.plugins.clone().into_inner();

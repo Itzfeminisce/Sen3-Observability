@@ -99,10 +99,10 @@ const ISSUES: Issue[] = Array.from({ length: 60 }, (_, index) => {
     string,
   ];
   return {
-    id: `RUSTRAK-${1000 + index}`,
+    id: `SEN3-${1000 + index}`,
     level,
     title,
-    culprit: `${culprit} · RUSTRAK-${1000 + index}`,
+    culprit: `${culprit} · SEN3-${1000 + index}`,
     events: ((index * 397) % 4200) + 12,
     users: ((index * 131) % 900) + 3,
     seenMinutesAgo: ((index * 47) % 720) + 1,
@@ -617,7 +617,7 @@ export const RowOpensFromKeyboard: Story = {
 
     await userEvent.keyboard('{Enter}');
     await expect(rowOpensFromKeyboardSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ id: expect.stringMatching(/^RUSTRAK-\d+$/) }),
+      expect.objectContaining({ id: expect.stringMatching(/^SEN3-\d+$/) }),
     );
   },
 };

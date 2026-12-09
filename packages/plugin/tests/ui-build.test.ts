@@ -77,7 +77,7 @@ function render(
         {
           value: {
             pluginId: 'demo',
-            publicUrl: 'https://rustrak.example.com',
+            publicUrl: 'https://sen3.example.com',
             projectId: 7,
             messages: def.messages,
             navigate: () => {},
@@ -308,7 +308,7 @@ describe('buildUi', () => {
     await expect(built(dir)).rejects.toThrow(/routes\/admin/);
   });
 
-  it('refuses a settings page: Rustrak draws it from rustrak.config.ts', async () => {
+  it('refuses a settings page: Sen3 draws it from rustrak.config.ts', async () => {
     const dir = copy((d) => {
       mkdirSync(join(d, 'src/ui/routes/settings'), { recursive: true });
       writeFileSync(

@@ -1,5 +1,5 @@
 /**
- * @rustrak/ui -- the design system behind the Rustrak dashboard.
+ * @rustrak/ui -- the design system behind the Sen3 dashboard.
  *
  * Everything is exported from here. There are no deep imports: the paths inside
  * `src` are an implementation detail and moving a file should not break a

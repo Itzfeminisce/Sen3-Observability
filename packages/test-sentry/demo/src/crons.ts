@@ -1,5 +1,5 @@
 /**
- * Checks in through the REAL @sentry/node SDK, so Rustrak is tested against
+ * Checks in through the REAL @sentry/node SDK, so Sen3 is tested against
  * the `check_in` items the SDK actually sends rather than hand-built ones.
  *
  * Three monitors:

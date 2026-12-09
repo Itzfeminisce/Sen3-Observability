@@ -1,5 +1,5 @@
 ---
-description: "Upload JavaScript source maps to Rustrak with sentry-cli or bundler plugins and get readable stack traces from minified production code."
+description: "Upload JavaScript source maps to Sen3 with sentry-cli or bundler plugins and get readable stack traces from minified production code."
 ---
 
 # Source Maps
@@ -22,15 +22,15 @@ Error: Invoice not found
   fetchInvoiceData  src/app/invoices/[id]/page.tsx:31
 ```
 
-Rustrak takes uploads from the same tools as Sentry: the bundler plugins and `sentry-cli`. Hermes and Metro maps from React Native work too.
+Sen3 takes uploads from the same tools as Sentry: the bundler plugins and `sentry-cli`. Hermes and Metro maps from React Native work too.
 
 ## How a frame finds its map
 
-Sentry's tools give each built file and its map a shared **debug ID**. The SDK sends the debug IDs of the loaded files with every event (`debug_meta`), and Rustrak uses them to pick the right map for each frame. Matching is by debug ID only, so the files must go through Sentry's plugin or `sentry-cli sourcemaps inject` before you deploy them.
+Sentry's tools give each built file and its map a shared **debug ID**. The SDK sends the debug IDs of the loaded files with every event (`debug_meta`), and Sen3 uses them to pick the right map for each frame. Matching is by debug ID only, so the files must go through Sentry's plugin or `sentry-cli sourcemaps inject` before you deploy them.
 
 ## Upload from your bundler
 
-Turn on source maps in the build and add Sentry's plugin, pointed at Rustrak.
+Turn on source maps in the build and add Sentry's plugin, pointed at Sen3.
 
 ```javascript
 // vite.config.js
@@ -44,7 +44,7 @@ export default defineConfig({
       org: 'anything',
       project: 'storefront',
       authToken: process.env.SENTRY_AUTH_TOKEN,
-      url: 'https://rustrak.example.com',
+      url: 'https://sen3.example.com',
     }),
   ],
 });
@@ -61,7 +61,7 @@ module.exports = {
       org: 'anything',
       project: 'storefront',
       authToken: process.env.SENTRY_AUTH_TOKEN,
-      url: 'https://rustrak.example.com',
+      url: 'https://sen3.example.com',
     }),
   ],
 };
@@ -76,7 +76,7 @@ Uploads happen only in production builds (`vite build`), never in the dev server
 For any other build, inject the debug IDs and upload the output folder:
 
 ```bash
-export SENTRY_URL=https://rustrak.example.com
+export SENTRY_URL=https://sen3.example.com
 export SENTRY_AUTH_TOKEN=<api token>
 export SENTRY_ORG=anything
 export SENTRY_PROJECT=storefront
@@ -89,14 +89,14 @@ Deploy the injected files, not the ones from before `inject`.
 
 ## The options
 
-| Option | Env var | What Rustrak does with it |
+| Option | Env var | What Sen3 does with it |
 |---|---|---|
-| `url` (`sentryUrl`) | `SENTRY_URL` | Where the upload goes. Must be your Rustrak server |
+| `url` (`sentryUrl`) | `SENTRY_URL` | Where the upload goes. Must be your Sen3 server |
 | `authToken` | `SENTRY_AUTH_TOKEN` | An [API token](/usage/tokens) from **Settings → API Tokens** |
 | `project` | `SENTRY_PROJECT` | The project's slug or numeric ID. Must exist |
 | `org` | `SENTRY_ORG` | Ignored. Any non-empty value |
 
-Rustrak has no organizations, and the DSN carries none. The option exists because the tools check that an organization exists before uploading; Rustrak answers that check for any name.
+Sen3 has no organizations, and the DSN carries none. The option exists because the tools check that an organization exists before uploading; Sen3 answers that check for any name.
 
 An explicit option wins over its environment variable.
 
@@ -112,8 +112,8 @@ Source maps are stored on disk under `/data/sourcemaps`, inside the `/data` volu
 
 1. **Does the build write `.map` files?** `build.sourcemap: true` in Vite, `devtool: 'source-map'` in webpack.
 2. **Did the upload run?** The plugin logs it. No log at all usually means `authToken` is missing.
-3. **Did it go to Rustrak?** Without `url`, it went to `sentry.io`.
-4. **`404 project not found` at the end of the upload?** `project` does not match a Rustrak project. The files go up first and are attached to the project last, so this fails only at the end, and the build still passes.
+3. **Did it go to Sen3?** Without `url`, it went to `sentry.io`.
+4. **`404 project not found` at the end of the upload?** `project` does not match a Sen3 project. The files go up first and are attached to the project last, so this fails only at the end, and the build still passes.
 5. **Are the deployed files the injected ones?** Each needs its `//# debugId=` comment.
 6. **Is the error from a build after the upload?** Maps apply to events from files with those debug IDs.
 

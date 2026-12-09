@@ -39,7 +39,7 @@ class HeyApiRegistry<T> {
     get(key?: string): T {
         const instance = this.instances.get(key ?? this.defaultKey);
         if (!instance) {
-            throw new Error(`No SDK client found. Create one with "new Rustrak()" to fix this error.`);
+            throw new Error(`No SDK client found. Create one with "new Sen3()" to fix this error.`);
         }
         return instance;
     }
@@ -71,7 +71,7 @@ export class Sentry extends HeyApiClient {
     
     /**
      * Sets an issue's status and returns the issue (Sentry's
-     * `GroupDetailsEndpoint.put`). The change goes through Rustrak's own
+     * `GroupDetailsEndpoint.put`). The change goes through Sen3's own
      * issue update, so it is recorded and mirrored like any other.
      */
     public updateIssue<ThrowOnError extends boolean = false>(options: Options<SentryUpdateIssueData, ThrowOnError>): RequestResult<SentryUpdateIssueResponses, SentryUpdateIssueErrors, ThrowOnError> {
@@ -150,7 +150,7 @@ export class Sentry extends HeyApiClient {
     
     /**
      * The code repositories connected to the organization (Sentry's
-     * `OrganizationRepositoriesEndpoint`). Rustrak connects none through
+     * `OrganizationRepositoriesEndpoint`). Sen3 connects none through
      * Sentry's integrations, so the list is always empty.
      */
     public listRepos<ThrowOnError extends boolean = false>(options: Options<SentryListReposData, ThrowOnError>): RequestResult<SentryListReposResponses, SentryListReposErrors, ThrowOnError> {
@@ -230,7 +230,7 @@ export class Sentry extends HeyApiClient {
     
     /**
      * The issue page GitLab's "View in Sentry" opens: Sentry redirects this
-     * legacy path to the issue (`static/app/router/routes.tsx`), Rustrak to its
+     * legacy path to the issue (`static/app/router/routes.tsx`), Sen3 to its
      * dashboard. A visitor who is not signed in goes to the login page instead,
      * so a stranger learns nothing about which issues exist.
      */
@@ -1852,7 +1852,7 @@ export class Plugins extends HeyApiClient {
     }
     
     /**
-     * Lists the plugins the signed registry publishes, with the version this Rustrak runs.
+     * Lists the plugins the signed registry publishes, with the version this Sen3 runs.
      */
     public registry<ThrowOnError extends boolean = false>(options?: Options<PluginsRegistryData, ThrowOnError>): RequestResult<PluginsRegistryResponses, PluginsRegistryErrors, ThrowOnError> {
         return (options?.client ?? this.client).get<PluginsRegistryResponses, PluginsRegistryErrors, ThrowOnError>({
@@ -1869,7 +1869,7 @@ export class Plugins extends HeyApiClient {
     }
     
     /**
-     * Installs a published plugin, its newest version this Rustrak runs, verified against the signed index.
+     * Installs a published plugin, its newest version this Sen3 runs, verified against the signed index.
      */
     public installFromRegistry<ThrowOnError extends boolean = false>(options: Options<PluginsInstallFromRegistryData, ThrowOnError>): RequestResult<PluginsInstallFromRegistryResponses, PluginsInstallFromRegistryErrors, ThrowOnError> {
         return (options.client ?? this.client).post<PluginsInstallFromRegistryResponses, PluginsInstallFromRegistryErrors, ThrowOnError>({
@@ -4855,7 +4855,7 @@ export class Auth extends HeyApiClient {
     
     /**
      * Validate the provider response, resolve or provision the local account, and
-     * establish the normal Rustrak session.
+     * establish the normal Sen3 session.
      */
     public ssoCallback<ThrowOnError extends boolean = false>(options?: Options<AuthSsoCallbackData, ThrowOnError>): RequestResult<AuthSsoCallbackResponses, AuthSsoCallbackErrors, ThrowOnError> {
         return (options?.client ?? this.client).get<AuthSsoCallbackResponses, AuthSsoCallbackErrors, ThrowOnError>({
@@ -5005,15 +5005,15 @@ export class Health extends HeyApiClient {
     }
 }
 
-export class Rustrak extends HeyApiClient {
-    public static readonly __registry: HeyApiRegistry<Rustrak> = new HeyApiRegistry<Rustrak>();
+export class Sen3 extends HeyApiClient {
+    public static readonly __registry: HeyApiRegistry<Sen3> = new HeyApiRegistry<Sen3>();
     
     constructor(args?: {
         client?: Client;
         key?: string;
     }) {
         super(args);
-        Rustrak.__registry.set(this, args?.key);
+        Sen3.__registry.set(this, args?.key);
     }
     
     private _sentry?: Sentry;

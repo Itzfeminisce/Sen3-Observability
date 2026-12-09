@@ -291,7 +291,7 @@ export function testWithContexts(): void {
     });
 
     scope.setContext('app', {
-      app_name: 'Rustrak Test',
+      app_name: 'Sen3 Test',
       app_version: '1.0.0',
       app_build: '100',
     });

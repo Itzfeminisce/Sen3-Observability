@@ -1,4 +1,4 @@
-# Rustrak Dashboard (index)
+# Sen3 Dashboard (index)
 
 Full text: `archive/CLAUDE-full.md` (next to this file). Never read it whole: run the Read line under a section and read only those lines.
 
@@ -73,5 +73,5 @@ Read: `sed -n 343,355p archive/CLAUDE-full.md` (lines 343-355, 12 lines)
 Read: `sed -n 356,373p archive/CLAUDE-full.md` (lines 356-373, 17 lines)
 
 ## Where the build ends up
-`vite build` writes `dist/`. `scripts/bundle-dashboard.sh` copies it to / `apps/server/static`, which is what `RUSTRAK_DASHBOARD_DIR` defaults to, so
+`vite build` writes `dist/`. `scripts/bundle-dashboard.sh` copies it to / `apps/server/static`, which is what `SEN3_DASHBOARD_DIR` defaults to, so
 Read: `sed -n 374,384p archive/CLAUDE-full.md` (lines 374-384, 10 lines)

@@ -171,7 +171,7 @@ export function SidebarBrand({
     render,
     props: mergeProps<'a'>(
       {
-        'aria-label': 'Rustrak',
+        'aria-label': 'Sen3',
         'aria-hidden': collapsed || undefined,
         tabIndex: collapsed ? -1 : undefined,
         className: cn(

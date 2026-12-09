@@ -15,7 +15,7 @@ export const pluginQueries = {
       queryKey: [...pluginQueries.all(), 'list'],
       queryFn: ({ signal }) => orThrow(api().plugins.list({ signal })),
     }),
-  /** What the signed registry publishes, with the version this Rustrak runs. */
+  /** What the signed registry publishes, with the version this Sen3 runs. */
   registry: () =>
     queryOptions({
       queryKey: [...pluginQueries.all(), 'registry'],

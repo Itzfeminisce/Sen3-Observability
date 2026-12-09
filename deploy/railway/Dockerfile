@@ -45,7 +45,7 @@ COPY --from=builder /app/target/release/rustrak /app/rustrak
 COPY --chown=65532:65532 --from=builder /app/static /app/static
 COPY --chown=65532:65532 --from=builder /data /data
 ENV INGEST_DIR=/data/ingest
-ENV RUSTRAK_PLUGINS_DIR=/data/plugins
+ENV SEN3_PLUGINS_DIR=/data/plugins
 EXPOSE 8080
 USER nonroot
 CMD ["/app/rustrak"]

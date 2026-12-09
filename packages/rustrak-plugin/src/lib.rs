@@ -1,4 +1,4 @@
-//! Write Rustrak plugins in plain Rust.
+//! Write Sen3 plugins in plain Rust.
 //!
 //! ```ignore
 //! use rustrak_plugin::prelude::*;
@@ -23,7 +23,7 @@
 //! ```
 //!
 //! Routes live in `src/server/routes/`, scheduled tasks in `src/server/tasks/`,
-//! background jobs in `src/server/jobs/` and handlers of Rustrak's events in
+//! background jobs in `src/server/jobs/` and handlers of Sen3's events in
 //! `src/server/events/`; all register themselves. The plugin's name,
 //! version, settings and permissions live in its `package.json` and
 //! `rustrak.config.ts`; `@rustrak/plugin` builds and
@@ -97,7 +97,7 @@ pub mod __private {
 
     pub use crate::http::{FromCtx, Response};
 
-    /// A route, as `dispatch` finds it. What Rustrak needs to know about it
+    /// A route, as `dispatch` finds it. What Sen3 needs to know about it
     /// (auth, scope, `requires`) is in the `rustrak:routes` custom section
     /// the macro writes beside it, read without running the code.
     pub struct RouteDef {
@@ -145,7 +145,7 @@ pub mod __private {
     inventory::collect!(TaskDef);
 
     /// A background job, as `run-job` finds it by name. Its name is also in
-    /// the `rustrak:jobs` custom section, for Rustrak to check `enqueue`.
+    /// the `rustrak:jobs` custom section, for Sen3 to check `enqueue`.
     pub struct JobDef {
         pub name: &'static str,
         pub run: fn(&crate::Ctx) -> crate::Result<()>,
@@ -154,7 +154,7 @@ pub mod __private {
     inventory::collect!(JobDef);
 
     /// A core event's handler, as `on-events` finds it by kind. Its kind is
-    /// also in the `rustrak:events` custom section, for Rustrak to know
+    /// also in the `rustrak:events` custom section, for Sen3 to know
     /// what to deliver.
     pub struct EventDef {
         pub kind: &'static str,

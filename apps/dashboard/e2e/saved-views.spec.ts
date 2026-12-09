@@ -26,7 +26,7 @@ test('a page reopens on its default view from the logo, but not after the reader
   await expect(page.getByRole('button', { name: 'Newest' })).toBeVisible();
 
   // Coming back in through the logo is a new visit: the default again.
-  await page.getByRole('link', { name: 'Rustrak' }).first().click();
+  await page.getByRole('link', { name: 'Sen3' }).first().click();
   await expect(page).toHaveURL(/\/projects\?sort=recent$/);
 
   // Leaving by a link goes where it points: the page on its way out must not

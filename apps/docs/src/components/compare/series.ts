@@ -5,7 +5,7 @@ import type { Series } from './line-chart.astro';
 /*
  * The benchmark's two time series, shaped for `line-chart.astro`.
  *
- * Emphasis, not a palette: Rustrak in the brand lime, its PostgreSQL build a
+ * Emphasis, not a palette: Sen3 in the brand lime, its PostgreSQL build a
  * softer lime, every other product in one neutral, named by a label at the
  * end of its line. Identity never rests on colour alone, and the table under
  * the charts carries every value.
@@ -30,7 +30,7 @@ const shortName = (run: Run) =>
     : run.name;
 
 /**
- * Where each finish label sits, so close finishes do not collide: Rustrak to
+ * Where each finish label sits, so close finishes do not collide: Sen3 to
  * the left of its dot, its PostgreSQL build to the right, GlitchTip above,
  * and the slow four stacked, each ending over its dot with a hairline down
  * to it.

@@ -1,4 +1,4 @@
--- Rustrak's events on their way to the plugins that subscribe to them: one
+-- Sen3's events on their way to the plugins that subscribe to them: one
 -- row per plugin and event, written with the change that caused it. A row
 -- delivered (or dropped after its last attempt) stays a week with done_at
 -- set, so a replay of the same event finds it and queues nothing twice.

@@ -1,4 +1,4 @@
-//! Core events: what happens in Rustrak reaches the plugins that subscribe
+//! Core events: what happens in Sen3 reaches the plugins that subscribe
 //! to it (`#[on_event]`), in the projects they are active in, once.
 
 use chrono::Utc;
@@ -552,7 +552,7 @@ fn shape(
     out.insert(at.to_string(), kind);
 }
 
-/// What Rustrak delivered for `kind` against the SDK's example of it: the
+/// What Sen3 delivered for `kind` against the SDK's example of it: the
 /// same fields, of the same types where both have a value.
 fn assert_shape(kind: &str, delivered: &Value) {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(

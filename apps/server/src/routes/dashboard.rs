@@ -11,7 +11,7 @@
 //!
 //! # It is optional, and stays optional
 //!
-//! Rustrak's premise is that the server alone is a complete product: point any
+//! Sen3's premise is that the server alone is a complete product: point any
 //! Sentry SDK at it and never deploy a UI. So nothing here is required. If the
 //! configured directory has no `index.html`, [`Dashboard::detect`] returns
 //! `None`, nothing is mounted, and the server behaves exactly as it did before

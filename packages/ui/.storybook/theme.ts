@@ -3,7 +3,7 @@ import { create } from 'storybook/theming';
 declare global {
   interface Window {
     /** Resolved from `tokens.css` by `main.ts`, in the manager's head. */
-    RUSTRAK_TOKENS: Record<
+    SEN3_TOKENS: Record<
       | 'brand'
       | 'canvas'
       | 'panel'
@@ -20,7 +20,7 @@ declare global {
   }
 }
 
-const t = window.RUSTRAK_TOKENS;
+const t = window.SEN3_TOKENS;
 
 /**
  * Storybook wearing the design system it documents, with every value read
@@ -34,9 +34,9 @@ const t = window.RUSTRAK_TOKENS;
 export const rustrakTheme = create({
   base: 'dark',
 
-  brandTitle: 'Rustrak UI',
-  brandUrl: 'https://github.com/rustrak/rustrak',
-  brandImage: './rustrak-wordmark.svg',
+  brandTitle: 'Sen3 UI',
+  brandUrl: 'https://github.com/Itzfeminisce/sen3-observability',
+  brandImage: './sen3-wordmark.svg',
   brandTarget: '_blank',
 
   colorPrimary: t.brand,

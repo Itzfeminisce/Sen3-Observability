@@ -33,7 +33,7 @@ export function PermissionMatrix({
 }: PermissionMatrixProps) {
   const t = useTranslations('access');
   const locale = useLocale();
-  // A plugin's row brings its own texts; Rustrak's come from the messages.
+  // A plugin's row brings its own texts; Sen3's come from the messages.
   const own = (texts?: Record<string, string>) => texts?.[locale] ?? texts?.en;
   return (
     <table className="w-full text-body">

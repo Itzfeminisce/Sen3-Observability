@@ -56,7 +56,7 @@ impl RustrakMcp {
     }
 
     #[tool(
-        description = "List the check-ins of a cron monitor, newest first. status is ok, error, in_progress, missed, timeout or unknown; missed and timeout are set by Rustrak when a run did not report on time.",
+        description = "List the check-ins of a cron monitor, newest first. status is ok, error, in_progress, missed, timeout or unknown; missed and timeout are set by Sen3 when a run did not report on time.",
         annotations(read_only_hint = true)
     )]
     async fn list_monitor_checkins(

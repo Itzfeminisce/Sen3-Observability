@@ -1,40 +1,35 @@
 <div align="center">
 
-<img width="2000" height="1440" alt="Rustrak, self-hosted error tracking: project overview dashboard with errors, sessions and open issues" src="https://github.com/user-attachments/assets/33b9e743-8dc0-4fb1-95f6-477a806c348e" />
-
-[![CI](https://github.com/rustrak/rustrak/actions/workflows/ci.yml/badge.svg)](https://github.com/rustrak/rustrak/actions/workflows/ci.yml)
-[![Dashboard E2E](https://github.com/rustrak/rustrak/actions/workflows/e2e.yml/badge.svg)](https://github.com/rustrak/rustrak/actions/workflows/e2e.yml)
-[![Server coverage](https://img.shields.io/codecov/c/github/rustrak/rustrak/main?flag=rust&label=server%20coverage&logo=codecov)](https://codecov.io/gh/rustrak/rustrak)
-[![Client coverage](https://img.shields.io/codecov/c/github/rustrak/rustrak/main?flag=typescript&label=client%20coverage&logo=codecov)](https://codecov.io/gh/rustrak/rustrak)
-[![Dashboard coverage](https://img.shields.io/codecov/c/github/rustrak/rustrak/main?flag=dashboard&label=dashboard%20coverage&logo=codecov)](https://codecov.io/gh/rustrak/rustrak)
-[![Release](https://img.shields.io/github/v/release/rustrak/rustrak)](https://github.com/rustrak/rustrak/releases)
+[![CI](https://github.com/Itzfeminisce/sen3-observability/actions/workflows/ci.yml/badge.svg)](https://github.com/Itzfeminisce/sen3-observability/actions/workflows/ci.yml)
+[![Dashboard E2E](https://github.com/Itzfeminisce/sen3-observability/actions/workflows/e2e.yml/badge.svg)](https://github.com/Itzfeminisce/sen3-observability/actions/workflows/e2e.yml)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
-[![Docker pulls](https://img.shields.io/docker/pulls/rustrak/rustrak-server)](https://hub.docker.com/r/rustrak/rustrak-server)
-[![Sponsors](https://img.shields.io/github/sponsors/AbianS?label=sponsors&color=db61a2)](https://github.com/sponsors/AbianS)
 
-**[Documentation](https://rustrak.dev/)** ·
+**[Documentation](https://github.com/Itzfeminisce/sen3-observability#readme)** ·
 [Quickstart](#quickstart) ·
-[Roadmap](https://rustrak.dev/roadmap) ·
-[Changelog](https://rustrak.dev/changelog) ·
-[Report a bug](https://github.com/rustrak/rustrak/issues)
+[Roadmap](https://github.com/Itzfeminisce/sen3-observability#readme) ·
+[Changelog](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/server/CHANGELOG.md) ·
+[Report a bug](https://github.com/Itzfeminisce/sen3-observability/issues)
 
 </div>
 
-Rustrak is a self-hosted error tracker that also takes logs, transactions,
+Sen3 is a self-hosted error tracker that also takes logs, transactions,
 release health and AI-agent traces.
 
+Sen3 is a fork of [Rustrak](https://github.com/rustrak/rustrak), licensed
+under AGPL-3.0 like the original.
+
 It speaks the Sentry protocol rather than a lookalike of it, so the SDK you
-already have points at Rustrak by changing one string. No new agent to install,
+already have points at Sen3 by changing one string. No new agent to install,
 no vendor library to swap, no code to rewrite. It runs as a single process
 with SQLite by default, which means the whole install is one compose file and
 nothing to provision.
 
-<img width="2000" height="1000" alt="Rustrak project overview: error trend, new issues and crash-free sessions" src="https://github.com/user-attachments/assets/8d2d4474-a568-4e81-aa9f-9fc2d24401d9" />
+<img width="2000" height="1000" alt="Sen3 project overview: error trend, new issues and crash-free sessions" src="https://github.com/user-attachments/assets/8d2d4474-a568-4e81-aa9f-9fc2d24401d9" />
 
-## Why Rustrak
+## Why Sen3
 
 Error tracking usually comes two ways: a SaaS bill that scales with your worst
-day, or a self-hosted stack that wants its own machine. Rustrak is the third
+day, or a self-hosted stack that wants its own machine. Sen3 is the third
 option: the same protocol, on hardware you already have.
 
 Two design decisions do most of that work. **The dashboard is static files the
@@ -47,7 +42,7 @@ spike from becoming a timeout inside your app. On a 4-core box with SQLite, a
 burst of 20,000 events is accepted at about 5k events per second with the
 server peaking under 60 MB of memory.
 
-<img width="2000" height="760" alt="Rustrak resource numbers: memory and throughput" src="https://github.com/user-attachments/assets/25985660-7e37-40a3-a113-f89d88093310" />
+<img width="2000" height="760" alt="Sen3 resource numbers: memory and throughput" src="https://github.com/user-attachments/assets/25985660-7e37-40a3-a113-f89d88093310" />
 
 No per-event pricing, no sampling you did not ask for, and no seat you have to
 justify to anyone.
@@ -84,20 +79,20 @@ Open <http://localhost:8080> and sign in with those credentials. One container
 answers both the dashboard and the API, so there is no second port and no
 address to tell one half about the other. Want the dashboard on a different
 host from your data? `rustrak/rustrak-ui` is the same dashboard behind nginx;
-see the [production guide](https://rustrak.dev/configuration/production#dashboard-on-its-own-host).
+see the [production guide](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/configuration/production.mdx#dashboard-on-its-own-host).
 
 Running at scale? `docker-compose.postgres.yml` runs the `:postgres` image next
 to a PostgreSQL service. The
-[installation guide](https://rustrak.dev/getting-started/installation)
+[installation guide](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/getting-started/installation.mdx)
 has both setups and the production notes.
 
 ## Point your SDK at it
 
-Rustrak accepts the standard Sentry envelope, so migrating is a configuration
+Sen3 accepts the standard Sentry envelope, so migrating is a configuration
 change rather than a project. Create a project, copy its DSN, and change one
 line. Your SDK never learns it is talking to something else.
 
-<img width="2000" height="700" alt="Sending events to Rustrak with a Sentry SDK DSN" src="https://github.com/user-attachments/assets/24ecaf98-444b-43e5-a159-493bec082788" />
+<img width="2000" height="700" alt="Sending events to Sen3 with a Sentry SDK DSN" src="https://github.com/user-attachments/assets/24ecaf98-444b-43e5-a159-493bec082788" />
 
 ```python
 # Python
@@ -117,7 +112,7 @@ sentry.Init(sentry.ClientOptions{Dsn: "http://<key>@localhost:8080/<project_id>"
 ```
 
 Any Sentry SDK works, in any language. If you are already sending to Sentry, you
-can point a second DSN at Rustrak and compare the two before committing.
+can point a second DSN at Sen3 and compare the two before committing.
 
 ## What's inside
 
@@ -132,7 +127,7 @@ From the list you can triage in bulk, filter by status, and read each issue's
 24-hour trend without opening anything. Upload source maps and a minified frame
 resolves back to the line you actually wrote.
 
-<img width="2000" height="880" alt="Rustrak issues list" src="https://github.com/user-attachments/assets/b25d7022-e9e9-4e92-bfea-e271c3044f53" />
+<img width="2000" height="880" alt="Sen3 issues list" src="https://github.com/user-attachments/assets/b25d7022-e9e9-4e92-bfea-e271c3044f53" />
 
 ### AI agent traces
 
@@ -140,13 +135,13 @@ Turn on your SDK's AI integration and agent runs appear on their own page: runs
 over time, duration percentiles, top models by calls and by tokens, top tools,
 and a per-trace waterfall of every LLM call, tool call and handoff in order.
 
-Rustrak reads Sentry's Spans Protocol v2, the batched format the real SDKs use
+Sen3 reads Sentry's Spans Protocol v2, the batched format the real SDKs use
 for AI spans, verified against `@sentry/node` with the Vercel AI SDK. It also
 takes standalone OTel-style spans that have no parent transaction. When one agent
 hands off to another mid-run, the trace lists every agent involved, not just the
 first.
 
-<img width="2000" height="960" alt="Rustrak AI agent monitoring" src="https://github.com/user-attachments/assets/7f5a21d1-2e0f-4f9e-8960-28f11687205f" />
+<img width="2000" height="960" alt="Sen3 AI agent monitoring" src="https://github.com/user-attachments/assets/7f5a21d1-2e0f-4f9e-8960-28f11687205f" />
 
 There is no server-side setup. One integration in `Sentry.init` is the whole
 change:
@@ -161,7 +156,7 @@ Sentry.init({
 ```
 
 And there is deliberately **no spend widget**. Per-model pricing goes stale
-faster than we could ship it, so Rustrak reports exact token counts and leaves
+faster than we could ship it, so Sen3 reports exact token counts and leaves
 the multiplication to you.
 
 ### Performance
@@ -179,19 +174,19 @@ with `Content-Type: application/json` and `X-Sentry-Auth: Sentry sentry_key=<key
 Root spans become transactions, and `gen_ai.*` spans show on the AI agents page.
 Protobuf is not accepted.
 
-<img width="2000" height="800" alt="Rustrak performance view" src="https://github.com/user-attachments/assets/6aa077b2-c7dd-490d-a864-78703da8b96a" />
+<img width="2000" height="800" alt="Sen3 performance view" src="https://github.com/user-attachments/assets/6aa077b2-c7dd-490d-a864-78703da8b96a" />
 
 ### Logs
 
 Errors tell you what broke. Logs tell you what your app was doing when it did
-not. Rustrak stores structured logs as a first-class event type on the same
+not. Sen3 stores structured logs as a first-class event type on the same
 envelope endpoint, with six severities from `trace` to `fatal`, their own filter,
 and per-row attributes that keep their types.
 
 A log emitted inside an active span carries the `trace_id`, so it links back to
 the request it came from.
 
-<img width="2000" height="840" alt="Rustrak structured logs view" src="https://github.com/user-attachments/assets/c947ccd2-18c5-4588-b737-d2f3620dfa70" />
+<img width="2000" height="840" alt="Sen3 structured logs view" src="https://github.com/user-attachments/assets/c947ccd2-18c5-4588-b737-d2f3620dfa70" />
 
 Logging is off by default in Sentry SDKs. Opt in once, then use the logger:
 
@@ -213,7 +208,7 @@ release, which turns "is this deploy worse than the last one" into two numbers:
 Both are tiered rather than printed flat: green at 99% or above, amber at 95%,
 red below. A release at 96% is not fine and should not read as if it were.
 
-<img width="2000" height="760" alt="Rustrak releases view" src="https://github.com/user-attachments/assets/f5edde0b-a4c2-4b99-a1e0-6f95d7776c39" />
+<img width="2000" height="760" alt="Sen3 releases view" src="https://github.com/user-attachments/assets/f5edde0b-a4c2-4b99-a1e0-6f95d7776c39" />
 
 ### Alerts
 
@@ -229,7 +224,7 @@ Destinations are Slack (incoming webhook or bot token), SMTP email, or a plain
 JSON webhook. Credentials belong to the instance and are configured once;
 routing belongs to the rule.
 
-<img width="2000" height="720" alt="Rustrak alerts view" src="https://github.com/user-attachments/assets/7460d258-c413-4bcc-b0f5-60e7e8ee6c63" />
+<img width="2000" height="720" alt="Sen3 alerts view" src="https://github.com/user-attachments/assets/7460d258-c413-4bcc-b0f5-60e7e8ee6c63" />
 
 ### Teams, storage and retention
 
@@ -250,7 +245,7 @@ flattens everything into one relevance-ordered list.
 
 ### On your phone
 
-The dashboard is a Progressive Web App. Open your Rustrak instance in Safari or
+The dashboard is a Progressive Web App. Open your Sen3 instance in Safari or
 Chrome, add it to your home screen, and it launches full screen like a native
 app, with a bottom tab bar and screens built for touch instead of a shrunken
 desktop page. There is no app store build and nothing extra to deploy: the
@@ -260,17 +255,17 @@ phone talks to the same server.
 
 ## Plugins (beta)
 
-Rustrak stays small on purpose, and its core follows Sentry. Features Sentry
+Sen3 stays small on purpose, and its core follows Sentry. Features Sentry
 does not have, or that only some teams use, would make everyone pay for them
-in memory and complexity. Plugins let Rustrak grow without that: whoever needs
+in memory and complexity. Plugins let Sen3 grow without that: whoever needs
 something installs it from **Settings → Plugins** in one click, and whoever
 does not never notices.
 
-<img width="2000" height="900" alt="The Web Traffic plugin's overview inside Rustrak, with its pages under its own name in the project sidebar" src="https://github.com/user-attachments/assets/a40d7dff-0039-470e-b6f8-b2214c41665e" />
+<img width="2000" height="900" alt="The Web Traffic plugin's overview inside Sen3, with its pages under its own name in the project sidebar" src="https://github.com/user-attachments/assets/a40d7dff-0039-470e-b6f8-b2214c41665e" />
 
 The first one is **Web Traffic**: who visits your site and where they come
 from, without cookies. Missing something? Build it as a plugin instead of
-another app. See the [plugins documentation](https://rustrak.dev/plugins/overview).
+another app. See the [plugins documentation](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/plugins/overview.mdx).
 
 ## From code, and from your editor
 
@@ -278,7 +273,7 @@ The REST API has a typed client, and the server has an MCP endpoint built in,
 so an assistant can triage your instance in the same session it is writing the
 fix. Turn it on in **Settings → AI assistants (MCP)** and point Claude, Cursor
 or any MCP client at `https://<your-rustrak>/mcp` with an API token: there is
-nothing to install. See the [MCP guide](https://rustrak.dev/sdks/mcp).
+nothing to install. See the [MCP guide](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/sdks/mcp.mdx).
 
 ```bash
 npm install @rustrak/client   # the REST API, typed
@@ -288,12 +283,12 @@ npm install @rustrak/client   # the REST API, typed
 |---|---|---|
 | [`@rustrak/client`](https://www.npmjs.com/package/@rustrak/client) | [![npm](https://img.shields.io/npm/v/@rustrak/client?style=flat-square)](https://www.npmjs.com/package/@rustrak/client) | TypeScript client. Every method returns `Result<T, RustrakError>` and never throws, so a call that can fail says so in its type |
 
-The OpenAPI spec is browsable in the [API reference](https://rustrak.dev/api-reference).
+The OpenAPI spec is browsable in the [API reference](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/server/openapi.json).
 
 ## Telemetry
 
-In Sen3 this is **off by default** and a build without `RUSTRAK_TELEMETRY_KEY`
-can never send it. Set `RUSTRAK_TELEMETRY=on` to opt in. When on, the server
+In Sen3 this is **off by default** and a build without `SEN3_TELEMETRY_KEY`
+can never send it. Set `SEN3_TELEMETRY=on` to opt in. When on, the server
 sends one anonymous report every six hours: version, platform,
 memory, and counters such as "how many ingests were rejected" or "which
 routes returned 500". Never IPs, names, URLs, events or messages. It is what
@@ -301,11 +296,11 @@ lets a memory regression or a new panic show up across installations after
 a release, and it costs one atomic increment per request.
 
 ```bash
-RUSTRAK_TELEMETRY=on    # opt in; DO_NOT_TRACK=1 still wins
+SEN3_TELEMETRY=on    # opt in; DO_NOT_TRACK=1 still wins
 ```
 
 Every field is listed in the
-[telemetry page](https://rustrak.dev/configuration/telemetry),
+[telemetry page](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/configuration/telemetry.mdx),
 and `GET /api/telemetry/preview` shows the exact document before it leaves.
 
 Self-reporting is separate and off unless you set `SEN3_SELF_DSN`. It sends this
@@ -316,34 +311,34 @@ only, never to a third party.
 
 | | |
 |---|---|
-| [Getting started](https://rustrak.dev/getting-started/overview) | What Rustrak is and how it fits together |
-| [Installation](https://rustrak.dev/getting-started/installation) | Self-hosting, PostgreSQL, production notes |
-| [Configuration](https://rustrak.dev/configuration/environment) | Every environment variable |
-| [API reference](https://rustrak.dev/reference/api) | Endpoints and schemas |
-| [Architecture](https://rustrak.dev/reference/architecture) | Two-phase ingestion, grouping, storage |
+| [Getting started](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/getting-started/overview.mdx) | What Sen3 is and how it fits together |
+| [Installation](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/getting-started/installation.mdx) | Self-hosting, PostgreSQL, production notes |
+| [Configuration](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/configuration/environment.mdx) | Every environment variable |
+| [API reference](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/reference/api.mdx) | Endpoints and schemas |
+| [Architecture](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/reference/architecture.mdx) | Two-phase ingestion, grouping, storage |
 
-Questions, ideas or something to show? Join [GitHub Discussions](https://github.com/rustrak/rustrak/discussions). Bugs go to [Issues](https://github.com/rustrak/rustrak/issues).
+Questions, ideas or something to show? Join [GitHub Discussions](https://github.com/Itzfeminisce/sen3-observability/discussions). Bugs go to [Issues](https://github.com/Itzfeminisce/sen3-observability/issues).
 
 ## Contributors
 
-People who have contributed code, translations or documentation to Rustrak.
+People who have contributed code, translations or documentation to Sen3.
 
 <div align="center">
 
-<a href="https://github.com/rustrak/rustrak/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=rustrak/rustrak" alt="Rustrak contributors" />
+<a href="https://github.com/Itzfeminisce/sen3-observability/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=Itzfeminisce/sen3-observability" alt="Sen3 contributors" />
 </a>
 
 </div>
 
 [CONTRIBUTING.md](CONTRIBUTING.md) covers the local setup, the test suite and
 the quality gate. Issues tagged
-[good first issue](https://github.com/rustrak/rustrak/labels/good%20first%20issue)
+[good first issue](https://github.com/Itzfeminisce/sen3-observability/labels/good%20first%20issue)
 are a reasonable place to start.
 
 ## Sponsors
 
-Rustrak has no paid tier and no hosted plan. Development is funded through
+Sen3 has no paid tier and no hosted plan. Development is funded through
 GitHub Sponsors and [Open Collective](https://opencollective.com/rustrak).
 
 <table align="center">
@@ -381,11 +376,10 @@ GitHub Sponsors and [Open Collective](https://opencollective.com/rustrak).
 
 <div align="center">
 
-<a href="https://github.com/sponsors/AbianS">
-  <img src="https://img.shields.io/badge/Sponsor%20Rustrak-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor Rustrak on GitHub" />
+  <img src="https://img.shields.io/badge/Sponsor%20Rustrak-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor Sen3 on GitHub" />
 </a>
 <a href="https://opencollective.com/rustrak">
-  <img src="https://img.shields.io/badge/Open%20Collective-7FADF2?style=for-the-badge&logo=opencollective&logoColor=white" alt="Support Rustrak on Open Collective" />
+  <img src="https://img.shields.io/badge/Open%20Collective-7FADF2?style=for-the-badge&logo=opencollective&logoColor=white" alt="Support Sen3 on Open Collective" />
 </a>
 
 </div>

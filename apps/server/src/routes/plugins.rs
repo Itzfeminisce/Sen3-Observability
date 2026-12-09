@@ -3,7 +3,7 @@
 //!
 //! - `/api/projects/{project_id}/plugins/{id}/{path}`: project routes. A
 //!   public one takes the project's DSN key (`?sentry_key=` or
-//!   `X-Rustrak-Key`), a user one a session or token that can see the project.
+//!   `X-Sen3-Key`), a user one a session or token that can see the project.
 //! - `/api/plugins/{id}/{path}`: instance routes, users only.
 
 use std::time::Duration;
@@ -202,12 +202,12 @@ pub async fn configure_plugin(
     operation_id = "plugins.registry",
     tag = "plugins",
     responses(
-        (status = 200, description = "The published plugins this Rustrak runs, or why there are none", body = RegistryListing),
+        (status = 200, description = "The published plugins this Sen3 runs, or why there are none", body = RegistryListing),
         (status = 403, description = "Not an owner", body = crate::error::ErrorResponse),
     ),
     security(("bearer_auth" = [])),
 ))]
-/// Lists the plugins the signed registry publishes, with the version this Rustrak runs.
+/// Lists the plugins the signed registry publishes, with the version this Sen3 runs.
 pub async fn registry(
     host: web::Data<PluginHost>,
     registry: web::Data<Registry>,
@@ -251,7 +251,7 @@ pub async fn registry(
     Ok(HttpResponse::Ok().json(listing))
 }
 
-/// `id`'s package the signed index lists for this Rustrak, read. Refused
+/// `id`'s package the signed index lists for this Sen3, read. Refused
 /// when it is another plugin's or another version than the one listed: it
 /// would replace that plugin, or install as what the index did not list.
 async fn published(
@@ -289,13 +289,13 @@ async fn published(
     params(("plugin" = String, Path, description = "Plugin id")),
     responses(
         (status = 201, description = "Installed, verified", body = crate::plugins::host::PluginSummary),
-        (status = 400, description = "Not a package this Rustrak can run", body = crate::error::ErrorResponse),
+        (status = 400, description = "Not a package this Sen3 can run", body = crate::error::ErrorResponse),
         (status = 403, description = "Not an owner", body = crate::error::ErrorResponse),
         (status = 502, description = "The registry could not be read, or what it served does not verify", body = crate::error::ErrorResponse),
     ),
     security(("bearer_auth" = [])),
 ))]
-/// Installs a published plugin, its newest version this Rustrak runs, verified against the signed index.
+/// Installs a published plugin, its newest version this Sen3 runs, verified against the signed index.
 pub async fn install_from_registry(
     host: web::Data<PluginHost>,
     registry: web::Data<Registry>,
@@ -572,7 +572,7 @@ async fn plugin_public(
 }
 
 /// An SVG a plugin ships is an image, never a page: opened on its own, its
-/// scripts must not run with Rustrak's origin. Anything else keeps the
+/// scripts must not run with Sen3's origin. Anything else keeps the
 /// default.
 fn inert(content_type: &str) -> (&'static str, &'static str) {
     if content_type == "image/svg+xml" {
@@ -654,7 +654,7 @@ async fn project_route(
 }
 
 /// The route's `requires`, a permission its plugin declares, checked like
-/// Rustrak's own: through the caller's roles, where the manifest scopes it.
+/// Sen3's own: through the caller's roles, where the manifest scopes it.
 fn check_requires(
     actor: &ApiActor,
     plugin: &Installed,

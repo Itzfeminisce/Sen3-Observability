@@ -25,7 +25,7 @@ function storedTimeZone(): string | null {
  * cannot do is let a reader *disagree* with their browser, and the one
  * disagreement that matters is "show me UTC on purpose": the zone events
  * record their timestamps in, and the one server logs use too unless
- * `RUSTRAK_LOG_TIMEZONE` moves them, so someone correlating a stack trace
+ * `SEN3_LOG_TIMEZONE` moves them, so someone correlating a stack trace
  * against a log line wants both clocks to read the same. Sentry stores the
  * same preference as `user.options.timezone` and offers it as a select on
  * the account page; this is that select.

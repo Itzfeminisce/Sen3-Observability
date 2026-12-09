@@ -1,4 +1,4 @@
--- OAuth 2.1 for /mcp: Rustrak as the authorization server of its own MCP
+-- OAuth 2.1 for /mcp: Sen3 as the authorization server of its own MCP
 -- endpoint. Only SHA-256 hashes of codes and tokens are stored.
 
 -- Authorization codes: single use, minutes long, bound to the PKCE challenge.

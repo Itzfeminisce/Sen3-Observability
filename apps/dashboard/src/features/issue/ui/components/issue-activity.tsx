@@ -54,7 +54,7 @@ type Translate = (
   values?: Record<string, string | number>,
 ) => string;
 
-/** A status change, made in Rustrak, on GitHub, or by a commit. */
+/** A status change, made in Sen3, on GitHub, or by a commit. */
 function describeStatus(d: Record<string, unknown>, t: Translate): string {
   const status = typeof d.status === 'string' ? d.status : '';
   const commit = d.commit as Record<string, unknown> | undefined;

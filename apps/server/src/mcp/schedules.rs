@@ -9,7 +9,7 @@ use crate::routes::schedules;
 #[tool_router(router = schedule_tools, vis = "pub(super)")]
 impl RustrakMcp {
     #[tool(
-        description = "Validate a schedule (crontab or interval) and list its next five runs, using the parser Rustrak runs it with. Use it before saving a cron monitor or the automatic cleanup schedule.",
+        description = "Validate a schedule (crontab or interval) and list its next five runs, using the parser Sen3 runs it with. Use it before saving a cron monitor or the automatic cleanup schedule.",
         annotations(read_only_hint = true)
     )]
     async fn preview_schedule(

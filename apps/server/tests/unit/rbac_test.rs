@@ -386,7 +386,7 @@ fn projects_where_a_grant_holds() {
 }
 
 // Plugins' permissions: `<plugin>:<resource>`, declared in their
-// rustrak.config.ts, granted in roles like Rustrak's own.
+// rustrak.config.ts, granted in roles like Sen3's own.
 
 fn plugin(pairs: &[(&str, Action)]) -> Grants {
     Grants::of([]).with_plugins(pairs.iter().map(|(k, a)| (k.to_string(), *a)))
@@ -399,7 +399,7 @@ fn a_plugin_permission_holds_where_its_role_does() {
         plugin(&[("hello:hits", Action::Delete)]),
     )]);
     assert!(access.can_plugin("hello:hits", Scope::Project, Action::Delete, Some(7)));
-    // Writing implies reading, as for Rustrak's own.
+    // Writing implies reading, as for Sen3's own.
     assert!(access.can_plugin("hello:hits", Scope::Project, Action::Read, Some(7)));
     assert!(!access.can_plugin("hello:hits", Scope::Project, Action::Delete, Some(8)));
     assert!(!access.can_plugin("hello:stats", Scope::Project, Action::Read, Some(7)));
@@ -481,7 +481,7 @@ fn a_token_keeping_only_the_read_its_owners_update_implies_sees_the_project() {
 
 #[test]
 fn an_instance_plugin_permission_held_through_a_project_is_held_everywhere() {
-    // Like Rustrak's workspace permissions: wherever the role is held.
+    // Like Sen3's workspace permissions: wherever the role is held.
     let actor = Access::new(vec![on_project(
         7,
         plugin_grant("hello:admin", Action::Read),
@@ -512,7 +512,7 @@ fn only_a_project_scoped_plugin_permission_shows_the_project() {
     assert!(project.can(Resource::Project, Action::Read, Some(5)));
     assert_eq!(project.visible_projects(), ProjectScope::Only(vec![5]));
 
-    // Like Rustrak's workspace permissions: held wherever, it shows nothing.
+    // Like Sen3's workspace permissions: held wherever, it shows nothing.
     for a in [
         instance(plugin("hello:admin")),
         on_project(5, plugin("hello:admin")),

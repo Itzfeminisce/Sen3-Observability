@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mcpSnippet, TOKEN_PLACEHOLDER, VSCODE_TOKEN_INPUT } from './snippets';
 
-const URL = 'https://rustrak.example/mcp';
+const URL = 'https://sen3.example/mcp';
 
 describe('mcpSnippet', () => {
   it('gives a signing-in client the URL and no credential', () => {

@@ -16,7 +16,7 @@ import {
 
 /** What the dashboard always lends a plugin. */
 const host = {
-  publicUrl: 'https://rustrak.example.com',
+  publicUrl: 'https://sen3.example.com',
   messages: {},
   navigate: () => {},
   can: () => false,
@@ -105,7 +105,7 @@ describe('publicUrl', () => {
 });
 
 describe('useRustrakApi', () => {
-  it("reads Rustrak's own API as the reader, sharing the dashboard's cache", async () => {
+  it("reads Sen3's own API as the reader, sharing the dashboard's cache", async () => {
     const asked: string[] = [];
     const original = globalThis.fetch;
     globalThis.fetch = (async (url: string) => {

@@ -1,5 +1,5 @@
 ---
-description: "What rustrak-plugin build checks and packs into a .rtp, how to version a Rustrak plugin, and how to publish it to the official registry or run your own signed registry."
+description: "What rustrak-plugin build checks and packs into a .rtp, how to version a Sen3 plugin, and how to publish it to the official registry or run your own signed registry."
 ---
 
 # Build and publish
@@ -17,7 +17,7 @@ In order, stopping at the first failure:
 5. Builds the pages and widgets against the dashboard's React and design system.
 6. Packs the manifest, the component, the UI, migrations, public files, texts, readmes and logo, with the sha256 of every file.
 
-A text or a readme missing for one of Rustrak's languages (`en`, `zh`, `fr`, `es`, `ro`) is a warning: those readers see English.
+A text or a readme missing for one of Sen3's languages (`en`, `zh`, `fr`, `es`, `ro`) is a warning: those readers see English.
 
 In a terminal the build draws each step on one timeline, the running one growing while cargo counts the crates it compiles. A failed compile prints cargo's own diagnostics. In CI, or when the output is not a terminal, each step is one plain line:
 
@@ -53,7 +53,7 @@ Run them through `npx`, or as `npm run build`, which the new project's `package.
 
 ## Inside a `.rtp`
 
-A zip. Rustrak refuses any file outside this layout, and uses nothing until every file matches the hash in `MANIFEST`.
+A zip. Sen3 refuses any file outside this layout, and uses nothing until every file matches the hash in `MANIFEST`.
 
 | Path | What |
 |---|---|
@@ -67,20 +67,20 @@ A zip. Rustrak refuses any file outside this layout, and uses nothing until ever
 | `logo.svg` | 256 KB at most |
 | `MANIFEST` | The sha256 of every other file |
 
-The layout also allows `CHANGELOG.md`, `BUILD`, `MANIFEST.minisig`, `screenshots/` and `schemas/`. The whole package is 20 MB at most. The routes are not in the manifest: Rustrak reads them from a custom section the route macros write into the component, without running it.
+The layout also allows `CHANGELOG.md`, `BUILD`, `MANIFEST.minisig`, `screenshots/` and `schemas/`. The whole package is 20 MB at most. The routes are not in the manifest: Sen3 reads them from a custom section the route macros write into the component, without running it.
 
 ## Versions
 
 - The plugin's version is `version` in `package.json`, in semver. Bump it for every release.
-- `rustrak` in `rustrak.config.ts` is the range of Rustrak versions it runs on. Rustrak refuses to install it outside that range, and the registry offers each server only the versions whose range includes it.
-- `@rustrak/plugin`, `@rustrak/ui` and the `rustrak-plugin` crate are released with Rustrak and share its version number. `new` pins them to the release it came from.
-- The contract between server and plugin, `rustrak:plugin@0.1.0`, is versioned on its own. Rustrak 0.34.0 implements `0.1.0`.
+- `rustrak` in `rustrak.config.ts` is the range of Sen3 versions it runs on. Sen3 refuses to install it outside that range, and the registry offers each server only the versions whose range includes it.
+- `@rustrak/plugin`, `@rustrak/ui` and the `rustrak-plugin` crate are released with Sen3 and share its version number. `new` pins them to the release it came from.
+- The contract between server and plugin, `rustrak:plugin@0.1.0`, is versioned on its own. Sen3 0.34.0 implements `0.1.0`.
 
-While plugins are in beta, test each plugin against a new Rustrak minor version before widening its `rustrak` range.
+While plugins are in beta, test each plugin against a new Sen3 minor version before widening its `rustrak` range.
 
 ## Publish to the official registry
 
-The official plugins and their registry live in [rustrak/plugins](https://github.com/rustrak/plugins). Its CI builds the packages, writes the index and signs it. Every Rustrak trusts that key by default, so a plugin listed there installs as **Verified** from **Settings → Plugins**. To publish there, follow that repository's README.
+The official plugins and their registry live in [rustrak/plugins](https://github.com/rustrak/plugins). Its CI builds the packages, writes the index and signs it. Every Sen3 trusts that key by default, so a plugin listed there installs as **Verified** from **Settings → Plugins**. To publish there, follow that repository's README.
 
 ## Run your own registry
 
@@ -101,6 +101,6 @@ RUSTRAK_PLUGIN_REGISTRY=https://plugins.example.com/registry/index.json
 RUSTRAK_PLUGIN_REGISTRY_KEYS=RWQ...   # the second line of minisign.pub
 ```
 
-Rustrak fetches `index.json` and `index.json.minisig` and refuses the index unless one of the trusted keys signed it. It downloads a package only when it installs it, and refuses one whose sha256 differs from the index's. A fetched index is reused for 10 minutes.
+Sen3 fetches `index.json` and `index.json.minisig` and refuses the index unless one of the trusted keys signed it. It downloads a package only when it installs it, and refuses one whose sha256 differs from the index's. A fetched index is reused for 10 minutes.
 
 The registry setting replaces the official index. The official key stays trusted, beside yours. Keep the secret key out of the registry's folder: anyone holding it can publish to every server that trusts it.

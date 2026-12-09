@@ -22,7 +22,7 @@ import { createDialog } from './dialog-store';
  */
 
 interface ConfirmBaseOptions {
-  /** What will happen, subject included: "Delete the RUSTRAK-1042 issue". */
+  /** What will happen, subject included: "Delete the SEN3-1042 issue". */
   title: string;
   /** What it takes with it and what can be recovered. This is what is read. */
   description?: ReactNode;
@@ -145,7 +145,7 @@ const confirmPhraseDialog = createDialog<ConfirmOptions, boolean>(
  * other way is a no.
  *
  * ```tsx
- * if (!(await confirm({ title: 'Delete the RUSTRAK-1042 issue' }))) return;
+ * if (!(await confirm({ title: 'Delete the SEN3-1042 issue' }))) return;
  * ```
  */
 export async function confirm(options: ConfirmOptions): Promise<boolean> {

@@ -123,7 +123,7 @@ Options:
   --dsn <dsn>         Default: SENTRY_DSN, else ${DSN}
   --org <slug>        Source maps organization (default: my-org)
   --project <slug>    Source maps project (default: my-project)
-  --token <token>     API token for source maps (or RUSTRAK_TOKEN)
+  --token <token>     API token for source maps (or SEN3_TOKEN)
   --env <env>         Environment (default: test)
   --release <rel>     Release
   --debug             Sentry SDK debug output
@@ -146,7 +146,7 @@ function readOptions(args: string[]) {
       release: { type: 'string' },
       org: { type: 'string', default: 'my-org' },
       project: { type: 'string', default: 'my-project' },
-      token: { type: 'string', default: process.env.RUSTRAK_TOKEN },
+      token: { type: 'string', default: process.env.SEN3_TOKEN },
     },
   });
   return {
@@ -183,7 +183,7 @@ if (
   process.exit(1);
 }
 if (options.selected.some((s) => s.flag === 'source-maps') && !options.token) {
-  console.error('--source-maps needs --token <token> or RUSTRAK_TOKEN');
+  console.error('--source-maps needs --token <token> or SEN3_TOKEN');
   process.exit(1);
 }
 

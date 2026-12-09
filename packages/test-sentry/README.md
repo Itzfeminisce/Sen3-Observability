@@ -1,6 +1,6 @@
 # @rustrak/test-sentry
 
-Test utility for sending Sentry events to a Rustrak server. This package allows you to test all aspects of the Sentry protocol implementation.
+Test utility for sending Sentry events to a Sen3 server. This package allows you to test all aspects of the Sentry protocol implementation.
 
 ## Installation
 
@@ -14,7 +14,7 @@ pnpm install
 
 ### Get your DSN
 
-First, you need a DSN from your Rustrak server. You can find it in the project settings or when creating a new project. The format is:
+First, you need a DSN from your Sen3 server. You can find it in the project settings or when creating a new project. The format is:
 
 ```
 http://<sentry_key>@<host>:<port>/<project_id>

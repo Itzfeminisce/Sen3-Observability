@@ -66,7 +66,7 @@ fn empty(body: Vec<u8>, project_id: Option<u64>) -> Request {
     }
 }
 
-/// Why a task or a job failed, for Rustrak's log.
+/// Why a task or a job failed, for Sen3's log.
 fn reason(e: Error) -> String {
     match e {
         Error::BadRequest(m) | Error::Internal(m) | Error::Unavailable(m) => m,

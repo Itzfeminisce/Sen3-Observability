@@ -11,12 +11,12 @@ pub const ENDPOINT: &str = "https://us.i.posthog.com/i/v0/e/";
 
 /// How the sink is named to operators, in the startup line and the preview.
 /// The vendor is an implementation detail and stays out of the docs.
-pub const SINK_NAME: &str = "the Rustrak telemetry store";
+pub const SINK_NAME: &str = "the Sen3 telemetry store";
 
-/// The project token, baked in at build time from the `RUSTRAK_TELEMETRY_KEY`
+/// The project token, baked in at build time from the `SEN3_TELEMETRY_KEY`
 /// environment variable. `None` in a build that did not set it.
 pub fn compiled_key() -> Option<&'static str> {
-    option_env!("RUSTRAK_TELEMETRY_KEY")
+    option_env!("SEN3_TELEMETRY_KEY")
 }
 
 pub struct PostHogSink {

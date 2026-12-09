@@ -403,21 +403,21 @@ pub async fn test_channel(
         issue: IssueInfo {
             id: "00000000-0000-0000-0000-000000000000".to_string(),
             short_id: "TEST-1".to_string(),
-            title: "This is a test alert from Rustrak".to_string(),
+            title: "This is a test alert from Sen3".to_string(),
             level: Some("info".to_string()),
             first_seen: Utc::now(),
             last_seen: Utc::now(),
             event_count: 1,
         },
         issue_url: "https://example.com/test".to_string(),
-        actor: "Rustrak Test".to_string(),
+        actor: "Sen3 Test".to_string(),
     };
 
     let result = create_dispatcher(channel.provider_type, &config.smtp)
         .send(&channel, &routing, &test_payload)
         .await;
 
-    // The endpoint's own answer rides along on both outcomes. Rustrak judges
+    // The endpoint's own answer rides along on both outcomes. Sen3 judges
     // a delivery by the HTTP status and does not interpret the body, so a
     // reader testing an integration needs to see what came back: a group bot
     // that refused the message answered 200 and said why in here.
@@ -1004,7 +1004,7 @@ mod tests {
     fn test_validate_routing_webhook_invalid_extra_headers_fails() {
         let creds = serde_json::json!({"url": "https://example.com/hook"});
         for provider in [ProviderType::Webhook, ProviderType::CustomWebhook] {
-            let routing = serde_json::json!({"extra_headers": {"X-Rustrak-Signature": "x"}});
+            let routing = serde_json::json!({"extra_headers": {"X-Sen3-Signature": "x"}});
             assert!(validate_routing_override(provider, &creds, &routing).is_err());
             let routing = serde_json::json!({"extra_headers": {"Authorization": "Bearer t"}});
             assert!(validate_routing_override(provider, &creds, &routing).is_ok());

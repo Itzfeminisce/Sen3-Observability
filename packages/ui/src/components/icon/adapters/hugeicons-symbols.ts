@@ -1,7 +1,7 @@
 /**
  * The library's symbols, under the shape names `icon-catalog.ts` reads.
  *
- * `icon-catalog.ts` decides what each one *means* in Rustrak; this file is the
+ * `icon-catalog.ts` decides what each one *means* in Sen3; this file is the
  * only thing in the package that knows what Hugeicons calls them. The left-hand
  * names describe a drawing (a check, a chevron), not a meaning, so the catalog
  * reads the same whichever library draws it.

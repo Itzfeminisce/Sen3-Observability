@@ -1,17 +1,17 @@
-//! Rustrak Server Library
+//! Sen3 Server Library
 //!
 //! This module exposes the server components for testing purposes.
 
 /// Crash-test hook. In a test build (`test-seams`), aborts the process when
-/// `RUSTRAK_FAILPOINT` names this point, on its `RUSTRAK_FAILPOINT_HIT`th pass
+/// `SEN3_FAILPOINT` names this point, on its `SEN3_FAILPOINT_HIT`th pass
 /// (default the first). In any other build it expands to nothing.
 #[cfg(feature = "test-seams")]
 #[macro_export]
 macro_rules! failpoint {
     ($name:literal) => {{
         static HITS: ::std::sync::atomic::AtomicU32 = ::std::sync::atomic::AtomicU32::new(0);
-        if ::std::env::var_os("RUSTRAK_FAILPOINT").is_some_and(|v| v == $name) {
-            let at: u32 = ::std::env::var("RUSTRAK_FAILPOINT_HIT")
+        if ::std::env::var_os("SEN3_FAILPOINT").is_some_and(|v| v == $name) {
+            let at: u32 = ::std::env::var("SEN3_FAILPOINT_HIT")
                 .ok()
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(1);

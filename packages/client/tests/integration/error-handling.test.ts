@@ -215,7 +215,7 @@ describe('Error Handling', () => {
       });
     });
 
-    // A 5xx from a proxy has no Rustrak body, and an older server predates the
+    // A 5xx from a proxy has no Sen3 body, and an older server predates the
     // field. Neither may produce `incidentId: undefined`: `structuredClone`
     // round-trips it, but `'incidentId' in error` would start lying.
     it('should omit incidentId entirely when the 5xx body has none', async () => {

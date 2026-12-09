@@ -123,7 +123,7 @@ export interface DataTableColumnMeta {
 }
 
 /**
- * The features every Rustrak table registers, and no others.
+ * The features every Sen3 table registers, and no others.
  *
  * There are no client row models here, which is a statement rather than an
  * omission: the server filters, sorts and paginates, and this table renders
@@ -144,7 +144,7 @@ export const dataTableFeatures = tableFeatures({
 
 export type DataTableFeatures = typeof dataTableFeatures;
 
-/** A column of a Rustrak table, with the features and meta above baked in. */
+/** A column of a Sen3 table, with the features and meta above baked in. */
 export type DataTableColumnDef<TData extends RowData> = ColumnDef<
   DataTableFeatures,
   TData,

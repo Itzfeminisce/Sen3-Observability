@@ -333,7 +333,7 @@ interface Row {
 const GUTTER = 12;
 
 /**
- * Steps drawn as a trace, the way Rustrak draws a request: one span per
+ * Steps drawn as a trace, the way Sen3 draws a request: one span per
  * step on a shared timeline, the running one growing in lime. Where nothing
  * redraws (a pipe, CI), each step is one plain line once all have run.
  */

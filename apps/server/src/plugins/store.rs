@@ -322,7 +322,7 @@ impl PluginDb {
     }
 
     /// The plugin's history: every table with a `created_at` column, unix
-    /// seconds or ISO text. Rustrak's retention clears them; the rest of the
+    /// seconds or ISO text. Sen3's retention clears them; the rest of the
     /// plugin's data it never touches. `expired` counts the rows older than
     /// `cutoff` (unix seconds), none without one.
     pub fn history(&self, cutoff: Option<i64>) -> Result<Vec<HistoryTable>, SqlError> {

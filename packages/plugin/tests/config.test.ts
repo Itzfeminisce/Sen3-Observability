@@ -31,7 +31,7 @@ describe('loadConfig', () => {
 
 // Checked by `tsc` (check-types): each line must be refused by the types.
 describe('defineConfig types', () => {
-  it('refuses what Rustrak would not install', () => {
+  it('refuses what Sen3 would not install', () => {
     const base = { name: 'X', rustrak: '>=0.34.0' } as const;
     defineConfig({
       ...base,

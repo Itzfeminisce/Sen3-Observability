@@ -68,7 +68,7 @@ const preview: Preview = {
   ],
 
   initialGlobals: {
-    // Rustrak is a dark product: stories are looked at on the same canvas the
+    // Sen3 is a dark product: stories are looked at on the same canvas the
     // application uses, never on white.
     backgrounds: { value: 'canvas' },
   },

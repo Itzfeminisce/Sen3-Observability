@@ -35,7 +35,7 @@ if (source === null) {
   // with an unexplained ENOENT.
   console.warn(
     `[app-error-contract] skipped: ${ERROR_RS} not found. ` +
-      'The AppError coupling check only runs inside the Rustrak monorepo.',
+      'The AppError coupling check only runs inside the Sen3 monorepo.',
   );
 }
 

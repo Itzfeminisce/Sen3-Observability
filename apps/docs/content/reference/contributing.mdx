@@ -1,10 +1,10 @@
 ---
-description: "Set up the Rustrak repository locally (Rust server, dashboard, docs), run the tests and get a pull request merged."
+description: "Set up the Sen3 repository locally (Rust server, dashboard, docs), run the tests and get a pull request merged."
 ---
 
 # Contributing
 
-How to set up Rustrak locally and get a change merged.
+How to set up Sen3 locally and get a change merged.
 
 ## Setup
 
@@ -18,7 +18,7 @@ How to set up Rustrak locally and get a change merged.
 ### Clone and install
 
 ```bash
-git clone https://github.com/rustrak/rustrak.git
+git clone https://github.com/Itzfeminisce/sen3-observability.git
 cd rustrak
 pnpm install
 ```
@@ -138,7 +138,7 @@ pnpm lint
 
 Every user-facing sentence lives in `src/shared/i18n/messages/`, one JSON dictionary per locale, and nowhere else. A new string goes into **all seven** dictionaries, and is read through a translator rather than written inline.
 
-Dates, numbers and percentages are never formatted by hand. `toLocaleString()` and a bare `Intl` formatter use the browser's locale rather than the one the reader chose in Rustrak. Use `use-intl`'s `useFormatter` with one of the named formats in `src/shared/i18n/config.ts`. The architecture suites fail the build on all of this.
+Dates, numbers and percentages are never formatted by hand. `toLocaleString()` and a bare `Intl` formatter use the browser's locale rather than the one the reader chose in Sen3. Use `use-intl`'s `useFormatter` with one of the named formats in `src/shared/i18n/config.ts`. The architecture suites fail the build on all of this.
 
 ### Adding a language
 
@@ -168,4 +168,4 @@ pnpm dev:docs   # http://localhost:3001
 
 ## Getting help
 
-Report a bug or ask a question in [GitHub issues](https://github.com/rustrak/rustrak/issues).
+Report a bug or ask a question in [GitHub issues](https://github.com/Itzfeminisce/sen3-observability/issues).

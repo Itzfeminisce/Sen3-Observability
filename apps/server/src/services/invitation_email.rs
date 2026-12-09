@@ -18,7 +18,7 @@ use crate::error::AppResult;
 use crate::models::{Invitation, UserRole};
 use crate::services::mail;
 
-const SUBJECT: &str = "You have been invited to Rustrak";
+const SUBJECT: &str = "You have been invited to Sen3";
 
 /// GET /api/invitations/email-status answer.
 #[derive(Debug, Serialize)]
@@ -119,7 +119,7 @@ fn role_display(role: &str) -> &'static str {
 
 fn render_text(url: &str, inviter_email: &str, role: &str, expires_at: DateTime<Utc>) -> String {
     format!(
-        "{inviter_email} invited you to join their Rustrak instance as {role}.\n\n\
+        "{inviter_email} invited you to join their Sen3 instance as {role}.\n\n\
 Accept the invitation and set a password to create your account:\n\n\
   {url}\n\n\
 This invitation expires {expires} and can only be used once.\n\n\
@@ -145,7 +145,7 @@ fn render_html(url: &str, inviter_email: &str, role: &str, expires_at: DateTime<
         </div>
         <div style="padding: 24px;">
             <p style="margin: 0 0 24px 0; font-size: 14px; color: #374151; line-height: 1.5;">
-                {inviter} invited you to join their Rustrak instance as <strong>{role}</strong>.
+                {inviter} invited you to join their Sen3 instance as <strong>{role}</strong>.
             </p>
             <div style="margin-bottom: 24px;">
                 <a href="{url}" style="display: inline-block; background-color: #2563eb; color: #ffffff; padding: 10px 20px; border-radius: 6px; text-decoration: none; font-size: 14px; font-weight: 500;">
@@ -208,7 +208,7 @@ mod tests {
 
     #[test]
     fn mailer_needs_an_smtp_host_and_a_public_dashboard_url() {
-        let url = Some("https://rustrak.example.com");
+        let url = Some("https://sen3.example.com");
         assert!(InvitationMailer::new(smtp(Some("smtp.test"), 587), url).is_some());
         assert!(InvitationMailer::new(smtp(None, 587), url).is_none());
         assert!(InvitationMailer::new(smtp(Some("smtp.test"), 587), None).is_none());
@@ -218,7 +218,7 @@ mod tests {
     fn message_goes_from_the_sender_to_the_invitee_with_the_link() {
         let mailer = InvitationMailer::new(
             smtp(Some("smtp.test"), 587),
-            Some("https://rustrak.example.com"),
+            Some("https://sen3.example.com"),
         )
         .unwrap();
         let wire = String::from_utf8(
@@ -230,7 +230,7 @@ mod tests {
         .unwrap();
         assert!(wire.contains("To: invitee@example.com"));
         assert!(wire.contains("From: invites@example.com"));
-        assert!(wire.contains("https://rustrak.example.com/invite/tok123"));
+        assert!(wire.contains("https://sen3.example.com/invite/tok123"));
     }
 
     #[tokio::test]
@@ -238,7 +238,7 @@ mod tests {
         // Port 1 on loopback refuses at once: no DNS, no waiting.
         let mailer = InvitationMailer::new(
             smtp(Some("127.0.0.1"), 1),
-            Some("https://rustrak.example.com"),
+            Some("https://sen3.example.com"),
         )
         .unwrap();
         assert!(
@@ -259,12 +259,12 @@ mod tests {
     #[test]
     fn render_html_escapes_the_inviter_and_links_the_invitation() {
         let html = render_html(
-            "http://rustrak.local/invite/abc",
+            "http://sen3.local/invite/abc",
             "evil<b>@example.com",
             "admin",
             Utc::now(),
         );
-        assert!(html.contains("href=\"http://rustrak.local/invite/abc\""));
+        assert!(html.contains("href=\"http://sen3.local/invite/abc\""));
         assert!(!html.contains("<b>"));
         assert!(html.contains("&lt;b&gt;"));
         assert!(html.contains("<strong>an admin</strong>"));

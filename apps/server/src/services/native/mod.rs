@@ -484,7 +484,7 @@ fn is_optional_package(package: &str) -> bool {
             && package.contains("/Frameworks/"))
 }
 
-/// Sentry's `_handle_image_status`, for the statuses Rustrak produces.
+/// Sentry's `_handle_image_status`, for the statuses Sen3 produces.
 fn image_status_error(status: &str, image: &Value, os: Option<&str>) -> Option<Value> {
     let ty = match status {
         "missing" => {

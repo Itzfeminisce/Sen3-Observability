@@ -20,7 +20,7 @@ export const GET: APIRoute = async () => {
     `<!-- ${SITE}/benchmarks/ -->\n\n${benchmarkMarkdown()}`,
   ];
   return new Response(
-    `# Rustrak documentation\n\n${parts.join('\n\n---\n\n')}\n`,
+    `# Sen3 documentation\n\n${parts.join('\n\n---\n\n')}\n`,
     { headers: { 'Content-Type': 'text/plain; charset=utf-8' } },
   );
 };

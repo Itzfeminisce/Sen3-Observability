@@ -32,7 +32,7 @@ function isRealCalendarDate(year: number, month: number, day: number): boolean {
  * Unix epoch or an RFC 3339 string, and which one arrives depends on the SDK:
  * `@sentry/node` sends floats, `sentry-python` and `sentry-go` send strings.
  * Relay accepts both (`FromValue for Timestamp`) and re-emits a float, so
- * Sentry's own frontend only ever sees the number. Rustrak stores the payload
+ * Sentry's own frontend only ever sees the number. Sen3 stores the payload
  * as sent, so the string reaches the browser and has to be read here, once,
  * before any arithmetic touches it: `"2016-04-20T20:55:53.845Z" * 1000` is
  * `NaN`, and a `NaN` date renders as `Invalid Date`.

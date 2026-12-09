@@ -20,15 +20,15 @@
     "clockSaveFailed": "時計設定を保存できませんでした。"
   },
   "app": {
-    "title": "Rustrak - エラートラッキングシステム",
+    "title": "Sen3 - エラートラッキングシステム",
     "description": "Sentry SDK 互換の軽量なセルフホスト型エラートラッキング"
   },
   "common": {
     "reload": "再読み込み",
     "copyAs": "コピー形式",
     "clipboardUnavailable": "クリップボードを利用できません",
-    "clipboardUnavailableHint": "内容を選択して手動でコピーするか、HTTPS 経由で Rustrak にアクセスしてください。",
-    "clipboardLabelHint": "{label} を選択して手動でコピーするか、HTTPS 経由で Rustrak にアクセスしてください。",
+    "clipboardUnavailableHint": "内容を選択して手動でコピーするか、HTTPS 経由で Sen3 にアクセスしてください。",
+    "clipboardLabelHint": "{label} を選択して手動でコピーするか、HTTPS 経由で Sen3 にアクセスしてください。",
     "openSidebar": "サイドバーを開く",
     "showSidebar": "サイドバーを表示",
     "closeSidebar": "サイドバーを閉じる",
@@ -59,13 +59,6 @@
     "dark": "ダーク",
     "system": "システム",
     "label": "テーマ"
-  },
-  "update": {
-    "srAvailable": "Rustrak {version} が利用可能です。",
-    "shapeTitle": "アップデート通知アイコン",
-    "available": "利用可能",
-    "dismiss": "バージョン {version} のアップデート通知を閉じる",
-    "viewChangelog": "変更履歴を表示"
   },
   "platforms": {
     "searchPlaceholder": "すべてのプラットフォームを検索",
@@ -171,7 +164,7 @@
     "storageDescription": "保持期間とソースマップのクリーンアップ。",
     "accountDescription": "ご自身のプロフィールとパスワード。",
     "appearanceDescription": "ライト、ダーク、またはシステム設定に従います。",
-    "aboutDescription": "この Rustrak のバージョン情報。",
+    "aboutDescription": "この Sen3 のバージョン情報。",
     "noResultsFor": "「{query}」の結果はありません",
     "resultsHeading": "結果",
     "projectsHeading": "プロジェクト",
@@ -213,7 +206,7 @@
   },
   "errorScreen": {
     "brandStatement": "データは安全です",
-    "brandDescription": "何も失われておらず、セッションも維持されています。この画面は Rustrak への接続に関するもので、保存されているデータに関するものではありません。"
+    "brandDescription": "何も失われておらず、セッションも維持されています。この画面は Sen3 への接続に関するもので、保存されているデータに関するものではありません。"
   },
   "formErrors": {
     "required": "{subject} は必須です。",
@@ -227,22 +220,22 @@
   },
   "error": {
     "describe": {
-      "networkTimeout": "Rustrak API の応答に時間がかかりすぎました。",
-      "networkUnreachable": "Rustrak API に接続できませんでした。",
-      "serverError": "Rustrak API が応答中に失敗しました。しばらくしてから再試行してください。",
+      "networkTimeout": "Sen3 API の応答に時間がかかりすぎました。",
+      "networkUnreachable": "Sen3 API に接続できませんでした。",
+      "serverError": "Sen3 API が応答中に失敗しました。しばらくしてから再試行してください。",
       "forbidden": "お使いのアカウントにはこの操作が許可されていません。",
       "rateLimited": "リクエストが多すぎます。{window}再試行してください。",
-      "invalidResponse": "Rustrak API が、このダッシュボードで読み取れないデータを返しました。"
+      "invalidResponse": "Sen3 API が、このダッシュボードで読み取れないデータを返しました。"
     },
     "guidance": {
       "network": "ログインしたままです。API が復旧したらページを再読み込みしてください。",
-      "rateLimited": "この制限は通常、Rustrak 自体ではなく、Rustrak の前段にあるプロキシによるものです。",
+      "rateLimited": "この制限は通常、Sen3 自体ではなく、Sen3 の前段にあるプロキシによるものです。",
       "forbidden": "アクセス権があるはずだと思う場合は、管理者にお問い合わせください。",
       "invalidResponse": "ダッシュボードと API で異なるバージョンが実行されている可能性があります。再読み込みしても解決しません。",
       "notFound": "サーバーは正常に応答しましたが、そのアドレスには何もありませんでした。"
     },
     "headline": {
-      "network": "Rustrak が応答していません",
+      "network": "Sen3 が応答していません",
       "forbidden": "アクセス権がありません",
       "rateLimited": "リクエストが多すぎます",
       "invalidResponse": "このダッシュボードは API を読み取れませんでした",
@@ -783,7 +776,7 @@
     "membersList": {
       "empty": "チームメンバーはまだいません",
       "title": "メンバー",
-      "description": "この Rustrak インスタンスにアクセスできるユーザー"
+      "description": "この Sen3 インスタンスにアクセスできるユーザー"
     },
     "removeMember": {
       "title": "「{email}」を削除しますか？",
@@ -1001,7 +994,7 @@
       "switch": "イベントを転送",
       "enabled": "Sentry への転送を有効にしました",
       "disabled": "Sentry への転送を無効にしました。DSN は保持されます。",
-      "switchDescription": "このプロジェクトが受け取るイベントを可能な限り Sentry にも送信し、Sentry を使い続けたまま Rustrak を試せます。オフにしても DSN は保持されます。"
+      "switchDescription": "このプロジェクトが受け取るイベントを可能な限り Sentry にも送信し、Sentry を使い続けたまま Sen3 を試せます。オフにしても DSN は保持されます。"
     }
   },
   "alerts": {
@@ -1128,7 +1121,7 @@
           "first_seen": "最初に検出された日時",
           "last_seen": "最後に検出された日時"
         },
-        "issue_url": "Rustrak のイシューへのリンク",
+        "issue_url": "Sen3 のイシューへのリンク",
         "project": {
           "name": "プロジェクト名",
           "slug": "プロジェクトのスラッグ",
@@ -1137,7 +1130,7 @@
         "alert_type": "このアラートのトリガーとなったもの",
         "alert_id": "この配信の ID",
         "triggered_at": "アラートが発火した日時",
-        "actor": "送信者（常に Rustrak）"
+        "actor": "送信者（常に Sen3）"
       },
       "help": "ドキュメントを開く",
       "startFrom": "開始点",
@@ -1220,7 +1213,7 @@
       "passwordLabel": "パスワード（任意）",
       "passwordPlaceholder": "••••••••",
       "fromLabel": "送信元アドレス",
-      "fromPlaceholder": "alerts@rustrak.local",
+      "fromPlaceholder": "alerts@sen3.local",
       "sendTestTitle": "テストを送信",
       "testRecipientsAria": "テスト受信者",
       "testRecipientsPlaceholder": "test@example.com",
@@ -1298,7 +1291,7 @@
     "types": {
       "new_issue": {
         "name": "新しいイシュー",
-        "description": "Rustrak がこれまで検出したことのないエラーが現れます。"
+        "description": "Sen3 がこれまで検出したことのないエラーが現れます。"
       },
       "regression": {
         "name": "リグレッション",
@@ -1423,8 +1416,8 @@
       "pausedToast": "アラートを一時停止しました"
     },
     "overview": {
-      "metaTitle": "アラート | Rustrak",
-      "ruleMetaTitle": "{name} | アラート | Rustrak",
+      "metaTitle": "アラート | Sen3",
+      "ruleMetaTitle": "{name} | アラート | Sen3",
       "title": "アラート",
       "loadFailed": "アラートを読み込めませんでした",
       "activeCount": "{count, plural, =0 {有効なアラートはありません} other {# 件のアラートが有効}}",
@@ -1439,10 +1432,10 @@
       "deleteDescription": "これ以降は何も送信されません。配信履歴は保持されます。",
       "new": "新しいアラート",
       "newSummary": "検出対象、通知先、頻度。",
-      "newMetaTitle": "新しいアラート | Rustrak",
+      "newMetaTitle": "新しいアラート | Sen3",
       "edit": "編集",
       "editTitle": "{name} を編集",
-      "editMetaTitle": "{name} を編集 | アラート | Rustrak",
+      "editMetaTitle": "{name} を編集 | アラート | Sen3",
       "emptyTitle": "アラートはまだありません",
       "emptyDescription": "知りたい内容を選んで開始してください。アラートはいくつでも作成できます。例：本番環境の新しいイシューはメールで、すべての新しいイシューは Slack で通知する、といった使い方ができます。",
       "noRules": "アラートルールはまだありません。",
@@ -1503,8 +1496,8 @@
       "empty": "ブレッドクラムはありません",
       "viewMore": "さらに {count} 件を表示"
     },
-    "clipboardValueHint": "値を選択して手動でコピーするか、HTTPS 経由で Rustrak にアクセスしてください。",
-    "clipboardJsonHint": "JSON を選択して手動でコピーするか、HTTPS 経由で Rustrak にアクセスしてください。",
+    "clipboardValueHint": "値を選択して手動でコピーするか、HTTPS 経由で Sen3 にアクセスしてください。",
+    "clipboardJsonHint": "JSON を選択して手動でコピーするか、HTTPS 経由で Sen3 にアクセスしてください。",
     "context": {
       "empty": "コンテキストデータはありません",
       "user": "ユーザー",
@@ -1800,7 +1793,7 @@
     },
     "conversations": {
       "title": "会話",
-      "metaTitle": "{conversation} | 会話 | Rustrak",
+      "metaTitle": "{conversation} | 会話 | Sen3",
       "empty": "この期間に会話はありません。エージェントのスパンに gen_ai.conversation.id を送信すると、そのターンをグループ化できます。",
       "pageOf": "{total} ページ中 {page} ページ",
       "newer": "新しい会話",
@@ -2040,11 +2033,11 @@
       "plugin": "{plugin} の履歴"
     },
     "compaction": {
-      "title": "このデータベースは以前のバージョンの Rustrak で作成されました",
+      "title": "このデータベースは以前のバージョンの Sen3 で作成されました",
       "description": "以前のバージョンで作成されたデータベースは、削除されたデータの容量をディスクに返却しません。保持期間で削除された容量は再利用されますが、ファイルが縮小することはありません。一度圧縮すれば恒久的に解決します。このバージョンで作成されたデータベースには不要です。現在 {size} を解放できます。",
       "action": "データベースを圧縮",
       "dialogTitle": "データベースを圧縮しますか？",
-      "dialogDescription": "Rustrak がファイルを一度書き換え、このバージョンで作成されたデータベースと同じ状態にして、{size} を解放します。以降はクリーンアップのたびに容量がディスクに返却され、この通知は表示されなくなります。",
+      "dialogDescription": "Sen3 がファイルを一度書き換え、このバージョンで作成されたデータベースと同じ状態にして、{size} を解放します。以降はクリーンアップのたびに容量がディスクに返却され、この通知は表示されなくなります。",
       "disk": "ディスクに {required} の空き容量が必要です · 利用可能 {free}",
       "diskUnknown": "ディスクに {required} の空き容量が必要です",
       "pause": "実行中、データベースは書き込みを受け付けません。エラーは保持され後で処理されますが、その間に到着したログ、トレース、セッションは失われます。",
@@ -2056,15 +2049,15 @@
       "description": "PostgreSQL は保持期間で解放された容量をテーブル内で再利用しますが、ディスクに返却することはほとんどありません。クリーンアップ後もデータベースは {size} のままです。圧縮すると各テーブルが書き換えられ、その容量が返却されます。",
       "action": "テーブルを圧縮",
       "dialogTitle": "テーブルを圧縮しますか？",
-      "dialogDescription": "Rustrak は VACUUM FULL を使って、保持期間でデータが削除される各テーブルを小さい順に書き換え、削除された行が占めていた容量をディスクに返却します。",
+      "dialogDescription": "Sen3 は VACUUM FULL を使って、保持期間でデータが削除される各テーブルを小さい順に書き換え、削除された行が占めていた容量をディスクに返却します。",
       "tableSize": "{table} · インデックス {indexes}",
-      "disk": "実行中は PostgreSQL サーバーのディスクに最大のテーブルのサイズ程度、約 {required} の空き容量が必要です。先行書き込みログが同じディスクにある場合は、さらに同程度が必要です。Rustrak からそのディスクは確認できません。事前に確認してください。",
+      "disk": "実行中は PostgreSQL サーバーのディスクに最大のテーブルのサイズ程度、約 {required} の空き容量が必要です。先行書き込みログが同じディスクにある場合は、さらに同程度が必要です。Sen3 からそのディスクは確認できません。事前に確認してください。",
       "lock": "各テーブルは書き換え中ロックされ、保持する 1 GB あたり数秒かかります。エラーは引き続き受け付けられ、そのテーブルが完了した時点で保存されます。そのテーブルの書き換え中に送信されたトランザクション、スパン、ログは拒否されて失われます（SDK は 10 秒間送信を一時停止します）。また、そのテーブルを表示するページは完了までエラーを表示します。",
       "duration": "最大のテーブルが最も時間がかかります。静かな時間帯に実行するか、各テーブルを最初と最後に短時間だけロックする pg_repack の使用をご検討ください。"
     },
     "plugins": {
       "title": "プラグイン",
-      "description": "各プラグイン独自のデータです。その履歴（created_at を持つテーブル）は Rustrak と同じクリーンアップで消去されます。",
+      "description": "各プラグイン独自のデータです。その履歴（created_at を持つテーブル）は Sen3 と同じクリーンアップで消去されます。",
       "none": "プラグインはインストールされていません",
       "size": "{quota} 中 {used}",
       "history": "{tables} に {rows} 行の履歴",
@@ -2076,13 +2069,13 @@
   "errors": {
     "notFound": {
       "meta": {
-        "title": "見つかりません | Rustrak"
+        "title": "見つかりません | Sen3"
       },
       "brandStatement": "ここには何もありません",
       "brandDescription": "このページに到達するまでに何も失敗していません。サーバーは正常に応答しましたが、このアドレスには何もありませんでした。",
       "headline": "ページが見つかりません",
-      "description": "このアドレスは、この Rustrak インスタンスのどのページにも一致しません。",
-      "guidance": "Rustrak 内のリンクから来た場合、そのリンク先のプロジェクト、イシュー、イベントはその後に削除された可能性があります。"
+      "description": "このアドレスは、この Sen3 インスタンスのどのページにも一致しません。",
+      "guidance": "Sen3 内のリンクから来た場合、そのリンク先のプロジェクト、イシュー、イベントはその後に削除された可能性があります。"
     },
     "goToProjects": "プロジェクトへ移動",
     "errorId": "エラー ID: {id}",
@@ -2099,10 +2092,10 @@
   },
   "auth": {
     "meta": {
-      "title": "ログイン | Rustrak"
+      "title": "ログイン | Sen3"
     },
     "form": {
-      "title": "Rustrak にログイン",
+      "title": "Sen3 にログイン",
       "subtitle": "認証情報を入力してプラットフォームにアクセスしてください。",
       "emailLabel": "メールアドレス",
       "emailPlaceholder": "name@company.com",
@@ -2131,17 +2124,17 @@
       "waitHours": "{count} 時間"
     },
     "link": {
-      "metaTitle": "アカウントを連携 | Rustrak",
+      "metaTitle": "アカウントを連携 | Sen3",
       "title": "アカウントを連携",
-      "description": "{email} の Rustrak アカウントがすでにあります。そのパスワードを一度入力すると、{provider} と連携できます。以降は {provider} だけでログインできます。",
+      "description": "{email} の Sen3 アカウントがすでにあります。そのパスワードを一度入力すると、{provider} と連携できます。以降は {provider} だけでログインできます。",
       "emailLabel": "アカウント",
       "passwordLabel": "パスワード",
-      "passwordPlaceholder": "Rustrak のパスワード",
+      "passwordPlaceholder": "Sen3 のパスワード",
       "passwordRequired": "パスワードを入力してください",
       "submit": "連携してログイン",
       "submitting": "連携中...",
       "invalidPassword": "パスワードが正しくありません",
-      "alreadyLinked": "この {provider} アカウントはすでに別の Rustrak アカウントに連携されています。",
+      "alreadyLinked": "この {provider} アカウントはすでに別の Sen3 アカウントに連携されています。",
       "failure": "アカウントを連携できませんでした。再試行してください。",
       "cancel": "別のアカウントを使用",
       "expiredTitle": "連携するものがありません",
@@ -2169,7 +2162,7 @@
   },
   "invite": {
     "meta": {
-      "title": "招待を承認 | Rustrak"
+      "title": "招待を承認 | Sen3"
     },
     "form": {
       "title": "招待を承認",
@@ -2198,10 +2191,10 @@
     }
   },
   "projectPages": {
-    "projectTitle": "{project} | Rustrak",
+    "projectTitle": "{project} | Sen3",
     "projectsList": {
       "meta": {
-        "title": "プロジェクト | Rustrak"
+        "title": "プロジェクト | Sen3"
       },
       "title": "プロジェクト",
       "subtitle": "エラートラッキングプロジェクトを管理",
@@ -2227,7 +2220,7 @@
     },
     "newProject": {
       "meta": {
-        "title": "新規プロジェクト | Rustrak"
+        "title": "新規プロジェクト | Sen3"
       },
       "backToProjects": "プロジェクトに戻る",
       "title": "新しいプロジェクトを作成",
@@ -2293,7 +2286,7 @@
     },
     "logs": {
       "meta": {
-        "title": "ログ | {project} | Rustrak"
+        "title": "ログ | {project} | Sen3"
       },
       "title": "ログ",
       "emptyTitle": "まだログはありません",
@@ -2301,7 +2294,7 @@
     },
     "metrics": {
       "meta": {
-        "title": "メトリクス | {project} | Rustrak"
+        "title": "メトリクス | {project} | Sen3"
       },
       "title": "メトリクス",
       "emptyTitle": "まだメトリクスがありません",
@@ -2309,36 +2302,36 @@
     },
     "performance": {
       "meta": {
-        "title": "パフォーマンス | {project} | Rustrak"
+        "title": "パフォーマンス | {project} | Sen3"
       },
       "title": "パフォーマンス"
     },
     "transaction": {
       "meta": {
-        "title": "{name} | パフォーマンス | Rustrak",
-        "fallbackTitle": "トランザクション | Rustrak"
+        "title": "{name} | パフォーマンス | Sen3",
+        "fallbackTitle": "トランザクション | Sen3"
       }
     },
     "summary": {
       "meta": {
-        "title": "{name} | パフォーマンス | Rustrak",
+        "title": "{name} | パフォーマンス | Sen3",
         "fallbackName": "トランザクション"
       }
     },
     "releases": {
       "meta": {
-        "title": "リリース | {project} | Rustrak"
+        "title": "リリース | {project} | Sen3"
       },
       "title": "リリース"
     },
     "releaseDetail": {
       "meta": {
-        "title": "{release} | {project} | Rustrak"
+        "title": "{release} | {project} | Sen3"
       }
     },
     "agents": {
       "meta": {
-        "title": "エージェント | {project} | Rustrak"
+        "title": "エージェント | {project} | Sen3"
       },
       "title": "エージェント",
       "loadFailed": "エージェントのアクティビティを読み込めませんでした",
@@ -2347,7 +2340,7 @@
     },
     "trace": {
       "meta": {
-        "title": "{traceId} | エージェント | Rustrak"
+        "title": "{traceId} | エージェント | Sen3"
       },
       "loadFailed": "トレースを読み込めませんでした",
       "unnamed": "（名前のないエージェント）",
@@ -2357,7 +2350,7 @@
     },
     "event": {
       "meta": {
-        "noEvents": "イベントなし | {issue} | Rustrak"
+        "noEvents": "イベントなし | {issue} | Sen3"
       },
       "lastSeen": "最終確認",
       "firstSeen": "初回確認",
@@ -2429,7 +2422,7 @@
     "spanCount": "{count} 件のスパン",
     "metricDetail": {
       "meta": {
-        "title": "{name} | メトリクス | Rustrak"
+        "title": "{name} | メトリクス | Sen3"
       }
     }
   },
@@ -2472,32 +2465,32 @@
     "notAuthorized": "権限がありません",
     "general": {
       "meta": {
-        "title": "一般設定 | Rustrak"
+        "title": "一般設定 | Sen3"
       },
       "title": "一般設定",
       "subtitle": "プロジェクトを設定し、連携の詳細を確認できます。"
     },
     "clientKeys": {
       "meta": {
-        "title": "クライアントキー | Rustrak"
+        "title": "クライアントキー | Sen3"
       },
       "title": "SDK",
       "subtitle": "アプリケーションをこのプロジェクトに接続します。"
     },
     "alerts": {
       "meta": {
-        "title": "アラート設定 | Rustrak"
+        "title": "アラート設定 | Sen3"
       },
       "loadFailed": "アラート設定を読み込めませんでした"
     },
     "members": {
       "meta": {
-        "title": "プロジェクトメンバー | Rustrak"
+        "title": "プロジェクトメンバー | Sen3"
       }
     },
     "tokens": {
       "meta": {
-        "title": "API トークン | Rustrak"
+        "title": "API トークン | Sen3"
       },
       "title": "API トークン",
       "subtitle": "プログラムからのアクセス用 API トークンを管理します",
@@ -2506,7 +2499,7 @@
     },
     "team": {
       "meta": {
-        "title": "チーム | Rustrak"
+        "title": "チーム | Sen3"
       },
       "title": "メンバー",
       "subtitle": "チームメンバーと招待を管理します",
@@ -2514,10 +2507,10 @@
     },
     "integrations": {
       "meta": {
-        "title": "連携 | Rustrak"
+        "title": "連携 | Sen3"
       },
       "title": "連携",
-      "subtitle": "Rustrak をお使いのツールやサービスと連携し、ワークフローを自動化してエラーを把握できます。",
+      "subtitle": "Sen3 をお使いのツールやサービスと連携し、ワークフローを自動化してエラーを把握できます。",
       "backToAlerts": "アラートに戻る",
       "backToProjects": "プロジェクトに戻る",
       "loadFailed": "連携を読み込めませんでした",
@@ -2525,7 +2518,7 @@
     },
     "mcp": {
       "meta": {
-        "title": "AI アシスタント | Rustrak"
+        "title": "AI アシスタント | Sen3"
       },
       "title": "AI アシスタント",
       "subtitle": "Claude、ChatGPT、Cursor からエラーの読み取りやトリアージを行えるようにします。",
@@ -2546,13 +2539,13 @@
       "oauth": {
         "title": "アカウントでログイン",
         "recommended": "おすすめ",
-        "description": "アシスタントが Rustrak を開き、あなたがログインして承認します。トークンをコピーしたり更新したりする必要はありません。",
+        "description": "アシスタントが Sen3 を開き、あなたがログインして承認します。トークンをコピーしたり更新したりする必要はありません。",
         "clients": "claude.ai、ChatGPT、Claude Code、Cursor、VS Code で利用できます。",
         "step1": "上記のエンドポイント URL をコピーします。",
         "step2": "アシスタントに MCP サーバーまたはカスタムコネクタとして追加します。",
-        "step3": "求められたら Rustrak にログインし、アクセスを承認します。",
+        "step3": "求められたら Sen3 にログインし、アクセスを承認します。",
         "note": "あなたと同じ権限で動作します。「接続済みアシスタント」からいつでも切断できます。",
-        "needsPublicUrl": "ログインはオフです：サーバーの DASHBOARD_URL または PUBLIC_URL に、アシスタントがアクセスするアドレス（例：https://rustrak.example.com）を設定して再起動してください。それまでは API トークンをご利用ください。"
+        "needsPublicUrl": "ログインはオフです：サーバーの DASHBOARD_URL または PUBLIC_URL に、アシスタントがアクセスするアドレス（例：https://sen3.example.com）を設定して再起動してください。それまでは API トークンをご利用ください。"
       },
       "token": {
         "title": "API トークン",
@@ -2592,7 +2585,7 @@
         "offMember": "インスタンス管理者にオンにするよう依頼してください。",
         "enable": "オンにする",
         "connect": "アシスタントを接続",
-        "webHint": "カスタムコネクタを追加し、上記の URL を貼り付けます。Rustrak にログインして承認します。",
+        "webHint": "カスタムコネクタを追加し、上記の URL を貼り付けます。Sen3 にログインして承認します。",
         "tokenHint": "このサーバーには DASHBOARD_URL も PUBLIC_URL も設定されていないため、アシスタントは API トークンで接続します。",
         "help": "仕組み",
         "helpTitle": "2 つの接続方法",
@@ -2600,7 +2593,7 @@
         "oauthName": "ログイン",
         "tokenName": "API トークン",
         "oauth1": "claude.ai、ChatGPT、Claude Code、Cursor、VS Code",
-        "oauth2": "Rustrak にログインして承認します",
+        "oauth2": "Sen3 にログインして承認します",
         "oauth3": "コピーや更新は不要です",
         "token1": "スクリプト、CI、ログインできないクライアント",
         "token2": "クライアントにトークンを貼り付けます",
@@ -2611,16 +2604,16 @@
     },
     "storage": {
       "meta": {
-        "title": "ストレージ | Rustrak"
+        "title": "ストレージ | Sen3"
       },
       "title": "ストレージ",
-      "subtitle": "Rustrak が保持している内容と保持期間を確認できます",
+      "subtitle": "Sen3 が保持している内容と保持期間を確認できます",
       "notAuthorizedDescription": "ストレージへのアクセス権限がありません。オーナーにお問い合わせください。",
       "loadFailed": "ストレージを読み込めませんでした"
     },
     "account": {
       "meta": {
-        "title": "アカウント | Rustrak"
+        "title": "アカウント | Sen3"
       },
       "title": "アカウント",
       "subtitle": "アカウント情報を管理します",
@@ -2630,7 +2623,7 @@
       "role": "ロール",
       "administrator": "管理者",
       "regional": "言語と地域",
-      "regionalDescription": "Rustrak の表示方法で、アカウントに保存されます",
+      "regionalDescription": "Sen3 の表示方法で、アカウントに保存されます",
       "password": {
         "title": "パスワード",
         "current": "現在のパスワード",
@@ -2685,19 +2678,19 @@
     },
     "appearance": {
       "meta": {
-        "title": "外観 | Rustrak"
+        "title": "外観 | Sen3"
       },
       "title": "外観",
-      "subtitle": "このデバイスでの Rustrak の見た目をカスタマイズします",
+      "subtitle": "このデバイスでの Sen3 の見た目をカスタマイズします",
       "theme": "テーマ",
       "themeDescription": "お好みのカラースキームを選択します"
     },
     "about": {
       "meta": {
-        "title": "概要 | Rustrak"
+        "title": "概要 | Sen3"
       },
       "title": "概要",
-      "subtitle": "Rustrak のインストールに関する情報",
+      "subtitle": "Sen3 のインストールに関する情報",
       "cardDescription": "軽量なエラートラッキングシステム",
       "webviewVersion": "WebView バージョン",
       "serverVersion": "サーバーバージョン",
@@ -2713,7 +2706,7 @@
     "products": {
       "title": "プロダクト",
       "subtitle": "このプロジェクトが保持する内容と、サイドバーでの表示順です。",
-      "note": "プロダクトをオフにするとサイドバーから削除され、到着したデータの保存が停止します：SDK は送信を続け、Rustrak が破棄します。すでに保存されたデータは保持され、再びオンにすると表示されます。",
+      "note": "プロダクトをオフにするとサイドバーから削除され、到着したデータの保存が停止します：SDK は送信を続け、Sen3 が破棄します。すでに保存されたデータは保持され、再びオンにすると表示されます。",
       "alwaysOn": "常にオン",
       "saved": "保存しました",
       "saveFailed": "プロダクトを保存できませんでした",
@@ -2737,14 +2730,14 @@
     },
     "preferences": {
       "title": "環境設定",
-      "subtitle": "Rustrak の表示方法：言語、タイムゾーン、テーマです。",
+      "subtitle": "Sen3 の表示方法：言語、タイムゾーン、テーマです。",
       "display": "表示",
       "theme": "テーマ",
       "themeDescription": "ライト、ダーク、またはシステムに従います。"
     },
     "instance": {
       "title": "インスタンス",
-      "subtitle": "この Rustrak の実行環境と、適用される制限です。",
+      "subtitle": "この Sen3 の実行環境と、適用される制限です。",
       "version": "バージョン",
       "limits": "取り込み制限",
       "limitsDescription": "プロジェクトごとのサーバーの制限です。プロジェクトでは、データ設定でそれより低い制限のみ設定できます。",
@@ -2758,17 +2751,17 @@
     "workspaceNotAuthorizedDescription": "このセクションへのアクセス権限がありません。オーナーにお問い合わせください。",
     "plugins": {
       "meta": {
-        "title": "プラグイン | Rustrak"
+        "title": "プラグイン | Sen3"
       },
       "title": "プラグイン",
-      "subtitle": "Rustrak を自分仕様に。必要なものをワンクリックでインストールできます。",
+      "subtitle": "Sen3 を自分仕様に。必要なものをワンクリックでインストールできます。",
       "install": "ファイルからインストール",
       "installing": "インストール中…",
       "installed": "{name} {version} をインストールしました",
       "installFailed": "プラグインをインストールできませんでした",
       "configureFailed": "プラグインを更新できませんでした",
       "empty": "プラグインはインストールされていません",
-      "emptyHint": ".rtp ファイルからインストールすると、Rustrak にページ、ウィジェット、機能を追加できます。",
+      "emptyHint": ".rtp ファイルからインストールすると、Sen3 にページ、ウィジェット、機能を追加できます。",
       "active": "有効",
       "inactive": "無効",
       "versionBy": "{version} · 作者 {author}",
@@ -2869,7 +2862,7 @@
       },
       "local": {
         "title": "ファイルからプラグインをインストールしますか？",
-        "description": "ファイルからインストールしたプラグインは未検証です：Rustrak では作成者や改変の有無を確認できません。サーバーコードはサンドボックスで実行されますが、信頼できるプラグインのみインストールしてください。",
+        "description": "ファイルからインストールしたプラグインは未検証です：Sen3 では作成者や改変の有無を確認できません。サーバーコードはサンドボックスで実行されますが、信頼できるプラグインのみインストールしてください。",
         "confirm": "ファイルを選択"
       }
     }
@@ -2883,7 +2876,7 @@
     "cancel": "キャンセル",
     "connection": {
       "description": "リポジトリからの Issue、コミット、コードオーナー",
-      "intro": "Rustrak はこのサーバー用にプライベートな GitHub App を作成します。GitHub で確認を求められた後、アクセスできるリポジトリを選択します。",
+      "intro": "Sen3 はこのサーバー用にプライベートな GitHub App を作成します。GitHub で確認を求められた後、アクセスできるリポジトリを選択します。",
       "organizationLabel": "リポジトリはどこにありますか？個人アカウントの場合は空欄のままにし、組織の場合は組織名を入力してください。GitHub では、アプリはそこにのみインストールできます。",
       "organizationPlaceholder": "組織（任意）",
       "connect": "GitHub に接続",
@@ -2898,7 +2891,7 @@
       "unreachable": "GitHub が {url} に到達できないため、クローズされた Issue、コメント、コミットは届きません。PUBLIC_URL に GitHub から到達できるアドレスを設定してください。",
       "disconnect": "GitHub を切断",
       "disconnectTitle": "GitHub を切断しますか？",
-      "disconnectDescription": "Rustrak からアプリ情報とすべてのプロジェクトのリポジトリ連携設定が削除されます。リンクされたイシューのリンクは残ります。不要になった場合は GitHub 側でもアプリを削除してください。",
+      "disconnectDescription": "Sen3 からアプリ情報とすべてのプロジェクトのリポジトリ連携設定が削除されます。リンクされたイシューのリンクは残ります。不要になった場合は GitHub 側でもアプリを削除してください。",
       "disconnectFailed": "GitHub を切断できませんでした",
       "notInstalled": "インストールされていません"
     },
@@ -2915,7 +2908,7 @@
       "openOnGitHub": "GitHub で開く · {branch}",
       "stackTraces": "スタックトレース",
       "mappings": "パスマッピング",
-      "mappingsDescription": "スタックトレース内のパスをリポジトリ内のファイルに変換します。例: /app/ → src/。設定がない場合、Rustrak はパスから推測します。",
+      "mappingsDescription": "スタックトレース内のパスをリポジトリ内のファイルに変換します。例: /app/ → src/。設定がない場合、Sen3 はパスから推測します。",
       "stackRoot": "スタックトレース内のパス",
       "sourceRoot": "リポジトリ内のパス",
       "addMapping": "マッピングを追加",
@@ -2967,7 +2960,7 @@
     },
     "account": {
       "title": "GitHub ユーザー名",
-      "description": "Rustrak で Issue があなたに割り当てられると、リンクされた GitHub Issue もあなたに割り当てられます。その逆も同様です。",
+      "description": "Sen3 で Issue があなたに割り当てられると、リンクされた GitHub Issue もあなたに割り当てられます。その逆も同様です。",
       "saved": "GitHub ユーザー名を保存しました",
       "saveFailed": "GitHub ユーザー名を保存できませんでした"
     },
@@ -2979,7 +2972,7 @@
       "organization": "組織",
       "organizationHint": "個人アカウントの場合は空欄のままにしてください。アプリは作成された場所にのみインストールできます。",
       "installTitle": "リポジトリを選択",
-      "installDescription": "アプリをインストールし、Rustrak が読み取りできるリポジトリを選択してください。",
+      "installDescription": "アプリをインストールし、Sen3 が読み取りできるリポジトリを選択してください。",
       "linkTitle": "各プロジェクトをそのリポジトリにリンク",
       "linkDescription": "各プロジェクトの設定の GitHub で行います。",
       "featuresTitle": "追加される機能",
@@ -2998,7 +2991,7 @@
     },
     "template": {
       "section": "GitHub Issue テンプレート",
-      "instanceDescription": "すべてのプロジェクトで、Rustrak が作成するすべての GitHub Issue の冒頭に付く内容です。プロジェクトは独自の内容を追加できます。",
+      "instanceDescription": "すべてのプロジェクトで、Sen3 が作成するすべての GitHub Issue の冒頭に付く内容です。プロジェクトは独自の内容を追加できます。",
       "projectDescription": "インスタンスのテンプレートに追加されます: ここのラベルはインスタンスのラベルに加わり、ここで設定したタイトルプレフィックスやフッターはインスタンス側の設定を置き換えます。",
       "labels": "ラベル",
       "labelsDescription": "カンマ区切りです。まだ存在しないラベルは GitHub が作成します。",
@@ -3019,10 +3012,10 @@
   },
   "crons": {
     "meta": {
-      "listTitle": "Crons | {project} | Rustrak",
-      "newTitle": "新規モニター | {project} | Rustrak",
-      "editTitle": "{monitor} を編集 | Crons | Rustrak",
-      "detailTitle": "{monitor} | Crons | Rustrak"
+      "listTitle": "Crons | {project} | Sen3",
+      "newTitle": "新規モニター | {project} | Sen3",
+      "editTitle": "{monitor} を編集 | Crons | Sen3",
+      "detailTitle": "{monitor} | Crons | Sen3"
     },
     "title": "Crons",
     "newMonitor": "新規モニター",
@@ -3060,7 +3053,7 @@
     },
     "empty": {
       "title": "スケジュール済みジョブを監視",
-      "description": "Cron ジョブが時間どおりに実行されなかったり、失敗したり、想定より長くかかったりしたときに Rustrak が通知します。ジョブにチェックインを追加してください。モニターは初回実行時に作成されます。",
+      "description": "Cron ジョブが時間どおりに実行されなかったり、失敗したり、想定より長くかかったりしたときに Sen3 が通知します。ジョブにチェックインを追加してください。モニターは初回実行時に作成されます。",
       "upsertNote": "この例では my-job モニターに1時間ごとにチェックインし、初回実行時に作成します。スラッグとスケジュールを自分のジョブに合わせて変更してください。",
       "orManual": "手動で設定しますか？",
       "manual": "モニターを作成",
@@ -3075,7 +3068,7 @@
         },
         "alert": {
           "title": "通知を受け取る",
-          "description": "実行漏れ、失敗、長時間実行があったときに Rustrak が通知します。"
+          "description": "実行漏れ、失敗、長時間実行があったときに Sen3 が通知します。"
         }
       }
     },
@@ -3151,7 +3144,7 @@
     },
     "form": {
       "newTitle": "新規モニター",
-      "newDescription": "ジョブを実行すべきタイミングと、遅延や実行時間がどの程度まで許容できるかを Rustrak に伝えてください。",
+      "newDescription": "ジョブを実行すべきタイミングと、遅延や実行時間がどの程度まで許容できるかを Sen3 に伝えてください。",
       "editTitle": "{monitor} を編集",
       "editDescription": "新しいスケジュールは次回チェックインから適用されます。ジョブが独自の monitor_config を送信する場合、送信内容で上書きされます。",
       "sectionMonitor": "モニター",
@@ -3246,9 +3239,9 @@
   },
   "oauth": {
     "meta": {
-      "title": "アクセスを承認 | Rustrak"
+      "title": "アクセスを承認 | Sen3"
     },
-    "title": "{client} があなたの Rustrak アカウントへのアクセスを求めています",
+    "title": "{client} があなたの Sen3 アカウントへのアクセスを求めています",
     "signedInAs": "{email} としてログイン中",
     "canDo": "承認すると、次のことができるようになります:",
     "canRead": "プロジェクトのイシュー、イベント、パフォーマンスデータ、ログを読み取る",
@@ -3260,7 +3253,7 @@
     "deny": "拒否",
     "decideFailed": "承認を完了できませんでした",
     "failedTitle": "このリクエストは完了できません",
-    "failedDescription": "アシスタントが送信した承認リクエストを Rustrak が確認できなかったため、何も共有されませんでした。アシスタントから接続をやり直してください。"
+    "failedDescription": "アシスタントが送信した承認リクエストを Sen3 が確認できなかったため、何も共有されませんでした。アシスタントから接続をやり直してください。"
   },
   "performance": {
     "count": "{count} 件のエンドポイント",
@@ -3405,7 +3398,7 @@
   },
   "access": {
     "meta": {
-      "title": "ロール | Rustrak"
+      "title": "ロール | Sen3"
     },
     "title": "ロール",
     "subtitle": "メンバー全体に一貫した権限を割り当てるための、再利用可能な権限セットです。",
@@ -3506,7 +3499,7 @@
       "deleted": "ロールを削除しました",
       "deleteFailed": "ロールを削除できませんでした",
       "assignedTo": "{count, plural, =0 {未割り当て} other {# 件の割り当て}}",
-      "meta": "{name} | ロール | Rustrak",
+      "meta": "{name} | ロール | Sen3",
       "descriptionPlaceholder": "このロールの目的と、付与される権限。",
       "descriptionHint": "このロールが割り当てられる場所に表示されます。",
       "allProjects": "すべてのプロジェクト",
@@ -3525,8 +3518,8 @@
       "integrations": "アラートと招待に使用される Slack、Webhook、メール配信です。",
       "github-app": "スタックトレースとリリースをリポジトリに連携する GitHub アプリです。",
       "storage": "ディスク使用量とデータ保持：保持期間を設定し、履歴データを削除または圧縮します。",
-      "mcp": "AI アシスタントが Rustrak にアクセスできる MCP サーバーを有効化または無効化します。",
-      "telemetry": "Rustrak が送信する匿名の利用レポートを表示します。",
+      "mcp": "AI アシスタントが Sen3 にアクセスできる MCP サーバーを有効化または無効化します。",
+      "telemetry": "Sen3 が送信する匿名の利用レポートを表示します。",
       "issues": "エラーとそのイベント：表示、解決、無視、割り当て、統合、削除。",
       "performance": "トランザクション、スパン、エンドポイント、AI エージェントのトレース。",
       "logs": "プロジェクトのログストリーム。",
@@ -3595,7 +3588,7 @@
     "workspace": "ワークスペース",
     "allIssues": "すべてのプロジェクトのイシュー",
     "install": "アプリをインストール",
-    "installHint": "ホーム画面から Rustrak を全画面で開く",
+    "installHint": "ホーム画面から Sen3 を全画面で開く",
     "installIntro": "Safari では共有メニューから Web アプリをインストールします。3回のタップで完了します。",
     "installStep1": "Safari のツールバーで共有 <share></share> をタップ",
     "installStep2": "「ホーム画面に追加」を選択",
@@ -3757,7 +3750,7 @@
     },
     "empty": {
       "title": "URL が応答しなくなったらすぐ分かる",
-      "description": "Rustrak は URL を定期的にリクエストし、連続して失敗すると Issue を作成します。新しいモニターから追加できます。"
+      "description": "Sen3 は URL を定期的にリクエストし、連続して失敗すると Issue を作成します。新しいモニターから追加できます。"
     },
     "status": {
       "up": "稼働中",

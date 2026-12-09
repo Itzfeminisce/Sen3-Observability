@@ -26,11 +26,11 @@ use crate::config::TelemetryConfig;
 /// Why nothing will be sent. Each variant reads as the startup log line.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Disabled {
-    /// `RUSTRAK_TELEMETRY` unset or off: off unless switched on.
+    /// `SEN3_TELEMETRY` unset or off: off unless switched on.
     SwitchedOff,
     /// `DO_NOT_TRACK=1`, the cross-tool convention.
     DoNotTrack,
-    /// The binary was built without `RUSTRAK_TELEMETRY_KEY`: a local build, a
+    /// The binary was built without `SEN3_TELEMETRY_KEY`: a local build, a
     /// fork or a contributor's `cargo run`.
     NoKeyCompiledIn,
 }
@@ -38,7 +38,7 @@ pub enum Disabled {
 impl std::fmt::Display for Disabled {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Disabled::SwitchedOff => write!(f, "RUSTRAK_TELEMETRY is not on"),
+            Disabled::SwitchedOff => write!(f, "SEN3_TELEMETRY is not on"),
             Disabled::DoNotTrack => write!(f, "DO_NOT_TRACK is set"),
             Disabled::NoKeyCompiledIn => {
                 write!(f, "no telemetry key was compiled into this binary")

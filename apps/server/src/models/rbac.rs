@@ -169,7 +169,7 @@ pub struct Grants {
     /// check names it: see `Access::can_plugin`.
     plugins: BTreeSet<(String, Action)>,
     /// Those of `plugins` whose manifest scopes them to a project: like
-    /// Rustrak's project permissions, holding one shows the project.
+    /// Sen3's project permissions, holding one shows the project.
     project_plugins: BTreeSet<(String, Action)>,
 }
 
@@ -344,7 +344,7 @@ impl Access {
     /// scope to a project (`scope_of`), so those show it.
     pub fn with_plugin_scopes(mut self, scope_of: impl Fn(&str, Action) -> Option<Scope>) -> Self {
         // An instance one holds wherever a role giving it is held, as for
-        // Rustrak's own workspace permissions.
+        // Sen3's own workspace permissions.
         let lifted: Vec<_> = self
             .projects
             .values()
@@ -499,7 +499,7 @@ impl Access {
     }
 
     /// Whether a plugin's permission holds: `scope` is its manifest's. An
-    /// instance one holds wherever a role giving it is held, as for Rustrak's.
+    /// instance one holds wherever a role giving it is held, as for Sen3's.
     pub fn can_plugin(
         &self,
         key: &str,
@@ -543,7 +543,7 @@ impl Access {
     }
 
     /// Whether a plugin's permission holds on the workspace or on at least
-    /// one project, as `holds_somewhere` for Rustrak's.
+    /// one project, as `holds_somewhere` for Sen3's.
     pub fn holds_plugin_somewhere(&self, key: &str, action: Action) -> bool {
         self.cap_allows_plugin(key, action)
             && (self.instance.allows_plugin(key, action)

@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/@changesets/config@4.0.0/schema.json",
-  "changelog": ["@changesets/changelog-github", { "repo": "rustrak/rustrak" }],
+  "changelog": ["@changesets/changelog-github", { "repo": "Itzfeminisce/sen3-observability" }],
   "commit": false,
   "format": false,
   "fixed": [

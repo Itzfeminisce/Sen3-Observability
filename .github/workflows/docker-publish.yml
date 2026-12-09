@@ -170,7 +170,7 @@ jobs:
           file: ${{ matrix.file }}
           platforms: ${{ matrix.platform }}
           build-args: ${{ matrix.build-args }}
-          secrets: ${{ matrix.dashboard == 'bundle' && format('rustrak_telemetry_key={0}', secrets.RUSTRAK_TELEMETRY_KEY) || '' }}
+          secrets: ${{ matrix.dashboard == 'bundle' && format('sen3_telemetry_key={0}', secrets.SEN3_TELEMETRY_KEY) || '' }}
           outputs: type=image,push-by-digest=true,name-canonical=true,push=true
           tags: ${{ matrix.repository }}
 

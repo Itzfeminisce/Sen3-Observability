@@ -160,7 +160,7 @@ function Editor({
 
 /**
  * How long each plugin keeps its history (its tables with `created_at`):
- * the same choice as Rustrak's kinds, cleared by the same cleanup.
+ * the same choice as Sen3's kinds, cleared by the same cleanup.
  */
 function PluginWindows({
   windows,

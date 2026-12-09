@@ -1,5 +1,5 @@
 ---
-description: "Reference for the Custom Webhook message body template in Rustrak alerts: available fields, syntax and examples."
+description: "Reference for the Custom Webhook message body template in Sen3 alerts: available fields, syntax and examples."
 ---
 
 # Message body template
@@ -13,7 +13,7 @@ should come from the alert, insert a field with `{{ … }}`.
 
 ```json
 {
-  "text": "Rustrak: {{ issue.title }} ({{ issue.short_id }})\n{{ issue_url }}"
+  "text": "Sen3: {{ issue.title }} ({{ issue.short_id }})\n{{ issue_url }}"
 }
 ```
 
@@ -47,7 +47,7 @@ The context is the alert payload. Every field below is available:
 | `issue.short_id` | string | Human-readable issue id, e.g. `CHECKOUT-API-14` |
 | `issue.level` | string or null | `error`, `warning`, `info`, or absent |
 | `issue.event_count` | number | How many times it has happened |
-| `issue_url` | string | Link to the issue in Rustrak |
+| `issue_url` | string | Link to the issue in Sen3 |
 | `issue.id` | string | Internal issue id |
 | `issue.first_seen` | timestamp | When it was first seen |
 | `issue.last_seen` | timestamp | When it was last seen |
@@ -57,7 +57,7 @@ The context is the alert payload. Every field below is available:
 | `alert_type` | string | What triggered the alert |
 | `alert_id` | string | Id of this delivery |
 | `triggered_at` | timestamp | When the alert fired |
-| `actor` | string | Who sent it, always `Rustrak` |
+| `actor` | string | Who sent it, always `Sen3` |
 
 A field that is not in this list is an error at save time, in words, rather
 than a blank in a message that goes out.
@@ -199,7 +199,7 @@ same way.
 {
   "msgtype": "text",
   "text": {
-    "content": "Rustrak: {{ issue.title }} ({{ issue.short_id }})\n{{ issue_url }}"
+    "content": "Sen3: {{ issue.title }} ({{ issue.short_id }})\n{{ issue_url }}"
   }
 }
 ```
@@ -224,7 +224,7 @@ the URL, so paste the full URL from the bot settings into **Webhook URL**.
 {
   "msg_type": "text",
   "content": {
-    "text": "Rustrak: {{ issue.title }} ({{ issue.short_id }})\n{{ issue_url }}"
+    "text": "Sen3: {{ issue.title }} ({{ issue.short_id }})\n{{ issue_url }}"
   }
 }
 ```
@@ -266,6 +266,6 @@ Press **Test** and read what came back.
 
 - The **Webhook URL** is optional here. An alert rule can supply its own, which
   is how one integration can post to several destinations.
-- A **signing secret** adds an `X-Rustrak-Signature` header, `sha256=` followed
+- A **signing secret** adds an `X-Sen3-Signature` header, `sha256=` followed
   by the HMAC-SHA256 of `timestamp.body`, over the body bytes exactly as sent.
   Verify it the same way as the plain [Webhook](/usage/alerts#webhook).

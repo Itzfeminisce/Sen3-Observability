@@ -376,7 +376,7 @@ mod tests {
                 event_count: 5,
             },
             issue_url: "https://example.com/issues/abc-123".to_string(),
-            actor: "Rustrak".to_string(),
+            actor: "Sen3".to_string(),
         }
     }
 

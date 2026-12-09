@@ -1,4 +1,4 @@
-//! A plugin's settings over HTTP: the form Rustrak draws writes them, checked
+//! A plugin's settings over HTTP: the form Sen3 draws writes them, checked
 //! against the plugin's schema; the plugin reads them typed, secrets
 //! included; the browser reads them without the secrets.
 

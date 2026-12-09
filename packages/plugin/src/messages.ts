@@ -1,5 +1,5 @@
 // A plugin's texts: src/messages/<locale>.json, en.json required. The dashboard
-// shows them in the plugin's pages and in what Rustrak draws for it (its
+// shows them in the plugin's pages and in what Sen3 draws for it (its
 // settings form, its permissions in Roles), so they live beside ui/, not in it.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -7,13 +7,13 @@ import { join } from 'node:path';
 import { paths } from './config.ts';
 
 /**
- * The languages Rustrak's dashboard speaks (`LOCALES` in
+ * The languages Sen3's dashboard speaks (`LOCALES` in
  * apps/dashboard/src/shared/i18n/config.ts): a plugin missing one shows its
  * readers English there.
  */
 export const LOCALES = ['en', 'zh', 'fr', 'es', 'ro', 'ja', 'ko'] as const;
 
-/** One warning per language of Rustrak's that `has` lacks. */
+/** One warning per language of Sen3's that `has` lacks. */
 export function missingLocales(
   has: (locale: string) => boolean,
   file: (locale: string) => string,

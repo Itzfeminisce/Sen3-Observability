@@ -1,6 +1,6 @@
 //! A plugin's settings: the schema it declares in `rustrak.config.ts` (the
 //! manifest's `[[settings]]`), the values an admin writes through the form
-//! Rustrak draws for every plugin, and what each side reads. The plugin gets
+//! Sen3 draws for every plugin, and what each side reads. The plugin gets
 //! everything, secrets included; the browser never gets a secret.
 
 use serde::{Deserialize, Serialize};

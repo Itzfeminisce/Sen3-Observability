@@ -1,7 +1,7 @@
 /**
  * The documentation's navigation: four tabs, each scoping the sidebar to the
  * part of the docs a reader came for, as Bun, Astro and Clerk do. Running
- * Rustrak and using it are different readers on different days; neither
+ * Sen3 and using it are different readers on different days; neither
  * needs the other's forty links in the way.
  *
  * A page's slug is its path under `content/`.

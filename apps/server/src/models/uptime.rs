@@ -256,7 +256,7 @@ impl UptimeConfigInput {
                 })?;
         }
         for (name, value) in &headers {
-            // Rustrak sets these: a second sentry-trace would split the
+            // Sen3 sets these: a second sentry-trace would split the
             // trace, a Host would send stored values to another virtual host
             // behind the same address, and the framing ones would corrupt
             // the request. Alert webhooks refuse the same.
@@ -264,7 +264,7 @@ impl UptimeConfigInput {
                 .iter()
                 .any(|r| name.eq_ignore_ascii_case(r))
             {
-                return Err(invalid(&format!("the {name} header is set by Rustrak")));
+                return Err(invalid(&format!("the {name} header is set by Sen3")));
             }
             if reqwest::header::HeaderName::try_from(name.as_str()).is_err()
                 || reqwest::header::HeaderValue::from_str(value).is_err()

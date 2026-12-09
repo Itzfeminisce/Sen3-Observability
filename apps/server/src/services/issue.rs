@@ -39,7 +39,7 @@ pub struct TagValueCount {
 pub struct IssueTagValue {
     pub key: String,
     /// Display name for the tag key. Real Sentry has a reserved-key display
-    /// name table; Rustrak doesn't, so this currently just mirrors `key`.
+    /// name table; Sen3 doesn't, so this currently just mirrors `key`.
     pub name: String,
     pub value: String,
     pub count: i64,

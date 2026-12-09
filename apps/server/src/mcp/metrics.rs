@@ -9,7 +9,7 @@ use crate::routes::trace_metrics;
 #[tool_router(router = metric_tools, vis = "pub(super)")]
 impl RustrakMcp {
     #[tool(
-        description = "List the application metrics a Rustrak project sends (Sentry metrics: counters, gauges and distributions), each with its type, unit, sample count in the window and latest sample. Use it to find a metric's exact name and type before querying it. Optional window like 24h (default 90 days) and environment.",
+        description = "List the application metrics a Sen3 project sends (Sentry metrics: counters, gauges and distributions), each with its type, unit, sample count in the window and latest sample. Use it to find a metric's exact name and type before querying it. Optional window like 24h (default 90 days) and environment.",
         annotations(read_only_hint = true)
     )]
     async fn list_metrics(
@@ -69,7 +69,7 @@ impl RustrakMcp {
     }
 
     #[tool(
-        description = "Summarize a Rustrak project's application metrics over a window: how many metrics and samples it holds against the window just before, samples per bucket by type (counter, gauge, distribution), and each metric's samples per bucket, to see which metric got busy or went quiet. Optional window like 24h (default 90 days) and environment.",
+        description = "Summarize a Sen3 project's application metrics over a window: how many metrics and samples it holds against the window just before, samples per bucket by type (counter, gauge, distribution), and each metric's samples per bucket, to see which metric got busy or went quiet. Optional window like 24h (default 90 days) and environment.",
         annotations(read_only_hint = true)
     )]
     async fn get_metrics_overview(

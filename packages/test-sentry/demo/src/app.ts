@@ -64,7 +64,7 @@ async function main() {
   } catch (err) {
     const eventId = Sentry.captureException(err);
     console.log(`\nEvent captured: ${eventId}`);
-    console.log('Check the Rustrak dashboard — the stack trace should show');
+    console.log('Check the Sen3 dashboard — the stack trace should show');
     console.log('  demo/src/app.ts  generateInvoice / getOrder');
     console.log('instead of the minified bundle line.');
   }

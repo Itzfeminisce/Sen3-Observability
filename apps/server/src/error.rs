@@ -17,7 +17,7 @@ pub const INTERNAL_ERROR_MESSAGE: &str = "Internal server error";
 /// is the only part of the response it can read, so this is what lets one
 /// `grep <id>` return both the access-log line naming the route and the
 /// `log::error!` line carrying the detail.
-pub const INCIDENT_ID_HEADER: &str = "X-Rustrak-Incident";
+pub const INCIDENT_ID_HEADER: &str = "X-Sen3-Incident";
 
 /// The `Retry-After` (and `X-Sentry-Rate-Limits`) of every 503: long enough
 /// for a busy database or a draining spool to recover, short enough that
@@ -236,7 +236,7 @@ pub enum AppError {
     #[error("Service unavailable: {0}")]
     Unavailable(String),
 
-    /// An upstream Rustrak depends on (the plugin registry) answered with
+    /// An upstream Sen3 depends on (the plugin registry) answered with
     /// something unusable: unreachable, or failing its signature. 502; the
     /// message is ours and safe to show.
     #[error("Bad gateway: {0}")]

@@ -37,7 +37,7 @@ interface CreateProjectFormProps {
  * Suggests a project name for a platform, avoiding names already taken.
  *
  * Sentry pre-fills the name field with the raw platform id, which works there
- * because `name` is unconstrained and only `slug` is de-duplicated. Rustrak
+ * because `name` is unconstrained and only `slug` is de-duplicated. Sen3
  * has a UNIQUE constraint on `projects.name`, so a second Next.js project
  * would collide on the most common path there is. Suffix instead.
  */

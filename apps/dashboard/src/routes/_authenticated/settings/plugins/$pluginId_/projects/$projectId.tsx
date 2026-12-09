@@ -65,7 +65,7 @@ function ProjectSetup({
   if (!plugin) throw notFound();
   return (
     <>
-      <title>{`${plugin.name} | ${project.name} | Rustrak`}</title>
+      <title>{`${plugin.name} | ${project.name} | Sen3`}</title>
       <PluginProjectSetup
         plugin={plugin}
         project={project}

@@ -1,6 +1,6 @@
 //! End-to-end tests using the Sentry Rust SDK
 //!
-//! These tests verify that Rustrak correctly receives and processes events
+//! These tests verify that Sen3 correctly receives and processes events
 //! sent by a real Sentry SDK, just like in production usage.
 
 use crate::common::create_test_project;

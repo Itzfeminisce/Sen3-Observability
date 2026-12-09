@@ -1,6 +1,6 @@
-//! A plugin's data in Rustrak's Storage page: its size, and its history (the
+//! A plugin's data in Sen3's Storage page: its size, and its history (the
 //! tables with `created_at`) cleared with the retention the admin sets, by the
-//! same cleanup as Rustrak's own.
+//! same cleanup as Sen3's own.
 
 use actix_web::http::StatusCode;
 use actix_web::test;
@@ -69,7 +69,7 @@ async fn an_admin_sets_a_plugins_retention_and_the_cleanup_clears_its_history() 
     assert_eq!(set[0]["retention_days"], 30);
     assert_eq!(set[0]["history"][0]["expired"], 2);
 
-    // A window of no days is refused, as for Rustrak's own data.
+    // A window of no days is refused, as for Sen3's own data.
     let req = test::TestRequest::put()
         .uri("/api/storage/retention")
         .insert_header(crate::common::bearer(&owner))

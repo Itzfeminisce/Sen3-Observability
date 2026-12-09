@@ -182,7 +182,7 @@ pub async fn manifest(
     let host = browser.split("://").nth(1).unwrap_or(&browser);
     let manifest = json!({
         // GitHub caps app names at 34 characters; people can rename it on the form.
-        "name": format!("Rustrak {host}").chars().take(34).collect::<String>(),
+        "name": format!("Sen3 {host}").chars().take(34).collect::<String>(),
         "url": browser,
         "hook_attributes": { "url": format!("{base}/api/github/webhook") },
         "redirect_url": format!("{browser}/api/github/callback"),

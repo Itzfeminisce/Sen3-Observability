@@ -1,5 +1,5 @@
 // End to end: `build` compiles a real plugin and packs it, needing nothing
-// but cargo and node. Rustrak's own tests install what it packs.
+// but cargo and node. Sen3's own tests install what it packs.
 
 import {
   existsSync,
@@ -92,7 +92,7 @@ describe('build', () => {
     ]);
     const manifest = strFromU8(files['rustrak-plugin.toml']!);
     expect(manifest).toContain('name = "Hello"');
-    // The routes are in the component, where Rustrak reads them: kept
+    // The routes are in the component, where Sen3 reads them: kept
     // through the release profile's LTO and strip.
     const wasm = strFromU8(files['server.wasm']!, true);
     expect(wasm).toContain('rustrak:routes');

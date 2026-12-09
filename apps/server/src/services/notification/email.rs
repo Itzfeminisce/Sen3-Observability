@@ -94,7 +94,7 @@ impl EmailNotifier {
         </div>
         <div style="padding: 16px 24px; background-color: #f9fafb; border-top: 1px solid #e5e7eb;">
             <p style="margin: 0; font-size: 12px; color: #6b7280;">
-                This alert was sent by Rustrak for project {project_name}.
+                This alert was sent by Sen3 for project {project_name}.
             </p>
         </div>
     </div>
@@ -139,7 +139,7 @@ Last seen: {last_seen}
 View issue: {issue_url}
 
 --
-This alert was sent by Rustrak for project {project_name}."#,
+This alert was sent by Sen3 for project {project_name}."#,
             alert_type_display = alert_type_display,
             project_name = payload.project.name,
             short_id = payload.issue.short_id,
@@ -354,7 +354,7 @@ mod tests {
                 event_count: 5,
             },
             issue_url: "https://example.com/issues/abc-123".to_string(),
-            actor: "Rustrak".to_string(),
+            actor: "Sen3".to_string(),
         }
     }
 

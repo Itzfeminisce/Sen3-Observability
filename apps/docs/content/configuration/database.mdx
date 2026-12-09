@@ -1,10 +1,10 @@
 ---
-description: "Run Rustrak on SQLite or PostgreSQL. Compare the two Docker images, when to pick each, and how to configure the database connection."
+description: "Run Sen3 on SQLite or PostgreSQL. Compare the two Docker images, when to pick each, and how to configure the database connection."
 ---
 
 # Database Backends
 
-Rustrak supports two database backends compiled as separate Docker images. Both images include the dashboard; they differ only in where data is stored.
+Sen3 supports two database backends compiled as separate Docker images. Both images include the dashboard; they differ only in where data is stored.
 
 ## Comparison
 
@@ -83,9 +83,9 @@ docker run --rm \
 
 ### Durability
 
-Rustrak opens SQLite in WAL mode with `synchronous=NORMAL`, the pairing SQLite
+Sen3 opens SQLite in WAL mode with `synchronous=NORMAL`, the pairing SQLite
 recommends for this journal mode. Commits are atomic and survive a crash of the
-Rustrak process itself. What they do not survive is an operating-system crash or
+Sen3 process itself. What they do not survive is an operating-system crash or
 a power loss: the last few seconds of committed events can be rolled back,
 because the write-ahead log is not flushed to disk on every commit.
 
@@ -98,13 +98,13 @@ If your deployment cannot accept it, use PostgreSQL.
 ### Reclaiming disk space
 
 Deleting data, by [retention or a cleanup](/usage/storage), frees pages inside
-the database file. Rustrak creates SQLite databases with
+the database file. Sen3 creates SQLite databases with
 `auto_vacuum = INCREMENTAL`, and after each cleanup it hands the freed pages
 back to the filesystem a few megabytes at a time, so the file shrinks.
 
 A database created by an earlier version has SQLite's default,
 `auto_vacuum = NONE`. Its freed pages are reused for new data, so with retention
-on the file stops growing, but it never shrinks. Rustrak says so in its log at
+on the file stops growing, but it never shrinks. Sen3 says so in its log at
 startup, and **Settings → Storage** shows how much space is held and a
 **Compact database** button that converts it once.
 
@@ -121,7 +121,7 @@ Compacting runs `VACUUM`, which rewrites only the data still in the file:
   Error events are kept on disk and processed afterwards; logs, traces and
   sessions that arrive meanwhile are lost. Run it at a quiet time.
 
-To do it by hand instead, stop Rustrak and run:
+To do it by hand instead, stop Sen3 and run:
 
 ```bash
 sqlite3 /path/to/rustrak.db "PRAGMA auto_vacuum = INCREMENTAL; VACUUM;"
@@ -144,7 +144,7 @@ Check the result with
 
 SQLite has one writer at a time. It suits up to about 1,000 events an hour reliably; above that, use PostgreSQL.
 
-Whichever backend you choose, run one Rustrak process per database.
+Whichever backend you choose, run one Sen3 process per database.
 
 ---
 
@@ -252,7 +252,7 @@ the disk back: typically once, after upgrading to a version that stores
 payloads compressed, when your retention period has passed and the old,
 larger rows are gone. With retention on, the tables then stay at their size
 by reuse alone; compacting again only helps after you shorten retention or
-delete a lot by hand. Rustrak never compacts on a schedule.
+delete a lot by hand. Sen3 never compacts on a schedule.
 
 **What it costs.**
 
@@ -276,7 +276,7 @@ delete a lot by hand. Rustrak never compacts on a schedule.
 - **Free disk** on the database server of about the largest table's size: the
   new copy is written before the old one is removed. The rewrite is written
   to the WAL too, so allow about as much again if the WAL is on the same
-  disk, and more if replication or archiving is holding WAL back. Rustrak cannot see the database server's disk, so check it first. If the disk fills, the rewrite fails and the table is left
+  disk, and more if replication or archiving is holding WAL back. Sen3 cannot see the database server's disk, so check it first. If the disk fills, the rewrite fails and the table is left
   exactly as it was.
 - A table some other query is using gets 5 seconds to be released; past that,
   the compaction stops, says which table, and leaves it as it was. Tables
@@ -284,10 +284,10 @@ delete a lot by hand. Rustrak never compacts on a schedule.
 
 Run it at a quiet time. To compact while the tables stay in use, use
 [pg_repack](https://reorg.github.io/pg_repack/), an extension installed on the
-database server and run as a superuser (Rustrak's tables all have the
+database server and run as a superuser (Sen3's tables all have the
 primary key it needs). It locks each table only briefly, at the start and at
 the end. It needs about twice the size of the tables and their indexes free
-while it works, and the extension created in Rustrak's database first:
+while it works, and the extension created in Sen3's database first:
 
 ```bash
 psql -h db-host -U postgres -d rustrak -c 'CREATE EXTENSION pg_repack'

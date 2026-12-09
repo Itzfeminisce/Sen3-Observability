@@ -18,7 +18,7 @@ const SITE = Astro.site?.origin;
  * compatibility with the SDKs, which is true, and nothing more.
  */
 const title =
-  'Rustrak: open-source, self-hosted error tracking for Sentry SDKs';
+  'Sen3: open-source, self-hosted error tracking for Sentry SDKs';
 const description =
   'Self-hosted error tracking compatible with the official Sentry SDKs. One Rust container on SQLite or PostgreSQL, under 60 MB of memory. Open source, AGPL-3.0.';
 
@@ -33,7 +33,7 @@ const structuredData = {
     {
       '@type': 'Organization',
       '@id': `${SITE}/#organization`,
-      name: 'Rustrak',
+      name: 'Sen3',
       url: SITE,
       logo: `${SITE}/icon.png`,
       sameAs: [GITHUB, 'https://hub.docker.com/r/rustrak/rustrak-server'],
@@ -41,13 +41,13 @@ const structuredData = {
     {
       '@type': 'WebSite',
       '@id': `${SITE}/#website`,
-      name: 'Rustrak',
+      name: 'Sen3',
       url: SITE,
       publisher: { '@id': `${SITE}/#organization` },
     },
     {
       '@type': 'SoftwareApplication',
-      name: 'Rustrak',
+      name: 'Sen3',
       description: DEFINITION,
       url: SITE,
       applicationCategory: 'DeveloperApplication',

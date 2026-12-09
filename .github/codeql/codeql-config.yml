@@ -1,4 +1,4 @@
-name: "Rustrak CodeQL Config"
+name: "Sen3 CodeQL Config"
 
 # What is analysed is what ships. Build output, dependencies and test code are
 # left out: a security query over a test fixture or a load generator is noise.

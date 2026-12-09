@@ -8,7 +8,7 @@ use crate::routes::health;
 #[tool_router(router = health_tools, vis = "pub(super)")]
 impl RustrakMcp {
     #[tool(
-        description = "Get the Rustrak server version.",
+        description = "Get the Sen3 server version.",
         annotations(read_only_hint = true)
     )]
     async fn get_server_version(&self, Parameters(_): Parameters<NoArgs>) -> CallToolResult {

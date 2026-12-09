@@ -1,4 +1,4 @@
-# Rustrak Server
+# Sen3 Server
 
 The Rust API server. Actix-web 4, SQLx against SQLite (default) or PostgreSQL
 (feature `postgres`), Tokio for background work. Root context: `/CLAUDE.md`.
@@ -103,7 +103,7 @@ one module per area, mirroring `routes/`.
 - **Bearer token only**: an API token or an OAuth access token. The session
   cookie is refused, so a browser tab cannot call tools for its user. The
   tools act as the token's owner.
-- **OAuth** (`routes/oauth.rs`, `services/oauth.rs`): Rustrak is its own
+- **OAuth** (`routes/oauth.rs`, `services/oauth.rs`): Sen3 is its own
   authorization server, **only with `DASHBOARD_URL` or `PUBLIC_URL`**
   (`oauth::issuer`, the first of the two that is set): `/mcp` acts as the
   token's owner, like the API the dashboard calls, so it is served with the

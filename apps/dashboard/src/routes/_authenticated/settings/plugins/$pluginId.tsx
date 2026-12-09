@@ -56,7 +56,7 @@ function PluginSettingsPage() {
   if (!plugin) throw notFound();
   return (
     <>
-      <title>{`${plugin.name} | ${t('plugins.title')} | Rustrak`}</title>
+      <title>{`${plugin.name} | ${t('plugins.title')} | Sen3`}</title>
       <PluginDetail
         plugin={plugin}
         // Only the picker's first 100 projects are listed; paging or searching

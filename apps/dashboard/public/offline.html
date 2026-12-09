@@ -8,7 +8,7 @@
     />
     <meta name="theme-color" content="#222222" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <title>Rustrak</title>
+    <title>Sen3</title>
     <!--
       Served by the service worker when a navigation fails, so it cannot load
       anything: no stylesheet, no font, no script file. Everything is inline,
@@ -75,16 +75,16 @@
       </svg>
     </div>
     <h1 data-t="title">You are offline</h1>
-    <p data-t="body">Rustrak needs a connection to your server to show live errors.</p>
+    <p data-t="body">Sen3 needs a connection to your server to show live errors.</p>
     <button type="button" data-t="retry" onclick="location.reload()">Try again</button>
     <script>
       // The reader's language, with no catalogue to load: the five the
       // dashboard ships, inline.
       const t = {
-        es: ['Sin conexión', 'Rustrak necesita conexión con tu servidor para mostrar los errores en vivo.', 'Reintentar'],
-        fr: ['Vous êtes hors ligne', 'Rustrak a besoin d’une connexion à votre serveur pour afficher les erreurs en direct.', 'Réessayer'],
-        zh: ['你已离线', 'Rustrak 需要连接到你的服务器才能显示实时错误。', '重试'],
-        ro: ['Ești offline', 'Rustrak are nevoie de o conexiune la serverul tău pentru a afișa erorile în timp real.', 'Reîncearcă'],
+        es: ['Sin conexión', 'Sen3 necesita conexión con tu servidor para mostrar los errores en vivo.', 'Reintentar'],
+        fr: ['Vous êtes hors ligne', 'Sen3 a besoin d’une connexion à votre serveur pour afficher les erreurs en direct.', 'Réessayer'],
+        zh: ['你已离线', 'Sen3 需要连接到你的服务器才能显示实时错误。', '重试'],
+        ro: ['Ești offline', 'Sen3 are nevoie de o conexiune la serverul tău pentru a afișa erorile în timp real.', 'Reîncearcă'],
       }[(navigator.language || 'en').slice(0, 2)];
       if (t) {
         document.documentElement.lang = navigator.language.slice(0, 2);

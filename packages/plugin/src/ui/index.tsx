@@ -3,7 +3,7 @@
 // A plugin never bundles this: the dashboard loads it once and hands it to
 // every plugin, together with its own React, query cache and translations, so
 // a plugin page uses the very components the dashboard is built from and is
-// indistinguishable from the rest of Rustrak.
+// indistinguishable from the rest of Sen3.
 
 import type { icons } from '@rustrak/ui';
 import {
@@ -111,7 +111,7 @@ export const PluginContext = createContext<PluginContextValue | null>(null);
 export function usePlugin(): PluginContextValue {
   const ctx = useContext(PluginContext);
   if (!ctx) {
-    throw new Error('usePlugin is only available inside a Rustrak plugin');
+    throw new Error('usePlugin is only available inside a Sen3 plugin');
   }
   return ctx;
 }
@@ -346,7 +346,7 @@ export function usePluginNavigate(): (page: string, search?: Search) => void {
   return (page, search) => ctx.navigate(pluginHref(ctx, page, search));
 }
 
-/** A plugin's permission as Rustrak keys it: `<plugin>:<resource>`. */
+/** A plugin's permission as Sen3 keys it: `<plugin>:<resource>`. */
 export const pluginPermissionKey = (pluginId: string, resource: string) =>
   `${pluginId}:${resource}`;
 
@@ -531,7 +531,7 @@ export function usePluginFetch(): <T = unknown>(
 }
 
 /**
- * Reads Rustrak's own API (`/api/projects/3`, an issue's events) as the
+ * Reads Sen3's own API (`/api/projects/3`, an issue's events) as the
  * person looking: their session, their permissions, the dashboard's cache.
  */
 export function useRustrakApi<T = unknown>(

@@ -1,6 +1,6 @@
 //! The document that goes on the wire, and the sink that carries it.
 //!
-//! The report is Rustrak's own shape, versioned by `schema`. A sink adapts it
+//! The report is Sen3's own shape, versioned by `schema`. A sink adapts it
 //! to one backend; `posthog` is the one shipped, and swapping it means one
 //! new `Sink` and one line in `main`.
 
@@ -85,9 +85,9 @@ pub struct ConfigFacts {
     pub github_connected: bool,
     /// Whether any quota limit differs from its default. Never the limits.
     pub quota_customized: bool,
-    /// Whether the plugin registry is on (`RUSTRAK_PLUGIN_REGISTRY` not `off`).
+    /// Whether the plugin registry is on (`SEN3_PLUGIN_REGISTRY` not `off`).
     pub plugin_registry: bool,
-    /// Whether `RUSTRAK_PLUGIN_REGISTRY_KEYS` adds keys. Never the keys.
+    /// Whether `SEN3_PLUGIN_REGISTRY_KEYS` adds keys. Never the keys.
     pub plugin_registry_custom_keys: bool,
 }
 

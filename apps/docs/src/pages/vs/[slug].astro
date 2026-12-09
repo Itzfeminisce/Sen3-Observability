@@ -27,7 +27,7 @@ import { jsonLd } from '../../seo';
 import { CONTAINER } from '../../site';
 
 /**
- * Rustrak against one other product: the same benchmark as `/benchmarks`,
+ * Sen3 against one other product: the same benchmark as `/benchmarks`,
  * cut down to the two of them, with the comparisons this product loses
  * worst drawn on their own, what running each one takes, how to switch, and
  * the questions people ask.
@@ -75,7 +75,7 @@ const structuredData = {
       author: { '@id': `${SITE}/#organization` },
       publisher: { '@id': `${SITE}/#organization` },
       about: [
-        { '@type': 'SoftwareApplication', name: 'Rustrak', url: SITE },
+        { '@type': 'SoftwareApplication', name: 'Sen3', url: SITE },
         { '@type': 'SoftwareApplication', name: c.name },
       ],
     },
@@ -111,7 +111,7 @@ const structuredData = {
         ['Machine', `${SETUP.cores} cores, the same for both`],
         [
           'Versions',
-          `Rustrak ${rustrak.version}, ${against.name} ${against.version}`,
+          `Sen3 ${rustrak.version}, ${against.name} ${against.version}`,
         ],
         ['Counted', 'Errors stored and queryable, not only accepted'],
       ]}
@@ -195,7 +195,7 @@ const structuredData = {
               scope="col"
               class="bg-surface p-4 text-start text-fg-brand text-section sm:p-5"
             >
-              Rustrak
+              Sen3
             </th>
             <th scope="col" class="p-4 text-start text-fg text-section sm:p-5">
               {c.name}
@@ -231,12 +231,12 @@ const structuredData = {
       id="switch"
       eyebrow={`${number('switch')} Migration`}
       title={`Migrating from ${c.name}`}
-      lead="Your applications already speak the Sentry protocol. Start Rustrak, then change the DSN; nothing else in the SDK setup changes."
+      lead="Your applications already speak the Sentry protocol. Start Sen3, then change the DSN; nothing else in the SDK setup changes."
     />
     <div class="mt-10 grid gap-4 lg:grid-cols-2">
       <Figure>
         <p class="font-mono text-fg-brand text-mono uppercase tracking-wider">
-          1. Start Rustrak
+          1. Start Sen3
         </p>
         <pre class="overflow-x-auto font-mono text-fg-secondary text-mono leading-relaxed"><span class="text-fg-meta"># one container, one volume</span>
 docker run -d --name rustrak -p 8080:8080 \
@@ -259,7 +259,7 @@ docker run -d --name rustrak -p 8080:8080 \
 <span class="text-fg-meta">  tracesSampleRate: 0.2,</span>
 <span class="text-fg-meta">&#125;);</span></pre>
         <Fragment slot="caption">
-          Create a project in Rustrak and use its DSN.
+          Create a project in Sen3 and use its DSN.
         </Fragment>
       </Figure>
     </div>
@@ -298,7 +298,7 @@ docker run -d --name rustrak -p 8080:8080 \
             variant="primary"
             size="lg"
           >
-            Install Rustrak
+            Install Sen3
           </LinkButton>
           <LinkButton href="/benchmarks" variant="secondary" size="lg">
             Full benchmark

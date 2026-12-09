@@ -69,7 +69,7 @@ const TRACE: WaterfallSpan[] = [
     id: 'handler',
     parentId: 'root',
     op: 'error.handler',
-    description: 'capture + report to Rustrak',
+    description: 'capture + report to Sen3',
     startMs: 179,
     endMs: 219,
   },

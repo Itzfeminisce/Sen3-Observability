@@ -197,8 +197,8 @@ impl CustomWebhookNotifier {
                 last_seen: now,
                 event_count: 1,
             },
-            issue_url: "https://rustrak.example/issues/sample".to_string(),
-            actor: "Rustrak".to_string(),
+            issue_url: "https://sen3.example/issues/sample".to_string(),
+            actor: "Sen3".to_string(),
         };
         let without_level = AlertPayload {
             issue: crate::models::IssueInfo {
@@ -379,20 +379,20 @@ mod tests {
                 event_count: 1,
             },
             issue_url: "https://example.com/issues/abc-123".to_string(),
-            actor: "Rustrak".to_string(),
+            actor: "Sen3".to_string(),
         }
     }
 
     #[test]
     fn test_render_dingtalk_style_template() {
-        let template = r#"{"msgtype":"text","text":{"content":"Rustrak: {{ issue.title }} ({{ issue.short_id }}) in {{ project.name }}"}}"#;
+        let template = r#"{"msgtype":"text","text":{"content":"Sen3: {{ issue.title }} ({{ issue.short_id }}) in {{ project.name }}"}}"#;
         let body = CustomWebhookNotifier::render_body(template, &create_test_payload())
             .expect("dingtalk text template must render to valid JSON");
         let parsed: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(parsed["msgtype"], "text");
         assert_eq!(
             parsed["text"]["content"],
-            "Rustrak: Test error (TEST-1) in Test Project"
+            "Sen3: Test error (TEST-1) in Test Project"
         );
     }
 
@@ -464,13 +464,13 @@ mod tests {
     fn test_a_value_inside_a_string_is_escaped_for_the_writer() {
         // The body most people write first. It has to survive a title with a
         // quote and a newline in it without anyone learning a filter.
-        let template = r#"{"msgtype":"text","text":{"content":"Rustrak: {{ issue.title }}"}}"#;
+        let template = r#"{"msgtype":"text","text":{"content":"Sen3: {{ issue.title }}"}}"#;
         let body = CustomWebhookNotifier::render_body(template, &quoted_title_payload())
             .expect("a quoted title inside a string must render");
         let parsed: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(
             parsed["text"]["content"],
-            "Rustrak: He said \"boom\"\nthen left"
+            "Sen3: He said \"boom\"\nthen left"
         );
     }
 
@@ -583,21 +583,21 @@ mod tests {
     // -------------------------------------------------------------------------
     // Presets and documented example bodies
     //
-    // Rustrak carries no per-service message shapes in code; the bodies below
+    // Sen3 carries no per-service message shapes in code; the bodies below
     // are the "Start from" presets the dashboard offers (message-template.ts
     // `TEMPLATE_PRESETS`) and the examples in the docs. They are rendered here
     // so a preset that would hand someone an invalid template fails this test
     // instead of failing in their alert history.
     // -------------------------------------------------------------------------
 
-    const PRESET_WECOM_TEXT: &str = r#"{"msgtype":"text","text":{"content":"Rustrak: {{ issue.title }} ({{ issue.short_id }})\n{{ issue_url }}"}}"#;
+    const PRESET_WECOM_TEXT: &str = r#"{"msgtype":"text","text":{"content":"Sen3: {{ issue.title }} ({{ issue.short_id }})\n{{ issue_url }}"}}"#;
 
     // r#### because the body contains `"###`, which would close an r#"…"#.
     const PRESET_WECOM_MARKDOWN: &str = r####"{"msgtype":"markdown","markdown":{"content":"### {{ issue.title }}\n> Project: {{ project.name }}\n> Level: {{ issue.level }}\n> [View issue]({{ issue_url }})"}}"####;
 
     const PRESET_DINGTALK_TEXT: &str = PRESET_WECOM_TEXT;
 
-    const PRESET_FEISHU_TEXT: &str = r#"{"msg_type":"text","content":{"text":"Rustrak: {{ issue.title }} ({{ issue.short_id }})\n{{ issue_url }}"}}"#;
+    const PRESET_FEISHU_TEXT: &str = r#"{"msg_type":"text","content":{"text":"Sen3: {{ issue.title }} ({{ issue.short_id }})\n{{ issue_url }}"}}"#;
 
     const PRESET_DISCORD: &str =
         r#"{"content":"**{{ issue.title }}** ({{ issue.short_id }})\n{{ issue_url }}"}"#;
@@ -614,7 +614,7 @@ mod tests {
     // The dashboard's editor placeholder (message-template.ts
     // `templatePlaceholder`); mirrored so a copy that would teach users an
     // invalid template fails this test instead.
-    const PLACEHOLDER_EXAMPLE: &str = r#"{"text":"Rustrak: {{ issue.title }}"}"#;
+    const PLACEHOLDER_EXAMPLE: &str = r#"{"text":"Sen3: {{ issue.title }}"}"#;
 
     #[test]
     fn test_placeholder_example_renders_valid_json() {
@@ -623,7 +623,7 @@ mod tests {
                 .expect("placeholder example must render to valid JSON"),
         )
         .unwrap();
-        assert_eq!(parsed["text"], "Rustrak: Test error");
+        assert_eq!(parsed["text"], "Sen3: Test error");
     }
 
     #[test]
@@ -672,7 +672,7 @@ mod tests {
         assert_eq!(parsed["msgtype"], "text");
         assert_eq!(
             parsed["text"]["content"],
-            "Rustrak: Test error (TEST-1)\nhttps://example.com/issues/abc-123"
+            "Sen3: Test error (TEST-1)\nhttps://example.com/issues/abc-123"
         );
     }
 
@@ -709,7 +709,7 @@ mod tests {
             parsed["content"]["text"]
                 .as_str()
                 .unwrap()
-                .starts_with("Rustrak: Test error (TEST-1)")
+                .starts_with("Sen3: Test error (TEST-1)")
         );
     }
 
@@ -974,7 +974,7 @@ mod tests {
             let mut chunk = [0u8; 1024];
             // Read until the rendered marker has arrived (well under the
             // request head's own size, so one or two reads suffice).
-            while !String::from_utf8_lossy(&buf).contains("Rustrak: Test error") {
+            while !String::from_utf8_lossy(&buf).contains("Sen3: Test error") {
                 let n = socket.read(&mut chunk).await.expect("read request");
                 if n == 0 {
                     break;
@@ -996,7 +996,7 @@ mod tests {
             "headers": {
                 "X-Custom": "cred-level",
                 "Authorization": "Bearer cred-token",
-                "X-Rustrak-Signature": "sha256=forged",
+                "X-Sen3-Signature": "sha256=forged",
             },
             "template": PRESET_DINGTALK_TEXT,
         });
@@ -1019,7 +1019,7 @@ mod tests {
         let raw = rx.await.expect("listener captured a request");
         // Rendered JSON body, not the raw AlertPayload.
         assert!(raw.contains(r#""msgtype":"text""#), "got: {raw}");
-        assert!(raw.contains("Rustrak: Test error (TEST-1)"), "got: {raw}");
+        assert!(raw.contains("Sen3: Test error (TEST-1)"), "got: {raw}");
         assert!(!raw.contains("alert_type"), "raw payload must not be sent");
         // Headers: HMAC signature, both custom levels, standard metadata.
         let lower = raw.to_ascii_lowercase();
@@ -1099,7 +1099,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_a_delivery_reports_what_the_endpoint_answered() {
-        // Rustrak does not interpret the reply, so it has to show it. A bot
+        // Sen3 does not interpret the reply, so it has to show it. A bot
         // that answers 200 with `{"errcode":93000}` has refused the message,
         // and the only way the reader can find that out is by seeing it.
         let body = r#"{"errcode":93000,"errmsg":"invalid webhook url"}"#;

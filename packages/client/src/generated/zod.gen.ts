@@ -970,7 +970,7 @@ export const zIssueTagValue = z.object({
 });
 
 /**
- * What a GitHub issue Rustrak opens starts with. A project's template goes
+ * What a GitHub issue Sen3 opens starts with. A project's template goes
  * on top of the instance's: its labels add to them, and its title prefix
  * and body footer replace theirs unless empty.
  */
@@ -1426,7 +1426,7 @@ export const zPercentileValue = z.object({
 
 /**
  * One grant of a plugin's permission: `hello:hits`, as its manifest
- * declares it. Kept apart from `Permission`, whose resource is Rustrak's own.
+ * declares it. Kept apart from `Permission`, whose resource is Sen3's own.
  */
 export const zPluginGrant = z.object({
     action: zAction,
@@ -1440,7 +1440,7 @@ export const zPluginGrant = z.object({
 export const zPluginPackage = z.unknown();
 
 /**
- * One plugin's settings at one level, for the form Rustrak draws.
+ * One plugin's settings at one level, for the form Sen3 draws.
  */
 export const zPluginSettingsView = z.object({
     missing: z.array(z.string()),
@@ -2647,7 +2647,7 @@ export const zBulkUpdateIssues = z.object({
 
 /**
  * Body of an issue update: the fields of `GroupValidator`
- * (`api/helpers/group_index/validators/group.py`) Rustrak acts on.
+ * (`api/helpers/group_index/validators/group.py`) Sen3 acts on.
  */
 export const zIssueUpdate = z.object({
     status: z.nullish(z.string()),
@@ -2665,7 +2665,7 @@ export const zStorageAge = z.object({
 });
 
 /**
- * Instance-wide storage summary: what Rustrak is holding right now.
+ * Instance-wide storage summary: what Sen3 is holding right now.
  *
  * Row counts are exact (indexed `COUNT(*)`). `total_db_size_bytes` is a
  * best-effort figure from the backend (`pg_database_size` / SQLite page count),
@@ -2701,7 +2701,7 @@ export const zTableSize = z.object({
  * Whether the database can give the space a cleanup frees back to the
  * disk, and what compacting it would take.
  *
- * SQLite: a database created before Rustrak set `auto_vacuum =
+ * SQLite: a database created before Sen3 set `auto_vacuum =
  * INCREMENTAL` keeps SQLite's default, `NONE`: its freed pages are reused
  * but the file never shrinks. One `VACUUM` rewrites it in incremental mode.
  *
@@ -6207,7 +6207,7 @@ export const zPluginsInstallBody = zPluginPackage;
 export const zPluginsInstallResponse = zPluginSummary;
 
 /**
- * The published plugins this Rustrak runs, or why there are none
+ * The published plugins this Sen3 runs, or why there are none
  */
 export const zPluginsRegistryResponse = zRegistryListing;
 

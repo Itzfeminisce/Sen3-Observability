@@ -1,11 +1,11 @@
-# Rustrak Server
+# Sen3 Server
 
-Rustrak is an open-source, self-hosted error tracker written in Rust and compatible with the official Sentry SDKs. It runs as one container on SQLite or PostgreSQL, peaks under 60 MB of memory and accepts about 5,000 events per second on 4 cores. Besides errors it takes transactions, logs, release health, cron check-ins, user feedback and AI agent traces.
+Sen3 is an open-source, self-hosted error tracker written in Rust and compatible with the official Sentry SDKs. It runs as one container on SQLite or PostgreSQL, peaks under 60 MB of memory and accepts about 5,000 events per second on 4 cores. Besides errors it takes transactions, logs, release health, cron check-ins, user feedback and AI agent traces.
 
 Apps keep their Sentry SDK; only the DSN changes. The dashboard is compiled into this image and served from `/`, on the same origin as the API.
 
-- Website and docs: https://rustrak.dev
-- Source (AGPL-3.0): https://github.com/rustrak/rustrak
+- Website and docs: https://github.com/Itzfeminisce/sen3-observability#readme
+- Source (AGPL-3.0): https://github.com/Itzfeminisce/sen3-observability
 
 ## Tags
 
@@ -36,10 +36,10 @@ Open `http://localhost:8080` and sign in with the email and password from `CREAT
 - `CREATE_SUPERUSER` is `email:password` and only creates the first account.
 - `PUBLIC_URL` is the address your SDKs and browser reach. It becomes the host in every DSN.
 
-SQLite suits personal projects, small teams and up to about 1,000 events an hour. For more, use the `postgres` image and set `DATABASE_URL`. Compose files for both: https://rustrak.dev/getting-started/installation
+SQLite suits personal projects, small teams and up to about 1,000 events an hour. For more, use the `postgres` image and set `DATABASE_URL`. Compose files for both: https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/getting-started/installation.mdx
 
 ## More
 
-- [Installation](https://rustrak.dev/getting-started/installation)
-- [Environment variables](https://rustrak.dev/configuration/environment)
-- [Production checklist](https://rustrak.dev/configuration/production)
+- [Installation](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/getting-started/installation.mdx)
+- [Environment variables](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/configuration/environment.mdx)
+- [Production checklist](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/configuration/production.mdx)

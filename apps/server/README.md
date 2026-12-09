@@ -1,8 +1,8 @@
-# Rustrak Server
+# Sen3 Server
 
-The Rustrak server: a Rust API compatible with Sentry SDKs. It also serves the
+The Sen3 server: a Rust API compatible with Sentry SDKs. It also serves the
 dashboard at `/` on the same port, so one process answers both the page and the
-API. `RUSTRAK_DASHBOARD=off` keeps it API-only.
+API. `SEN3_DASHBOARD=off` keeps it API-only.
 
 ## Features
 
@@ -72,13 +72,13 @@ The database and uploaded source maps live in the `/data` volume. Use the
 | `CREATE_SUPERUSER` | No | - | Create admin user `email:password` |
 | `SSL_PROXY` | No | `false` | Enable secure cookies (behind HTTPS) |
 | `PUBLIC_URL` | No | `http://{HOST}:{PORT}` | The address people and SDKs reach; used in DSNs and alert links |
-| `RUSTRAK_DASHBOARD` | No | `on` | `off` keeps the server API-only |
-| `RUSTRAK_DASHBOARD_DIR` | No | `./static` | Where the compiled dashboard is; skipped when absent |
+| `SEN3_DASHBOARD` | No | `on` | `off` keeps the server API-only |
+| `SEN3_DASHBOARD_DIR` | No | `./static` | Where the compiled dashboard is; skipped when absent |
 | `DASHBOARD_URL` | No | `PUBLIC_URL` | Base of alert links, for a dashboard on another host |
 | `SOURCEMAP_STORAGE_PATH` | No | `/data/sourcemaps` | Where uploaded source maps are stored |
-| `RUSTRAK_TELEMETRY` | No | `on` | `off` stops the anonymous heartbeat |
+| `SEN3_TELEMETRY` | No | `on` | `off` stops the anonymous heartbeat |
 
-The full list is in the [environment reference](https://rustrak.dev/configuration/environment).
+The full list is in the [environment reference](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/configuration/environment.mdx).
 
 ## API Endpoints
 

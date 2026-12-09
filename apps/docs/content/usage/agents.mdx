@@ -1,5 +1,5 @@
 ---
-description: "Monitor LLM calls and AI agent runs in Rustrak: model and tool calls, token usage, latency and failures, from the data Sentry SDKs already send."
+description: "Monitor LLM calls and AI agent runs in Sen3: model and tool calls, token usage, latency and failures, from the data Sentry SDKs already send."
 ---
 
 # AI Agents
@@ -31,7 +31,7 @@ await Sentry.startSpan({ name: 'research_agent', op: 'gen_ai.invoke_agent' }, ()
 
 The integration records every model call and tool call. Wrap a run in a `gen_ai.invoke_agent` span to name the agent. Other SDKs have their own AI integrations, such as Python's for OpenAI, Anthropic and LangChain; any of them works.
 
-Rustrak treats a span as AI when its `op` starts with `gen_ai.` or `ai.`, or when it carries `gen_ai.operation.name`. AI spans travel inside your [performance](/usage/performance) data, so tracing must be on.
+Sen3 treats a span as AI when its `op` starts with `gen_ai.` or `ai.`, or when it carries `gen_ai.operation.name`. AI spans travel inside your [performance](/usage/performance) data, so tracing must be on.
 
 ## Overview
 
@@ -42,7 +42,7 @@ The **Overview** tab sums up the window: agent runs, LLM calls, tool calls, toke
 
 Click a row in either table to see the runs that used that model or tool. Narrow everything with the environment filter, the window (last hour to 30 days, or all time) and the search bar, which takes `agent:`, `model:`, `tool:` and `status:`. A [view](/usage/saved-views) keeps the tab, the window and the search for next time.
 
-There is no cost widget on purpose: model prices change too often to estimate, so Rustrak shows exact token counts.
+There is no cost widget on purpose: model prices change too often to estimate, so Sen3 shows exact token counts.
 
 ## Traces
 
@@ -50,7 +50,7 @@ The **Traces** tab lists one row per run: the agents involved, duration, LLM cal
 
 Open a run to see its spans as a **Waterfall**, or switch to **Agents** to see which agents ran and handed off to each other. Click a span for its agent, model, tool, token counts (input, cached input, output, total), the messages sent and received, the system instructions, the tools offered and requested, and every attribute.
 
-When an LLM call has no response model, Rustrak uses the requested model.
+When an LLM call has no response model, Sen3 uses the requested model.
 
 <InteractiveDemo src="/demos/agents.openshowcase" />
 
@@ -62,7 +62,7 @@ The **Conversations** tab groups runs that share a `gen_ai.conversation.id`, so 
 
 ## Turn agents off
 
-A project that does not use AI can drop this data: **Settings → Data → Products** turns Agents off. Rustrak then stops storing AI spans as they arrive; what is already stored stays. Turning Performance off turns Agents off too.
+A project that does not use AI can drop this data: **Settings → Data → Products** turns Agents off. Sen3 then stops storing AI spans as they arrive; what is already stored stays. Turning Performance off turns Agents off too.
 
 ## API and storage
 

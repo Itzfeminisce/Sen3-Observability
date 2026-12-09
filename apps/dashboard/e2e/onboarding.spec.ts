@@ -1,6 +1,6 @@
 import { expect, sendError, test, unique } from './support';
 
-// The first thing anyone does with Rustrak, end to end: create a project,
+// The first thing anyone does with Sen3, end to end: create a project,
 // copy the DSN it shows, point an SDK at it, see the error.
 test('a new project hands out a DSN that receives errors', async ({
   page,

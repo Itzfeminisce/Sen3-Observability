@@ -372,7 +372,7 @@ fn filter_exception_groups(values: &[Value]) -> (Vec<&Value>, Option<u64>) {
     (distinct, None)
 }
 
-/// The pair Rustrak groups by, standing in for Sentry's grouping component
+/// The pair Sen3 groups by, standing in for Sentry's grouping component
 /// when de-duplicating sibling exceptions.
 fn type_and_value_of(exception: &Value) -> (&str, &str) {
     (

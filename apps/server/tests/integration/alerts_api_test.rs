@@ -115,7 +115,7 @@ async fn test_queued_delivery_to_a_disabled_integration_is_skipped() {
         "issue": { "id": Uuid::nil().to_string(), "short_id": "P-1", "title": "t",
                    "level": null, "first_seen": Utc::now(), "last_seen": Utc::now(),
                    "event_count": 1 },
-        "issue_url": "http://localhost/issue", "actor": "Rustrak"
+        "issue_url": "http://localhost/issue", "actor": "Sen3"
     });
     sqlx::query(
         "INSERT INTO alert_history (alert_rule_id, integration_id, project_id, alert_type, channel_type, channel_name, payload, status, idempotency_key) VALUES ($1, $2, $3, 'new_issue', 'webhook', 'Disabled later', $4, 'pending', 'queued-disabled')",
@@ -1160,7 +1160,7 @@ async fn test_claim_due_retries_leases_rows_exclusively() {
 
 #[tokio::test]
 async fn test_trigger_alert_does_not_block_on_slow_webhook_delivery() {
-    // Relay never couples ingestion latency to notification I/O. Rustrak's
+    // Relay never couples ingestion latency to notification I/O. Sen3's
     // digest awaits trigger_*_alert for durability, so the durable part
     // (history rows) must commit synchronously while the network dispatch
     // happens off the digest path: a hung webhook endpoint must not stall

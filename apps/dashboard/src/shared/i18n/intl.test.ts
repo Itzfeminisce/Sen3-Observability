@@ -21,7 +21,7 @@ function user(overrides: Partial<UserResponse> = {}): CurrentUser {
   };
 }
 
-const messages = { app: { title: 'Rustrak' } } as unknown as Messages;
+const messages = { app: { title: 'Sen3' } } as unknown as Messages;
 
 function deps(overrides: Partial<Parameters<typeof createIntlStore>[0]> = {}) {
   return {

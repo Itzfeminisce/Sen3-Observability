@@ -1,4 +1,4 @@
-//! OAuth 2.1 for `/mcp`: Rustrak as its own authorization server, so a web
+//! OAuth 2.1 for `/mcp`: Sen3 as its own authorization server, so a web
 //! assistant can connect with the user's consent instead of a pasted token.
 //!
 //! The client's metadata document is served by a fake source, since the real
@@ -44,7 +44,7 @@ const LONG_NAME_CLIENT: &str = "https://long.example/oauth/metadata.json";
 const CHATGPT_CLIENT: &str = "https://chatgpt.com/oauth/client.json";
 const CHATGPT_REDIRECT: &str = "https://chatgpt.com/connector_platform_oauth_redirect";
 
-/// A client that can only authenticate with a key, which Rustrak does not
+/// A client that can only authenticate with a key, which Sen3 does not
 /// accept. Its singular field says `none`, but the list is what counts.
 const CONFIDENTIAL_CLIENT: &str = "https://confidential.example/oauth/metadata.json";
 
@@ -860,7 +860,7 @@ async fn with_a_dashboard_url_mcp_and_its_oauth_follow_the_dashboard() {
     let settings = enable_mcp(&app, &db.pool).await;
 
     // `/mcp` acts as a person, like the API the dashboard calls, so it is
-    // reached where people reach Rustrak; `PUBLIC_URL` is left to the SDKs.
+    // reached where people reach Sen3; `PUBLIC_URL` is left to the SDKs.
     assert_eq!(settings["url"], DASHBOARD_RESOURCE);
 
     let resource: Value = test::call_and_read_body_json(

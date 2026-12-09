@@ -49,7 +49,7 @@ export function mcpSnippet(
               {
                 type: 'promptString',
                 id: 'rustrak-token',
-                description: 'Rustrak API token',
+                description: 'Sen3 API token',
                 password: true,
               },
             ],

@@ -35,13 +35,13 @@ const ogImage = new URL(OG_IMAGE.url, Astro.site);
     <link
       rel="alternate"
       type="application/rss+xml"
-      title="Rustrak Blog"
+      title="Sen3 Blog"
       href={new URL('/rss.xml', Astro.site)}
     />
     {markdown && <link rel="alternate" type="text/markdown" href={markdown} />}
 
     <meta property="og:type" content={article ? 'article' : 'website'} />
-    <meta property="og:site_name" content="Rustrak" />
+    <meta property="og:site_name" content="Sen3" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />

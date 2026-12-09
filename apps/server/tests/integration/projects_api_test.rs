@@ -316,7 +316,7 @@ async fn test_update_project_platform() {
 //
 // Real Sentry exposes the slug as the first field of General Settings. Its
 // warning that renaming "can break your build scripts" does not apply here:
-// Sentry puts the slug in every API URL, whereas Rustrak's DSN and routes key
+// Sentry puts the slug in every API URL, whereas Sen3's DSN and routes key
 // off the numeric project id, so nothing downstream depends on it.
 //
 // Note the deliberate asymmetry with create: `ProjectService::create` silently

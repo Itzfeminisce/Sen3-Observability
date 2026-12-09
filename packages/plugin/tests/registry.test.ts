@@ -13,10 +13,10 @@ const manifest = (version: string, rustrak: string, id = 'hello') => `[plugin]
 id = "${id}"
 name = "Hello"
 version = "${version}"
-description = "The smallest Rustrak plugin."
+description = "The smallest Sen3 plugin."
 rustrak = "${rustrak}"
 world = "0.1.0"
-author = "Rustrak"
+author = "Sen3"
 icon = "star"
 
 [capabilities]
@@ -52,9 +52,9 @@ describe('writeIndex', () => {
     expect(hello).toMatchObject({
       id: 'hello',
       name: 'Hello',
-      description: 'The smallest Rustrak plugin.',
+      description: 'The smallest Sen3 plugin.',
       icon: 'star',
-      author: 'Rustrak',
+      author: 'Sen3',
       // Its logo beside the index, named by the plugin's id.
       logo: {
         url: 'hello.svg',

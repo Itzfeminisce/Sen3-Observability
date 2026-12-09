@@ -1,10 +1,10 @@
 ---
-description: "A Rustrak plugin's own SQLite database: migrations, queries from Rust with ctx.db(), what the SQL may not do, the storage quota and how retention clears history tables."
+description: "A Sen3 plugin's own SQLite database: migrations, queries from Rust with ctx.db(), what the SQL may not do, the storage quota and how retention clears history tables."
 ---
 
 # Database
 
-Each plugin gets one SQLite file of its own, `data.sqlite` in its folder under `RUSTRAK_PLUGINS_DIR`. It is the plugin's only state: nothing else survives from one request to the next. Rustrak runs PostgreSQL or SQLite for its own data, and plugins get SQLite either way.
+Each plugin gets one SQLite file of its own, `data.sqlite` in its folder under `RUSTRAK_PLUGINS_DIR`. It is the plugin's only state: nothing else survives from one request to the next. Sen3 runs PostgreSQL or SQLite for its own data, and plugins get SQLite either way.
 
 The file is created when a plugin whose code uses `ctx.db()` is installed, and it stays across versions. A plugin that never calls `ctx.db()` gets none.
 
@@ -22,10 +22,10 @@ CREATE TABLE visits (
 );
 ```
 
-- Rustrak applies them in number order, at install, and records each in its own ledger table.
+- Sen3 applies them in number order, at install, and records each in its own ledger table.
 - On an update it applies only the new ones. All of them run in one transaction: either the whole upgrade lands or the file stays as it was, and the install is refused.
 - They are forward only. There is no down migration.
-- Never edit a migration you released. Rustrak compares each applied migration's sha256 and refuses the package with `migration 0001_init was changed after it was applied`. Add a new one instead.
+- Never edit a migration you released. Sen3 compares each applied migration's sha256 and refuses the package with `migration 0001_init was changed after it was applied`. Add a new one instead.
 - Two files with the same number are refused.
 - A migration may not open its own transaction: no `BEGIN`, `COMMIT` or `SAVEPOINT`.
 
@@ -69,7 +69,7 @@ ctx.db().batch(&[
 ])?;
 ```
 
-A `?` on any of them turns a failure into a `500`, with the message in Rustrak's log.
+A `?` on any of them turns a failure into a `500`, with the message in Sen3's log.
 
 ### Types
 
@@ -89,8 +89,8 @@ Reading back, a `bool` field takes the `0` or `1` SQLite stores, an `Option` fie
 Anything inside its own file is allowed, except:
 
 - `ATTACH` and `DETACH`: the plugin cannot reach another file.
-- `PRAGMA`: it cannot change how the file runs. Rustrak opens it in WAL mode with foreign keys on.
-- Writing to, altering or dropping Rustrak's migration ledger.
+- `PRAGMA`: it cannot change how the file runs. Sen3 opens it in WAL mode with foreign keys on.
+- Writing to, altering or dropping Sen3's migration ledger.
 - `BEGIN`, `COMMIT` and `SAVEPOINT` inside `batch`. Use `batch` itself for a transaction.
 
 A query also shares the request's 2 seconds. One still running when time is up is interrupted with `interrupted: time limit reached`. A result larger than the plugin's 32 MB of memory fails before it is handed over.
@@ -110,6 +110,6 @@ A query also shares the request's 2 seconds. One still running when time is up i
 
 ## History and retention
 
-A table with a `created_at` column is history. Rustrak's retention clears its old rows. The column holds unix seconds (`unixepoch()`) or ISO 8601 text.
+A table with a `created_at` column is history. Sen3's retention clears its old rows. The column holds unix seconds (`unixepoch()`) or ISO 8601 text.
 
 The admin chooses how long each plugin keeps its history, in **Storage → Configure retention**. The plugin does not choose. Until a window is set, nothing is cleared. Tables without `created_at` are never touched, so keep settings, aggregates and anything that must last in tables without that column.

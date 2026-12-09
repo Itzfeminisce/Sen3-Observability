@@ -1,10 +1,10 @@
 ---
-description: "The official TypeScript client for the Rustrak REST API: installation, authentication, typed errors and every method, generated from OpenAPI."
+description: "The official TypeScript client for the Sen3 REST API: installation, authentication, typed errors and every method, generated from OpenAPI."
 ---
 
 # @rustrak/client
 
-`@rustrak/client` is the official TypeScript client for the Rustrak REST API. It is generated from the server's OpenAPI spec, so it has one method for every endpoint the server documents, validates requests and responses with Zod, retries transient failures, and returns a `Result` that never throws for an expected failure. HTTP is the platform's `fetch`; the only runtime dependency is Zod.
+`@rustrak/client` is the official TypeScript client for the Sen3 REST API. It is generated from the server's OpenAPI spec, so it has one method for every endpoint the server documents, validates requests and responses with Zod, retries transient failures, and returns a `Result` that never throws for an expected failure. HTTP is the platform's `fetch`; the only runtime dependency is Zod.
 
 ```bash
 npm install @rustrak/client
@@ -43,7 +43,7 @@ The shape deliberately mirrors Zod's `safeParse`, and it is the same shape for e
 
 ```typescript
 const client = new RustrakClient({
-  baseUrl: 'https://rustrak.example.com', // required
+  baseUrl: 'https://sen3.example.com', // required
   token: 'your-bearer-token',             // create one in Settings → Tokens; omit to use the session cookie
   timeout: 30000,                         // optional, ms per attempt (default: 30000)
   maxRetries: 2,                          // optional (default: 2)
@@ -176,7 +176,7 @@ import { unwrap, unwrapOr, mapResult } from '@rustrak/client';
 
 ## Next.js Integration
 
-These examples are for your own Next.js application calling a Rustrak server
+These examples are for your own Next.js application calling a Sen3 server
 through the client. `RUSTRAK_API_URL` and `RUSTRAK_API_TOKEN` are your app's
 settings: the server's address and an API token.
 
@@ -350,7 +350,7 @@ Every method, grouped as it hangs off the client.
 | `auth.logout()` | `POST /auth/logout` | Clear session |
 | `auth.regenerateRecoveryCodes({ body })` | `POST /auth/me/two-factor/recovery-codes` | Replace the current user's recovery codes. |
 | `auth.setupTwoFactor({ body })` | `POST /auth/me/two-factor/setup` | Start turning two-factor sign-in on: a new secret for the authenticator app, kept in this session until `POST /auth/me/two-factor/enable` confirms a code from it. |
-| `auth.ssoCallback({ query? })` | `GET /auth/sso/callback` | Validate the provider response, resolve or provision the local account, and establish the normal Rustrak session. |
+| `auth.ssoCallback({ query? })` | `GET /auth/sso/callback` | Validate the provider response, resolve or provision the local account, and establish the normal Sen3 session. |
 | `auth.ssoConfig()` | `GET /auth/sso/config` | Public, non-sensitive information used to render the login page. |
 | `auth.ssoLink()` | `GET /auth/sso/link` | The account an SSO login matched, shown while its owner confirms. |
 | `auth.ssoStart()` | `POST /auth/sso/start` | Create a one-time OIDC authorization request and retain its protections in the session. |
@@ -558,7 +558,7 @@ Every method, grouped as it hangs off the client.
 | `sentry.listOrganizations()` | `GET /api/0/organizations/` | The organizations the token belongs to (Sentry's `OrganizationIndexEndpoint`): always the one synthetic org. |
 | `sentry.listProjects({ query? })` | `GET /api/0/projects/` | The projects the token can see, newest first (Sentry's `ProjectIndexEndpoint`, `core/endpoints/project_index.py`). |
 | `sentry.listRepos({ path })` | `GET /api/0/organizations/{org_slug}/repos/` | The code repositories connected to the organization (Sentry's `OrganizationRepositoriesEndpoint`). |
-| `sentry.openIssue({ path })` | `GET /{org_slug}/{project_slug}/issues/{issue_id}` | The issue page GitLab's "View in Sentry" opens: Sentry redirects this legacy path to the issue (`static/app/router/routes.tsx`), Rustrak to its dashboard. |
+| `sentry.openIssue({ path })` | `GET /{org_slug}/{project_slug}/issues/{issue_id}` | The issue page GitLab's "View in Sentry" opens: Sentry redirects this legacy path to the issue (`static/app/router/routes.tsx`), Sen3 to its dashboard. |
 | `sentry.submitUserFeedback({ path, body })` | `POST /api/0/projects/{org_slug}/{project_slug}/user-feedback/` | Submit a user report about an error event (Sentry's `ProjectUserReportsEndpoint`, `feedback/endpoints/project_user_reports.py`). |
 | `sentry.updateIssue({ path, body })` | `PUT /api/0/issues/{issue_id}/` | Sets an issue's status and returns the issue (Sentry's `GroupDetailsEndpoint.put`). |
 
@@ -705,10 +705,10 @@ Every method, grouped as it hangs off the client.
 |---|---|---|
 | `plugins.configure({ path, body })` | `PUT /api/settings/plugins/{plugin}` | Chooses where an installed plugin runs. |
 | `plugins.install({ body })` | `POST /api/settings/plugins` | Installs a plugin package, or replaces the installed version of it. |
-| `plugins.installFromRegistry({ path })` | `POST /api/settings/plugins/registry/{plugin}` | Installs a published plugin, its newest version this Rustrak runs, verified against the signed index. |
+| `plugins.installFromRegistry({ path })` | `POST /api/settings/plugins/registry/{plugin}` | Installs a published plugin, its newest version this Sen3 runs, verified against the signed index. |
 | `plugins.list()` | `GET /api/plugins` | Lists the installed plugins and what each adds to the dashboard. |
 | `plugins.projectSettings({ path })` | `GET /api/projects/{project_id}/plugin-settings/{plugin}` | Reads a plugin's settings in one project, without its secrets. |
-| `plugins.registry()` | `GET /api/settings/plugins/registry` | Lists the plugins the signed registry publishes, with the version this Rustrak runs. |
+| `plugins.registry()` | `GET /api/settings/plugins/registry` | Lists the plugins the signed registry publishes, with the version this Sen3 runs. |
 | `plugins.registryReadme({ path })` | `GET /api/settings/plugins/registry/{plugin}/readme` | Reads a published plugin's README before it is installed, from the package the signed index lists. |
 | `plugins.setProjectSettings({ path, body })` | `PUT /api/projects/{project_id}/plugin-settings/{plugin}` | Writes a plugin's settings in one project: only its project settings. |
 | `plugins.setSettings({ path, body })` | `PUT /api/settings/plugins/{plugin}/settings` | Writes a plugin's settings for the whole instance, checked against its schema. |
@@ -719,6 +719,6 @@ Every method, grouped as it hangs off the client.
 
 ## Related
 
-- [MCP server](/sdks/mcp): built into the Rustrak server; gives Claude, Cursor and other MCP clients direct access to your instance
+- [MCP server](/sdks/mcp): built into the Sen3 server; gives Claude, Cursor and other MCP clients direct access to your instance
 - [API Reference](/api-reference): Full REST API documentation
 - [API Tokens](/usage/tokens): How to create and manage tokens

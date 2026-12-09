@@ -41,7 +41,7 @@ pub struct CleanupRequest {
     pub include_crons: Option<bool>,
     /// Plugins whose history (their tables with `created_at`) goes too, older
     /// than the same window. Only for every project: their history has no
-    /// project Rustrak knows.
+    /// project Sen3 knows.
     #[serde(default)]
     #[schemars(description = "Plugin ids whose history older than the window goes too")]
     pub plugins: Vec<String>,
@@ -117,7 +117,7 @@ impl CleanupFilter {
     }
 }
 
-/// Instance-wide storage summary: what Rustrak is holding right now.
+/// Instance-wide storage summary: what Sen3 is holding right now.
 ///
 /// Row counts are exact (indexed `COUNT(*)`). `total_db_size_bytes` is a
 /// best-effort figure from the backend (`pg_database_size` / SQLite page count),
@@ -257,7 +257,7 @@ pub struct TableSize {
 /// Whether the database can give the space a cleanup frees back to the
 /// disk, and what compacting it would take.
 ///
-/// SQLite: a database created before Rustrak set `auto_vacuum =
+/// SQLite: a database created before Sen3 set `auto_vacuum =
 /// INCREMENTAL` keeps SQLite's default, `NONE`: its freed pages are reused
 /// but the file never shrinks. One `VACUUM` rewrites it in incremental mode.
 ///

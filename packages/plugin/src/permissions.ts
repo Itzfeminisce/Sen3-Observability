@@ -1,4 +1,4 @@
-// What a plugin lets people do, declared in rustrak.config.ts: Rustrak lists
+// What a plugin lets people do, declared in rustrak.config.ts: Sen3 lists
 // it in Roles and Members to be granted like its own permissions, the
 // routes require it as a typed `Perm`, and the browser asks `can()`.
 

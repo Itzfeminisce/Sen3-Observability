@@ -1,14 +1,14 @@
 ---
-description: "Rustrak's built-in MCP server lets Claude, Cursor, VS Code and other AI assistants read and triage your errors with 94 tools. Nothing to install."
+description: "Sen3's built-in MCP server lets Claude, Cursor, VS Code and other AI assistants read and triage your errors with 94 tools. Nothing to install."
 ---
 
 # MCP server
 
-Rustrak has a built-in [Model Context Protocol](https://modelcontextprotocol.io) server. Turn it on and Claude, Cursor, VS Code or any other MCP client can read and triage your errors with 94 tools. There is nothing to install: the client connects to your Rustrak instance at `/mcp`.
+Sen3 has a built-in [Model Context Protocol](https://modelcontextprotocol.io) server. Turn it on and Claude, Cursor, VS Code or any other MCP client can read and triage your errors with 94 tools. There is nothing to install: the client connects to your Sen3 instance at `/mcp`.
 
 ```
 ┌─────────────────────┐   Streamable HTTP    ┌─────────────────────┐
-│  AI client          │ ───────────────────▶ │  Rustrak server     │
+│  AI client          │ ───────────────────▶ │  Sen3 server     │
 │  (Claude, Cursor…)  │   POST /mcp          │  /mcp  →  same      │
 └─────────────────────┘   Bearer <token>     │  handlers as /api   │
                                              └─────────────────────┘
@@ -32,9 +32,9 @@ There are two ways in, and both act as one user: the assistant can do what that 
 
 #### Web assistants: sign in and approve (claude.ai, ChatGPT)
 
-Add a custom connector with your endpoint URL, `https://your-rustrak.example.com/mcp`, and nothing else. The assistant opens Rustrak, you sign in (SSO included) and approve it, and it is connected. No token to copy.
+Add a custom connector with your endpoint URL, `https://your-sen3.example.com/mcp`, and nothing else. The assistant opens Sen3, you sign in (SSO included) and approve it, and it is connected. No token to copy.
 
-Under the hood this is the OAuth 2.1 flow the MCP specification asks for, with Rustrak as its own authorization server: the assistant identifies itself with a [Client ID Metadata Document](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration), proves its request with PKCE, and gets an access token that lasts an hour and works only at `/mcp`. Its refresh token works once: every refresh replaces both.
+Under the hood this is the OAuth 2.1 flow the MCP specification asks for, with Sen3 as its own authorization server: the assistant identifies itself with a [Client ID Metadata Document](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration), proves its request with PKCE, and gets an access token that lasts an hour and works only at `/mcp`. Its refresh token works once: every refresh replaces both.
 
 Every connection is listed under **Settings → AI assistants (MCP) → Connected assistants**, where disconnecting one cuts it off at once. A refresh token presented twice means it was stolen, and ends the connection for whoever holds it.
 
@@ -47,7 +47,7 @@ Create a token in **Settings → API Tokens** (see [API Tokens](/usage/tokens)) 
 **Claude Code**
 
 ```bash
-claude mcp add --transport http rustrak https://your-rustrak.example.com/mcp \
+claude mcp add --transport http rustrak https://your-sen3.example.com/mcp \
   --header "Authorization: Bearer your-40-char-token"
 ```
 
@@ -58,7 +58,7 @@ claude mcp add --transport http rustrak https://your-rustrak.example.com/mcp \
   "mcpServers": {
     "rustrak": {
       "type": "http",
-      "url": "https://your-rustrak.example.com/mcp",
+      "url": "https://your-sen3.example.com/mcp",
       "headers": {
         "Authorization": "Bearer your-40-char-token"
       }
@@ -75,14 +75,14 @@ claude mcp add --transport http rustrak https://your-rustrak.example.com/mcp \
     {
       "type": "promptString",
       "id": "rustrak-token",
-      "description": "Rustrak API token",
+      "description": "Sen3 API token",
       "password": true
     }
   ],
   "servers": {
     "rustrak": {
       "type": "http",
-      "url": "https://your-rustrak.example.com/mcp",
+      "url": "https://your-sen3.example.com/mcp",
       "headers": {
         "Authorization": "Bearer ${input:rustrak-token}"
       }
@@ -222,7 +222,7 @@ Each tool needs the permission that its description names, such as `storage:read
 - Error events are written by the applications you monitor, so their text can be anything, including instructions aimed at an assistant. The server tells clients to treat event content as data, but review what an assistant proposes before letting it run destructive tools.
 - Give an assistant the least privileged token that does the job: [limit it](/usage/tokens#create-a-token) to the permissions and projects it needs. A token never exceeds its owner, and the MCP server cannot create tokens.
 - Disconnecting the assistant, revoking its token, disabling its user or turning the switch off cuts it off at once.
-- The consent screen cannot be framed by another site, and an authorization request whose client or redirect Rustrak cannot verify is refused without sending the browser anywhere.
+- The consent screen cannot be framed by another site, and an authorization request whose client or redirect Sen3 cannot verify is refused without sending the browser anywhere.
 
 ## Related
 

@@ -279,7 +279,7 @@ async fn a_declared_token_authenticates_as_an_instance_token() {
     assert_eq!(t.description.as_deref(), Some("CI deploys"));
     assert_eq!(
         t.user_id, None,
-        "an instance token, like RUSTRAK_BOOTSTRAP_TOKEN's"
+        "an instance token, like SEN3_BOOTSTRAP_TOKEN's"
     );
 }
 
@@ -694,7 +694,7 @@ async fn a_declared_slug_wins_over_one_derived_from_another_projects_name() {
     assert_eq!(one.slug, "my-app-1");
 }
 
-/// #356: a value that is not a token (the old `RUSTRAK_BOOTSTRAP_TOKEN=1`
+/// #356: a value that is not a token (the old `SEN3_BOOTSTRAP_TOKEN=1`
 /// form) creates nothing, so no random token is minted and printed.
 #[actix_web::test]
 async fn a_bootstrap_token_that_is_not_a_token_creates_nothing() {

@@ -78,7 +78,7 @@ const callsOf = (binding: string) =>
 
 /**
  * A message key mapped to a sentence, which is what a second dictionary looks
- * like: `'error.headline.network': 'Rustrak is not responding'`. The key has
+ * like: `'error.headline.network': 'Sen3 is not responding'`. The key has
  * at least one dot; the value must be a string literal (so a ternary's colon
  * is not one) that looks like a sentence (more than one word, or ending in
  * punctuation), so a field map such as `'credentials.url': 'url'` is not.

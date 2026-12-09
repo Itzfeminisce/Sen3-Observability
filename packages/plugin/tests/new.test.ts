@@ -17,7 +17,7 @@ describe('scaffold', () => {
     expect(read('Cargo.toml')).toContain(`rustrak-plugin = "${pkg.version}"`);
   });
 
-  it('runs on the first Rustrak with scheduled tasks and jobs', () => {
+  it('runs on the first Sen3 with scheduled tasks and jobs', () => {
     expect(read('rustrak.config.ts')).toContain(`rustrak: '>=0.38.2'`);
   });
 });

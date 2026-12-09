@@ -294,7 +294,7 @@ impl UsersService {
         } else {
             if !policy.auto_provision {
                 return Err(AppError::Forbidden(
-                    "No Rustrak account is linked to this SSO identity".to_string(),
+                    "No Sen3 account is linked to this SSO identity".to_string(),
                 ));
             }
             let count: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM users")
@@ -307,7 +307,7 @@ impl UsersService {
             // member of OIDC_ADMIN_GROUPS.
             if count.0 == 0 && mapped_role != Some(UserRole::Admin) {
                 return Err(AppError::Forbidden(
-                    "Rustrak has no owner yet: create one with CREATE_SUPERUSER or the \
+                    "Sen3 has no owner yet: create one with CREATE_SUPERUSER or the \
                      bootstrap file, or sign in as a member of OIDC_ADMIN_GROUPS"
                         .to_string(),
                 ));
@@ -610,7 +610,7 @@ impl UsersService {
     }
 
     /// The primary user = the first-registered account (lowest id), i.e. the
-    /// bootstrap superuser Rustrak was set up with. It is protected from demotion
+    /// bootstrap superuser Sen3 was set up with. It is protected from demotion
     /// and deletion. Returns `None` only when there are no users.
     ///
     /// Takes a pool or a transaction, so a write that guards the primary

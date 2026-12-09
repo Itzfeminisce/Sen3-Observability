@@ -1,6 +1,6 @@
 # @rustrak/ui
 
-The design system behind the Rustrak dashboard: pure grey, Inter, lime for the
+The design system behind the Sen3 dashboard: pure grey, Inter, lime for the
 one thing on the screen that is the point, and colour otherwise reserved for
 severity.
 
@@ -64,7 +64,7 @@ Nothing here was invented. The greys and the lime are the product's own, and
 the severity and chart ramps are its `sev-*` and `chart-*` verbatim, in oklch.
 
 **Dark is the reference theme**, including with no `data-theme` attribute at
-all. Rustrak is a dark product and every one of its screens is dark; light is
+all. Sen3 is a dark product and every one of its screens is dark; light is
 the opt-out (`data-theme="light"`) and is derived from the same source.
 
 Two things in the palette are deliberately *not* a copy:
@@ -182,7 +182,7 @@ component). Three layers:
 components/icon/icon.tsx                      the contract: IconComponent, sizes, stroke
 components/icon/adapters/hugeicons.tsx        the only file that renders @hugeicons/react
 components/icon/adapters/hugeicons-symbols.ts the only file that names upstream glyphs
-components/icon/icon-catalog.ts               Rustrak names: IssuesIcon, MuteIcon, …
+components/icon/icon-catalog.ts               Sen3 names: IssuesIcon, MuteIcon, …
 ```
 
 Components import from the catalogue, never from the library. The name says what
@@ -341,7 +341,7 @@ palette change has no second place to go.
 
 **The mark is lime here and white in the product.** Deliberate: this is the
 workshop, not the application, and the lime mark makes the tab findable in a row
-of twenty. `.storybook/public/rustrak-wordmark.svg` is a hand copy of the paths
+of twenty. `.storybook/public/sen3-wordmark.svg` is a hand copy of the paths
 in `components/brand/wordmark.tsx`.
 
 `.storybook/manager-head.html` carries the handful of things `create()` cannot

@@ -1,4 +1,4 @@
-//! The grouping key exactly as Rustrak computed it up to v0.14.10.
+//! The grouping key exactly as Sen3 computed it up to v0.14.10.
 //!
 //! Frozen on purpose. Every later change to grouping — reading
 //! `message.formatted`, resolving exception-group wrappers, composing the key
@@ -10,7 +10,7 @@
 //! records the current key against the issue it found, so each issue migrates
 //! itself on its next event.
 //!
-//! Do not fix bugs here. This is not what Rustrak does; it is what Rustrak did.
+//! Do not fix bugs here. This is not what Sen3 does; it is what Sen3 did.
 
 use serde_json::Value;
 

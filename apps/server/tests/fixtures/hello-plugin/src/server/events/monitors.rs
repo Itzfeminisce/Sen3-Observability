@@ -3,7 +3,7 @@ use rustrak_plugin::prelude::*;
 
 use crate::models::received;
 
-/// Reads the data with the SDK's types: proves they match what Rustrak sends.
+/// Reads the data with the SDK's types: proves they match what Sen3 sends.
 #[on_event("monitor.failed")]
 fn failed(ctx: &Ctx, event: Json<MonitorEvent>, body: Body) -> Result<()> {
     if event.0.monitor.slug.is_empty() {

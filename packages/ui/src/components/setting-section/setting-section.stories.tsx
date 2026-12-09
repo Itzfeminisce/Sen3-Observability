@@ -49,7 +49,7 @@ export const States: Story = {
       >
         <SettingsListItem
           title="Hello"
-          description="The smallest Rustrak plugin."
+          description="The smallest Sen3 plugin."
           meta="0.1.0"
         />
         <SettingsListItem

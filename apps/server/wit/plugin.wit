@@ -1,4 +1,4 @@
-/// The contract between Rustrak and its plugins. Frozen once released: a
+/// The contract between Sen3 and its plugins. Frozen once released: a
 /// change is a new version, and the host keeps serving the old ones.
 package rustrak:plugin@0.1.2;
 
@@ -12,7 +12,7 @@ interface types {
     body: list<u8>,
     /// The project the host resolved, on project-scoped routes.
     project-id: option<u64>,
-    /// The client's address as Rustrak sees it, after trusted proxies.
+    /// The client's address as Sen3 sees it, after trusted proxies.
     client-ip: option<string>,
   }
 
@@ -103,7 +103,7 @@ interface fetch {
   send: func(request: outgoing-request) -> result<incoming-response, fetch-error>;
 }
 
-/// What happened in Rustrak, delivered to the plugins that subscribe to it
+/// What happened in Sen3, delivered to the plugins that subscribe to it
 /// (0.1.2).
 interface events {
   record event {
@@ -151,7 +151,7 @@ world plugin-with-background {
   include plugin;
 
   /// Runs the task `name` for its slot, `scheduled-at` (unix seconds, UTC).
-  /// An error is the reason it failed, for Rustrak's log.
+  /// An error is the reason it failed, for Sen3's log.
   export run-task: func(name: string, scheduled-at: s64) -> result<_, string>;
 
   /// Runs the job `name` with the `payload` it was queued with, in the
@@ -160,7 +160,7 @@ world plugin-with-background {
 }
 
 /// What the SDK builds since 0.1.2: a plugin that can also receive
-/// Rustrak's events. The host delivers only the kinds in the component's
+/// Sen3's events. The host delivers only the kinds in the component's
 /// `rustrak:events` custom section, so a 0.1.1 plugin loads and runs as
 /// before.
 world plugin-with-events {

@@ -1,4 +1,4 @@
-//! `RUSTRAK_CONFIG` against the real binary: a good file is applied before
+//! `SEN3_CONFIG` against the real binary: a good file is applied before
 //! the server listens, a bad one stops it with a message and a non-zero exit.
 
 use std::path::Path;
@@ -25,12 +25,12 @@ fn server(dir: &Path, config: &Path, port: u16) -> Command {
         .env("HOST", "127.0.0.1")
         .env("PORT", port.to_string())
         .env("PUBLIC_URL", "https://errors.example.com")
-        .env("RUSTRAK_TELEMETRY", "false")
-        .env("RUSTRAK_DASHBOARD", "off")
+        .env("SEN3_TELEMETRY", "false")
+        .env("SEN3_DASHBOARD", "off")
         .env("RUST_LOG", "info")
-        .env("RUSTRAK_CONFIG", config)
+        .env("SEN3_CONFIG", config)
         .env_remove("CREATE_SUPERUSER")
-        .env_remove("RUSTRAK_BOOTSTRAP_TOKEN")
+        .env_remove("SEN3_BOOTSTRAP_TOKEN")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     command
@@ -210,7 +210,7 @@ fn refuses_to_start_with_two_superusers_to_create() {
     );
 }
 
-/// #356: `RUSTRAK_BOOTSTRAP_TOKEN` holds the token itself. The server stores
+/// #356: `SEN3_BOOTSTRAP_TOKEN` holds the token itself. The server stores
 /// that value on an instance with no tokens and never writes it out: stdout
 /// and stderr end up in `docker logs` and journald.
 #[tokio::test]
@@ -221,8 +221,8 @@ async fn the_bootstrap_token_variable_sets_the_token_and_never_prints_it() {
     let stderr = std::fs::File::create(dir.path().join("stderr")).unwrap();
     let mut command = server(dir.path(), &dir.path().join("unused.toml"), port);
     command
-        .env_remove("RUSTRAK_CONFIG")
-        .env("RUSTRAK_BOOTSTRAP_TOKEN", TOKEN)
+        .env_remove("SEN3_CONFIG")
+        .env("SEN3_BOOTSTRAP_TOKEN", TOKEN)
         .stdout(stdout)
         .stderr(stderr);
     let mut child = Running(command.spawn().expect("spawn the server binary"));

@@ -82,7 +82,7 @@ async fn enable(app: &impl App, cookie: &mut Cookie<'static>) -> (String, Vec<St
         body["otpauth_uri"]
             .as_str()
             .unwrap()
-            .starts_with("otpauth://totp/Rustrak:")
+            .starts_with("otpauth://totp/Sen3:")
     );
 
     let step = now_step();

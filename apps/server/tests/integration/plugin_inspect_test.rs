@@ -110,5 +110,5 @@ fn its_database_is_whether_it_imports_it() {
 #[test]
 fn something_that_is_not_a_plugin_is_refused() {
     let err = inspect(b"not wasm").unwrap_err();
-    assert!(err.to_string().contains("not a Rustrak plugin"), "{err}");
+    assert!(err.to_string().contains("not a Sen3 plugin"), "{err}");
 }

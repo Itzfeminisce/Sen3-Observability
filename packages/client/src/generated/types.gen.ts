@@ -648,7 +648,7 @@ export type CleanupRequest = {
     /**
      * Plugins whose history (their tables with `created_at`) goes too, older
      * than the same window. Only for every project: their history has no
-     * project Rustrak knows.
+     * project Sen3 knows.
      */
     plugins?: Array<string>;
     project_id?: number | null;
@@ -756,7 +756,7 @@ export type CompactedTable = {
  * Whether the database can give the space a cleanup frees back to the
  * disk, and what compacting it would take.
  *
- * SQLite: a database created before Rustrak set `auto_vacuum =
+ * SQLite: a database created before Sen3 set `auto_vacuum =
  * INCREMENTAL` keeps SQLite's default, `NONE`: its freed pages are reused
  * but the file never shrinks. One `VACUUM` rewrites it in incremental mode.
  *
@@ -950,7 +950,7 @@ export type CreateDeploy = {
 
 export type CreateGitHubIssue = {
     /**
-     * A GitHub login. Defaults to the Rustrak assignee's; `""` sends none.
+     * A GitHub login. Defaults to the Sen3 assignee's; `""` sends none.
      */
     assignee?: string | null;
     /**
@@ -964,7 +964,7 @@ export type CreateGitHubIssue = {
      */
     labels?: Array<string> | null;
     /**
-     * Defaults to the Rustrak issue's title.
+     * Defaults to the Sen3 issue's title.
      */
     title?: string | null;
 };
@@ -1374,7 +1374,7 @@ export type GitHubInstallation = {
  */
 export type GitHubIssueDraft = {
     /**
-     * The Rustrak assignee's GitHub login, if they set one.
+     * The Sen3 assignee's GitHub login, if they set one.
      */
     assignee: string | null;
     /**
@@ -1633,14 +1633,14 @@ export type IssueTagValue = {
     last_seen: string;
     /**
      * Display name for the tag key. Real Sentry has a reserved-key display
-     * name table; Rustrak doesn't, so this currently just mirrors `key`.
+     * name table; Sen3 doesn't, so this currently just mirrors `key`.
      */
     name: string;
     value: string;
 };
 
 /**
- * What a GitHub issue Rustrak opens starts with. A project's template goes
+ * What a GitHub issue Sen3 opens starts with. A project's template goes
  * on top of the instance's: its labels add to them, and its title prefix
  * and body footer replace theirs unless empty.
  */
@@ -1652,14 +1652,14 @@ export type IssueTemplate = {
     body_footer?: string;
     labels?: Array<string>;
     /**
-     * Put before the Rustrak issue's title, e.g. `[Rustrak] `.
+     * Put before the Sen3 issue's title, e.g. `[Sen3] `.
      */
     title_prefix?: string;
 };
 
 /**
  * Body of an issue update: the fields of `GroupValidator`
- * (`api/helpers/group_index/validators/group.py`) Rustrak acts on.
+ * (`api/helpers/group_index/validators/group.py`) Sen3 acts on.
  */
 export type IssueUpdate = {
     /**
@@ -2395,7 +2395,7 @@ export type PersonalAccess = {
 
 /**
  * One grant of a plugin's permission: `hello:hits`, as its manifest
- * declares it. Kept apart from `Permission`, whose resource is Rustrak's own.
+ * declares it. Kept apart from `Permission`, whose resource is Sen3's own.
  */
 export type PluginGrant = {
     action: Action;
@@ -2412,7 +2412,7 @@ export type PluginGrant = {
 export type PluginPackage = unknown;
 
 /**
- * One plugin's settings at one level, for the form Rustrak draws.
+ * One plugin's settings at one level, for the form Sen3 draws.
  */
 export type PluginSettingsView = {
     /**
@@ -3013,12 +3013,12 @@ export type RegistryPlugin = {
      */
     installed_version: string | null;
     /**
-     * Its logo, served by Rustrak once checked against the index.
+     * Its logo, served by Sen3 once checked against the index.
      */
     logo: string | null;
     name: string;
     /**
-     * The newest version this Rustrak runs.
+     * The newest version this Sen3 runs.
      */
     version: string;
 };
@@ -3336,7 +3336,7 @@ export type SentryGroupProject = {
  */
 export type SentryIssue = {
     /**
-     * Links to external issues; Rustrak keeps none, so always empty.
+     * Links to external issues; Sen3 keeps none, so always empty.
      */
     annotations: Array<{
         [key: string]: unknown;
@@ -3413,7 +3413,7 @@ export type SentryProject = {
     platform: string | null;
     slug: string;
     /**
-     * `STATUS_LABELS[ObjectStatus.ACTIVE]`: Rustrak only lists live projects.
+     * `STATUS_LABELS[ObjectStatus.ACTIVE]`: Sen3 only lists live projects.
      */
     status: string;
 };
@@ -3792,7 +3792,7 @@ export type StorageAge = {
 };
 
 /**
- * Instance-wide storage summary: what Rustrak is holding right now.
+ * Instance-wide storage summary: what Sen3 is holding right now.
  *
  * Row counts are exact (indexed `COUNT(*)`). `total_db_size_bytes` is a
  * best-effort figure from the backend (`pg_database_size` / SQLite page count),
@@ -4248,7 +4248,7 @@ export type UpdateOrgRelease = {
     dateReleased?: string | null;
     ref?: string | null;
     /**
-     * Commits to fetch from a repository integration. Rustrak has none,
+     * Commits to fetch from a repository integration. Sen3 has none,
      * so any is refused as Sentry refuses an unknown repository; an empty
      * list clears the release's commits.
      */
@@ -5245,7 +5245,7 @@ export type ReleasesUpdateInOrganizationData = {
 
 export type ReleasesUpdateInOrganizationErrors = {
     /**
-     * Invalid commits, or refs to a repository Rustrak does not have
+     * Invalid commits, or refs to a repository Sen3 does not have
      */
     400: FieldErrors;
     /**
@@ -13694,7 +13694,7 @@ export type PluginsRegistryError = PluginsRegistryErrors[keyof PluginsRegistryEr
 
 export type PluginsRegistryResponses = {
     /**
-     * The published plugins this Rustrak runs, or why there are none
+     * The published plugins this Sen3 runs, or why there are none
      */
     200: RegistryListing;
 };
@@ -13715,7 +13715,7 @@ export type PluginsInstallFromRegistryData = {
 
 export type PluginsInstallFromRegistryErrors = {
     /**
-     * Not a package this Rustrak can run
+     * Not a package this Sen3 can run
      */
     400: ErrorResponse;
     /**

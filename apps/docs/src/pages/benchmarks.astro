@@ -18,9 +18,9 @@ import { jsonLd } from '../seo';
 import { CONTAINER } from '../site';
 
 const SITE = Astro.site?.origin;
-const title = 'Benchmark: Rustrak vs Sentry, GlitchTip and Bugsink';
+const title = 'Benchmark: Sen3 vs Sentry, GlitchTip and Bugsink';
 const description =
-  'Rustrak, self-hosted Sentry, GlitchTip and Bugsink on the same machine and the same burst of 20,000 errors: time to store them, memory, CPU per event and disk.';
+  'Sen3, self-hosted Sentry, GlitchTip and Bugsink on the same machine and the same burst of 20,000 errors: time to store them, memory, CPU per event and disk.';
 
 const rustrak = run('rustrak');
 const rustrakPg = run('rustrak-pg');
@@ -71,7 +71,7 @@ const METHOD: [string, string][] = [
 const CAVEATS = [
   `Sentry answers first. Relay accepted ${num(sentry.acceptPerS)} events a second because it replies as soon as an event is on Kafka. Writing them to ClickHouse is what took ${sentry.storedSecs} seconds.`,
   'Sentry asks for 16 GB of swap and Docker Desktop gives its VM 1 GB. The feature-complete profile ran close to the edge, and in an earlier attempt ClickHouse was killed for lack of memory. Read the errors-only column as the fair one.',
-  `Rustrak left more on disk with SQLite (${mb(rustrak.diskMb)}) than with PostgreSQL (${mb(rustrakPg.diskMb)}). That is the volume size right after the run; we did not dig into why.`,
+  `Sen3 left more on disk with SQLite (${mb(rustrak.diskMb)}) than with PostgreSQL (${mb(rustrakPg.diskMb)}). That is the volume size right after the run; we did not dig into why.`,
   'One run, in a VM on a Mac. Your server will give different absolute numbers. The distance between products is what carries over.',
   'Only ingestion was measured: no search, no dashboard, no features. Sentry does far more than the other three, and pays for it here.',
 ];
@@ -95,7 +95,7 @@ const structuredData = {
       description,
       url: `${SITE}/benchmarks`,
       datePublished: MEASURED,
-      creator: { '@type': 'Organization', name: 'Rustrak', url: SITE },
+      creator: { '@type': 'Organization', name: 'Sen3', url: SITE },
       license: 'https://www.gnu.org/licenses/agpl-3.0.html',
       measurementTechnique:
         'cgroup v2 memory and CPU accounting under a fixed burst of Sentry envelopes',
@@ -140,7 +140,7 @@ const versions = [rustrak, glitchtip, bugsink, sentry]
   <PageIntro
     eyebrow="Benchmark"
     title="Ingestion performance of self-hosted error trackers"
-    lead="Rustrak, self-hosted Sentry, GlitchTip and Bugsink, each sent the same 20,000 errors on the same four CPU cores. We measured how long each took to store them, and the memory, CPU and disk it used to do so."
+    lead="Sen3, self-hosted Sentry, GlitchTip and Bugsink, each sent the same 20,000 errors on the same four CPU cores. We measured how long each took to store them, and the memory, CPU and disk it used to do so."
   >
     <Fragment slot="meta">
       <span>Measured {MEASURED}</span>
@@ -189,7 +189,7 @@ const versions = [rustrak, glitchtip, bugsink, sentry]
       />
     </div>
     <p class="mt-4 text-fg-meta text-meta">
-      Rustrak on SQLite, against GlitchTip, Bugsink on SQLite and Sentry's
+      Sen3 on SQLite, against GlitchTip, Bugsink on SQLite and Sentry's
       errors-only profile. Every run is in <a
         href="#results"
         class="text-fg-subtle underline decoration-fg-ghost underline-offset-4 transition-colors hover:text-fg"
@@ -205,7 +205,7 @@ const versions = [rustrak, glitchtip, bugsink, sentry]
       id="race"
       eyebrow="01 Time to store"
       title="Time to store 20,000 errors"
-      lead={`Errors queryable in each product's database, counted from the first request. Rustrak had stored all of them after ${rustrak.storedSecs} seconds. Sentry accepted the whole burst within 2 seconds, then took ${sentry.storedSecs - 2} more to write it to ClickHouse.`}
+      lead={`Errors queryable in each product's database, counted from the first request. Sen3 had stored all of them after ${rustrak.storedSecs} seconds. Sentry accepted the whole burst within 2 seconds, then took ${sentry.storedSecs - 2} more to write it to ClickHouse.`}
     />
     <div class="mt-10">
       <Figure>
@@ -243,7 +243,7 @@ const versions = [rustrak, glitchtip, bugsink, sentry]
       id="memory"
       eyebrow="02 Memory"
       title="Memory usage"
-      lead={`Memory of the whole stack (server, database and queues), sampled every second. Rustrak on SQLite used ${mb(rustrak.ram.idle)} at rest and ${mb(rustrak.ram.peak)} at its peak. GlitchTip went from ${mb(glitchtip.ram.idle)} to ${mb(glitchtip.ram.peak)}.`}
+      lead={`Memory of the whole stack (server, database and queues), sampled every second. Sen3 on SQLite used ${mb(rustrak.ram.idle)} at rest and ${mb(rustrak.ram.peak)} at its peak. GlitchTip went from ${mb(glitchtip.ram.idle)} to ${mb(glitchtip.ram.peak)}.`}
     />
     <div class="mt-10 grid gap-4">
       <Figure>
@@ -296,7 +296,7 @@ const versions = [rustrak, glitchtip, bugsink, sentry]
       id="results"
       eyebrow="04 Full results"
       title="Full results"
-      lead={`Seven configurations: Rustrak and Bugsink on SQLite and on PostgreSQL, GlitchTip, and Sentry with its errors-only profile and with every feature enabled (${sentryFull.containers} containers). Every configuration stored every error.`}
+      lead={`Seven configurations: Sen3 and Bugsink on SQLite and on PostgreSQL, GlitchTip, and Sentry with its errors-only profile and with every feature enabled (${sentryFull.containers} containers). Every configuration stored every error.`}
     />
     <div class="mt-10">
       <ResultsTable runs={RUNS} />
@@ -371,9 +371,9 @@ packages/benchmarks/compare/run.sh rustrak rustrak-pg glitchtip bugsink bugsink-
         <ul class="grid gap-4 md:grid-cols-3">
           {
             [
-              ['sentry', 'Rustrak vs self-hosted Sentry'],
-              ['glitchtip', 'Rustrak vs GlitchTip'],
-              ['bugsink', 'Rustrak vs Bugsink'],
+              ['sentry', 'Sen3 vs self-hosted Sentry'],
+              ['glitchtip', 'Sen3 vs GlitchTip'],
+              ['bugsink', 'Sen3 vs Bugsink'],
             ].map(([slug, text]) => (
               <li>
                 <a

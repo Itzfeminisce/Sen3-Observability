@@ -10,7 +10,7 @@ tags: [server, sourcemaps, security]
 
 The v11 bundler plugins, `@sentry/nextjs` among them, upload source maps with
 the `sentry` npm package instead of `sentry-cli`. That uploader requires a
-`compression` field in the chunk-upload capability, and Rustrak did not send
+`compression` field in the chunk-upload capability, and Sen3 did not send
 one, so every upload failed before a single chunk went out. The capability now
 answers `"compression": []`, which means chunks arrive uncompressed
 ([@chrisedington](https://github.com/chrisedington)).
@@ -18,7 +18,7 @@ answers `"compression": []`, which means chunks arrive uncompressed
 ## Index source maps resolve
 
 An index map is built from `sections`, each with its own embedded map, and
-Rustrak skipped them, so their frames stayed minified. `sentry-cli
+Sen3 skipped them, so their frames stayed minified. `sentry-cli
 sourcemaps upload` flattens them before sending, but the v11 uploader sends them
 as they are, and Next.js builds with Turbopack write one for nearly every chunk.
 A frame now resolves inside the section that contains its position. A position

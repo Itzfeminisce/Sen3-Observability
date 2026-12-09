@@ -10,7 +10,7 @@ import type {
 /**
  * A row of the permission editor. A plugin's permission is one too, keyed
  * `<plugin>:<resource>` and grouped under its plugin, with its own texts by
- * language where Rustrak's come from the dashboard's messages.
+ * language where Sen3's come from the dashboard's messages.
  */
 export type EditorResource = CatalogResource & {
   label?: Record<string, string>;
@@ -19,7 +19,7 @@ export type EditorResource = CatalogResource & {
   moduleName?: string;
 };
 
-/** Rustrak's resources, then each plugin's, as one list of rows. */
+/** Sen3's resources, then each plugin's, as one list of rows. */
 export function editorCatalog(catalog: Catalog): EditorResource[] {
   return [
     ...catalog.resources,
@@ -38,7 +38,7 @@ export function editorCatalog(catalog: Catalog): EditorResource[] {
 /** A plugin's permission: its key names the plugin. */
 export const isPluginKey = (resource: string) => resource.includes(':');
 
-/** The editor's one list, as the API keeps it: Rustrak's, and plugins'. */
+/** The editor's one list, as the API keeps it: Sen3's, and plugins'. */
 export function splitPermissions(all: Permission[]): {
   permissions: Permission[];
   plugin_permissions: PluginGrant[];
@@ -81,7 +81,7 @@ export function modulesOf(catalog: EditorResource[]): Module[] {
     const i = MODULE_ORDER.indexOf(m);
     return i === -1 ? MODULE_ORDER.length : i;
   };
-  // Plugins after every module of Rustrak's own.
+  // Plugins after every module of Sen3's own.
   const modules = [...new Set(catalog.map((r) => r.module))].sort(
     (a, b) => rank(a) - rank(b),
   );

@@ -1,16 +1,16 @@
 ---
-description: "Rustrak finds N+1 queries in the transactions Sentry SDKs send, the same database query run once per record of a loop, and raises them as performance issues with alerts."
+description: "Sen3 finds N+1 queries in the transactions Sentry SDKs send, the same database query run once per record of a loop, and raises them as performance issues with alerts."
 ---
 
 # N+1 queries
 
-An N+1 is the same database query run once per record of a loop: the page loads twenty posts, then the author of each one, twenty-one queries where two would do. Rustrak looks for them in every transaction your SDK sends with tracing on (see [Performance](/usage/performance)) and raises each one as a **performance issue**, the way Sentry's "N+1 Query" issues work.
+An N+1 is the same database query run once per record of a loop: the page loads twenty posts, then the author of each one, twenty-one queries where two would do. Sen3 looks for them in every transaction your SDK sends with tracing on (see [Performance](/usage/performance)) and raises each one as a **performance issue**, the way Sentry's "N+1 Query" issues work.
 
 An SDK that [streams its spans](/usage/performance#sdks-that-stream-spans) sends a request's spans in several pieces, so no single one holds the loop: the [API](#api) still lists the N+1 queries of such a trace, but no issue is raised for them yet.
 
 ## What counts as an N+1
 
-Rustrak walks a transaction's spans as Sentry does, depth first and siblings by start time, and reports two shapes:
+Sen3 walks a transaction's spans as Sentry does, depth first and siblings by start time, and reports two shapes:
 
 - **A query repeated in a row.** After a query that loaded the records, the same query runs five times or more in a row, under the same parent span.
 - **A loop of queries.** A run of up to eight spans holding at least one query (an attachment, its blob and its variant, say) repeats three times or more, and its queries take at least 5% of the loop's time: a loop of slow cache reads with a short query inside each is not an N+1.
@@ -21,7 +21,7 @@ Cached queries, the ones a span marks `cached`, never reached the database: they
 
 The main differences from Sentry:
 
-- Rustrak compares queries by shape. Sentry also wants a query repeated in a row to have the exact same text, so there a value written inline makes it a different query.
+- Sen3 compares queries by shape. Sentry also wants a query repeated in a row to have the exact same text, so there a value written inline makes it a different query.
 - A loop straight under the transaction is reported: a background job has no other parent to run under.
 - A loop's count is the number of records it ran for.
 - A loop around a query repeated in a row is that same N+1: its spans count once, where Sentry raises an issue for each.
@@ -66,4 +66,4 @@ curl -H "Authorization: Bearer $RUSTRAK_TOKEN" \
   "$RUSTRAK_URL/api/projects/3/issues?category=performance"
 ```
 
-`GET /api/projects/{id}/transactions/{transaction_id}/performance-issues` returns a transaction's N+1 queries, each with the spans it repeats and the issue it belongs to. `issue_id` is `null` when no issue holds that N+1 yet: the trace streamed its spans, a threshold was lowered since, or no occurrence of it was stored. A set `issue_id` says the issue exists, not that this transaction stored an occurrence in it: the hourly cap may have left it out. For a trace that streamed its spans, the endpoint reads the first 1,000 spans by start time, the ones the waterfall shows. Rustrak works them out again from the stored spans with the current settings: after a threshold changes, an older transaction can list an N+1 no issue was raised for, or miss one that was. The Sentry-compatible API reports these issues with `issueCategory: "db_query"` and `issueType: "performance_n_plus_one_db_queries"`, as Sentry does, and its issue search reads `issue.category:db_query`.
+`GET /api/projects/{id}/transactions/{transaction_id}/performance-issues` returns a transaction's N+1 queries, each with the spans it repeats and the issue it belongs to. `issue_id` is `null` when no issue holds that N+1 yet: the trace streamed its spans, a threshold was lowered since, or no occurrence of it was stored. A set `issue_id` says the issue exists, not that this transaction stored an occurrence in it: the hourly cap may have left it out. For a trace that streamed its spans, the endpoint reads the first 1,000 spans by start time, the ones the waterfall shows. Sen3 works them out again from the stored spans with the current settings: after a threshold changes, an older transaction can list an N+1 no issue was raised for, or miss one that was. The Sentry-compatible API reports these issues with `issueCategory: "db_query"` and `issueType: "performance_n_plus_one_db_queries"`, as Sentry does, and its issue search reads `issue.category:db_query`.

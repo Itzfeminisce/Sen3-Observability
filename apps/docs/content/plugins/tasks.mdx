@@ -1,10 +1,10 @@
 ---
-description: "Run a Rustrak plugin's code on a schedule with #[task]: crontabs in UTC, schedules the admin sets, the slot each run is for, time limits, overlaps and failures."
+description: "Run a Sen3 plugin's code on a schedule with #[task]: crontabs in UTC, schedules the admin sets, the slot each run is for, time limits, overlaps and failures."
 ---
 
 # Scheduled tasks
 
-A task is a function Rustrak runs on a crontab, with no request behind it. Roll up yesterday's numbers, poll a status page, delete what a plugin no longer needs. Tasks go in `src/server/tasks/`, one attribute each, like routes:
+A task is a function Sen3 runs on a crontab, with no request behind it. Roll up yesterday's numbers, poll a status page, delete what a plugin no longer needs. Tasks go in `src/server/tasks/`, one attribute each, like routes:
 
 ```rust
 // src/server/tasks/rollup.rs
@@ -38,7 +38,7 @@ Put `#[task]` anywhere else and the build stops with `a task goes in src/server/
 | `0 9 * * 1` | Every Monday at 09:00 UTC |
 | `@hourly` | At the start of every hour |
 
-Rustrak refuses to install a plugin whose crontab does not parse, or never matches a date (`0 0 30 2 *`, February 30th).
+Sen3 refuses to install a plugin whose crontab does not parse, or never matches a date (`0 0 30 2 *`, February 30th).
 
 A task runs as long as the plugin is installed, whether or not it is turned on in any project.
 
@@ -61,7 +61,7 @@ fn rollup(ctx: &Ctx) -> Result<()> {
 }
 ```
 
-The setting must be a `text` setting with `scope: 'instance'`, the default. Rustrak checks its default when the plugin is installed, and each value the admin saves. One that is not a crontab is refused on the field: `rollupSchedule is not a crontab: ...`.
+The setting must be a `text` setting with `scope: 'instance'`, the default. Sen3 checks its default when the plugin is installed, and each value the admin saves. One that is not a crontab is refused on the field: `rollupSchedule is not a crontab: ...`.
 
 A saved value applies from the next minute. An empty value turns the task off, and so does a setting with no value and no default. `#[task]` takes a crontab or a setting, never both.
 
@@ -84,13 +84,13 @@ The rollup above uses the slot to find today's midnight in UTC, and adds up only
 
 ## Missed slots and overlaps
 
-A slot that passes while Rustrak is stopped is not run later. A task that must catch up keeps the last slot it handled in its database and starts from there.
+A slot that passes while Sen3 is stopped is not run later. A task that must catch up keeps the last slot it handled in its database and starts from there.
 
-A task never overlaps itself. If its last run is still going when the next slot comes, Rustrak skips that slot.
+A task never overlaps itself. If its last run is still going when the next slot comes, Sen3 skips that slot.
 
 ## Failures
 
-A task that returns an `Error`, panics or runs out of time is written to Rustrak's log, under the `rustrak::plugin` target, and runs again in its next slot. Nothing retries the slot that failed.
+A task that returns an `Error`, panics or runs out of time is written to Sen3's log, under the `rustrak::plugin` target, and runs again in its next slot. Nothing retries the slot that failed.
 
 ```text
 [my-plugin] task rollup failed: the plugin ran past its time budget
@@ -107,6 +107,6 @@ A task that returns an `Error`, panics or runs out of time is written to Rustrak
 
 Because tasks and jobs take turns, a task that runs for 30 seconds every minute delays every other plugin's tasks and jobs. Keep a run short, or split the work into [jobs](/plugins/jobs).
 
-## Which Rustrak runs them
+## Which Sen3 runs them
 
-Tasks need Rustrak 0.37.0 or later. A plugin built with this version of the SDK declares the plugin world `0.1.1`, which an older Rustrak refuses to install. Plugins built before keep working on 0.37.0 unchanged.
+Tasks need Sen3 0.37.0 or later. A plugin built with this version of the SDK declares the plugin world `0.1.1`, which an older Sen3 refuses to install. Plugins built before keep working on 0.37.0 unchanged.

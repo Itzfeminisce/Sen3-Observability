@@ -9,7 +9,7 @@ use crate::routes::logs;
 #[tool_router(router = log_tools, vis = "pub(super)")]
 impl RustrakMcp {
     #[tool(
-        description = "List standalone logs for a Rustrak project (newest first by log timestamp), with offset pagination and optional filters. Each log includes its level, body (message), trace_id/span_id for correlation, severity number, and arbitrary attributes. Filter by level (trace/debug/info/warn/error/fatal), by trace_id to see all logs for one trace, by text in the message, or by a window like 24h.",
+        description = "List standalone logs for a Sen3 project (newest first by log timestamp), with offset pagination and optional filters. Each log includes its level, body (message), trace_id/span_id for correlation, severity number, and arbitrary attributes. Filter by level (trace/debug/info/warn/error/fatal), by trace_id to see all logs for one trace, by text in the message, or by a window like 24h.",
         annotations(read_only_hint = true)
     )]
     async fn list_logs(

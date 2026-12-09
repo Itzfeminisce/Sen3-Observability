@@ -1,6 +1,6 @@
 //! The N+1 queries of stored transactions, turned into performance issues.
 //!
-//! Rustrak stores a transaction inline, while the SDK waits, and has no
+//! Sen3 stores a transaction inline, while the SDK waits, and has no
 //! digest stage for it; this is that stage. Ingest only hands over the
 //! spans of a transaction it stored ([`Detection`]), on a bounded queue it
 //! never waits on. A background task runs [`n_plus_one::detect`] on them

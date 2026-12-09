@@ -9,7 +9,7 @@ export const getDocs = () => getCollection('docs');
 
 /** The file on GitHub, for "Edit this page". */
 export const editUrl = (page: DocPage) =>
-  `https://github.com/rustrak/rustrak/edit/main/apps/docs/content/${page.filePath?.split('/content/')[1] ?? `${page.id}.mdx`}`;
+  `https://github.com/Itzfeminisce/sen3-observability/edit/main/apps/docs/content/${page.filePath?.split('/content/')[1] ?? `${page.id}.mdx`}`;
 
 /** The page's own `# Title`, which its header sets instead. */
 export const titleOf = (page: DocPage, fallback: string) =>

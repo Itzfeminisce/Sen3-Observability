@@ -1,5 +1,5 @@
 export interface ClientConfig {
-  /** `http://localhost:8080` or `https://rustrak.example.com`. */
+  /** `http://localhost:8080` or `https://sen3.example.com`. */
   baseUrl: string;
 
   /** An API token. Omit it to authenticate with the session cookie. */

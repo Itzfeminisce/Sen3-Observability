@@ -2,8 +2,8 @@
 name = "rustrak-benchmarks"
 version = "0.1.0"
 edition = "2024"
-description = "Benchmark suite for Rustrak server"
-authors = ["Rustrak Team"]
+description = "Benchmark suite for Sen3 server"
+authors = ["Sen3 Team"]
 
 [[bin]]
 name = "rustrak-bench"

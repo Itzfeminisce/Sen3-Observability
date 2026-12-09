@@ -1,5 +1,5 @@
 ---
-title: "Refactoring Rustrak's Event Ingestion into a Processor Pipeline"
+title: "Refactoring Sen3's Event Ingestion into a Processor Pipeline"
 description: "We replaced a single 337-line digest function with a typed, processor-per-type pipeline. This post explains why we changed it and how it makes adding new event types easier."
 date: "2026-06-19"
 author: "Abian Suarez"
@@ -10,7 +10,7 @@ This refactor started with a small bug: transactions were showing up in the dash
 
 ## The one-line fix that wasn't enough
 
-Rustrak ingests data using the Sentry envelope format, a stream of typed items: `event`, `transaction`, `session`, and so on. For a long time only error events mattered, so the ingestion handler took a shortcut:
+Sen3 ingests data using the Sentry envelope format, a stream of typed items: `event`, `transaction`, `session`, and so on. For a long time only error events mattered, so the ingestion handler took a shortcut:
 
 ```rust
 if matches!(t, "event" | "transaction" | "security") && event_item.is_none() {

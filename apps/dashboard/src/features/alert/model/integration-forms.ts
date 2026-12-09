@@ -55,7 +55,7 @@ const isBlankRow = (row: HeaderRow) =>
 /**
  * Header rows as the form edits them. A row left blank is the empty row the
  * dialog offers, not a header. Which names the server reserves for itself
- * (`Content-Type`, `X-Rustrak-*`) is left to the server's answer: one list,
+ * (`Content-Type`, `X-Sen3-*`) is left to the server's answer: one list,
  * in one place.
  */
 function headersSchema(t: Translate) {

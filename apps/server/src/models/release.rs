@@ -101,7 +101,7 @@ pub struct UpdateOrgRelease {
     /// reading git), newest first.
     #[serde(default)]
     pub commits: Option<Vec<CommitInput>>,
-    /// Commits to fetch from a repository integration. Rustrak has none,
+    /// Commits to fetch from a repository integration. Sen3 has none,
     /// so any is refused as Sentry refuses an unknown repository; an empty
     /// list clears the release's commits.
     #[serde(default)]

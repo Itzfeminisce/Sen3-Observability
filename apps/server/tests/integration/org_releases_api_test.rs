@@ -1,7 +1,7 @@
 //! The organization-level releases API sentry-cli drives (`releases new`,
 //! `finalize`, `info`, `list`, `delete`, `deploys`, `set-commits`), shaped
 //! like Sentry's (`organization_releases.py`, `organization_release_details.py`,
-//! `release_deploys.py`). Rustrak has no organization: its slug is accepted
+//! `release_deploys.py`). Sen3 has no organization: its slug is accepted
 //! and ignored, and a release is one row per project.
 
 use crate::common::{TestDb, create_test_project, create_test_token};
@@ -403,7 +403,7 @@ async fn commit_ids(s: &Setup, version: &str) -> Vec<String> {
         .collect()
 }
 
-/// `releases set-commits` with no repository integration (what Rustrak's
+/// `releases set-commits` with no repository integration (what Sen3's
 /// `repos` answers): the commits sentry-cli read from git, newest first,
 /// replace the release's. The first is its `lastCommit`, as in Sentry's
 /// `set_commits`.
@@ -442,7 +442,7 @@ async fn set_commits_replaces_the_release_commits() {
     );
 }
 
-/// Refs need a repository integration Rustrak does not have: Sentry's
+/// Refs need a repository integration Sen3 does not have: Sentry's
 /// `InvalidRepository` answer.
 #[actix_web::test]
 async fn refs_to_an_unknown_repository_are_refused() {

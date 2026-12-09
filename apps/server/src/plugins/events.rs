@@ -1,4 +1,4 @@
-//! Rustrak's events, for the plugins that subscribe to them (`#[on_event]`).
+//! Sen3's events, for the plugins that subscribe to them (`#[on_event]`).
 //!
 //! The change that causes one queues it, in its own transaction or before
 //! the file it came from is deleted, as a row of `plugin_deliveries` per
@@ -28,7 +28,7 @@ pub const ISSUE_UNRESOLVED: &str = "issue.unresolved";
 pub const RELEASE_CREATED: &str = "release.created";
 pub const MONITOR_FAILED: &str = "monitor.failed";
 
-/// Each kind and the version of its data this Rustrak sends.
+/// Each kind and the version of its data this Sen3 sends.
 const KINDS: &[(&str, u32)] = &[
     (ISSUE_CREATED, 1),
     (ISSUE_UNRESOLVED, 1),
@@ -36,13 +36,13 @@ const KINDS: &[(&str, u32)] = &[
     (MONITOR_FAILED, 1),
 ];
 
-/// Whether this Rustrak sends `kind` with data in `version`.
+/// Whether this Sen3 sends `kind` with data in `version`.
 pub fn supports(kind: &str, version: u32) -> bool {
     KINDS.contains(&(kind, version))
 }
 
 /// Events one plugin may have waiting at once. Past it, a new one is
-/// dropped and logged: a plugin that cannot keep up never fills Rustrak's
+/// dropped and logged: a plugin that cannot keep up never fills Sen3's
 /// database.
 const MAX_PENDING: i64 = 10_000;
 

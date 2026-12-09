@@ -7,7 +7,7 @@
 # under the wrong key. So the copy is a separate, explicit step: the dashboard
 # owns `dist/`, the server owns `static/`, and this script is the seam.
 #
-# `./static` is what `RUSTRAK_DASHBOARD_DIR` defaults to, resolved against the
+# `./static` is what `SEN3_DASHBOARD_DIR` defaults to, resolved against the
 # working directory, so `cargo run` from `apps/server` finds it with no
 # configuration at all.
 #

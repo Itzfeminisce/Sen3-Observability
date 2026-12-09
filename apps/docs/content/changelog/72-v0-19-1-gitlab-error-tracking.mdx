@@ -1,33 +1,33 @@
 ---
 version: v0.19.1
 title: GitLab Error Tracking
-description: GitLab's Error Tracking panel can list and triage Rustrak issues, issues get a numeric id, and @rustrak/mcp is no longer published
+description: GitLab's Error Tracking panel can list and triage Sen3 issues, issues get a numeric id, and @rustrak/mcp is no longer published
 date: 2026-10-20
 tags: [server, client, gitlab, mcp]
 ---
 
 ## GitLab Error Tracking
 
-GitLab's **Monitor → Error tracking** panel can now show Rustrak's issues.
-Your apps keep sending errors to Rustrak with any Sentry SDK; GitLab reads
-them from Rustrak's API, and nothing is forwarded to GitLab.
+GitLab's **Monitor → Error tracking** panel can now show Sen3's issues.
+Your apps keep sending errors to Sen3 with any Sentry SDK; GitLab reads
+them from Sen3's API, and nothing is forwarded to GitLab.
 
 - List a project's errors, filter them by status and search them. Search
   understands `is:unresolved`, `is:resolved` and `is:ignored`; anything else
   matches the issue's title, culprit and location
 - Open an error with its stack trace, from its latest event
-- Resolve, ignore or reopen it. The change is made in Rustrak
+- Resolve, ignore or reopen it. The change is made in Sen3
 - **View in Sentry** jumps to the issue in the dashboard. Set `PUBLIC_URL`
   to the address people use, so the redirect lands on the right host
-- GitLab sees one organization called **Rustrak**, standing in for the whole
-  server, and no repositories: Rustrak connects none through Sentry's
+- GitLab sees one organization called **Sen3**, standing in for the whole
+  server, and no repositories: Sen3 connects none through Sentry's
   integrations, so GitLab cannot link an error to a GitLab issue
 
 Connect a project with an API token; resolving needs the **Editor** role.
 GitLab refuses an API URL on `localhost` or a private address. See
 [GitLab](/configuration/gitlab) for the steps.
 
-Under the hood Rustrak answers the part of Sentry's API that GitLab reads:
+Under the hood Sen3 answers the part of Sentry's API that GitLab reads:
 projects, organizations, a project's issues, one issue and its latest event,
 issue updates, and the legacy issue page GitLab opens.
 

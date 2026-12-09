@@ -1,10 +1,10 @@
 ---
-description: "React to what happens in Rustrak with #[on_event]: new issues and user feedback, regressions, new releases and failed cron check-ins, with their data, delivered at least once."
+description: "React to what happens in Sen3 with #[on_event]: new issues and user feedback, regressions, new releases and failed cron check-ins, with their data, delivered at least once."
 ---
 
 # Events
 
-A plugin can act when something happens in Rustrak: an issue is created, a resolved one comes back, a release appears, a cron job fails. Post to a chat, open a ticket, keep a count of regressions per release. Each event reaches the plugin a few seconds after it happens, with the data it needs, so the plugin does not have to fetch anything else.
+A plugin can act when something happens in Sen3: an issue is created, a resolved one comes back, a release appears, a cron job fails. Post to a chat, open a ticket, keep a count of regressions per release. Each event reaches the plugin a few seconds after it happens, with the data it needs, so the plugin does not have to fetch anything else.
 
 This handler posts every new issue to a chat webhook:
 
@@ -47,7 +47,7 @@ fn post_new_issue(ctx: &Ctx, event: Json<IssueEvent>) -> Result<()> {
 }
 ```
 
-Event handlers go in `src/server/events/`, one attribute each. Put `#[on_event]` anywhere else and the build stops with `an event handler goes in src/server/events/`. A plugin has at most one handler per event, and the build refuses an event Rustrak does not send:
+Event handlers go in `src/server/events/`, one attribute each. Put `#[on_event]` anywhere else and the build stops with `an event handler goes in src/server/events/`. A plugin has at most one handler per event, and the build refuses an event Sen3 does not send:
 
 ```text
 no event "issue.deleted": one of issue.created, issue.unresolved, release.created, monitor.failed
@@ -66,7 +66,7 @@ A monitor counts as failing after as many failures in a row as its failure thres
 
 Each of those failures is also an event in the monitor's issue. The first one opens the issue, an `issue.created`. One after the issue was resolved reopens it, an `issue.unresolved`. The rest only add to it, so a plugin that takes `monitor.failed` and `issue.created` gets both only for the failure that opened the issue.
 
-An event reaches a plugin only if the plugin is turned on in the event's project when it happens. Turn a plugin off in a project and it gets no new events from it; the ones already waiting are still delivered. Rustrak does not replay what happened before the plugin was installed.
+An event reaches a plugin only if the plugin is turned on in the event's project when it happens. Turn a plugin off in a project and it gets no new events from it; the ones already waiting are still delivered. Sen3 does not replay what happened before the plugin was installed.
 
 ## Reading the data
 
@@ -97,7 +97,7 @@ This is `issue.created`:
     "last_release": "1.4.0",
     "assigned_to": null,
     "assignee_type": null,
-    "url": "https://rustrak.example.com/projects/1/issues/0f9d7c1e-4b3a-4e2f-9a51-2c8d6e7f1a0b"
+    "url": "https://sen3.example.com/projects/1/issues/0f9d7c1e-4b3a-4e2f-9a51-2c8d6e7f1a0b"
   },
   "event": {
     "id": "9a1b2c3d4e5f60718293a4b5c6d7e8f9",
@@ -112,7 +112,7 @@ This is `issue.created`:
 
 | Field | What it holds |
 |---|---|
-| `issue.url` | The issue in the dashboard. `null` when Rustrak has neither `DASHBOARD_URL` nor `PUBLIC_URL` |
+| `issue.url` | The issue in the dashboard. `null` when Sen3 has neither `DASHBOARD_URL` nor `PUBLIC_URL` |
 | `issue.first_release`, `issue.last_release` | The release versions, an empty string when the events named none |
 | `issue.assigned_to`, `issue.assignee_type` | Who it is assigned to, as the issues API gives it. `null` when nobody |
 | `event.id` | The Sentry event id, 32 hex digits, without dashes |
@@ -152,9 +152,9 @@ A release created by an event has no `ref` and no `url`. In Rust the `ref` field
 
 Dates are RFC 3339 strings, in UTC.
 
-`issue` is the issue as Rustrak knew it when it queued the event, not as that one event left it. Its counts and `last_seen` can include events that arrived at the same moment, and an event queued again after a restart carries the issue's state at that time, so its `status` may have changed since.
+`issue` is the issue as Sen3 knew it when it queued the event, not as that one event left it. Its counts and `last_seen` can include events that arrived at the same moment, and an event queued again after a restart carries the issue's state at that time, so its `status` may have changed since.
 
-The data of each event has a version, 1 for all four today. Within a version Rustrak may add a field, but never removes or changes one. The SDK's types ignore fields they do not know, so a plugin built today keeps reading the data when Rustrak adds to it. Do the same if you read `Body` with your own types: do not use `#[serde(deny_unknown_fields)]`. A value Rustrak adds to a set, a new `reason` for one, arrives as a string your code has not seen, so match the ones you know and let the rest through.
+The data of each event has a version, 1 for all four today. Within a version Sen3 may add a field, but never removes or changes one. The SDK's types ignore fields they do not know, so a plugin built today keeps reading the data when Sen3 adds to it. Do the same if you read `Body` with your own types: do not use `#[serde(deny_unknown_fields)]`. A value Sen3 adds to a set, a new `reason` for one, arrives as a string your code has not seen, so match the ones you know and let the rest through.
 
 ## The context
 
@@ -171,9 +171,9 @@ An event handler takes `&Ctx`, the data, both or nothing, and returns `Result<()
 
 ## Delivery
 
-Rustrak writes each event down in its own database together with the change that caused it: in the same transaction for a release or a check-in, and before it lets go of the incoming event for an issue. Then it delivers it, apart from ingestion. An event written down survives a restart, even if the server stops right after, and a handler that is slow or broken never slows ingestion down. What is written down can still go undelivered: when the plugin already has 10,000 events waiting, when it is uninstalled first, or when every attempt fails. See [Limits](#limits).
+Sen3 writes each event down in its own database together with the change that caused it: in the same transaction for a release or a check-in, and before it lets go of the incoming event for an issue. Then it delivers it, apart from ingestion. An event written down survives a restart, even if the server stops right after, and a handler that is slow or broken never slows ingestion down. What is written down can still go undelivered: when the plugin already has 10,000 events waiting, when it is uninstalled first, or when every attempt fails. See [Limits](#limits).
 
-Every event is delivered at least once. It can arrive twice if Rustrak stops after a handler ran but before it recorded that it ran. Key on `ctx.event_id()` to act once:
+Every event is delivered at least once. It can arrive twice if Sen3 stops after a handler ran but before it recorded that it ran. Key on `ctx.event_id()` to act once:
 
 ```rust
 // src/server/events/regressions.rs
@@ -193,14 +193,14 @@ fn count_regression(ctx: &Ctx, event: Json<IssueEvent>) -> Result<()> {
 
 `regressions` has `event_id` as its primary key, so a second delivery of the same event inserts nothing.
 
-A handler that returns an `Error`, panics or runs out of time gets the event again 1 minute later, then 4 minutes after that. After the third failure Rustrak drops the event. Both go to Rustrak's log under the `rustrak::plugin` target:
+A handler that returns an `Error`, panics or runs out of time gets the event again 1 minute later, then 4 minutes after that. After the third failure Sen3 drops the event. Both go to Sen3's log under the `rustrak::plugin` target:
 
 ```text
 [chat] event issue.created:1:9a1b2c3d4e5f60718293a4b5c6d7e8f9 failed, attempt 1 of 3: the chat answered 503
 [chat] event issue.created:1:9a1b2c3d4e5f60718293a4b5c6d7e8f9 dropped after 3 attempts: the chat answered 503
 ```
 
-A failed event does not hold the others back. The other events of the same call are delivered as usual. A panic ends the whole call, so Rustrak then calls each of its events on its own, and only the one that panicked loses an attempt. Those calls share one call's 30 seconds; the events they do not reach wait for the next round without losing an attempt.
+A failed event does not hold the others back. The other events of the same call are delivered as usual. A panic ends the whole call, so Sen3 then calls each of its events on its own, and only the one that panicked loses an attempt. Those calls share one call's 30 seconds; the events they do not reach wait for the next round without losing an attempt.
 
 Events arrive in no guaranteed order: a retried one comes after newer ones. Do not rely on the order.
 
@@ -208,7 +208,7 @@ Uninstalling a plugin drops the events it has waiting.
 
 ## Slow work
 
-Rustrak delivers up to 50 events in one call to the plugin, and the 30 seconds a call has are for all of them. A handler that calls a slow service for every event can run out of time, and then every event of the call counts a failed attempt. Hand the slow part to a [job](/plugins/jobs): it runs on its own, with its own 30 seconds and its own retries.
+Sen3 delivers up to 50 events in one call to the plugin, and the 30 seconds a call has are for all of them. A handler that calls a slow service for every event can run out of time, and then every event of the call counts a failed attempt. Hand the slow part to a [job](/plugins/jobs): it runs on its own, with its own 30 seconds and its own retries.
 
 ```rust
 // src/server/events/tickets.rs
@@ -233,12 +233,12 @@ fn open_ticket(ctx: &Ctx, event: Json<IssueEvent>) -> Result<()> {
 | Tasks, jobs and event deliveries running at once | One, across every plugin. The others wait their turn |
 | Events waiting, per plugin | 10,000. Past it, new ones are dropped and logged |
 | Attempts | 3 |
-| Delivered events Rustrak remembers, so a replay after a restart queues none twice | 7 days |
+| Delivered events Sen3 remembers, so a replay after a restart queues none twice | 7 days |
 
 ## What the admin sees
 
 A plugin's page in **Settings → Plugins** lists the events it receives under **Receives events**, beside its database, the permissions it adds and the hosts it calls. The admin sees it before turning the plugin on anywhere.
 
-## Which Rustrak runs them
+## Which Sen3 runs them
 
-Events need Rustrak 0.38.2 or later. A plugin built with this version of the SDK declares the plugin world `0.1.2`, which an older Rustrak refuses to install. Plugins built before keep working unchanged.
+Events need Sen3 0.38.2 or later. A plugin built with this version of the SDK declares the plugin world `0.1.2`, which an older Sen3 refuses to install. Plugins built before keep working unchanged.

@@ -1,6 +1,6 @@
 ---
 title: Upgrade to 0.15
-description: Moving a Rustrak 0.14 installation to 0.15. What changes, what to do about it, how to check it worked, and how to go back.
+description: Moving a Sen3 0.14 installation to 0.15. What changes, what to do about it, how to check it worked, and how to go back.
 ---
 
 # Upgrade to 0.15
@@ -132,7 +132,7 @@ only if the dashboard is served from a different host than `PUBLIC_URL`.
 
 ### The update check runs in the browser
 
-**What changed.** The notice about a new Rustrak version is now checked by
+**What changed.** The notice about a new Sen3 version is now checked by
 the dashboard in your browser instead of by the `ui` container, and it always
 runs. `RUSTRAK_VERSION_CHECK_ENABLED` no longer exists.
 
@@ -177,7 +177,7 @@ pinning a version as below makes the upgrade a change you choose.
      ports:
        - "8080:8080"
      environment:
-       - PUBLIC_URL=https://rustrak.example.com
+       - PUBLIC_URL=https://sen3.example.com
 +      # Optional: anonymous telemetry is on unless you say otherwise.
 +      # - RUSTRAK_TELEMETRY=off
 -
@@ -206,7 +206,7 @@ docker run -d \
   -p 8080:8080 \
   -v rustrak_data:/data \
   -e SESSION_SECRET_KEY=<the same key as before> \
-  -e PUBLIC_URL=https://rustrak.example.com \
+  -e PUBLIC_URL=https://sen3.example.com \
   rustrak/rustrak-server:v0.15.0
 ```
 
@@ -220,7 +220,7 @@ Keep the same `SESSION_SECRET_KEY`, or everyone is signed out.
    Serving the dashboard from /app/static
    Anonymous telemetry is on (...)        # or: Telemetry is off: ...
    ```
-2. `https://rustrak.example.com/login` shows the sign-in page, and you can
+2. `https://sen3.example.com/login` shows the sign-in page, and you can
    sign in with your usual account.
 3. Settings, About shows version 0.15.0.
 4. New errors from your applications appear in their projects.

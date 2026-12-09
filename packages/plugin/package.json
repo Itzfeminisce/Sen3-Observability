@@ -1,11 +1,11 @@
 {
   "name": "@rustrak/plugin",
   "version": "0.38.2",
-  "description": "The framework and compiler for Rustrak plugins: configuration, build and packing",
-  "homepage": "https://rustrak.dev",
+  "description": "The framework and compiler for Sen3 plugins: configuration, build and packing",
+  "homepage": "https://github.com/Itzfeminisce/sen3-observability#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/rustrak/rustrak.git",
+    "url": "https://github.com/Itzfeminisce/sen3-observability.git",
     "directory": "packages/plugin"
   },
   "type": "module",

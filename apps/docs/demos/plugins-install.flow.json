@@ -21,7 +21,7 @@
         "name": "Web Traffic",
         "exact": false
       },
-      "tooltip": "The registry lists every plugin this Rustrak can run. Open one to read what it does"
+      "tooltip": "The registry lists every plugin this Sen3 can run. Open one to read what it does"
     },
     {
       "action": "wait",
@@ -38,7 +38,7 @@
         "name": "Install",
         "exact": true
       },
-      "tooltip": "Install it. Rustrak checks the package against the registry's signed index first"
+      "tooltip": "Install it. Sen3 checks the package against the registry's signed index first"
     },
     {
       "action": "wait",

@@ -478,7 +478,7 @@ async fn handle_sso_callback(
     security(()),
 ))]
 /// Validate the provider response, resolve or provision the local account, and
-/// establish the normal Rustrak session.
+/// establish the normal Sen3 session.
 pub async fn sso_callback(
     req: HttpRequest,
     pool: web::Data<DbPool>,
@@ -729,7 +729,7 @@ where
 /// Whether `value` is shaped like a BCP-47 language tag.
 ///
 /// Shape, not membership: `pt-BR` passes even though this server has no idea
-/// whether any dashboard renders Portuguese. Rustrak's API is usable without
+/// whether any dashboard renders Portuguese. Sen3's API is usable without
 /// the dashboard, so hard-coding that dashboard's locale list here would mean
 /// redeploying the server to add a language to a frontend.
 fn is_language_tag(value: &str) -> bool {

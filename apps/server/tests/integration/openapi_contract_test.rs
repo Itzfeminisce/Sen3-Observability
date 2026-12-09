@@ -85,7 +85,7 @@ struct Seed {
 
 fn test_config() -> Config {
     Config {
-        public_url: Some("https://rustrak.example.com".to_string()),
+        public_url: Some("https://sen3.example.com".to_string()),
         ..crate::common::config()
     }
 }

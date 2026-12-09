@@ -1,4 +1,4 @@
-// A plugin's settings: declared once in rustrak.config.ts, drawn by Rustrak
+// A plugin's settings: declared once in rustrak.config.ts, drawn by Sen3
 // as one form for every plugin, and read typed on both sides. What the
 // browser gets leaves secrets out; what the server gets has them.
 

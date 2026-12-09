@@ -99,7 +99,7 @@ export const Confirm: Story = {
           variant="danger"
           onClick={async () => {
             const confirmed = await confirm({
-              title: 'Delete the RUSTRAK-1042 issue',
+              title: 'Delete the SEN3-1042 issue',
               description:
                 'Its 4,086 events go with it. Deleting cannot be undone.',
               confirmLabel: 'Delete',

@@ -56,7 +56,7 @@ function precompress(): Plugin {
  */
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const server = env.RUSTRAK_SERVER_URL || 'http://127.0.0.1:8080';
+  const server = env.SEN3_SERVER_URL || 'http://127.0.0.1:8080';
 
   /**
    * Everything the Rust server owns. Every other path belongs to the router,

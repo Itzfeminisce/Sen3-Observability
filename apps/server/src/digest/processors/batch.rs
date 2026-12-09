@@ -1074,7 +1074,7 @@ async fn link_feedback(conn: &mut DbConn, e: &PreparedEvent, issue_id: Uuid) -> 
 }
 
 /// A title that says nothing about the event. Mirrors Sentry's
-/// `PLACEHOLDER_EVENT_TITLES` in Rustrak's vocabulary: "Unknown" is what an
+/// `PLACEHOLDER_EVENT_TITLES` in Sen3's vocabulary: "Unknown" is what an
 /// event with neither exception nor message produces, "Error" an exception
 /// carrying neither type nor value.
 fn is_placeholder_title(calculated_type: &str, calculated_value: &str) -> bool {

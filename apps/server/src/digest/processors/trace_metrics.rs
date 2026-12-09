@@ -11,7 +11,7 @@ use uuid::Uuid;
 /// Expands the item container into one `trace_metrics` row per sample, the
 /// way [`super::LogsProcessor`] stores logs: Relay's `TraceMetricsProcessor`
 /// without PII scrubbing, user agent inference and attribute renames, which
-/// Rustrak does for no item type yet.
+/// Sen3 does for no item type yet.
 pub struct TraceMetricsProcessor;
 
 /// Rows per INSERT: 14 binds each, far under SQLite's and Postgres's limits.

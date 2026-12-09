@@ -253,7 +253,7 @@ impl Default for DrainConfig {
 
 /// Read-path configuration.
 ///
-/// The dashboard queries are the most database-bound thing Rustrak does:
+/// The dashboard queries are the most database-bound thing Sen3 does:
 /// sorting and paginating issues, aggregating event counts, fetching an issue's
 /// latest event. This scenario seeds the database, then measures those queries.
 #[derive(Debug, Clone, Serialize, Deserialize)]

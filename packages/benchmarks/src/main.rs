@@ -1,6 +1,6 @@
-//! Rustrak Benchmark Tool
+//! Sen3 Benchmark Tool
 //!
-//! A comprehensive benchmarking suite for the Rustrak error tracking server.
+//! A comprehensive benchmarking suite for the Sen3 error tracking server.
 
 mod aggregate;
 mod config;
@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 
 #[derive(Parser)]
 #[command(name = "rustrak-bench", version)]
-#[command(about = "Benchmark suite for Rustrak server performance testing")]
+#[command(about = "Benchmark suite for Sen3 server performance testing")]
 struct Cli {
     #[command(subcommand)]
     command: Option<Commands>,
@@ -133,7 +133,7 @@ fn print_banner() {
         "{}",
         r#"
 ╔══════════════════════════════════════════════════════════════╗
-║           🔬 Rustrak Server Benchmark Tool                    ║
+║           🔬 Sen3 Server Benchmark Tool                    ║
 ╚══════════════════════════════════════════════════════════════╝
 "#
         .cyan()

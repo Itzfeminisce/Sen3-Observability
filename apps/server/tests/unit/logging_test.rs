@@ -1,4 +1,4 @@
-//! Unit tests for `RUSTRAK_LOG_TIMEZONE` log-timestamp handling.
+//! Unit tests for `SEN3_LOG_TIMEZONE` log-timestamp handling.
 //!
 //! Scope: log formatting only. Does not touch event/issue timestamps (those stay
 //! UTC in storage and the API regardless of this setting).
@@ -12,7 +12,7 @@ use rustrak::logging::format_log_timestamp;
 #[test]
 fn test_resolve_log_timezone_unset_returns_none() {
     let mut env = EnvGuard::new();
-    env.remove("RUSTRAK_LOG_TIMEZONE");
+    env.remove("SEN3_LOG_TIMEZONE");
 
     assert_eq!(log_timezone(), Ok(None));
 }
@@ -20,7 +20,7 @@ fn test_resolve_log_timezone_unset_returns_none() {
 #[test]
 fn test_resolve_log_timezone_valid_iana_name_returns_tz() {
     let mut env = EnvGuard::new();
-    env.set("RUSTRAK_LOG_TIMEZONE", "Asia/Shanghai");
+    env.set("SEN3_LOG_TIMEZONE", "Asia/Shanghai");
 
     assert_eq!(log_timezone(), Ok(Some(Tz::Asia__Shanghai)));
 }
@@ -62,7 +62,7 @@ fn test_format_log_timestamp_applies_dst_zone_offset() {
 #[test]
 fn test_resolve_log_timezone_invalid_name_is_reported_for_the_utc_fallback() {
     let mut env = EnvGuard::new();
-    env.set("RUSTRAK_LOG_TIMEZONE", "Not/AZone");
+    env.set("SEN3_LOG_TIMEZONE", "Not/AZone");
 
     assert_eq!(log_timezone(), Err("Not/AZone".to_string()));
 }

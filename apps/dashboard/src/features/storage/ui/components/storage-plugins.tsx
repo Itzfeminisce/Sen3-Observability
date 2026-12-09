@@ -15,7 +15,7 @@ import { QueryState } from '@/shared/ui/components/query-state';
 /**
  * Each plugin's data: its file against its quota, and its history (its
  * tables with `created_at`). How long that is kept is set in the retention
- * dialog, and deleting it now in the delete dialog, with Rustrak's own.
+ * dialog, and deleting it now in the delete dialog, with Sen3's own.
  */
 export function StoragePlugins() {
   const t = useTranslations('storage');

@@ -1,12 +1,12 @@
 # PostgreSQL 16 vs 18 — findings
 
-Context: issue #202 (rustrak/rustrak) asks whether Rustrak should move to
+Context: issue #202 (rustrak/rustrak) asks whether Sen3 should move to
 PostgreSQL 18 for its performance improvements. This documents what the
 benchmark work turned up. All benchmark harness changes are uncommitted.
 
 ## Findings that do not depend on the numbers
 
-### 1. Rustrak runs on PostgreSQL 18 with no code changes
+### 1. Sen3 runs on PostgreSQL 18 with no code changes
 
 The full migration set applies cleanly on 18.4, `sqlx` 0.9 speaks the protocol,
 and the server boots and ingests normally. There is no compatibility work in the

@@ -112,7 +112,7 @@ describe("plugins' permissions in the editor", () => {
     ],
   } as const satisfies Catalog;
 
-  it('lists them beside Rustrak’s own, one module per plugin', () => {
+  it('lists them beside Sen3’s own, one module per plugin', () => {
     const resources = editorCatalog(catalog);
     expect(resources.map((r) => [r.key, r.module])).toEqual([
       ['issues', 'issues'],

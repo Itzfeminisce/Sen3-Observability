@@ -74,7 +74,7 @@ pub(crate) fn validate_headers(headers: Option<&HashMap<String, String>>) -> App
 }
 
 /// Builds the request headers: each user layer replaces the one before it
-/// (credentials, then routing extras), and Rustrak's own headers go last so
+/// (credentials, then routing extras), and Sen3's own headers go last so
 /// no custom header can override the signature.
 pub(crate) fn request_headers<'a>(
     user_layers: impl IntoIterator<Item = Option<&'a HashMap<String, String>>>,
@@ -93,7 +93,7 @@ pub(crate) fn request_headers<'a>(
     Ok(map)
 }
 
-/// The headers every Rustrak webhook request carries, signature included
+/// The headers every Sen3 webhook request carries, signature included
 /// when a secret is configured.
 pub(crate) fn own_headers(
     timestamp: &str,
@@ -384,7 +384,7 @@ mod tests {
             "content-length",
             "Host",
             "Transfer-Encoding",
-            "X-Rustrak-Signature",
+            "X-Sen3-Signature",
             "x-rustrak-anything",
         ] {
             let h = headers(&[(name, "x")]);
@@ -437,7 +437,7 @@ mod tests {
     fn test_request_headers_rustrak_headers_win() {
         // Stored before validation existed, or sneaked in: still cannot
         // override the signature.
-        let creds = headers(&[("X-Rustrak-Signature", "forged"), ("X-Custom", "kept")]);
+        let creds = headers(&[("X-Sen3-Signature", "forged"), ("X-Custom", "kept")]);
         let mut own = HeaderMap::new();
         own.insert(
             "x-rustrak-signature",

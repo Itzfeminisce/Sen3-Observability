@@ -204,7 +204,7 @@ pub async fn new_issues_for_release(
 // ---------------------------------------------------------------------------
 //
 // Mounted under `/api/0/projects/{org_slug}/{project_slug}/releases/...`.
-// `org_slug` is synthetic — Rustrak has no org concept — and is accepted and
+// `org_slug` is synthetic — Sen3 has no org concept — and is accepted and
 // echoed/ignored exactly like `sourcemaps::org_details`. Auth is Bearer via
 // `ApiActor` (not `SentryAuth`), matching the other CI-facing endpoints in
 // `sourcemaps.rs`.
@@ -439,7 +439,7 @@ fn release_not_found(version: &str) -> AppError {
     request_body = UpdateOrgRelease,
     responses(
         (status = 200, description = "Release updated", body = crate::models::OrgReleaseResponse),
-        (status = 400, description = "Invalid commits, or refs to a repository Rustrak does not have", body = crate::models::FieldErrors),
+        (status = 400, description = "Invalid commits, or refs to a repository Sen3 does not have", body = crate::models::FieldErrors),
         (status = 401, description = "Unauthorized", body = crate::error::ErrorResponse),
         (status = 403, description = "Can see the project but lacks the releases permission", body = crate::error::ErrorResponse),
         (status = 404, description = "Release not found", body = crate::error::ErrorResponse),
@@ -484,7 +484,7 @@ pub async fn update_org_release(
         Some([]) => {
             ReleaseService::set_commits(pool.get_ref(), &version, &project_ids, &[]).await?
         }
-        // Refs need a repository integration, and Rustrak lists none.
+        // Refs need a repository integration, and Sen3 lists none.
         Some(refs) => {
             let names: Vec<&str> = refs.iter().map(|r| r.repository.as_str()).collect();
             return Ok(field_error(

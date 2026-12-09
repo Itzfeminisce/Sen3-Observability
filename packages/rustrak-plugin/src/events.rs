@@ -1,6 +1,6 @@
-//! The data of Rustrak's events, version 1, as `#[on_event]` handlers read
+//! The data of Sen3's events, version 1, as `#[on_event]` handlers read
 //! it with `Json<T>`. Fields are added in the same version, never removed or
-//! changed; a value Rustrak adds to a set (a `level`, a `reason`) arrives as
+//! changed; a value Sen3 adds to a set (a `level`, a `reason`) arrives as
 //! a string this SDK does not know, so handle the ones you know and let the
 //! rest through.
 //!
@@ -62,7 +62,7 @@ pub struct Issue {
     pub last_release: String,
     pub assigned_to: Option<i64>,
     pub assignee_type: Option<String>,
-    /// The issue in the dashboard; `None` when Rustrak has no public address.
+    /// The issue in the dashboard; `None` when Sen3 has no public address.
     pub url: Option<String>,
 }
 
@@ -75,7 +75,7 @@ pub struct IssueEventSource {
     pub release: Option<String>,
 }
 
-/// `release.created`: a release Rustrak did not have.
+/// `release.created`: a release Sen3 did not have.
 #[derive(Debug, Clone, Deserialize)]
 pub struct ReleaseEvent {
     pub project: Project,

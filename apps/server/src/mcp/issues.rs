@@ -105,7 +105,7 @@ impl RustrakMcp {
     }
 
     #[tool(
-        description = "List issues for a Rustrak project. Returns paginated grouped error occurrences.",
+        description = "List issues for a Sen3 project. Returns paginated grouped error occurrences.",
         annotations(read_only_hint = true)
     )]
     async fn list_issues(
@@ -125,7 +125,7 @@ impl RustrakMcp {
     }
 
     #[tool(
-        description = "List user feedback for a Rustrak project: each message with the sender's name, email, page, the error event it is about and its attachments (such as a screenshot). Resolve or mute (spam) one with the issue tools, using its id.",
+        description = "List user feedback for a Sen3 project: each message with the sender's name, email, page, the error event it is about and its attachments (such as a screenshot). Resolve or mute (spam) one with the issue tools, using its id.",
         annotations(read_only_hint = true)
     )]
     async fn list_feedback(

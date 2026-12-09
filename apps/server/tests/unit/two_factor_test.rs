@@ -92,9 +92,9 @@ fn recovery_codes_are_told_apart_from_totp_codes() {
 
 #[test]
 fn otpauth_uri_names_the_issuer_and_escapes_the_account() {
-    let uri = otpauth_uri("Rustrak", "a b+c@example.com", "MZXW6YTBOI");
+    let uri = otpauth_uri("Sen3", "a b+c@example.com", "MZXW6YTBOI");
     assert_eq!(
         uri,
-        "otpauth://totp/Rustrak:a%20b%2Bc%40example.com?secret=MZXW6YTBOI&issuer=Rustrak&algorithm=SHA1&digits=6&period=30"
+        "otpauth://totp/Sen3:a%20b%2Bc%40example.com?secret=MZXW6YTBOI&issuer=Sen3&algorithm=SHA1&digits=6&period=30"
     );
 }

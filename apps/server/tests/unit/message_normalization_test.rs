@@ -1,7 +1,7 @@
 //! Message normalization for grouping.
 //!
 //! Cases are taken verbatim from Sentry's `standard_cases`
-//! (tests/sentry/grouping/test_parameterization.py). Patterns Rustrak does not
+//! (tests/sentry/grouping/test_parameterization.py). Patterns Sen3 does not
 //! port — hostname, ip, random_id, multi_part_random_id, traceparent, all of
 //! which need a validation callback — are excluded.
 
