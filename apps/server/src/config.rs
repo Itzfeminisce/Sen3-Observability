@@ -79,6 +79,11 @@ pub struct Config {
     pub self_environment: Option<String>,
     /// GitHub's REST API, or a GitHub Enterprise Server's.
     pub github_api_url: String,
+    /// `SEN3_LICENSE_KEY`: a Sen3 Plus key set by the operator. It wins over
+    /// one entered in Settings.
+    pub license_key: Option<Secret>,
+    /// `SEN3_LICENSE_URL`: the license proxy the server validates keys with.
+    pub license_url: String,
 }
 
 #[derive(Debug, Clone)]
@@ -377,6 +382,8 @@ impl Default for Config {
             self_dsn: None,
             self_environment: None,
             github_api_url: "https://api.github.com".to_string(),
+            license_key: None,
+            license_url: "https://sen3.pages.dev/api/license".to_string(),
         }
     }
 }
@@ -462,6 +469,8 @@ impl Config {
             self_dsn: non_empty("SEN3_SELF_DSN").map(Secret),
             self_environment: non_empty("SEN3_SELF_ENVIRONMENT"),
             github_api_url: non_empty("GITHUB_API_URL").unwrap_or(defaults.github_api_url),
+            license_key: non_empty("SEN3_LICENSE_KEY").map(|k| Secret(k.trim().to_string())),
+            license_url: url_from_env("SEN3_LICENSE_URL").unwrap_or(defaults.license_url),
         })
     }
 

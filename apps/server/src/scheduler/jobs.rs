@@ -358,3 +358,46 @@ impl ScheduledJob for AutoResolveJob {
         Ok(json!({ "resolved": resolved }))
     }
 }
+
+/// Re-checks the Sen3 Plus key with the license service, daily. Without a
+/// key it does nothing.
+pub struct LicenseCheckJob {
+    license: Arc<crate::services::license::License>,
+}
+
+impl LicenseCheckJob {
+    pub const KEY: &'static str = "license_check";
+
+    pub fn new(license: Arc<crate::services::license::License>) -> Self {
+        Self { license }
+    }
+}
+
+#[async_trait]
+impl ScheduledJob for LicenseCheckJob {
+    fn key(&self) -> &'static str {
+        Self::KEY
+    }
+
+    fn schedule(&self, _settings: &Value) -> Option<(Schedule, Tz)> {
+        Some((
+            Schedule::Interval {
+                value: 1,
+                unit: IntervalUnit::Day,
+            },
+            Tz::UTC,
+        ))
+    }
+
+    fn misfire(&self) -> Misfire {
+        Misfire::RunOnce
+    }
+
+    async fn run(&self, _ctx: JobContext<'_>) -> AppResult<Value> {
+        if !self.license.has_key() {
+            return Ok(json!({ "checked": false }));
+        }
+        let view = self.license.check().await?;
+        Ok(json!({ "checked": true, "offline": view.offline }))
+    }
+}

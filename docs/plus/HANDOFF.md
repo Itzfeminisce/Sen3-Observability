@@ -13,9 +13,14 @@
 - Report in 2-4 lines.
 
 ## Conventions (T1 fills, 6 lines max)
+- Server gate: `.wrap(crate::services::license::gate(Feature::X))` on a scope/resource answers 402 `{error:"plus_required",feature}`; in a handler use `web::Data<License>` and `license.require(Feature::X)` (Err is a `ResponseError`).
+- Feature codes: `services::license::Feature::{Team,Roles,Sso,Alerts,MetricMonitors,Github,Retention,Quotas,Monitors}`; `.code()` is the wire string.
+- Pure rules in `services/license/state.rs` (`evaluate`, `apply`, `plus_enabled`); the in-memory row is the source for gates, no DB read per request.
+- API: `routes/license.rs`, schemas `LicenseView`, `LicenseKeyRefused`, `LicensePortal`, `PlusRequired` in openapi.json (`license.get/startTrial/setKey/removeKey/portal`).
+- Tests: `tests/integration/license_test.rs` has a fake proxy and a gate test to copy; fake keys `S3P-TEST-0000` (active), `S3P-TEST-1111` (in use).
 
 ## Tasks
-- [ ] T1 opus: server license core (specs/T1-license-core.md)
+- [x] T1 opus: server license core (specs/T1-license-core.md)
 - [ ] T2 sonnet: server gates for the 9 features (specs/T2-gates.md)
 - [ ] T3 sonnet: client + Settings > License page, 15 License* frames (specs/T3-license-page.md)
 - [ ] T4 sonnet: Plus chip, popover, trial bar, sidebar chip, Locked* frames (specs/T4-locked-ui.md)
@@ -24,3 +29,4 @@
 - [ ] T7 sonnet: public ghcr image workflow + Pages deploy (specs/T7-ship.md)
 
 ## Log
+- T1: license table (20261219000000), services/license (state, proxy, gate), /api/license routes, daily license_check job, openapi regenerated.

@@ -19,9 +19,10 @@ use crate::routes::dashboard::Dashboard;
 use crate::routes::metrics::MetricsEndpoint;
 use crate::scheduler::engine::Scheduler;
 use crate::scheduler::jobs::{
-    AutoResolveJob, MetricMonitorJob, MonitorSweepJob, PayloadDictionaryJob, PluginTasksJob,
-    SessionPurgeJob, StorageCleanupJob, UptimeCheckJob,
+    AutoResolveJob, LicenseCheckJob, MetricMonitorJob, MonitorSweepJob, PayloadDictionaryJob,
+    PluginTasksJob, SessionPurgeJob, StorageCleanupJob, UptimeCheckJob,
 };
+use crate::services::license::License;
 use crate::services::oauth::{ClientMetadataSource, HttpClientMetadata};
 use crate::services::sourcemap::{DbSourceMapProvider, SourceMapProvider};
 use crate::services::sourcemap_store::{LocalSourceMapStore, SourceMapStore};
@@ -59,6 +60,8 @@ pub struct AppState {
     pub registry: web::Data<crate::plugins::registry::Registry>,
     /// Sends envelopes on to the Sentry a project names (#714).
     pub forwarder: web::Data<crate::ingest::forward::Forwarder>,
+    /// The Sen3 Plus license; gates read it without the database.
+    pub license: web::Data<License>,
     /// The compiled dashboard, if one was shipped alongside the binary.
     /// Detected once: `HttpServer::new` builds the app once per worker, and a
     /// directory appearing halfway through would split the server.
@@ -151,6 +154,10 @@ impl AppState {
             config.plugin_registry_keys.clone(),
         );
 
+        let license = License::load(pool.clone(), &config)
+            .await
+            .map_err(|e| std::io::Error::other(format!("License error: {e}")))?;
+
         #[cfg(feature = "openapi")]
         let openapi = <crate::openapi::ApiDoc as utoipa::OpenApi>::openapi();
 
@@ -176,6 +183,7 @@ impl AppState {
             plugins,
             registry: web::Data::new(registry),
             forwarder: web::Data::new(Default::default()),
+            license: web::Data::new(license),
             dashboard,
         })
     }
@@ -226,6 +234,15 @@ impl AppState {
             async move { job.warm_snapshot(&pool).await }
         });
 
+        if self.license.has_key() {
+            let license = self.license.clone();
+            tokio::spawn(async move {
+                if let Err(e) = license.check().await {
+                    log::warn!("License check at startup failed: {e}");
+                }
+            });
+        }
+
         // What a restart interrupted: projects deleted, their rows not yet.
         self.project_deletions.start(pool.clone());
 
@@ -253,6 +270,7 @@ impl AppState {
             Arc::new(SessionPurgeJob),
             Arc::new(PayloadDictionaryJob),
             Arc::new(AutoResolveJob),
+            Arc::new(LicenseCheckJob::new(self.license.clone().into_inner())),
             Arc::new(StorageCleanupJob::new(
                 self.cleanup_job.clone().into_inner(),
                 Arc::clone(&self.sourcemap_store),
@@ -490,6 +508,7 @@ pub fn app(
         .app_data(state.plugins.clone())
         .app_data(state.registry.clone())
         .app_data(state.forwarder.clone())
+        .app_data(state.license.clone())
         // `Logger::default()`'s format, plus the incident id a 5xx echoes
         // in `INCIDENT_ID_HEADER`. `error_response` never sees the request
         // and so cannot name the route in its own log line; this is the

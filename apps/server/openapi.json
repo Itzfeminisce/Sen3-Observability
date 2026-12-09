@@ -4145,6 +4145,304 @@
         ]
       }
     },
+    "/api/license": {
+      "get": {
+        "tags": [
+          "License"
+        ],
+        "summary": "The install's Sen3 Plus license and which features it turns on.",
+        "operationId": "license.get",
+        "responses": {
+          "200": {
+            "description": "The install's license",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/license/key": {
+      "post": {
+        "tags": [
+          "License"
+        ],
+        "summary": "Activates a license key on this install.",
+        "operationId": "license.setKey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LicenseKeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The license with the key activated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The key is set on the server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The key was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseKeyRefused"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The license service could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "License"
+        ],
+        "summary": "Removes the license key and releases this install's seat.",
+        "operationId": "license.removeKey",
+        "responses": {
+          "200": {
+            "description": "The license without a key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The key is set on the server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/license/portal": {
+      "post": {
+        "tags": [
+          "License"
+        ],
+        "summary": "A link to the billing portal for the install's key.",
+        "operationId": "license.portal",
+        "responses": {
+          "200": {
+            "description": "Where to manage the subscription",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensePortal"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No license key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The license service could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/license/trial": {
+      "post": {
+        "tags": [
+          "License"
+        ],
+        "summary": "Starts the 30-day trial, once per install.",
+        "operationId": "license.startTrial",
+        "responses": {
+          "200": {
+            "description": "The license, in trial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The trial was already used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
     "/api/oauth/authorize": {
       "get": {
         "tags": [
@@ -26019,6 +26317,156 @@
           }
         }
       },
+      "LicenseKeyError": {
+        "type": "string",
+        "enum": [
+          "invalid_key",
+          "key_in_use"
+        ]
+      },
+      "LicenseKeyRefused": {
+        "type": "object",
+        "description": "`422`: why the license service refused the key.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/LicenseKeyError"
+          }
+        }
+      },
+      "LicenseKeyRequest": {
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          }
+        }
+      },
+      "LicensePlan": {
+        "type": "string",
+        "enum": [
+          "monthly",
+          "six_monthly",
+          "yearly"
+        ]
+      },
+      "LicensePortal": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "LicenseSource": {
+        "type": "string",
+        "enum": [
+          "none",
+          "server",
+          "app"
+        ]
+      },
+      "LicenseState": {
+        "type": "string",
+        "enum": [
+          "free",
+          "trial",
+          "trial_ended",
+          "active",
+          "grace",
+          "expired"
+        ]
+      },
+      "LicenseView": {
+        "type": "object",
+        "description": "`GET /api/license`.",
+        "required": [
+          "state",
+          "source",
+          "plan",
+          "key_hint",
+          "trial_ends_at",
+          "renews_at",
+          "grace_ends_at",
+          "last_checked_at",
+          "offline",
+          "features"
+        ],
+        "properties": {
+          "features": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "grace_ends_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "key_hint": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The key's first 3 and last 4 characters, never the key."
+          },
+          "last_checked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "offline": {
+            "type": "boolean",
+            "description": "The last check could not reach the license service."
+          },
+          "plan": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LicensePlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "renews_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "source": {
+            "$ref": "#/components/schemas/LicenseSource"
+          },
+          "state": {
+            "$ref": "#/components/schemas/LicenseState"
+          },
+          "trial_ends_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "LinkGitHubIssue": {
         "type": "object",
         "required": [
@@ -27826,6 +28274,23 @@
             "items": {
               "$ref": "#/components/schemas/UiWidget"
             }
+          }
+        }
+      },
+      "PlusRequired": {
+        "type": "object",
+        "description": "`402 { error: \"plus_required\", feature }`: the feature needs Sen3 Plus.",
+        "required": [
+          "error",
+          "feature"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Always `plus_required`."
+          },
+          "feature": {
+            "type": "string"
           }
         }
       },
