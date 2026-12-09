@@ -3,7 +3,7 @@
 //! endpoint; spans go through the same pipeline as Spans Protocol v2 and logs
 //! as Sentry log items (`ingest::otlp`).
 
-use actix_web::{http::header, web, HttpRequest, HttpResponse};
+use actix_web::{HttpRequest, HttpResponse, http::header, web};
 use chrono::Utc;
 use std::collections::HashMap;
 

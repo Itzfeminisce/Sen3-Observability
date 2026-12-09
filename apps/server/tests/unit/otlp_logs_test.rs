@@ -1,7 +1,7 @@
 //! OTLP/HTTP JSON logs as the Sentry log entries they are stored as.
 
 use rustrak::ingest::otlp::{self, logs};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 const TRACE: &str = "0af7651916cd43dd8448eb211c80319c";
 const SPAN: &str = "b7ad6b7169203331";

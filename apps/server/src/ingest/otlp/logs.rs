@@ -3,13 +3,13 @@
 //! and scope are read as for traces, so a log and its span agree on release,
 //! environment and service.
 
-use super::{attributes, containers, is_hex_id, nanos, plain, resource_derived, typed_str};
 use super::{KeyValue, Resource, Scope};
+use super::{attributes, containers, is_hex_id, nanos, plain, resource_derived, typed_str};
 use crate::error::{AppError, AppResult};
 use bytes::Bytes;
 use chrono::SecondsFormat;
 use serde::Deserialize;
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 
 /// `content_type` of a Sentry log item container.
 pub const LOG_CONTENT_TYPE: &str = "application/vnd.sentry.items.log+json";

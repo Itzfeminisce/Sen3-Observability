@@ -1,10 +1,10 @@
 //! OTLP/HTTP JSON logs through `POST /api/{project_id}/otlp/v1/logs` to the
 //! Logs page, found again by their trace.
 
-use crate::common::{create_ingest_project, create_test_token, TestDb};
+use crate::common::{TestDb, create_ingest_project, create_test_token};
 use actix_web::test;
 use rustrak::db::DbPool;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 const TRACE: &str = "4bf92f3577b34da6a3ce929d0e0e4736";
 const OTHER_TRACE: &str = "5cf92f3577b34da6a3ce929d0e0e4737";
