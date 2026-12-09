@@ -104,7 +104,10 @@ function LoginPage() {
         </div>
 
         <nav className="mx-auto flex items-center gap-3 motion-safe:animate-login-rise motion-safe:[animation-delay:650ms] text-meta text-fg-subtle">
-          <a href="https://github.com/Itzfeminisce/sen3-observability" className="hover:text-fg">
+          <a
+            href="https://github.com/Itzfeminisce/sen3-observability"
+            className="hover:text-fg"
+          >
             {t('footer.docs')}
           </a>
           <span aria-hidden="true">·</span>

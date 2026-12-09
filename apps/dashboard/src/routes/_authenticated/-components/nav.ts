@@ -504,7 +504,8 @@ export function isSettingsPath(pathname: string): boolean {
 }
 
 /** Where the docs live, linked from the sidebar's foot and from More. */
-export const DOCS_URL = 'https://github.com/Itzfeminisce/sen3-observability#readme';
+export const DOCS_URL =
+  'https://github.com/Itzfeminisce/sen3-observability#readme';
 
 /** The page the URL is in. Overview only on its exact path. */
 export function activePage(

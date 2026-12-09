@@ -18,8 +18,14 @@ export const Route = createFileRoute('/_authenticated/settings/instance')({
 });
 
 const LINKS = [
-  { key: 'githubRepository', href: 'https://github.com/Itzfeminisce/sen3-observability' },
-  { key: 'reportAnIssue', href: 'https://github.com/Itzfeminisce/sen3-observability/issues' },
+  {
+    key: 'githubRepository',
+    href: 'https://github.com/Itzfeminisce/sen3-observability',
+  },
+  {
+    key: 'reportAnIssue',
+    href: 'https://github.com/Itzfeminisce/sen3-observability/issues',
+  },
   { key: 'sentryDocs', href: 'https://docs.sentry.io/platforms/' },
 ] as const;
 
