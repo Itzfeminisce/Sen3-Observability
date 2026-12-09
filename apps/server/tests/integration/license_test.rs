@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex};
 
 const GOOD: &str = "S3P-TEST-0000";
 const USED: &str = "S3P-TEST-1111";
+const BUSY: &str = "S3P-TEST-2222";
 
 type Calls = Arc<Mutex<Vec<(String, Value)>>>;
 
@@ -51,6 +52,7 @@ async fn answer(
             "expires_at": "2099-01-01T00:00:00Z", "plan": "yearly",
         })),
         (_, Some(USED)) => HttpResponse::BadRequest().json(json!({ "error": "limit" })),
+        (_, Some(BUSY)) => HttpResponse::TooManyRequests().finish(),
         _ => HttpResponse::NotFound().json(json!({ "error": "invalid_key" })),
     }
 }
@@ -131,6 +133,8 @@ async fn a_key_is_activated_shown_as_a_hint_and_released() {
     assert_eq!((status, body), (422, json!({ "error": "invalid_key" })));
     let (status, body) = send(&app, post_key(USED), &token).await;
     assert_eq!((status, body), (422, json!({ "error": "key_in_use" })));
+    let (status, _) = send(&app, post_key(BUSY), &token).await;
+    assert_eq!(status, 503);
 
     let (status, body) = send(&app, post_key(GOOD), &token).await;
     assert_eq!(status, 200);
@@ -140,6 +144,18 @@ async fn a_key_is_activated_shown_as_a_hint_and_released() {
     assert_eq!(body["key_hint"], "S3P-••••-0000");
     assert_eq!(body["renews_at"], "2099-01-01T00:00:00Z");
     assert!(!body.to_string().contains(GOOD));
+
+    // The key this install holds keeps its seat.
+    let (status, body) = send(&app, post_key(GOOD), &token).await;
+    assert_eq!(status, 200);
+    assert_eq!(body["state"], "active");
+    assert_eq!(
+        calls.lock().unwrap().last().unwrap(),
+        &(
+            "validate".to_string(),
+            json!({ "key": GOOD, "instance_id": "inst-1" })
+        )
+    );
 
     let (status, body) = send(
         &app,
@@ -215,11 +231,19 @@ async fn a_server_key_wins_and_cannot_be_changed_in_the_app() {
     assert_eq!(status, 409);
     assert_eq!(calls.lock().unwrap().len(), 1);
 
-    // Without the variable the server key goes with the next start.
+    // Without the variable the server key goes with the next start, and
+    // releases its seat.
     let state = crate::common::state(&db.pool, config(&url)).await;
     assert_eq!(
         state.license.view().source,
         rustrak::services::license::Source::None
+    );
+    assert_eq!(
+        calls.lock().unwrap().last().unwrap(),
+        &(
+            "deactivate".to_string(),
+            json!({ "key": GOOD, "instance_id": "inst-1" })
+        )
     );
 }
 

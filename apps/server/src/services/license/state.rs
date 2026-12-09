@@ -154,7 +154,7 @@ impl Feature {
 }
 
 /// The `license` row, as values.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Clone, Default, PartialEq)]
 pub struct LicenseRow {
     pub key: Option<String>,
     pub source: Option<Source>,
@@ -166,6 +166,24 @@ pub struct LicenseRow {
     pub last_checked_at: Option<DateTime<Utc>>,
     pub last_ok_at: Option<DateTime<Utc>>,
     pub grace_started_at: Option<DateTime<Utc>>,
+}
+
+// The key never reaches a log line: Debug shows its hint only.
+impl std::fmt::Debug for LicenseRow {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LicenseRow")
+            .field("key_hint", &self.key.as_deref().map(key_hint))
+            .field("source", &self.source)
+            .field("instance_id", &self.instance_id)
+            .field("status", &self.status)
+            .field("plan", &self.plan)
+            .field("expires_at", &self.expires_at)
+            .field("trial_started_at", &self.trial_started_at)
+            .field("last_checked_at", &self.last_checked_at)
+            .field("last_ok_at", &self.last_ok_at)
+            .field("grace_started_at", &self.grace_started_at)
+            .finish()
+    }
 }
 
 /// `GET /api/license`.
@@ -343,9 +361,12 @@ pub fn apply(row: &LicenseRow, outcome: &ProxyOutcome, now: DateTime<Utc>) -> Li
             }
             next.grace_started_at = match status {
                 ProxyStatus::Active | ProxyStatus::Disabled => None,
-                // Grace runs from the first lapse after an active answer.
+                // Grace runs from the lapse after an active answer: the expiry
+                // when it passed before this check, else now.
                 ProxyStatus::Inactive | ProxyStatus::Expired => match row.status {
-                    Some(ProxyStatus::Active) => row.grace_started_at.or(Some(now)),
+                    Some(ProxyStatus::Active) => row
+                        .grace_started_at
+                        .or(Some(row.expires_at.map_or(now, |e| e.min(now)))),
                     _ => row.grace_started_at,
                 },
             };
@@ -605,6 +626,27 @@ mod tests {
         let second = apply(&first, &lapsed, days(3));
         assert_eq!(second.grace_started_at, Some(days(2)));
         assert_eq!(evaluate(&second, days(3)).state, LicenseState::Grace);
+    }
+
+    #[test]
+    fn a_lapse_seen_after_the_expiry_starts_grace_at_the_expiry() {
+        let lapsed = ProxyOutcome::Answered {
+            status: ProxyStatus::Expired,
+            instance_id: None,
+            expires_at: Some(days(30)),
+            plan: None,
+        };
+        let next = apply(&paid(ProxyStatus::Active), &lapsed, days(35));
+        assert_eq!(next.grace_started_at, Some(days(30)));
+        assert_eq!(evaluate(&next, days(36)).state, LicenseState::Grace);
+        assert_eq!(evaluate(&next, days(37)).state, LicenseState::Expired);
+    }
+
+    #[test]
+    fn debug_shows_the_key_hint_only() {
+        let printed = format!("{:?}", paid(ProxyStatus::Active));
+        assert!(!printed.contains(KEY));
+        assert!(printed.contains(&key_hint(KEY)));
     }
 
     #[test]

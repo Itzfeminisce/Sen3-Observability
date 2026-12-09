@@ -88,12 +88,22 @@ impl Proxy {
         };
         let status = response.status();
         if status.is_client_error() {
+            // Only a refusal naming the key is one; a 429, a wrong URL or an
+            // unreadable body says nothing about the key.
             let rejection = match response.json::<Refusal>().await {
-                Ok(r) if r.error == "invalid_key" => KeyRejection::InvalidKey,
-                Ok(r) if r.error == "key_in_use" || r.error == "limit" => KeyRejection::KeyInUse,
-                _ => KeyRejection::InvalidKey,
+                Ok(r) if r.error == "invalid_key" => Some(KeyRejection::InvalidKey),
+                Ok(r) if r.error == "key_in_use" || r.error == "limit" => {
+                    Some(KeyRejection::KeyInUse)
+                }
+                _ => None,
             };
-            return (ProxyOutcome::Rejected(rejection), None);
+            return match rejection {
+                Some(rejection) => (ProxyOutcome::Rejected(rejection), None),
+                None => {
+                    log::warn!("license service answered {status} ({action})");
+                    (ProxyOutcome::Unreachable, None)
+                }
+            };
         }
         if !status.is_success() {
             log::warn!("license service answered {status} ({action})");

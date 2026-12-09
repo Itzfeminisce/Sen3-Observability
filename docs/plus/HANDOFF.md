@@ -31,4 +31,5 @@
 ## Log
 - T1: license table (20261219000000), services/license (state, proxy, gate), /api/license routes, daily license_check job, openapi regenerated.
 - T6: public site (landing, /pricing, /install, /thanks) in apps/docs on layouts/plus-site.astro + styles/plus-site.css; Creem URL placeholders in src/plus-links.ts; public/install.sh (shellcheck clean).
+- T1 fix: only invalid_key/key_in_use/limit 4xx reject (else Unreachable); re-entered held key validates; grace starts at min(expiry, now); env key change deactivates the old seat in load; LicenseRow Debug shows key_hint only.
 - T5: apps/docs/functions/api/license/[action].ts over pure functions/_license/proxy.ts (node:test); Creem 404/400 invalid_key, activate 403 key_in_use, outages 502; portal walks the product's subscribers (Creem has no license-to-customer lookup, 45-subrequest cap); no per-IP limit (Pages has no rate limiting binding).

@@ -112,7 +112,8 @@ pub struct License {
 
 impl License {
     /// Loads the row and applies `SEN3_LICENSE_KEY`, which wins over a key
-    /// entered in Settings. No network: [`Self::check`] validates.
+    /// entered in Settings. The only network call releases the seat of a key
+    /// the variable replaced or removed; [`Self::check`] validates.
     pub async fn load(pool: DbPool, config: &Config) -> AppResult<Self> {
         let license = Self {
             row: RwLock::new(read(&pool).await?),
@@ -130,12 +131,17 @@ impl License {
             }
             Some(_) if row.source != Some(Source::Server) => Some(LicenseRow {
                 source: Some(Source::Server),
-                ..row
+                ..row.clone()
             }),
             None if row.source == Some(Source::Server) => Some(state::without_key(&row)),
             _ => None,
         };
         if let Some(next) = next {
+            if let (Some(old), Some(instance)) = (&row.key, &row.instance_id)
+                && next.key.as_ref() != Some(old)
+            {
+                license.proxy.deactivate(old, instance).await;
+            }
             license.save(next).await?;
         }
         drop(_guard);
@@ -203,7 +209,15 @@ impl License {
         if key.is_empty() {
             return Ok(Err(KeyRejection::InvalidKey));
         }
-        let outcome = self.proxy.activate(key, &self.instance_name).await;
+        // The key this install already holds keeps its seat: validate it.
+        let held = match (&row.key, &row.instance_id) {
+            (Some(old), Some(instance)) if old == key => Some(instance.clone()),
+            _ => None,
+        };
+        let outcome = match &held {
+            Some(instance) => self.proxy.validate(key, instance).await,
+            None => self.proxy.activate(key, &self.instance_name).await,
+        };
         match outcome {
             ProxyOutcome::Rejected(rejection) => return Ok(Err(rejection)),
             ProxyOutcome::Unreachable => {
@@ -218,7 +232,10 @@ impl License {
         {
             self.proxy.deactivate(old, instance).await;
         }
-        let next = state::with_key(&row, key.to_string(), Source::App);
+        let next = match held {
+            Some(_) => row.clone(),
+            None => state::with_key(&row, key.to_string(), Source::App),
+        };
         self.save(state::apply(&next, &outcome, Utc::now())).await?;
         Ok(Ok(self.view()))
     }
