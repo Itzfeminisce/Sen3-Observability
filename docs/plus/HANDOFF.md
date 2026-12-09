@@ -25,8 +25,9 @@
 - [ ] T3 sonnet: client + Settings > License page, 15 License* frames (specs/T3-license-page.md)
 - [ ] T4 sonnet: Plus chip, popover, trial bar, sidebar chip, Locked* frames (specs/T4-locked-ui.md)
 - [ ] T5 opus: Pages Function license proxy (specs/T5-proxy.md)
-- [ ] T6 sonnet: public site pages + install.sh (specs/T6-site.md)
+- [x] T6 sonnet: public site pages + install.sh (specs/T6-site.md)
 - [ ] T7 sonnet: public ghcr image workflow + Pages deploy (specs/T7-ship.md)
 
 ## Log
 - T1: license table (20261219000000), services/license (state, proxy, gate), /api/license routes, daily license_check job, openapi regenerated.
+- T6: public site (landing, /pricing, /install, /thanks) in apps/docs on layouts/plus-site.astro + styles/plus-site.css; Creem URL placeholders in src/plus-links.ts; public/install.sh (shellcheck clean).
