@@ -1,5 +1,5 @@
 -- Installed plugins. The package and the plugin's own SQLite file live on
--- disk under SEN3_PLUGINS_DIR; this says what is installed, in which
+-- disk under RUSTRAK_PLUGINS_DIR; this says what is installed, in which
 -- state, and where it runs.
 CREATE TABLE plugins (
     id TEXT PRIMARY KEY,
