@@ -67,6 +67,16 @@ env:
 # The Rust jobs call the package scripts `pnpm run ci:rust` runs locally, so a
 # command changes in one place.
 jobs:
+  # ── Applied migrations are frozen: sqlx checksums them on every start ─────
+  migrations-frozen:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: scripts/check-migrations-frozen.sh "origin/${{ github.base_ref }}"
+
   # ── JavaScript: build, test, lint, format, types, react-doctor ─────────────
   web:
     if: &not-version-pr ${{ !(startsWith(github.head_ref, 'changeset-release/') && github.event.pull_request.head.repo.full_name == github.repository) }}
