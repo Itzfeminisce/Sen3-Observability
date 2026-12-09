@@ -207,3 +207,82 @@ async fn a_second_monitor_needs_plus() {
     let (status, body) = g.call("POST", &uptime, check).await;
     assert_eq!(status, 201, "{body}");
 }
+
+#[actix_web::test]
+async fn a_free_install_keeps_what_it_has_and_manages_its_channels() {
+    let g = gates().await;
+    // Stored beyond free while Plus was on; written straight to the database.
+    let long = json!({
+        "defaults": {
+            "events_days": 90, "transactions_days": null, "logs_days": 30,
+            "metrics_days": 30, "uptime_days": 30, "crons_days": 30,
+        },
+        "overrides": [], "frequency": "daily", "hour": 3, "weekday": 0, "plugins": {},
+    });
+    rustrak::scheduler::engine::Scheduler::save_settings(
+        &g._db.pool,
+        rustrak::scheduler::jobs::StorageCleanupJob::KEY,
+        long.clone(),
+        None,
+        chrono::Utc::now(),
+    )
+    .await
+    .unwrap();
+    let (status, body) = g.call("PUT", "/api/storage/retention", long.clone()).await;
+    assert_eq!(status, 200, "unchanged values save: {body}");
+    let mut raised = long;
+    raised["defaults"]["events_days"] = json!(120);
+    let (status, _) = g.call("PUT", "/api/storage/retention", raised).await;
+    assert_eq!(status, 402);
+
+    let (id,): (i32,) = sqlx::query_as(
+        "INSERT INTO alert_integrations (name, provider_type, credentials, is_enabled)
+         VALUES ('Hook', 'webhook', '{\"url\":\"https://example.com/hook\"}', true) RETURNING id",
+    )
+    .fetch_one(&g._db.pool)
+    .await
+    .unwrap();
+    let uri = format!("/api/integrations/{id}");
+    let (status, body) = g
+        .call(
+            "PATCH",
+            &uri,
+            json!({ "name": "Renamed", "is_enabled": false }),
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, _) = g.call("PATCH", &uri, json!({ "is_enabled": true })).await;
+    assert_eq!(status, 402);
+    let (status, _) = g
+        .call(
+            "PATCH",
+            &uri,
+            json!({ "credentials": { "url": "https://example.com/new" } }),
+        )
+        .await;
+    assert_eq!(status, 402);
+}
+
+#[actix_web::test]
+async fn the_free_runner_is_the_oldest_active_monitor() {
+    let g = gates().await;
+    let pool = &g._db.pool;
+    let input = |name: &str| {
+        serde_json::from_value(json!({
+            "name": name,
+            "config": { "url": "https://example.com", "interval_seconds": 60, "timeout_ms": 5000 },
+        }))
+        .unwrap()
+    };
+    let service = rustrak::services::uptime::UptimeService::create;
+    let first = service(pool, g.project_id, input("first")).await.unwrap();
+    let second = service(pool, g.project_id, input("second")).await.unwrap();
+    let runner = || rustrak::services::monitor_quota::only_runner(&g.state.license, pool);
+    assert_eq!(runner().await.unwrap(), Some(first.id));
+    sqlx::query("UPDATE uptime_monitors SET status = 'disabled' WHERE id = $1")
+        .bind(first.id)
+        .execute(pool)
+        .await
+        .unwrap();
+    assert_eq!(runner().await.unwrap(), Some(second.id));
+}

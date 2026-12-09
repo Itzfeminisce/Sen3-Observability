@@ -32,7 +32,8 @@ pub async fn total(pool: &DbPool) -> AppResult<i64> {
     Ok(cron + uptime)
 }
 
-/// The id of the one monitor that runs while unlicensed; `None` when Plus is
+/// The id of the one monitor (the oldest, uptime ones only while active) that runs while
+/// unlicensed; `None` when Plus is
 /// on (all run) or no monitor exists.
 pub async fn only_runner(license: &License, pool: &DbPool) -> AppResult<Option<Uuid>> {
     if plus_enabled(license.view().state) {
@@ -43,7 +44,7 @@ pub async fn only_runner(license: &License, pool: &DbPool) -> AppResult<Option<U
             .fetch_optional(pool)
             .await?;
     let uptime: Oldest = sqlx::query_as(
-        "SELECT id, created_at FROM uptime_monitors ORDER BY created_at, id LIMIT 1",
+        "SELECT id, created_at FROM uptime_monitors WHERE status = 'active' ORDER BY created_at, id LIMIT 1",
     )
     .fetch_optional(pool)
     .await?;

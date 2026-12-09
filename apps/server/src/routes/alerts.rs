@@ -270,7 +270,10 @@ pub async fn update_channel(
     actor.require(Resource::Integrations, Action::Update, None)?;
     let id = path.into_inner();
     let current = AlertService::get_channel(pool.get_ref(), id).await?;
+    // Renaming or disabling stays free; new credentials or enabling need Plus.
+    let widens = body.credentials.is_some() || body.is_enabled == Some(true);
     if current.provider_type != ProviderType::Email
+        && widens
         && let Some(refused) = plus::refuse(&license, Feature::Alerts)
     {
         return Ok(refused);
