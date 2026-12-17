@@ -51,7 +51,7 @@ async function portalUrl(
     {
       method: 'POST',
       headers: {
-        authorization: `Bearer ${env.PADDLE_API_KEY}`,
+        authorization: `Bearer ${env.PADDLE_API_KEY.trim()}`,
         'content-type': 'application/json',
       },
       body: JSON.stringify({ subscription_ids: [row.subscription_id] }),
