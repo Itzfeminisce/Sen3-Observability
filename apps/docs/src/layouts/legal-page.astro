@@ -1,0 +1,17 @@
+---
+import { CONTACT_EMAIL, LEGAL_UPDATED } from '../legal';
+import Layout from './plus-site.astro';
+
+type Props = { title: string; description: string };
+const { title, description } = Astro.props;
+---
+
+<Layout title={`${title} | Sen3`} description={description}>
+  <main class="w sec" style="display:flex;justify-content:center">
+    <article class="col" style="gap:1.25rem;width:100%;max-width:44rem">
+      <h1 class="d1" style="font-size:clamp(2.25rem,5vw,3.5rem)">{title}</h1>
+      <p style="color:var(--mt);font-size:.85rem;margin:0">Last updated {LEGAL_UPDATED}. Questions: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
+      <div class="col" style="gap:1rem;color:var(--sc);line-height:1.65"><slot /></div>
+    </article>
+  </main>
+</Layout>
