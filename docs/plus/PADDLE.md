@@ -8,7 +8,9 @@ base32 characters live in D1; every other key still goes to Creem.
 | Name | Value |
 |---|---|
 | `PADDLE_ENV` | `sandbox` or `production` (API `sandbox-api.paddle.com` / `api.paddle.com`) |
-| `PADDLE_API_KEY` | secret; needs `customer_portal_session.write` |
+| `PADDLE_API_KEY` | secret; needs `customer_portal_session.write` and `customer.read` (Customers: Read, for the key email) |
+| `RESEND_API_KEY` | secret; emails the key after checkout. Unset skips the email |
+| `RESEND_FROM` | optional sender, default `Sen3 <accounts@penv.cloud>` |
 | `PADDLE_WEBHOOK_SECRET` | secret of the notification destination |
 | `PADDLE_CLIENT_TOKEN` | public, served by `/api/paddle/config` |
 | `PADDLE_PRICE_MONTHLY`, `PADDLE_PRICE_SIX_MONTHLY`, `PADDLE_PRICE_YEARLY` | `pri_...` ids |

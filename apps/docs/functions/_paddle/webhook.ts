@@ -6,6 +6,7 @@ import {
   type KeyStatus,
   type PaddleEnv,
   planOfPrice,
+  type Row,
   type Store,
 } from './store.ts';
 
@@ -13,6 +14,8 @@ export type Random = (
   bytes: Uint8Array<ArrayBuffer>,
 ) => Uint8Array<ArrayBuffer>;
 export type Reply = { status: number; body: Record<string, unknown> | null };
+/** `created` is the key row a transaction.completed just minted. */
+export type WebhookReply = Reply & { created?: Row };
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 export const PLUS_KEY = /^S3P-[A-Z2-7]{32}$/;
@@ -84,17 +87,17 @@ async function onTransaction(
   data: Fields,
   at: string,
   now: string,
-): Promise<void> {
+): Promise<Row | null> {
   const subscriptionId = id(data.subscription_id);
   const transactionId = id(data.id);
   const customerId = id(data.customer_id);
-  if (!subscriptionId || !transactionId || !customerId) return;
+  if (!subscriptionId || !transactionId || !customerId) return null;
   const priceId = firstPriceId(data);
   const plan = planOfPrice(env, priceId);
   const expiresAt = endsAt(data.billing_period);
   const existing = await store.bySubscription(subscriptionId);
   if (!existing) {
-    await store.insert({
+    const created: Row = {
       key: newKey(random),
       subscription_id: subscriptionId,
       customer_id: customerId,
@@ -107,10 +110,11 @@ async function onTransaction(
       last_event_at: at,
       created_at: now,
       updated_at: now,
-    });
-    return;
+    };
+    await store.insert(created);
+    return created;
   }
-  if (at < existing.last_event_at) return;
+  if (at < existing.last_event_at) return null;
   await store.update(existing.key, {
     status: 'active',
     // A renewal only ever moves the expiry forward.
@@ -123,6 +127,7 @@ async function onTransaction(
     last_event_at: at,
     updated_at: now,
   });
+  return null;
 }
 
 async function onSubscription(
@@ -157,7 +162,7 @@ export async function applyEvent(
   random: Random,
   event: unknown,
   now: Date,
-): Promise<Reply> {
+): Promise<WebhookReply> {
   const fields = record(event);
   const eventId = id(fields?.event_id);
   const type = fields?.event_type;
@@ -170,13 +175,14 @@ export async function applyEvent(
     type === 'transaction.completed' || SUBSCRIPTION_EVENTS.has(type);
   if (!relevant || (await store.seen(eventId))) return ok;
   const stamp = now.toISOString();
+  let created: Row | null = null;
   if (type === 'transaction.completed') {
-    await onTransaction(env, store, random, data, at, stamp);
+    created = await onTransaction(env, store, random, data, at, stamp);
   } else {
     await onSubscription(env, store, data, at, stamp);
   }
   await store.remember(eventId);
-  return ok;
+  return created ? { ...ok, created } : ok;
 }
 
 /** One webhook delivery: signature first, then the event. */
@@ -187,7 +193,7 @@ export async function handleWebhook(
   header: string | null,
   rawBody: string,
   now: Date,
-): Promise<Reply> {
+): Promise<WebhookReply> {
   const signed = await verifySignature(
     env.PADDLE_WEBHOOK_SECRET,
     header,

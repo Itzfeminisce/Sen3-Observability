@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Fetch, handle } from '../_license/proxy.ts';
 import { configOf, keyForTransaction } from './config.ts';
+import { resendKeyForTransaction, sendKeyEmail } from './mail.ts';
 import type { Plus } from './plus.ts';
 import { parseSignature, sign, verifySignature } from './signature.ts';
 import { memoryStore, type PaddleEnv, type Row } from './store.ts';
@@ -362,4 +363,156 @@ test('new keys are S3P- and 32 base32 characters', () => {
   const key = newKey((b) => crypto.getRandomValues(b));
   assert.match(key, PLUS_KEY);
   assert.equal(key.length, 36);
+});
+
+type Call = { url: string; init?: RequestInit };
+const mailEnv: PaddleEnv = { ...env, RESEND_API_KEY: ' re_test_fake ' };
+function mailFetch(paddle: Response, resend: Response) {
+  const calls: Call[] = [];
+  const fetchFn: Fetch = async (url, init) => {
+    calls.push({ url: String(url), init });
+    return String(url).startsWith('https://api.resend.com') ? resend : paddle;
+  };
+  return { calls, fetchFn };
+}
+const customer = () =>
+  Response.json({ data: { id: 'ctm_1', email: 'buyer@example.test' } });
+
+test('sendKeyEmail reads the Paddle email and posts to Resend', async () => {
+  const { calls, fetchFn } = mailFetch(customer(), Response.json({ id: 'x' }));
+  assert.deepEqual(await sendKeyEmail(mailEnv, fetchFn, row()), { ok: true });
+  assert.equal(calls[0].url, 'https://sandbox-api.paddle.com/customers/ctm_1');
+  assert.equal(
+    (calls[0].init?.headers as Record<string, string>).authorization,
+    'Bearer pdl_sdbx_apikey_test_fake',
+  );
+  const headers = calls[1].init?.headers as Record<string, string>;
+  assert.equal(headers.authorization, 'Bearer re_test_fake');
+  assert.equal(headers['idempotency-key'], `sen3-key-${KEY}`);
+  const sent = JSON.parse(String(calls[1].init?.body));
+  assert.deepEqual(sent.to, ['buyer@example.test']);
+  assert.equal(sent.from, 'Sen3 <accounts@penv.cloud>');
+  assert.equal(sent.subject, 'Your Sen3 Plus license key');
+  assert.equal(sent.reply_to, 'accounts@penv.cloud');
+  assert.ok(sent.text.includes(KEY) && sent.html.includes(KEY));
+});
+
+test('sendKeyEmail honours RESEND_FROM and skips without a Resend key', async () => {
+  const a = mailFetch(customer(), Response.json({}));
+  await sendKeyEmail(
+    { ...mailEnv, RESEND_FROM: 'X <x@y.test>' },
+    a.fetchFn,
+    row(),
+  );
+  assert.equal(JSON.parse(String(a.calls[1].init?.body)).from, 'X <x@y.test>');
+  const b = mailFetch(customer(), Response.json({}));
+  assert.deepEqual(await sendKeyEmail(env, b.fetchFn, row()), {
+    ok: false,
+    code: 'not_configured',
+  });
+  assert.equal(b.calls.length, 0);
+});
+
+test('sendKeyEmail returns codes only', async () => {
+  const paddleErr = Response.json(
+    { error: { code: 'not_found', detail: 'buyer@example.test' } },
+    { status: 404 },
+  );
+  assert.deepEqual(
+    await sendKeyEmail(
+      mailEnv,
+      mailFetch(paddleErr, Response.json({})).fetchFn,
+      row(),
+    ),
+    { ok: false, code: 'not_found' },
+  );
+  const resendErr = Response.json(
+    { name: 'validation_error', message: 'buyer@example.test bad' },
+    { status: 422 },
+  );
+  const out = await sendKeyEmail(
+    mailEnv,
+    mailFetch(customer(), resendErr).fetchFn,
+    row(),
+  );
+  assert.deepEqual(out, { ok: false, code: 'validation_error' });
+  const plain = await sendKeyEmail(
+    mailEnv,
+    mailFetch(customer(), new Response('x', { status: 500 })).fetchFn,
+    row(),
+  );
+  assert.deepEqual(plain, { ok: false, code: 'resend_500' });
+});
+
+test('the webhook returns the created row only for a new key', async () => {
+  const store = memoryStore();
+  const first = await deliver(store, txnEvent());
+  assert.equal(first.created?.transaction_id, TXN);
+  const again = await deliver(store, txnEvent({ event_id: 'evt_txn_2' }));
+  assert.equal(again.created, undefined);
+});
+
+test('resend endpoint core validates, looks up by txn and buckets the idempotency key', async () => {
+  const store = memoryStore([row()]);
+  const ok = () => mailFetch(customer(), Response.json({ id: 'x' }));
+  assert.equal(
+    (await resendKeyForTransaction(mailEnv, store, ok().fetchFn, 'bad', NOW))
+      .status,
+    400,
+  );
+  assert.equal(
+    (
+      await resendKeyForTransaction(
+        mailEnv,
+        memoryStore(),
+        ok().fetchFn,
+        TXN,
+        NOW,
+      )
+    ).status,
+    404,
+  );
+  assert.equal(
+    (await resendKeyForTransaction(env, store, ok().fetchFn, TXN, NOW)).status,
+    503,
+  );
+  const a = ok();
+  const out = await resendKeyForTransaction(
+    mailEnv,
+    store,
+    a.fetchFn,
+    TXN,
+    NOW,
+  );
+  assert.deepEqual(out, { status: 200, body: { sent: true } });
+  const idem = (a.calls[1].init?.headers as Record<string, string>)[
+    'idempotency-key'
+  ];
+  assert.equal(
+    idem,
+    `sen3-key-${KEY}-resend-${Math.floor(NOW.getTime() / 600000)}`,
+  );
+  const later = ok();
+  await resendKeyForTransaction(
+    mailEnv,
+    store,
+    later.fetchFn,
+    TXN,
+    new Date(NOW.getTime() + 9 * 60000),
+  );
+  const sameBucket = (later.calls[1].init?.headers as Record<string, string>)[
+    'idempotency-key'
+  ];
+  assert.equal(sameBucket, idem);
+  const bad = mailFetch(
+    customer(),
+    Response.json({ name: 'rate_limit_exceeded' }, { status: 429 }),
+  );
+  assert.deepEqual(
+    await resendKeyForTransaction(mailEnv, store, bad.fetchFn, TXN, NOW),
+    {
+      status: 502,
+      body: { error: 'send_failed', code: 'rate_limit_exceeded' },
+    },
+  );
 });
