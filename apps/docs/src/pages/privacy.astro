@@ -1,0 +1,31 @@
+---
+import Legal from '../layouts/legal-page.astro';
+import { CONTACT_EMAIL, COUNTRY, SELLER_NAME } from '../legal';
+---
+
+<Legal title="Privacy policy" description="What Sen3 and its license check collect, and who handles your payment data.">
+  <p>{SELLER_NAME}, based in {COUNTRY}, is the controller of the personal data described here. Contact: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
+
+  <h2>Self-hosted Sen3 sends no telemetry</h2>
+  <p>The Sen3 server you run does not phone home. Your errors, events and logs stay on your server.</p>
+
+  <h2>What we collect</h2>
+  <ul>
+    <li><b>License check (Plus only).</b> When a Plus key is activated or renewed, we receive the license key and a random install instance id. We use them to confirm the key is valid and to limit its use. Legal basis: performing our contract with you.</li>
+    <li><b>Order details.</b> Your email, plan and order id, passed to us by Paddle or Creem so we can issue your key and give support. Legal basis: contract and legitimate interest in support.</li>
+    <li><b>Messages.</b> If you email us we keep the conversation to answer you.</li>
+    <li><b>Site logs.</b> Our host keeps standard request logs (IP address, page, time) for security and reliability. This site sets no tracking cookies.</li>
+  </ul>
+
+  <h2>Payment data</h2>
+  <p>Payments are handled by Paddle.com (Merchant of Record) or by Creem. They collect and process your card and billing details under their own privacy notices. We never see your card number.</p>
+
+  <h2>Who receives data</h2>
+  <p>Paddle, Creem, Cloudflare (hosting and the license check), and our email provider and professional advisers where needed. We do not sell personal data. We may disclose data to authorities where the law requires it. Data may be processed outside your country; our providers use recognized safeguards for such transfers.</p>
+
+  <h2>Retention</h2>
+  <p>We keep license and order records while your key is active and for the period needed for tax and accounting, then delete or anonymize them. Support emails are kept for up to 2 years.</p>
+
+  <h2>Your rights</h2>
+  <p>You can ask us to access, correct, delete or export your data, or object to its use, by emailing us. We reply within one month. You may also complain to your local data protection authority. We protect data with access controls and encrypted connections.</p>
+</Legal>

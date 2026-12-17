@@ -1,0 +1,33 @@
+---
+import Legal from '../layouts/legal-page.astro';
+import { CONTACT_EMAIL, COUNTRY, SELLER_NAME } from '../legal';
+---
+
+<Legal title="Terms of service" description="The terms for using Sen3 and buying a Sen3 Plus license key.">
+  <h2>Who you contract with</h2>
+  <p>Sen3 is sold by {SELLER_NAME}, based in {COUNTRY} ("we"). By using this site, running Sen3 or buying Sen3 Plus you agree to these terms. If you do not agree, do not use them.</p>
+
+  <h2>The software</h2>
+  <p>The Sen3 server code is open source under the AGPL-3.0 license. You may run, copy and change it under that license, and the license text governs the code. These terms do not restrict your rights under it.</p>
+  <p>Sen3 Plus is a paid license key. It unlocks Plus features and support in the self-hosted app. The key is for the organization that bought it and may not be resold or published. We keep ownership of the Sen3 name, brand and this site.</p>
+  <p>The software and this site are provided as is. We do not promise uninterrupted or error-free service, and to the extent the law allows we are not liable for indirect loss or lost data. Keep your own backups.</p>
+
+  <h2>Subscriptions and renewal</h2>
+  <p>Plus is sold monthly, every 6 months or yearly. The 30-day free trial runs inside the app and needs no card. A paid plan renews automatically at the end of each period at the price shown at checkout, until you cancel. Prices exclude taxes where taxes apply; they are added at checkout.</p>
+
+  <h2>Cancellation</h2>
+  <p>You can cancel at any time from the billing link in your receipt email or from Manage billing. Cancelling stops the next renewal. Plus stays active until the end of the period you paid for, then Plus features turn off. The free version keeps working and nothing is deleted. See the <a href="/refund/">refund policy</a> for refunds.</p>
+
+  <h2>Orders and payment providers</h2>
+  <p>Orders placed through Paddle: Paddle.com is the Merchant of Record for all our orders. Paddle handles payment, taxes, invoices and refunds, and its <a href="https://www.paddle.com/legal/checkout-buyer-terms">Checkout Buyer Terms</a> apply to your purchase.</p>
+  <p>Orders placed through Creem: Creem is the reseller and Merchant of Record for those orders, and handles payment, taxes and billing. Its terms at <a href="https://www.creem.io">creem.io</a> apply to your purchase.</p>
+
+  <h2>Acceptable use</h2>
+  <p>You may not use the site, the Plus service or the key to break the law, commit fraud or send spam, infringe others' rights, probe or interfere with our security, scrape the site abusively or share a key beyond your license.</p>
+
+  <h2>Suspension and termination</h2>
+  <p>We may revoke a key or suspend access for material breach, non-payment, fraud or security risk, or repeated violations of these terms. You may stop using Sen3 at any time.</p>
+
+  <h2>Changes and contact</h2>
+  <p>We may update these terms; continuing to use Sen3 means you accept the update. Contact us at <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
+</Legal>
