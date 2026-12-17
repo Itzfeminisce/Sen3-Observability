@@ -25,8 +25,6 @@ const refuse = (status: number, error: 'invalid_key' | 'key_in_use') => ({
   status,
   body: { error },
 });
-const outage: Reply = { status: 502, body: null };
-
 function answer(row: Row, instanceId: string | null, bound: boolean) {
   return {
     status: bound ? row.status : 'inactive',
@@ -45,9 +43,9 @@ async function portalUrl(
   env: PaddleEnv,
   fetchFn: Fetch,
   row: Row,
-): Promise<string | null> {
+): Promise<{ url: string } | { code: string }> {
   const environment = environmentOf(env);
-  if (!environment || !env.PADDLE_API_KEY) return null;
+  if (!environment || !env.PADDLE_API_KEY) return { code: 'not_configured' };
   const response = await fetchFn(
     `${API_BASE[environment]}/customers/${encodeURIComponent(row.customer_id)}/portal-sessions`,
     {
@@ -59,12 +57,26 @@ async function portalUrl(
       body: JSON.stringify({ subscription_ids: [row.subscription_id] }),
     },
   );
-  if (!response.ok) return null;
+  if (!response.ok) {
+    // Paddle's error code (never its detail) says which setting to fix.
+    const failed = (await response.json().catch(() => null)) as {
+      error?: { code?: unknown };
+    } | null;
+    const code = failed?.error?.code;
+    return {
+      code:
+        typeof code === 'string' && /^[a-z_]{1,64}$/.test(code)
+          ? code
+          : `http_${response.status}`,
+    };
+  }
   const session = (await response.json().catch(() => null)) as {
     data?: { urls?: { general?: { overview?: unknown } } };
   } | null;
   const url = session?.data?.urls?.general?.overview;
-  return typeof url === 'string' && url.startsWith('https://') ? url : null;
+  return typeof url === 'string' && url.startsWith('https://')
+    ? { url }
+    : { code: 'no_url' };
 }
 
 /** One license call for an `S3P-` key held in D1. */
@@ -102,10 +114,12 @@ export async function handlePlus(
     return { status: 200, body: answer(row, input.instance, false) };
   }
   if (!bound) return refuse(400, 'invalid_key');
-  const url = await portalUrl(plus.env, fetchFn, row);
-  if (!url) return outage;
+  const portal = await portalUrl(plus.env, fetchFn, row);
+  if ('code' in portal) {
+    return { status: 502, body: { error: 'unavailable', paddle: portal.code } };
+  }
   return {
     status: 200,
-    body: { ...answer(row, input.instance, true), url },
+    body: { ...answer(row, input.instance, true), url: portal.url },
   };
 }
