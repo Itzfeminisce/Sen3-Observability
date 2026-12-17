@@ -9,6 +9,8 @@ export type PaddleEnv = {
   PADDLE_PRICE_MONTHLY?: string;
   PADDLE_PRICE_SIX_MONTHLY?: string;
   PADDLE_PRICE_YEARLY?: string;
+  RESEND_API_KEY?: string;
+  RESEND_FROM?: string;
 };
 
 export type KeyStatus = 'active' | 'expired';
