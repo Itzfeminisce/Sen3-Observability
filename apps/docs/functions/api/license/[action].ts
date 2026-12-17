@@ -1,8 +1,10 @@
 import { type Env, handle, type Reply } from '../../_license/proxy.ts';
+import { plusOf } from '../../_paddle/runtime.ts';
+import type { D1, PaddleEnv } from '../../_paddle/store.ts';
 
 type Context = {
   request: Request;
-  env: Env;
+  env: Env & PaddleEnv & { PLUS_DB?: D1 };
   params: Record<string, string | string[]>;
 };
 
@@ -21,6 +23,7 @@ export const onRequestPost = async (context: Context): Promise<Response> => {
       (url, init) => fetch(url, init),
       typeof action === 'string' ? action : '',
       input,
+      plusOf(context.env),
     );
   } catch {
     reply = { status: 502, body: null };

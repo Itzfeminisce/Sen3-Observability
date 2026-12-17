@@ -1,0 +1,20 @@
+---
+import Legal from '../layouts/legal-page.astro';
+import { CONTACT_EMAIL } from '../legal';
+---
+
+<Legal title="Refund policy" description="30-day refunds on Sen3 Plus, requested through the payment provider.">
+  <h2>30 days, no questions</h2>
+  <p>If you change your mind, ask for a refund within 30 days of your payment and we will refund it in full. This applies to the first payment and to each renewal.</p>
+
+  <h2>How to ask</h2>
+  <p>For orders through Paddle, request the refund at <a href="https://paddle.net">paddle.net</a> using the email you bought with. Paddle is the Merchant of Record and issues the refund to your original payment method. For orders through Creem, email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> with your order email and we will refund it through Creem.</p>
+
+  <h2>After a refund</h2>
+  <p>The Plus key for that payment is revoked and Plus features turn off. The free version keeps working. Refunds usually reach your account within 5 to 10 business days, depending on your bank.</p>
+
+  <h2>Cancelling</h2>
+  <p>Cancelling a subscription stops future renewals. See the <a href="/terms/">terms</a>. Free trials need no card and cannot be refunded because nothing is charged.</p>
+
+  <p>Paddle's own <a href="https://www.paddle.com/legal/refund-policy">refund policy</a> also applies to orders through Paddle.</p>
+</Legal>

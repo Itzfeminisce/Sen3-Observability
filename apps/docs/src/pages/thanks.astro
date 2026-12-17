@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/plus-site.astro';
+import { CONTACT_EMAIL } from '../legal';
 import { PLUS_PORTAL_URL } from '../plus-links';
 import { START } from '../site';
 
@@ -24,7 +25,14 @@ const steps = [
 
 <Layout title={title} description={description}>
   <main class="w sec" style="display:flex;justify-content:center">
-    <div class="col" style="align-items:center;text-align:center;gap:1.25rem;width:100%;max-width:34rem">
+    <section id="paddle" hidden class="col" style="align-items:center;text-align:center;gap:1.25rem;width:100%;max-width:34rem">
+      <h1 class="d1" style="font-size:clamp(2.5rem,6vw,4.25rem)" id="pd-title">Getting your key</h1>
+      <p class="sub" id="pd-msg">Hang on, this takes a few seconds.</p>
+      <div class="cp" id="pd-box" hidden style="width:100%"><b aria-hidden="true">#</b><code id="pd-key"></code><button type="button" data-copy aria-label="Copy key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"></path></svg></button></div>
+      <p id="pd-help" hidden style="color:var(--sc)">Paste it in Settings, then License, in Sen3, or set SEN3_LICENSE_KEY.</p>
+      <p id="pd-late" hidden style="color:var(--sc)">Need help? <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
+    </section>
+    <div id="creem" class="col" style="align-items:center;text-align:center;gap:1.25rem;width:100%;max-width:34rem">
       <span style="width:72px;height:72px;border-radius:999px;display:grid;place-items:center;background:var(--l);color:var(--ink);box-shadow:0 0 0 10px oklch(0.91 0.18 127 / 0.1)"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true" style="stroke-width:2.4"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
       <h1 class="d1" style="font-size:clamp(2.5rem,6vw,4.25rem);margin-top:1rem">You’re on Plus</h1>
       <p class="sub">Your key is in your inbox.</p>
@@ -37,4 +45,37 @@ const steps = [
       </div>
     </div>
   </main>
+  <script is:inline>
+    const txn = new URLSearchParams(location.search).get('txn');
+    if (txn) {
+      const $ = (id) => document.getElementById(id);
+      $('creem').hidden = true;
+      $('paddle').hidden = false;
+      const started = Date.now();
+      const tick = async () => {
+        try {
+          const r = await fetch('/api/paddle/key?txn=' + encodeURIComponent(txn));
+          if (r.status === 200) {
+            const d = await r.json();
+            if (d.key) {
+              $('pd-title').textContent = 'You’re on Plus';
+              $('pd-msg').textContent = 'Your key:';
+              $('pd-key').textContent = d.key;
+              $('pd-box').hidden = false;
+              $('pd-help').hidden = false;
+              return;
+            }
+          }
+        } catch {}
+        if (Date.now() - started > 60000) {
+          $('pd-title').textContent = 'Almost there';
+          $('pd-msg').textContent = 'Your key is on its way, refresh in a minute.';
+          $('pd-late').hidden = false;
+          return;
+        }
+        setTimeout(tick, 2000);
+      };
+      tick();
+    }
+  </script>
 </Layout>
