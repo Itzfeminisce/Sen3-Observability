@@ -1,5 +1,9 @@
 // The license proxy between Sen3 servers and Creem. Pure over an injected
 // fetch so the mapping is tested without a network. It never logs.
+// Paddle-sold keys (`S3P-` and 32 base32 characters) are answered from D1.
+
+import { handlePlus, type Plus } from '../_paddle/plus.ts';
+import { PLUS_KEY } from '../_paddle/webhook.ts';
 
 export type Env = {
   CREEM_API_KEY?: string;
@@ -303,15 +307,27 @@ async function withPortal(
   return ok({ ...answer, url: url ?? PORTAL_LOGIN });
 }
 
+function viaPlus(
+  plus: Plus | null,
+  fetchFn: Fetch,
+  action: Action,
+  fields: Input,
+): Promise<Reply> {
+  return plus
+    ? handlePlus(plus, fetchFn, action, fields)
+    : Promise.resolve(outage);
+}
+
 /** One proxy call: the action from the path and the parsed JSON body. */
 export async function handle(
   env: Env,
   fetchFn: Fetch,
   action: string,
   input: unknown,
+  plus: Plus | null = null,
 ): Promise<Reply> {
   try {
-    return await route(env, fetchFn, action, input);
+    return await route(env, fetchFn, action, input, plus);
   } catch {
     return outage;
   }
@@ -322,6 +338,7 @@ async function route(
   fetchFn: Fetch,
   action: string,
   input: unknown,
+  plus: Plus | null,
 ): Promise<Reply> {
   if (!(ACTIONS as readonly string[]).includes(action)) {
     return { status: 404, body: null };
@@ -329,6 +346,9 @@ async function route(
   const act = action as Action;
   const fields = inputOf(act, input);
   if (!fields) return refuse(400, 'invalid_key');
+  if (PLUS_KEY.test(fields.key)) {
+    return viaPlus(plus, fetchFn, act, fields);
+  }
   if (!env.CREEM_API_KEY) return outage;
 
   const response = await creem(

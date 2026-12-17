@@ -113,6 +113,7 @@ const LOCK = 'M7 11V8a5 5 0 0110 0v3M5 11h14v10H5z';
         </div>
         <div class="col" style="gap:.6rem">
           <a class="btn pri lg" id="plus-cta" href={PLUS_YEARLY_URL}>Start 30-day trial</a>
+          <a id="plus-alt" href={PLUS_YEARLY_URL} style="font-size:12px;color:var(--sc);text-align:center;text-decoration:underline">Pay another way</a>
           <span style="display:inline-flex;align-items:center;justify-content:center;gap:.4rem;font-size:12px;color:var(--sc)"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d={CHECK}></path></svg>No card</span>
         </div>
         <ul class="ul">
@@ -154,6 +155,10 @@ const LOCK = 'M7 11V8a5 5 0 0110 0v3M5 11h14v10H5z';
   <script is:inline define:vars={{ periods }}>
     const $ = (id) => document.getElementById(id);
     const buttons = document.querySelectorAll('.seg button');
+    const PRICE_KEY = { monthly: 'monthly', '6months': 'six_monthly', yearly: 'yearly' };
+    let current = periods[2];
+    let config = null;
+    let paddleReady = false;
     const show = (id) => {
       const p = periods.find((x) => x.id === id);
       if (!p) return;
@@ -164,6 +169,8 @@ const LOCK = 'M7 11V8a5 5 0 0110 0v3M5 11h14v10H5z';
       $('plus-save').textContent = p.save;
       $('plus-save').style.display = p.save ? '' : 'none';
       $('plus-cta').setAttribute('href', p.url);
+      $('plus-alt').setAttribute('href', p.url);
+      current = p;
     };
     buttons.forEach((b) => {
       b.addEventListener('click', () => {
@@ -174,5 +181,39 @@ const LOCK = 'M7 11V8a5 5 0 0110 0v3M5 11h14v10H5z';
       });
     });
     show(new URLSearchParams(location.search).get('plan') || 'yearly');
+
+    // Paddle overlay checkout; any failure leaves the Creem link in place.
+    $('plus-cta').addEventListener('click', (e) => {
+      const priceId = config?.prices?.[PRICE_KEY[current.id]];
+      if (!paddleReady || !priceId) return;
+      e.preventDefault();
+      window.Paddle.Checkout.open({ items: [{ priceId, quantity: 1 }] });
+    });
+    (async () => {
+      try {
+        const r = await fetch('/api/paddle/config');
+        if (!r.ok) return;
+        const c = await r.json();
+        if (!c.clientToken || !c.prices) return;
+        await new Promise((ok, no) => {
+          const s = document.createElement('script');
+          s.src = 'https://cdn.paddle.com/paddle/v2/paddle.js';
+          s.onload = ok;
+          s.onerror = no;
+          document.head.appendChild(s);
+        });
+        if (c.environment === 'sandbox') window.Paddle.Environment.set('sandbox');
+        window.Paddle.Initialize({
+          token: c.clientToken,
+          eventCallback: (ev) => {
+            if (ev.name === 'checkout.completed' && ev.data?.transaction_id) {
+              location.href = '/thanks?txn=' + encodeURIComponent(ev.data.transaction_id);
+            }
+          },
+        });
+        config = c;
+        paddleReady = true;
+      } catch {}
+    })();
   </script>
 </Layout>
