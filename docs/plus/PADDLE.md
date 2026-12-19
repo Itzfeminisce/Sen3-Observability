@@ -33,6 +33,6 @@ events `transaction.completed` and `subscription.*`.
 
 ## Endpoints
 
-- `POST /api/paddle/webhook`: signed events; mints or extends keys.
+- `POST /api/paddle/webhook`: signed events; mints or extends keys. Events for other products' prices on the shared account are ignored.
 - `GET /api/paddle/key?txn=txn_...`: `{key, plan}` for a first transaction, else 404.
 - `GET /api/paddle/config`: environment, client token and price ids.

@@ -71,9 +71,11 @@ function iso(value: unknown): string | null {
   return Number.isNaN(time) ? null : new Date(time).toISOString();
 }
 
-function firstPriceId(data: Fields): string | null {
+function firstPriceId(env: PaddleEnv, data: Fields): string | null {
   const items = Array.isArray(data.items) ? data.items : [];
-  return id(record(record(items[0])?.price)?.id);
+  const ids = items.map((item) => id(record(record(item)?.price)?.id));
+  // The Paddle account is shared, so prefer the item that is a Sen3 Plus price.
+  return ids.find((priceId) => planOfPrice(env, priceId)) ?? ids[0] ?? null;
 }
 
 const endsAt = (period: unknown) => iso(record(period)?.ends_at);
@@ -92,11 +94,12 @@ async function onTransaction(
   const transactionId = id(data.id);
   const customerId = id(data.customer_id);
   if (!subscriptionId || !transactionId || !customerId) return null;
-  const priceId = firstPriceId(data);
+  const priceId = firstPriceId(env, data);
   const plan = planOfPrice(env, priceId);
   const expiresAt = endsAt(data.billing_period);
   const existing = await store.bySubscription(subscriptionId);
   if (!existing) {
+    if (!plan) return null;
     const created: Row = {
       key: newKey(random),
       subscription_id: subscriptionId,
@@ -143,7 +146,7 @@ async function onSubscription(
   // The key is minted by transaction.completed; until then there is no row.
   const row = await store.bySubscription(subscriptionId);
   if (!row || at < row.last_event_at) return;
-  const priceId = firstPriceId(data);
+  const priceId = firstPriceId(env, data);
   const plan = planOfPrice(env, priceId);
   await store.update(row.key, {
     status,
