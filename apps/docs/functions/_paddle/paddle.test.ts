@@ -144,6 +144,37 @@ test('transaction.completed mints one key and a redelivery is ignored', async ()
   });
 });
 
+test('a purchase of another product on the shared account mints nothing', async () => {
+  const store = memoryStore();
+  const foreign = { items: [{ price: { id: 'pri_other' } }] };
+  const out = await deliver(store, txnEvent(foreign));
+  assert.equal(out.status, 200);
+  assert.equal(out.created, undefined);
+  assert.equal(store.rows.length, 0);
+  assert.equal(await store.seen('evt_txn_1'), true);
+  await deliver(
+    store,
+    subEvent('evt_foreign_sub', '2026-12-17T12:00:00Z', {
+      status: 'canceled',
+      items: [{ price: { id: 'pri_other' } }],
+    }),
+  );
+  assert.equal(store.rows.length, 0);
+});
+
+test('a Sen3 price in a later item still mints a key', async () => {
+  const store = memoryStore();
+  const out = await deliver(
+    store,
+    txnEvent({
+      items: [{ price: { id: 'pri_other' } }, { price: { id: 'pri_y' } }],
+    }),
+  );
+  assert.equal(out.created?.plan, 'yearly');
+  assert.equal(store.rows.length, 1);
+  assert.equal(store.rows[0].price_id, 'pri_y');
+});
+
 test('a renewal extends the existing key instead of minting another', async () => {
   const store = memoryStore([row({ expires_at: '2027-01-17T11:00:00.000Z' })]);
   await deliver(
