@@ -53,7 +53,7 @@ docker run -d \
   -v rustrak_data:/data \
   -e SESSION_SECRET_KEY="$(openssl rand -hex 32)" \
   -e CREATE_SUPERUSER=admin@example.com:changeme123 \
-  rustrak/rustrak-server:latest
+  ghcr.io/itzfeminisce/sen3:latest
 ```
 
 Open `http://localhost:8080` for the dashboard; the API is on the same port.

@@ -18,7 +18,7 @@ docker run -d \
   -e SESSION_SECRET_KEY=$(openssl rand -hex 32) \
   -e CREATE_SUPERUSER=admin@example.com:changeme123 \
   -e PUBLIC_URL=http://localhost:8080 \
-  rustrak/rustrak-server:latest
+  ghcr.io/itzfeminisce/sen3:latest
 ```
 
 Open `http://localhost:8080` and sign in with the email and password from `CREATE_SUPERUSER`.
@@ -66,7 +66,7 @@ docker compose -f docker-compose.postgres.yml up -d
 
 `POSTGRES_USER` and `POSTGRES_DB` default to `rustrak`. The `rustrak_data` volume still holds uploaded source maps; the events live in PostgreSQL.
 
-To use a database you already run, take the `rustrak/rustrak-server:postgres` image on its own and set `DATABASE_URL`:
+To use a database you already run, take the `ghcr.io/itzfeminisce/sen3:postgres` image on its own and set `DATABASE_URL`:
 
 ```bash
 -e DATABASE_URL=postgres://user:password@db.example.com:5432/rustrak

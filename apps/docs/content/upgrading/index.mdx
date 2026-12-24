@@ -10,6 +10,59 @@ The ones that do need something get a guide of their own, listed below. Read
 every guide between the version you run and the one you are moving to, in
 order.
 
+## Update an install made with the one-line installer
+
+Run the same command again, as the same user:
+
+```bash
+curl -fsSL https://sen3.penv.cloud/install.sh | sh
+```
+
+It downloads the newest Sen3 and keeps your settings. If there is nothing new
+it says so and changes nothing. Otherwise it:
+
+1. stops Sen3 and copies its data to `~/sen3/backups/sen3-<date>.tgz`. SDKs
+   cannot deliver events until the new version is up, usually well under a
+   minute, longer with a large database;
+2. starts the new version, which updates the database;
+3. puts back the data and the version you had if the new one does not start.
+
+It keeps the three newest backups. They hold everything Sen3 stores, so keep
+them private.
+
+## Update with Docker Compose
+
+If you run the repository's `docker-compose.yml`,
+[back up](/configuration/production#backups) first, then:
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+`docker compose up -d` alone restarts the version you already have.
+
+## Moving from Rustrak to Sen3
+
+Sen3 began as a fork of Rustrak, and setup files from before December 2026
+name the `rustrak/rustrak-server` image. That image is Rustrak: it has no
+Sen3 Plus. To move, back up, change the image and keep everything else,
+above all the `rustrak_data` volume, which holds your data:
+
+| You run | Change it to |
+|---|---|
+| `rustrak/rustrak-server:latest` or a version | `ghcr.io/itzfeminisce/sen3:latest` |
+| `rustrak/rustrak-server:postgres` or a version with `-postgres` | `ghcr.io/itzfeminisce/sen3:postgres` |
+| `rustrak/rustrak-ui` | `ghcr.io/itzfeminisce/sen3:ui` |
+
+Rename any setting that starts with `RUSTRAK_` to start with `SEN3_`, such as
+`RUSTRAK_DASHBOARD` to `SEN3_DASHBOARD`. Sen3 does not read the old names.
+
+**This works from Rustrak 0.38.2 or older.** Rustrak 0.39 and later changed
+the database in ways Sen3 does not know, so Sen3 stops at startup with a
+`Migration error` and leaves your data as it was. Change the image back and
+Rustrak starts again. **Settings → About** shows which version you run.
+
 ## Upgrade guides
 
 | From | To | What needs your attention | Guide |
@@ -49,9 +102,10 @@ work together.
 
 1. **Back up.** Database migrations only run forward, so the backup is what
    lets you go back. See [Backups](/configuration/production#backups).
-2. **Pin the version.** Use a versioned image tag such as
-   `rustrak/rustrak-server:v0.15.0` in production rather than `latest`, so a
-   restart never upgrades you by surprise.
+2. **Pin the version** if you update by hand. Every build has a tag of its own,
+   such as `ghcr.io/itzfeminisce/sen3:sha-92e7718`, listed on the
+   [package page](https://github.com/Itzfeminisce/sen3-observability/pkgs/container/sen3).
+   With `latest`, the next `docker compose pull` upgrades you.
 3. **Read the guides** between your version and the target.
 4. **Upgrade, then check** that the server started, that you can sign in, and
    that events still arrive. **Settings → About** shows the running version.

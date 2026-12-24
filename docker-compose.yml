@@ -4,11 +4,15 @@
 #   export CREATE_SUPERUSER=admin@example.com:changeme123
 #   docker compose up -d
 #
+# To update, back up the volume, then: docker compose pull && docker compose up -d
+#
 # For PostgreSQL, use docker-compose.postgres.yml. For a dashboard on another
 # host from the server: https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/configuration/production.mdx#dashboard-on-its-own-host
 services:
   server:
-    image: rustrak/rustrak-server:latest
+    # If this said rustrak/rustrak-server, read "Moving from Rustrak to Sen3" in
+    # apps/docs/content/upgrading/index.mdx before you start it on your data.
+    image: ghcr.io/itzfeminisce/sen3:latest
     # Behind a reverse proxy on the same Docker network, delete this `ports`
     # block: the proxy reaches the container on 8080 and nothing needs a host
     # port. Full setup: https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/configuration/production.mdx#reverse-proxy

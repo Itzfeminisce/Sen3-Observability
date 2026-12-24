@@ -31,7 +31,7 @@ docker run -d \
   -v rustrak_data:/data \
   -e SESSION_SECRET_KEY=$(openssl rand -hex 32) \
   -e CREATE_SUPERUSER=admin@example.com:changeme123 \
-rustrak/rustrak-server:latest
+ghcr.io/itzfeminisce/sen3:latest
 ```
 
 > `DATABASE_URL` defaults to `sqlite:///data/rustrak.db`. Mount a volume at `/data` to persist data.
@@ -41,7 +41,7 @@ rustrak/rustrak-server:latest
 ```yaml
 services:
   server:
-    image: rustrak/rustrak-server:latest
+    image: ghcr.io/itzfeminisce/sen3:latest
     ports:
       - "8080:8080"
     volumes:
@@ -162,7 +162,7 @@ docker run -d \
   -e DATABASE_URL=postgres://user:password@db-host:5432/rustrak \
   -e SESSION_SECRET_KEY=$(openssl rand -hex 32) \
   -e CREATE_SUPERUSER=admin@example.com:changeme123 \
-rustrak/rustrak-server:postgres
+ghcr.io/itzfeminisce/sen3:postgres
 ```
 
 ### Docker Compose
@@ -185,7 +185,7 @@ services:
     restart: unless-stopped
 
   server:
-    image: rustrak/rustrak-server:postgres
+    image: ghcr.io/itzfeminisce/sen3:postgres
     ports:
       - "8080:8080"
     environment:
