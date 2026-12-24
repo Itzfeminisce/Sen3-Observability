@@ -164,13 +164,13 @@ Most installations never need this. It is for keeping the machine that holds
 your data from serving any frontend, with the dashboard on another host.
 `rustrak/rustrak-ui` is the same dashboard bundle behind nginx, which proxies
 `/api`, `/auth`, `/health`, `/docs`, `/api-docs`, `/mcp`, `/.well-known` and
-`/public` to the server named by `RUSTRAK_API_URL`.
+`/public` to the server named by `SEN3_API_URL`.
 
 On the server, turn its own copy of the dashboard off and point alert links at
 the dashboard host:
 
 ```bash
-RUSTRAK_DASHBOARD=off
+SEN3_DASHBOARD=off
 PUBLIC_URL=https://ingest.example.com
 DASHBOARD_URL=https://sen3.example.com
 ```
@@ -183,16 +183,16 @@ services:
     image: rustrak/rustrak-ui:latest
     ports: ["3000:3000"]
     environment:
-      - RUSTRAK_API_URL=https://ingest.example.com
+      - SEN3_API_URL=https://ingest.example.com
 ```
 
 The browser still sees a single origin, the one the dashboard was loaded from,
-so the session cookie stays first-party and no CORS applies. `RUSTRAK_API_URL`
+so the session cookie stays first-party and no CORS applies. `SEN3_API_URL`
 is read when the container starts, not when the image is built, and its host
 is resolved per request, so the server can move without restarting the
 dashboard. The image is about 30MB and idles under 15MB of memory.
 
-`RUSTRAK_API_URL` is an origin with no path (`https://ingest.example.com`,
+`SEN3_API_URL` is an origin with no path (`https://ingest.example.com`,
 not `https://ingest.example.com/`; a trailing slash is dropped, a path refuses
 to start). Across hosts make it `https://`: the session cookie travels on that
 hop, and nginx verifies the server's certificate against the system bundle.
@@ -288,8 +288,10 @@ psql -h localhost -U rustrak rustrak < backup.sql
 ```
 
 **SQLite:** everything lives in the `/data` volume: the database at
-`/data/rustrak.db` and uploaded source maps under `/data/sourcemaps`. The
-simplest backup is the whole volume, with the server stopped:
+`/data/rustrak.db`, uploaded source maps under `/data/sourcemaps` and session
+replay recordings under `/data/replays`. The
+simplest backup is the whole volume, with the server stopped. If
+`REPLAY_STORAGE_PATH` points outside `/data`, back up that directory too:
 
 ```bash
 docker stop rustrak
@@ -312,15 +314,16 @@ docker compose start server
 To back up only the database while the server runs, use SQLite's online
 backup rather than `cp`, which can capture a write half done. It writes the
 copy to the current directory, off the volume, and does not include source
-maps:
+maps or replay recordings:
 
 ```bash
 docker run --rm -v rustrak_data:/data -v "$PWD":/backup alpine sh -c \
   'apk add -q sqlite && sqlite3 /data/rustrak.db ".backup /backup/rustrak-$(date +%Y%m%d).db"'
 ```
 
-**Source maps with PostgreSQL** live in the server's `/data` volume, not in the
-database. Back up that volume too.
+**Source maps and session replays with PostgreSQL** live in the server's `/data`
+volume, not in the database. Back up that volume too, and the directory
+`REPLAY_STORAGE_PATH` names if it is elsewhere.
 
 ## Pre-launch checklist
 
@@ -329,12 +332,12 @@ database. Back up that volume too.
 - [ ] `SSL_PROXY=true` set
 - [ ] `PUBLIC_URL` set to your public domain (e.g. `https://sen3.example.com`)
 - [ ] A named volume mounted at `/data`
-- [ ] Telemetry left on or turned off (`RUSTRAK_TELEMETRY=off`), deliberately
-- [ ] Dashboard served (the default) or `RUSTRAK_DASHBOARD=off` if this server should answer the API only
+- [ ] Telemetry left on or turned off (`SEN3_TELEMETRY=off`), deliberately
+- [ ] Dashboard served (the default) or `SEN3_DASHBOARD=off` if this server should answer the API only
 - [ ] Database SSL enabled
 - [ ] Rate limits set
 - [ ] Health checks monitored
-- [ ] `RUSTRAK_METRICS` off, or `/metrics` reachable only from your network
+- [ ] `SEN3_METRICS` off, or `/metrics` reachable only from your network
 - [ ] Backup strategy in place
 - [ ] Restart policies configured
 - [ ] Admin user created

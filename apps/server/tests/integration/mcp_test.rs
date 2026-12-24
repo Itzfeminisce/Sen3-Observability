@@ -556,6 +556,7 @@ async fn list_agent_traces_narrows_and_ranks() {
         ingested_at: chrono::Utc::now(),
         remote_addr: None,
         keep_ai_spans: true,
+        scrub: Default::default(),
     };
     for (span, trace, tool, tokens) in [
         ("a1", "small", "search", 10),
@@ -709,4 +710,344 @@ async fn uptime_monitors_are_created_listed_and_masked_through_mcp() {
     )
     .await;
     assert_eq!(tool_output(&body)["total_count"], json!(0), "{body}");
+}
+
+async fn call(
+    app: &impl actix_web::dev::Service<
+        actix_http::Request,
+        Response = actix_web::dev::ServiceResponse,
+        Error = actix_web::Error,
+    >,
+    token: &str,
+    tool: &str,
+    args: Value,
+) -> Value {
+    test::call_and_read_body_json(app, call_tool(Some(token), tool, args).to_request()).await
+}
+
+#[actix_web::test]
+async fn alert_rules_are_created_read_updated_and_deleted_through_mcp() {
+    let db = TestDb::new().await;
+    let admin = create_test_token(&db.pool).await;
+    let project = seed_project(&db.pool, "Shop").await;
+    let app = crate::common::app(&db.pool).await;
+    test::call_service(&app, set_mcp(&admin, true).to_request()).await;
+
+    let body = call(
+        &app,
+        &admin,
+        "create_alert_channel",
+        json!({
+            "name": "Ops",
+            "provider_type": "webhook",
+            "credentials": { "url": "https://hooks.example.com/ops" }
+        }),
+    )
+    .await;
+    let channel = tool_output(&body)["id"].clone();
+
+    let body = call(
+        &app,
+        &admin,
+        "create_alert_rule",
+        json!({
+            "project_id": project,
+            "name": "New issues",
+            "alert_type": "new_issue",
+            "cooldown_minutes": 5,
+            "channels": [{ "integration_id": channel }]
+        }),
+    )
+    .await;
+    let created = tool_output(&body);
+    assert_eq!(created["integration_ids"], json!([channel]), "{body}");
+    let rule = created["id"].clone();
+
+    let body = call(
+        &app,
+        &admin,
+        "update_alert_rule",
+        json!({ "project_id": project, "rule_id": rule, "is_enabled": false }),
+    )
+    .await;
+    assert_eq!(tool_output(&body)["is_enabled"], json!(false), "{body}");
+
+    let body = call(
+        &app,
+        &admin,
+        "get_alert_rule",
+        json!({ "project_id": project, "rule_id": rule }),
+    )
+    .await;
+    let got = tool_output(&body);
+    assert_eq!(got["is_enabled"], json!(false), "{body}");
+    assert_eq!(got["cooldown_minutes"], json!(5), "{body}");
+
+    let body = call(
+        &app,
+        &admin,
+        "list_alert_history",
+        json!({ "project_id": project, "rule_id": rule }),
+    )
+    .await;
+    assert_eq!(tool_output(&body), json!([]), "{body}");
+
+    let body = call(
+        &app,
+        &admin,
+        "delete_alert_rule",
+        json!({ "project_id": project, "rule_id": rule }),
+    )
+    .await;
+    assert_eq!(
+        body["result"]["content"][0]["text"],
+        json!(format!("Alert rule {rule} deleted successfully.")),
+        "{body}"
+    );
+    let body = call(
+        &app,
+        &admin,
+        "get_alert_rule",
+        json!({ "project_id": project, "rule_id": rule }),
+    )
+    .await;
+    assert_eq!(body["result"]["isError"], json!(true), "{body}");
+}
+
+#[actix_web::test]
+async fn a_project_viewer_cannot_create_an_alert_rule_through_mcp() {
+    let db = TestDb::new().await;
+    let admin = create_test_token(&db.pool).await;
+    let (user_id, member) = seed_member_token(&db.pool, "viewer@example.com").await;
+    let project = seed_project(&db.pool, "Shop").await;
+    crate::common::grant_project_role(&db.pool, project, user_id, "Viewer")
+        .await
+        .unwrap();
+    let app = crate::common::app(&db.pool).await;
+    test::call_service(&app, set_mcp(&admin, true).to_request()).await;
+
+    let body = call(
+        &app,
+        &member,
+        "create_alert_rule",
+        json!({ "project_id": project, "name": "Sneaky", "alert_type": "new_issue" }),
+    )
+    .await;
+    assert_eq!(body["result"]["isError"], json!(true), "{body}");
+    let rules = rustrak::services::AlertService::list_rules(&db.pool, project)
+        .await
+        .unwrap();
+    assert!(rules.is_empty());
+}
+
+#[actix_web::test]
+async fn plugin_tools_use_the_registered_route_and_its_permissions() {
+    let db = TestDb::new().await;
+    let visible = seed_project(&db.pool, "Visible").await;
+    let inactive = seed_project(&db.pool, "Inactive").await;
+    let deleted = seed_project(&db.pool, "Deleted").await;
+    let admin = create_test_token(&db.pool).await;
+    let (member, member_token) = seed_member_token(&db.pool, "plugin-member@example.com").await;
+    crate::common::grant_project_role(&db.pool, visible, member, "Viewer")
+        .await
+        .unwrap();
+    let state = crate::common::state(&db.pool, crate::common::config()).await;
+    state
+        .plugins
+        .install(
+            &db.pool,
+            crate::common::plugins::hello_rtp(),
+            rustrak::plugins::host::Source::Upload,
+        )
+        .await
+        .unwrap();
+    state
+        .plugins
+        .set_projects(&db.pool, "hello", false, Some(&[visible]))
+        .await
+        .unwrap();
+    let app = crate::common::app_with(&state).await;
+    assert_eq!(
+        test::call_service(&app, set_mcp(&admin, true).to_request())
+            .await
+            .status(),
+        200
+    );
+
+    let tools: Value = test::call_and_read_body_json(&app, list_tools(&admin).to_request()).await;
+    let registered = tools["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|tool| tool["name"] == "plugin_hello__echo")
+        .expect("plugin tool is listed");
+    assert_eq!(
+        registered["inputSchema"]["properties"]["project_id"]["type"],
+        "integer"
+    );
+
+    let tools: Value =
+        test::call_and_read_body_json(&app, list_tools(&member_token).to_request()).await;
+    assert!(
+        tools["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|tool| tool["name"] != "plugin_hello__echo")
+    );
+
+    let role = rustrak::services::RoleService::create(
+        &db.pool,
+        "Plugin reader",
+        "",
+        vec![],
+        vec![rustrak::models::PluginGrant {
+            resource: "hello:stats".into(),
+            action: rustrak::models::rbac::Action::Read,
+        }],
+    )
+    .await
+    .unwrap();
+    let (reader, reader_token) = seed_member_token(&db.pool, "plugin-reader@example.com").await;
+    rustrak::services::RoleService::assign(&db.pool, reader, role.id, Some(visible))
+        .await
+        .unwrap();
+    let tools: Value =
+        test::call_and_read_body_json(&app, list_tools(&reader_token).to_request()).await;
+    assert!(
+        tools["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|tool| tool["name"] == "plugin_hello__echo")
+    );
+
+    // The permission where the plugin is off, and a project it runs in
+    // without it: no project the tool can be called in, so it is not listed.
+    let (split, split_token) = seed_member_token(&db.pool, "plugin-split@example.com").await;
+    crate::common::grant_project_role(&db.pool, visible, split, "Viewer")
+        .await
+        .unwrap();
+    rustrak::services::RoleService::assign(&db.pool, split, role.id, Some(inactive))
+        .await
+        .unwrap();
+    let tools: Value =
+        test::call_and_read_body_json(&app, list_tools(&split_token).to_request()).await;
+    assert!(
+        tools["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|tool| tool["name"] != "plugin_hello__echo"),
+        "{tools}"
+    );
+
+    for (token, project, error) in [
+        (&admin, visible, false),
+        (&admin, inactive, true),
+        (&member_token, visible, true),
+        (&reader_token, visible, false),
+        (&reader_token, inactive, true),
+    ] {
+        let response: Value = test::call_and_read_body_json(
+            &app,
+            call_tool(
+                Some(token),
+                "plugin_hello__echo",
+                json!({"project_id": project, "message": "hello"}),
+            )
+            .to_request(),
+        )
+        .await;
+        assert_eq!(
+            response["result"]["isError"].as_bool().unwrap_or(false),
+            error,
+            "{response}"
+        );
+        if !error {
+            assert_eq!(tool_output(&response), json!({"message": "hello"}));
+        }
+    }
+    state
+        .plugins
+        .set_projects(&db.pool, "hello", true, None)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE projects SET deleted_at = CURRENT_TIMESTAMP WHERE id = $1")
+        .bind(deleted)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    for bad_id in [
+        json!(deleted),
+        json!(i32::MAX),
+        json!(0),
+        json!(-1),
+        json!("1"),
+        json!(i64::MAX),
+        json!(null),
+    ] {
+        let response: Value = test::call_and_read_body_json(
+            &app,
+            call_tool(
+                Some(&admin),
+                "plugin_hello__echo",
+                json!({"project_id": bad_id, "message": "hello"}),
+            )
+            .to_request(),
+        )
+        .await;
+        assert_eq!(response["result"]["isError"], json!(true), "{response}");
+    }
+}
+
+#[actix_web::test]
+async fn instance_plugin_tools_use_the_instance_permission_and_keep_the_body() {
+    let db = TestDb::new().await;
+    let state = crate::common::state(&db.pool, crate::common::config()).await;
+    state
+        .plugins
+        .install(
+            &db.pool,
+            crate::common::plugins::hello_rtp(),
+            rustrak::plugins::host::Source::Upload,
+        )
+        .await
+        .unwrap();
+    let app = crate::common::app_with(&state).await;
+    let admin = create_test_token(&db.pool).await;
+    let (_, member) = seed_member_token(&db.pool, "instance-reader@example.com").await;
+    assert_eq!(
+        test::call_service(&app, set_mcp(&admin, true).to_request())
+            .await
+            .status(),
+        200
+    );
+    for (token, allowed) in [(&admin, true), (&member, false)] {
+        let list: Value = test::call_and_read_body_json(&app, list_tools(token).to_request()).await;
+        let listed = list["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|tool| tool["name"] == "plugin_hello__instance_echo");
+        assert_eq!(listed, allowed);
+        let result: Value = test::call_and_read_body_json(
+            &app,
+            call_tool(
+                Some(token),
+                "plugin_hello__instance_echo",
+                json!({"project_id": "body value"}),
+            )
+            .to_request(),
+        )
+        .await;
+        assert_eq!(
+            result["result"]["isError"].as_bool().unwrap_or(false),
+            !allowed,
+            "{result}"
+        );
+        if allowed {
+            assert_eq!(tool_output(&result), json!({"project_id": "body value"}));
+        }
+    }
 }

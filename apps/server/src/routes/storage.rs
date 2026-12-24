@@ -126,6 +126,7 @@ pub async fn preview_cleanup(
 pub async fn execute_cleanup(
     pool: web::Data<DbPool>,
     job: web::Data<CleanupJob>,
+    store: web::Data<Arc<dyn SourceMapStore>>,
     actor: ApiActor,
     body: web::Json<CleanupRequest>,
 ) -> AppResult<HttpResponse> {
@@ -136,6 +137,7 @@ pub async fn execute_cleanup(
         body.project_id,
         body.filter(),
         &body.plugins,
+        Arc::clone(store.get_ref()),
     )?;
     Ok(HttpResponse::Accepted().json(status))
 }
@@ -338,6 +340,8 @@ fn raises_beyond_free(settings: &RetentionSettings, stored: &RetentionSettings) 
             w.metrics_days,
             w.uptime_days,
             w.crons_days,
+            w.replays_days,
+            w.debug_files_days,
         ]
     };
     let old = kinds(&stored.defaults);
@@ -356,6 +360,8 @@ fn raises_beyond_free(settings: &RetentionSettings, stored: &RetentionSettings) 
             o.metrics_days,
             o.uptime_days,
             o.crons_days,
+            o.replays_days,
+            o.debug_files_days,
         ];
         let old = stored
             .overrides
@@ -370,6 +376,8 @@ fn raises_beyond_free(settings: &RetentionSettings, stored: &RetentionSettings) 
                     s.metrics_days,
                     s.uptime_days,
                     s.crons_days,
+                    s.replays_days,
+                    s.debug_files_days,
                 ][i]
             });
             raised(n, old)
@@ -638,6 +646,8 @@ mod tests {
             metrics_days: days,
             uptime_days: days,
             crons_days: days,
+            replays_days: days,
+            debug_files_days: days,
         }
     }
 
@@ -653,6 +663,14 @@ mod tests {
         assert!(raises_beyond_free(&next, &free));
         next.defaults.logs_days = None;
         assert!(raises_beyond_free(&next, &free), "forever");
+        for raise in [
+            |w: &mut RetentionWindows| w.replays_days = Some(31),
+            |w: &mut RetentionWindows| w.debug_files_days = None,
+        ] {
+            let mut next = free.clone();
+            raise(&mut next.defaults);
+            assert!(raises_beyond_free(&next, &free), "replays and debug files");
+        }
         // Already stored beyond free: saving it again, or lowering another kind, passes.
         let mut stored = free.clone();
         stored.defaults.logs_days = None;
@@ -679,6 +697,8 @@ mod tests {
             metrics_days: Some(1),
             uptime_days: Some(1),
             crons_days: Some(1),
+            replays_days: Some(1),
+            debug_files_days: Some(1),
         }
     }
 }

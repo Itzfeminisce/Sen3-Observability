@@ -20,6 +20,7 @@ import { useToastFailure } from '@/shared/ui/hooks/use-toast-failure';
 import { pluginMutations } from '../../api/mutations';
 import { readmeIn } from '../../model/plugins';
 import { settingText } from '../../model/settings';
+import { useCoreLabel, useIntegrationLabel } from './plugin-asks';
 import { Verification, VersionLine } from './plugin-catalog';
 import { PluginMark } from './plugin-icon';
 import { PluginProjects } from './plugin-projects';
@@ -38,12 +39,15 @@ export function PluginDetail({
   canManage,
   tab,
   onTab,
+  integrations,
 }: {
   plugin: PluginSummary;
   projects: ProjectResponse[];
   canManage: boolean;
   tab: PluginTab;
   onTab: (tab: PluginTab) => void;
+  /** Where its slots are bound, which the page composes. */
+  integrations?: React.ReactNode;
 }) {
   const t = useTranslations('settings');
   const locale = useLocale();
@@ -81,6 +85,7 @@ export function PluginDetail({
             projects={projects}
             canManage={canManage}
           />
+          {integrations}
           <SettingSection
             title={t('plugins.detail.defaults')}
             description={t('plugins.detail.defaultsHint')}
@@ -98,6 +103,18 @@ export function PluginDetail({
   );
 }
 
+/** One item per line, or `none` when there are none. */
+function lines(items: string[], none: string) {
+  if (!items.length) return none;
+  return (
+    <ul>
+      {items.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
+  );
+}
+
 /** Beside the README: what the plugin is, where it runs, what it may do. */
 function AboutRail({
   plugin,
@@ -109,6 +126,8 @@ function AboutRail({
   const t = useTranslations('settings');
   const locale = useLocale();
   const none = t('plugins.detail.none');
+  const coreLabel = useCoreLabel();
+  const integrationLabel = useIntegrationLabel();
   const pages = plugin.ui?.pages.length ?? 0;
   const widgets = plugin.ui?.widgets.length ?? 0;
   return (
@@ -159,8 +178,10 @@ function AboutRail({
         title={t('plugins.detail.access')}
         hint={t('plugins.detail.accessHint')}
       >
+        {/* Labels above their values: these are lists, and a label column
+            as wide as the longest label leaves them no room. */}
         <FactList
-          className="gap-y-2"
+          className="grid-cols-1 [&_dd]:mb-2.5 [&_dd]:break-words"
           valueClassName="text-fg-secondary"
           facts={[
             [
@@ -169,22 +190,50 @@ function AboutRail({
             ],
             [
               t('plugins.detail.permissions'),
-              plugin.permissions
-                .map((p) => `${p.resource} (${p.actions.join(', ')})`)
-                .join(' · ') || none,
+              lines(
+                plugin.permissions.map(
+                  (p) => `${p.resource} (${p.actions.join(', ')})`,
+                ),
+                none,
+              ),
             ],
             [
               t('plugins.detail.network'),
-              [
-                ...plugin.network,
-                ...plugin.networkSettings.map((key) =>
-                  t('plugins.detail.networkSetting', {
-                    setting: settingText(plugin.messages, locale, key, 'label'),
-                  }),
-                ),
-              ].join(' · ') || none,
+              lines(
+                [
+                  ...plugin.network,
+                  ...plugin.networkSettings.map((key) =>
+                    t('plugins.detail.networkSetting', {
+                      setting: settingText(
+                        plugin.messages,
+                        locale,
+                        key,
+                        'label',
+                      ),
+                    }),
+                  ),
+                ],
+                none,
+              ),
             ],
-            [t('plugins.detail.events'), plugin.events.join(' · ') || none],
+            [t('plugins.detail.events'), lines(plugin.events, none)],
+            [t('plugins.detail.core'), lines(plugin.core.map(coreLabel), none)],
+            [
+              t('plugins.detail.integrations'),
+              lines(
+                [
+                  ...new Set([
+                    ...plugin.settings.flatMap((s) => (s.kind ? [s.kind] : [])),
+                    ...(plugin.github ? ['github'] : []),
+                  ]),
+                ].map(integrationLabel),
+                none,
+              ),
+            ],
+            [
+              t('plugins.detail.direct'),
+              lines(plugin.directIntegrations.map(integrationLabel), none),
+            ],
           ]}
         />
       </Panel>

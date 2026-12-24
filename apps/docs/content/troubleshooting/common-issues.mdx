@@ -83,11 +83,11 @@ says why. It prints one of these lines:
 
 ```
 Serving the dashboard from /app/static
-Dashboard switched off by RUSTRAK_DASHBOARD — serving the API only
+Dashboard switched off by SEN3_DASHBOARD — serving the API only
 No dashboard build at ./static — serving the API only
 ```
 
-- **Switched off**: `RUSTRAK_DASHBOARD=off` is set. Remove it to serve the
+- **Switched off**: `SEN3_DASHBOARD=off` is set. Remove it to serve the
   dashboard again.
 - **No dashboard build**: the server was built without one, for example a
   plain `cargo build`. The published images always include it.
@@ -171,7 +171,7 @@ MAX_EVENTS_PER_HOUR=1000
 
 The dashboard is static files the server reads once at startup, so it adds
 nothing to memory under load. The whole install idles under 100 MB. If you
-don't want it anyway, `RUSTRAK_DASHBOARD=off` serves the API only.
+don't want it anyway, `SEN3_DASHBOARD=off` serves the API only.
 
 ## Events delayed
 

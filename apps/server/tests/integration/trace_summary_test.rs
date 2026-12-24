@@ -24,6 +24,7 @@ fn ctx(pool: &DbPool, project_id: i32) -> ProcessorCtx {
         ingested_at: Utc::now(),
         remote_addr: None,
         keep_ai_spans: true,
+        scrub: Default::default(),
     }
 }
 
@@ -57,6 +58,7 @@ async fn error_in(pool: &DbPool, project_id: i32, trace_id: &str) {
             project_id,
             ingested_at: Utc::now(),
             remote_addr: None,
+            sent_at: None,
         },
         dir.path(),
         &crate::common::rate_limit(),

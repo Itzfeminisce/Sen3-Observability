@@ -84,29 +84,29 @@ A project needs no admin of its own, and creating one does not make you its admi
 
 ```bash
 # The team
-curl -H "Authorization: Bearer $RUSTRAK_TOKEN" "$RUSTRAK_URL/api/team"
+curl -H "Authorization: Bearer $SEN3_TOKEN" "$SEN3_URL/api/team"
 
 # Invite someone with role 3 on project 1; the response holds the invitation token
-curl -X POST -H "Authorization: Bearer $RUSTRAK_TOKEN" -H "Content-Type: application/json" \
+curl -X POST -H "Authorization: Bearer $SEN3_TOKEN" -H "Content-Type: application/json" \
   -d '{"email": "lena@example.com", "role": "member", "role_id": 3, "project_id": 1}' \
-  "$RUSTRAK_URL/api/invitations"
+  "$SEN3_URL/api/invitations"
 
 # Same, and email the invite
-curl -X POST -H "Authorization: Bearer $RUSTRAK_TOKEN" -H "Content-Type: application/json" \
+curl -X POST -H "Authorization: Bearer $SEN3_TOKEN" -H "Content-Type: application/json" \
   -d '{"email": "lena@example.com", "role": "member", "role_id": 3, "project_id": 1, "send_email": true}' \
-  "$RUSTRAK_URL/api/invitations"
+  "$SEN3_URL/api/invitations"
 
 # Email the invite link again
-curl -X POST -H "Authorization: Bearer $RUSTRAK_TOKEN" "$RUSTRAK_URL/api/invitations/ID/resend"
+curl -X POST -H "Authorization: Bearer $SEN3_TOKEN" "$SEN3_URL/api/invitations/ID/resend"
 
 # Replace everything user 2 holds: role 2 on project 1, role 3 on every project
-curl -X PUT -H "Authorization: Bearer $RUSTRAK_TOKEN" -H "Content-Type: application/json" \
+curl -X PUT -H "Authorization: Bearer $SEN3_TOKEN" -H "Content-Type: application/json" \
   -d '{"assignments": [{"role_id": 2, "project_id": 1}, {"role_id": 3, "project_id": null}]}' \
-  "$RUSTRAK_URL/api/users/2/assignments"
+  "$SEN3_URL/api/users/2/assignments"
 
 # Set user 2's roles on project 1 only; an empty list removes them
-curl -X PUT -H "Authorization: Bearer $RUSTRAK_TOKEN" -H "Content-Type: application/json" \
-  -d '{"user_id": 2, "role_ids": [2]}' "$RUSTRAK_URL/api/projects/1/members"
+curl -X PUT -H "Authorization: Bearer $SEN3_TOKEN" -H "Content-Type: application/json" \
+  -d '{"user_id": 2, "role_ids": [2]}' "$SEN3_URL/api/projects/1/members"
 ```
 
 `PUT /api/users/{id}/assignments` replaces everything, custom permissions included: leave `personal` out and they are gone.

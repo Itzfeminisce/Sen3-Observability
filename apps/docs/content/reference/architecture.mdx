@@ -39,7 +39,7 @@ answers `/api/projects` hands out `/`, so:
 - Paths under `/api`, `/auth`, `/health`, `/docs`, `/api-docs`, `/metrics`,
   `/mcp` and `/.well-known` always get an API answer, never the dashboard page
 
-The dashboard stays optional. `RUSTRAK_DASHBOARD=off` makes the server
+The dashboard stays optional. `SEN3_DASHBOARD=off` makes the server
 API-only, and a server built without a dashboard (a plain `cargo build`) serves
 the API and nothing else.
 
@@ -97,6 +97,9 @@ SQLite by default, stored at `/data/rustrak.db`, or PostgreSQL with the
 
 Uploaded source maps are files on disk under `SOURCEMAP_STORAGE_PATH`
 (default `/data/sourcemaps`), inside the same `/data` volume as SQLite.
+Session replay recordings are too, one file per replay under
+`REPLAY_STORAGE_PATH` (default `/data/replays`), with the videos of a mobile
+replay in a directory beside it.
 
 ### Dashboard
 
@@ -132,12 +135,12 @@ Put a reverse proxy in front for HTTPS; it has one upstream.
 SDKs and scripts → Server (API) → SQLite or PostgreSQL
 ```
 
-Set `RUSTRAK_DASHBOARD=off`. The server serves no pages.
+Set `SEN3_DASHBOARD=off`. The server serves no pages.
 
 ### Dashboard on its own host
 
 ```
-SDKs → Server (API, RUSTRAK_DASHBOARD=off) → Database
+SDKs → Server (API, SEN3_DASHBOARD=off) → Database
           ▲
           │ /api, /auth, /health, /docs, /api-docs
           │
@@ -146,7 +149,7 @@ Browser → rustrak-ui (nginx + dashboard) on another host
 
 For keeping the machine that holds your data free of any frontend.
 `rustrak/rustrak-ui` serves the same dashboard and proxies the API paths to
-`RUSTRAK_API_URL`, so the browser still sees one origin. Set `DASHBOARD_URL`
+`SEN3_API_URL`, so the browser still sees one origin. Set `DASHBOARD_URL`
 on the server to the `ui` address so alert links open it. See
 [Dashboard on its own host](/configuration/production#dashboard-on-its-own-host).
 

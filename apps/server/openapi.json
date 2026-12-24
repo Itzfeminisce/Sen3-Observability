@@ -10,7 +10,7 @@
       "name": "AGPL-3.0-only",
       "identifier": "AGPL-3.0-only"
     },
-    "version": "0.38.2"
+    "version": "0.40.2"
   },
   "paths": {
     "/api/0/issues/{issue_id}/": {
@@ -2349,6 +2349,7 @@
                           "contact_email",
                           "url",
                           "associated_event_id",
+                          "replay_id",
                           "created_at",
                           "attachments"
                         ],
@@ -2388,6 +2389,13 @@
                           "project_id": {
                             "type": "integer",
                             "format": "int32"
+                          },
+                          "replay_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The session replay it was sent from."
                           },
                           "status": {
                             "$ref": "#/components/schemas/IssueStatus"
@@ -3018,7 +3026,7 @@
           "Alert Channels"
         ],
         "summary": "Lists the channels alerts can go through.",
-        "description": "`integrations:read` sees their credentials masked, `integrations:update`\neverything but the secrets (passwords, tokens, signing secrets, header\nvalues), which no response returns. Holding an alert-rules permission on any project is enough for the\nrest, without them: choosing where a rule notifies takes a channel's name,\nnot its secrets.",
+        "description": "`integrations:read` sees their credentials masked, `integrations:update`\neverything but the secrets (passwords, tokens, signing secrets, header\nvalues), which no response returns. Holding an alert-rules permission on\nany project, or changing one, is enough for the rest, without them:\nchoosing where a rule or a plugin's setting sends takes a channel's name,\nnot its secrets. A Slack channel's `method` is no secret, and says\nwhether a channel can be named, so everyone sees it; nor is whether a\nwebhook has a URL of its own, which says whether a rule must name one.",
         "operationId": "alertChannels.list",
         "responses": {
           "200": {
@@ -3045,7 +3053,7 @@
             }
           },
           "403": {
-            "description": "Missing integrations:read and every alert-rules permission",
+            "description": "Missing integrations:read, every alert-rules permission and project:update",
             "content": {
               "application/json": {
                 "schema": {
@@ -3789,7 +3797,7 @@
           {
             "name": "category",
             "in": "query",
-            "description": "Issue category: error (default), feedback or performance",
+            "description": "Issue category: error (default), feedback, performance or frontend",
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/IssueCategory"
@@ -3805,6 +3813,15 @@
                 "string",
                 "null"
               ]
+            }
+          },
+          {
+            "name": "short_id_lookup",
+            "in": "query",
+            "description": "With a short id as `q` (`MY-API-12`), only the issue it names,\nwhatever its category, status, environment, release or other\nfilter, when there is one: Sentry's `shortIdLookup`.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -4870,7 +4887,15 @@
                           "product_order",
                           "resolve_age",
                           "forward_dsn",
-                          "forward_enabled"
+                          "forward_enabled",
+                          "scrub_ip_addresses",
+                          "replay_rage_click_issues",
+                          "replay_hydration_error_issues",
+                          "scrub_data",
+                          "scrub_defaults",
+                          "sensitive_fields",
+                          "safe_fields",
+                          "relay_pii_config"
                         ],
                         "properties": {
                           "created_at": {
@@ -4945,6 +4970,21 @@
                             "format": "int64",
                             "description": "Events the quota dropped after ingest had accepted them."
                           },
+                          "relay_pii_config": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Advanced Data Scrubbing's rules, as a JSON string; `null` when there\nare none."
+                          },
+                          "replay_hydration_error_issues": {
+                            "type": "boolean",
+                            "description": "Whether a React hydration error in a replay does (Sentry's\n`sentry:replay_hydration_error_issues`)."
+                          },
+                          "replay_rage_click_issues": {
+                            "type": "boolean",
+                            "description": "Whether a rage click in a replay raises an issue (Sentry's\n`sentry:replay_rage_click_issues`)."
+                          },
                           "resolve_age": {
                             "type": [
                               "integer",
@@ -4952,6 +4992,32 @@
                             ],
                             "format": "int64",
                             "description": "Hours without events after which an unresolved issue is resolved, or\n`null` when auto resolve is off."
+                          },
+                          "safe_fields": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Keys, or selectors, never filtered."
+                          },
+                          "scrub_data": {
+                            "type": "boolean",
+                            "description": "Whether personal data is filtered at ingest (Sentry's \"Data\nScrubber\")."
+                          },
+                          "scrub_defaults": {
+                            "type": "boolean",
+                            "description": "Whether the built-in rules run (Sentry's \"Use Default Scrubbers\")."
+                          },
+                          "scrub_ip_addresses": {
+                            "type": "boolean",
+                            "description": "Whether the client's IP address is left out of what is stored."
+                          },
+                          "sensitive_fields": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Keys whose values are always filtered."
                           },
                           "sentry_key": {
                             "type": [
@@ -5277,6 +5343,86 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/projects/{id}/data-scrubbing-selector-suggestions": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "List the selectors a data scrubbing rule can use to name an event's fields, with what they held.",
+        "operationId": "projects.listSelectorSuggestions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "event_id",
+            "in": "query",
+            "description": "The Sentry ID of one of the project's events, 32 hex digits.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Selectors, none without an event that is found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelectorSuggestionsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -7496,6 +7642,7 @@
                           "contact_email",
                           "url",
                           "associated_event_id",
+                          "replay_id",
                           "created_at",
                           "attachments"
                         ],
@@ -7535,6 +7682,13 @@
                           "project_id": {
                             "type": "integer",
                             "format": "int32"
+                          },
+                          "replay_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The session replay it was sent from."
                           },
                           "status": {
                             "$ref": "#/components/schemas/IssueStatus"
@@ -7954,7 +8108,7 @@
           {
             "name": "category",
             "in": "query",
-            "description": "Issue category: error (default), feedback or performance",
+            "description": "Issue category: error (default), feedback, performance or frontend",
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/IssueCategory"
@@ -7970,6 +8124,15 @@
                 "string",
                 "null"
               ]
+            }
+          },
+          {
+            "name": "short_id_lookup",
+            "in": "query",
+            "description": "With a short id as `q` (`MY-API-12`), only the issue it names,\nwhatever its category, status, environment, release or other\nfilter, when there is one: Sentry's `shortIdLookup`.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -13578,6 +13741,1228 @@
         ]
       }
     },
+    "/api/projects/{project_id}/replays": {
+      "get": {
+        "tags": [
+          "Replays"
+        ],
+        "summary": "Lists a project's session replays, the latest started first unless sorted.",
+        "operationId": "replays.list",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number (1-indexed, default: 1)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Items per page (default: 20, max: 100)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "issue_id",
+            "in": "query",
+            "description": "Only the replays that recorded an error of this issue.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "What to sort by (default: started_at)",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ReplaySort"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "description": "Sort order: asc or desc (default: desc)",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SortOrder"
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "description": "Text in any URL the replay went through, its user or its tags; or its\nid.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "selector",
+            "in": "query",
+            "description": "Only the replays with a dead click on this element.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "has",
+            "in": "query",
+            "description": "Only the replays that had any of these, comma-separated: `errors`,\n`dead_clicks`, `rage_clicks`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "browser",
+            "in": "query",
+            "description": "Browsers to keep, comma-separated (`Chrome,Firefox`).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "os",
+            "in": "query",
+            "description": "Operating systems to keep, comma-separated.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "environment",
+            "in": "query",
+            "description": "Environments to keep, comma-separated.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "release",
+            "in": "query",
+            "description": "Releases to keep, comma-separated.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "duration_min",
+            "in": "query",
+            "description": "Only the replays with at least this many seconds.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "duration_max",
+            "in": "query",
+            "description": "Only the replays with at most this many seconds.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "errors_min",
+            "in": "query",
+            "description": "Only the replays with at least this many errors.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "errors_max",
+            "in": "query",
+            "description": "Only the replays with at most this many errors.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "dead_clicks_min",
+            "in": "query",
+            "description": "Only the replays with at least this many dead clicks.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "dead_clicks_max",
+            "in": "query",
+            "description": "Only the replays with at most this many dead clicks.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "rage_clicks_min",
+            "in": "query",
+            "description": "Only the replays with at least this many rage clicks.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "rage_clicks_max",
+            "in": "query",
+            "description": "Only the replays with at most this many rage clicks.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated replay list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Offset-based paginated response wrapper",
+                  "required": [
+                    "items",
+                    "total_count",
+                    "page",
+                    "per_page",
+                    "total_pages"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "One session replay, its segments summed up.",
+                        "required": [
+                          "id",
+                          "started_at",
+                          "finished_at",
+                          "duration",
+                          "segment_count",
+                          "count_errors",
+                          "count_dead_clicks",
+                          "count_rage_clicks",
+                          "count_urls",
+                          "activity",
+                          "url",
+                          "user",
+                          "browser",
+                          "os",
+                          "release",
+                          "environment"
+                        ],
+                        "properties": {
+                          "activity": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": "From 1 to 10, how much happened in it: its errors and pages, as\nSentry weighs them."
+                          },
+                          "browser": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "count_dead_clicks": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": "Clicks nothing answered, rage clicks included."
+                          },
+                          "count_errors": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": "Errors sent while it was recording."
+                          },
+                          "count_rage_clicks": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": "Clicks nothing answered, clicked 5 times or more."
+                          },
+                          "count_urls": {
+                            "type": "integer",
+                            "format": "int32",
+                            "description": "Pages or screens it went through."
+                          },
+                          "duration": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": "Seconds from the first event recorded to the last."
+                          },
+                          "environment": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "finished_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "id": {
+                            "type": "string",
+                            "description": "The SDK's replay id. Not always an RFC 4122 UUID, like an event id."
+                          },
+                          "os": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "release": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "segment_count": {
+                            "type": "integer",
+                            "format": "int32"
+                          },
+                          "started_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "url": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The first URL it recorded."
+                          },
+                          "user": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Who: their email, else their username, id or IP address."
+                          }
+                        }
+                      }
+                    },
+                    "page": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "per_page": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "total_count": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "total_pages": {
+                      "type": "integer",
+                      "format": "int64"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/projects/{project_id}/replays/facets": {
+      "get": {
+        "tags": [
+          "Replays"
+        ],
+        "summary": "Returns the browsers, systems, environments and releases a project's replays were\nrecorded on, for the list's filters.",
+        "operationId": "replays.facets",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every value the replays hold, per filter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayFacets"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/projects/{project_id}/replays/selectors": {
+      "get": {
+        "tags": [
+          "Replays"
+        ],
+        "summary": "Ranks the elements of a project's pages that clicks went unanswered on:\nits dead and rage clicks, by element, the most dead first.",
+        "operationId": "replays.selectors",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number (1-indexed, default: 1)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Items per page (default: 20, max: 100)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The elements clicks went unanswered on",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Offset-based paginated response wrapper",
+                  "required": [
+                    "items",
+                    "total_count",
+                    "page",
+                    "per_page",
+                    "total_pages"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "An element clicks went unanswered on, across a project's replays.",
+                        "required": [
+                          "dom_element",
+                          "count_dead_clicks",
+                          "count_rage_clicks"
+                        ],
+                        "properties": {
+                          "count_dead_clicks": {
+                            "type": "integer",
+                            "format": "int64"
+                          },
+                          "count_rage_clicks": {
+                            "type": "integer",
+                            "format": "int64"
+                          },
+                          "dom_element": {
+                            "type": "string",
+                            "description": "The element as the SDK names it: `button#pay.primary`."
+                          }
+                        }
+                      }
+                    },
+                    "page": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "per_page": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "total_count": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "total_pages": {
+                      "type": "integer",
+                      "format": "int64"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/projects/{project_id}/replays/{replay_id}": {
+      "get": {
+        "tags": [
+          "Replays"
+        ],
+        "summary": "Returns one session replay.",
+        "operationId": "replays.get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "replay_id",
+            "in": "path",
+            "description": "Replay ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The replay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Replay"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Replays"
+        ],
+        "summary": "Deletes a session replay and its recording.",
+        "operationId": "replays.delete",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "replay_id",
+            "in": "path",
+            "description": "Replay ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/projects/{project_id}/replays/{replay_id}/errors": {
+      "get": {
+        "tags": [
+          "Replays"
+        ],
+        "summary": "Lists the errors sent while a replay was recording, each with its issue.\nNeeds `issues:read` too.",
+        "operationId": "replays.errors",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "replay_id",
+            "in": "path",
+            "description": "Replay ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The replay's errors, oldest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReplayError"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/projects/{project_id}/replays/{replay_id}/recording": {
+      "get": {
+        "tags": [
+          "Replays"
+        ],
+        "summary": "Returns a replay's recording: one array of rrweb events per segment, as\nSentry's `recording-segments` does.",
+        "operationId": "replays.recording",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "replay_id",
+            "in": "path",
+            "description": "Replay ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The rrweb events of each segment, in segment order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {}
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/projects/{project_id}/replays/{replay_id}/tags": {
+      "get": {
+        "tags": [
+          "Replays"
+        ],
+        "summary": "Lists a replay's tags, each key with every value it took across the\nreplay's segments, sorted by key.",
+        "operationId": "replays.tags",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "replay_id",
+            "in": "path",
+            "description": "Replay ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The replay's tags, by key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReplayTag"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/projects/{project_id}/replays/{replay_id}/traces": {
+      "get": {
+        "tags": [
+          "Replays"
+        ],
+        "summary": "Lists the transactions of the traces a replay recorded, oldest first.\nNeeds `performance:read` too.",
+        "operationId": "replays.traces",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "replay_id",
+            "in": "path",
+            "description": "Replay ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The transactions of the replay's traces, oldest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReplayTransaction"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/projects/{project_id}/replays/{replay_id}/videos/{segment_id}": {
+      "get": {
+        "tags": [
+          "Replays"
+        ],
+        "summary": "Returns the video of a mobile replay's segment.",
+        "operationId": "replays.video",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "description": "Project ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "replay_id",
+            "in": "path",
+            "description": "Replay ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "segment_id",
+            "in": "path",
+            "description": "Segment ID, from 0",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The MP4 of the screen during the segment",
+            "content": {
+              "video/mp4": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoBytes"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "The range of it asked for",
+            "content": {
+              "video/mp4": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoBytes"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
     "/api/projects/{project_id}/sessions/stats": {
       "get": {
         "tags": [
@@ -18675,6 +20060,26 @@
         ],
         "summary": "Installs a plugin package, or replaces the installed version of it.",
         "operationId": "plugins.install",
+        "parameters": [
+          {
+            "name": "approve",
+            "in": "query",
+            "description": "Approves what it asks for beyond the installed version. Without it,\nsuch an update answers 409 with what it asks for.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "From the registry: the version approved, named by the 409. Approving\nholds only while the registry still serves that version.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "description": "The plugin package, a .rtp file",
           "content": {
@@ -18709,6 +20114,16 @@
           },
           "403": {
             "description": "Not an owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An update asking for more than the installed version, not approved",
             "content": {
               "application/json": {
                 "schema": {
@@ -18777,6 +20192,24 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "approve",
+            "in": "query",
+            "description": "Approves what it asks for beyond the installed version. Without it,\nsuch an update answers 409 with what it asks for.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "From the registry: the version approved, named by the 409. Approving\nholds only while the registry still serves that version.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -18802,6 +20235,16 @@
           },
           "403": {
             "description": "Not an owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An update asking for more than the installed version, not approved",
             "content": {
               "application/json": {
                 "schema": {
@@ -18999,6 +20442,148 @@
           },
           "404": {
             "description": "Not installed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/settings/plugins/{plugin}/integrations/{integration}": {
+      "put": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "Shares an integration with a plugin that sends directly: it may send\nthrough it wherever it says, never seeing its credentials.",
+        "operationId": "plugins.shareIntegration",
+        "parameters": [
+          {
+            "name": "plugin",
+            "in": "path",
+            "description": "Plugin id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "integration",
+            "in": "path",
+            "description": "Integration id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Shared",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Of a kind the plugin does not send through directly",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such plugin or integration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "Stops sharing an integration with a plugin.",
+        "operationId": "plugins.unshareIntegration",
+        "parameters": [
+          {
+            "name": "plugin",
+            "in": "path",
+            "description": "Plugin id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "integration",
+            "in": "path",
+            "description": "Integration id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No longer shared",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginSummary"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such plugin",
             "content": {
               "application/json": {
                 "schema": {
@@ -19605,7 +21190,9 @@
                       "logs_bytes",
                       "metrics_bytes",
                       "uptime_bytes",
-                      "crons_bytes"
+                      "crons_bytes",
+                      "replays_count",
+                      "replays_bytes"
                     ],
                     "properties": {
                       "cron_checkins_count": {
@@ -19620,7 +21207,7 @@
                       "estimated_bytes": {
                         "type": "integer",
                         "format": "int64",
-                        "description": "`events_bytes + transactions_bytes + logs_bytes + metrics_bytes + uptime_bytes + crons_bytes`."
+                        "description": "`events_bytes + transactions_bytes + logs_bytes + metrics_bytes + uptime_bytes + crons_bytes + replays_bytes`."
                       },
                       "events_bytes": {
                         "type": "integer",
@@ -19653,6 +21240,15 @@
                       },
                       "project_name": {
                         "type": "string"
+                      },
+                      "replays_bytes": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "Session replays' recordings, exact: what their files weigh on disk."
+                      },
+                      "replays_count": {
+                        "type": "integer",
+                        "format": "int64"
                       },
                       "source_maps_count": {
                         "type": "integer",
@@ -22319,6 +23915,7 @@
           "id",
           "issue_id",
           "user_id",
+          "plugin_id",
           "type",
           "data",
           "created_at"
@@ -22338,6 +23935,13 @@
           "issue_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "plugin_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The plugin the change was made through, beside `user_id` when\nsomeone asked for it there."
           },
           "type": {
             "type": "string"
@@ -22832,7 +24436,7 @@
           "id",
           "project_id",
           "name",
-          "alert_type",
+          "alert_types",
           "is_enabled",
           "conditions",
           "cooldown_minutes",
@@ -22843,8 +24447,12 @@
           "updated_at"
         ],
         "properties": {
-          "alert_type": {
-            "$ref": "#/components/schemas/AlertType"
+          "alert_types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertType"
+            },
+            "description": "Any of these fires the rule."
           },
           "channels": {
             "type": "array",
@@ -22915,7 +24523,10 @@
         "enum": [
           "new_issue",
           "regression",
-          "new_feedback"
+          "new_feedback",
+          "new_event",
+          "escalating",
+          "resolved"
         ]
       },
       "AssembleBody": {
@@ -23558,6 +25169,12 @@
                 "type": "null"
               }
             ]
+          },
+          "substatus": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -23821,12 +25438,25 @@
           "source_maps",
           "plugin_rows",
           "uptime_checks",
-          "cron_checkins"
+          "cron_checkins",
+          "replays",
+          "debug_files",
+          "debug_files_bytes"
         ],
         "properties": {
           "cron_checkins": {
             "type": "integer",
             "format": "int64"
+          },
+          "debug_files": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Debug files (source maps, dSYMs, ProGuard mappings) unused past their\nwindow; only a retention cleanup removes them."
+          },
+          "debug_files_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "What the files those debug files leave unused weigh; previews only."
           },
           "events": {
             "type": "integer",
@@ -23849,6 +25479,10 @@
             "type": "integer",
             "format": "int64",
             "description": "Plugins' history rows deleted; only a retention cleanup removes them."
+          },
+          "replays": {
+            "type": "integer",
+            "format": "int64"
           },
           "source_maps": {
             "type": "integer",
@@ -23899,6 +25533,10 @@
             ],
             "description": "Whether to purge cron check-ins. Left out, it follows the other flags\nas `include_uptime` does."
           },
+          "include_debug_files": {
+            "type": "boolean",
+            "description": "Whether to delete source maps and debug files not uploaded or used\nwithin the window, as the scheduled cleanup does. Left out, they\nstay: only a caller that names them deletes them."
+          },
           "include_events": {
             "type": "boolean",
             "description": "Whether to purge error events (and the issues they empty). Defaults to\n`true` so an older client that omits it keeps the \"delete everything\"\nbehaviour."
@@ -23913,6 +25551,13 @@
               "null"
             ],
             "description": "Whether to purge application metrics. Left out, it follows the other\nflags as `include_uptime` does."
+          },
+          "include_replays": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether to purge session replays. Left out, it follows the other\nflags as `include_uptime` does."
           },
           "include_transactions": {
             "type": "boolean",
@@ -24507,11 +26152,15 @@
         "description": "DTO for creating an alert rule",
         "required": [
           "name",
-          "alert_type"
+          "alert_types"
         ],
         "properties": {
-          "alert_type": {
-            "$ref": "#/components/schemas/AlertType"
+          "alert_types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertType"
+            },
+            "description": "Any of these fires the rule, once per event. A single one is also\ntaken under its old name, `alert_type`."
           },
           "channels": {
             "type": "array",
@@ -25274,6 +26923,7 @@
           "contact_email",
           "url",
           "associated_event_id",
+          "replay_id",
           "created_at",
           "attachments"
         ],
@@ -25313,6 +26963,13 @@
           "project_id": {
             "type": "integer",
             "format": "int32"
+          },
+          "replay_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The session replay it was sent from."
           },
           "status": {
             "$ref": "#/components/schemas/IssueStatus"
@@ -25829,7 +27486,8 @@
         "enum": [
           "error",
           "feedback",
-          "performance"
+          "performance",
+          "frontend"
         ]
       },
       "IssueFilter": {
@@ -28012,10 +29670,15 @@
         "required": [
           "values",
           "resolved",
+          "inherited",
           "secrets",
           "missing"
         ],
         "properties": {
+          "inherited": {
+            "type": "object",
+            "description": "What applies once this level sets nothing: in a project the\ninstance's value, then the default; for the instance the default.\nNo secrets."
+          },
           "missing": {
             "type": "array",
             "items": {
@@ -28109,6 +29772,10 @@
           "network",
           "networkSettings",
           "events",
+          "core",
+          "directIntegrations",
+          "sharedIntegrations",
+          "github",
           "allProjects",
           "projects",
           "ui",
@@ -28127,6 +29794,13 @@
               "null"
             ]
           },
+          "core": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What it may do on Sen3's data (`issues:update`, ...), in the\nprojects it is active in."
+          },
           "database": {
             "type": "boolean",
             "description": "Whether it keeps its own database."
@@ -28137,12 +29811,23 @@
               "null"
             ]
           },
+          "directIntegrations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderType"
+            },
+            "description": "The kinds of integration it sends through directly, wherever it\nsays: through the ones the owner shares with it."
+          },
           "events": {
             "type": "array",
             "items": {
               "type": "string"
             },
             "description": "The core events it receives (`issue.created`, ...), with their data."
+          },
+          "github": {
+            "type": "boolean",
+            "description": "Whether it acts on GitHub through the GitHub App."
           },
           "icon": {
             "type": [
@@ -28223,6 +29908,14 @@
               "$ref": "#/components/schemas/SettingSpec"
             },
             "description": "What its settings form is drawn from."
+          },
+          "sharedIntegrations": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "The integrations the owner shares with it, by id."
           },
           "ui": {
             "oneOf": [
@@ -28360,7 +30053,8 @@
           "agents",
           "logs",
           "metrics",
-          "crons"
+          "crons",
+          "replays"
         ]
       },
       "ProjectActivity": {
@@ -28380,7 +30074,8 @@
           "logs",
           "metrics",
           "uptime",
-          "crons"
+          "crons",
+          "replays"
         ],
         "properties": {
           "crons": {
@@ -28399,6 +30094,10 @@
           "project_id": {
             "type": "integer",
             "format": "int32"
+          },
+          "replays": {
+            "$ref": "#/components/schemas/KindAge",
+            "description": "Session replays, by their last segment, as retention counts them."
           },
           "transactions": {
             "$ref": "#/components/schemas/KindAge",
@@ -28610,7 +30309,15 @@
           "product_order",
           "resolve_age",
           "forward_dsn",
-          "forward_enabled"
+          "forward_enabled",
+          "scrub_ip_addresses",
+          "replay_rage_click_issues",
+          "replay_hydration_error_issues",
+          "scrub_data",
+          "scrub_defaults",
+          "sensitive_fields",
+          "safe_fields",
+          "relay_pii_config"
         ],
         "properties": {
           "created_at": {
@@ -28685,6 +30392,21 @@
             "format": "int64",
             "description": "Events the quota dropped after ingest had accepted them."
           },
+          "relay_pii_config": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Advanced Data Scrubbing's rules, as a JSON string; `null` when there\nare none."
+          },
+          "replay_hydration_error_issues": {
+            "type": "boolean",
+            "description": "Whether a React hydration error in a replay does (Sentry's\n`sentry:replay_hydration_error_issues`)."
+          },
+          "replay_rage_click_issues": {
+            "type": "boolean",
+            "description": "Whether a rage click in a replay raises an issue (Sentry's\n`sentry:replay_rage_click_issues`)."
+          },
           "resolve_age": {
             "type": [
               "integer",
@@ -28692,6 +30414,32 @@
             ],
             "format": "int64",
             "description": "Hours without events after which an unresolved issue is resolved, or\n`null` when auto resolve is off."
+          },
+          "safe_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Keys, or selectors, never filtered."
+          },
+          "scrub_data": {
+            "type": "boolean",
+            "description": "Whether personal data is filtered at ingest (Sentry's \"Data\nScrubber\")."
+          },
+          "scrub_defaults": {
+            "type": "boolean",
+            "description": "Whether the built-in rules run (Sentry's \"Use Default Scrubbers\")."
+          },
+          "scrub_ip_addresses": {
+            "type": "boolean",
+            "description": "Whether the client's IP address is left out of what is stored."
+          },
+          "sensitive_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Keys whose values are always filtered."
           },
           "sentry_key": {
             "type": [
@@ -28734,7 +30482,9 @@
           "logs_days",
           "metrics_days",
           "uptime_days",
-          "crons_days"
+          "crons_days",
+          "replays_days",
+          "debug_files_days"
         ],
         "properties": {
           "crons_days": {
@@ -28744,6 +30494,14 @@
             ],
             "format": "int64",
             "description": "Left out by clients from before cron retention: kept forever."
+          },
+          "debug_files_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Left out by clients from before debug file retention: kept forever."
           },
           "events_days": {
             "type": [
@@ -28770,6 +30528,14 @@
           "project_id": {
             "type": "integer",
             "format": "int32"
+          },
+          "replays_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Left out by clients from before session replays: kept forever."
           },
           "transactions_days": {
             "type": [
@@ -28850,7 +30616,9 @@
           "logs_bytes",
           "metrics_bytes",
           "uptime_bytes",
-          "crons_bytes"
+          "crons_bytes",
+          "replays_count",
+          "replays_bytes"
         ],
         "properties": {
           "cron_checkins_count": {
@@ -28865,7 +30633,7 @@
           "estimated_bytes": {
             "type": "integer",
             "format": "int64",
-            "description": "`events_bytes + transactions_bytes + logs_bytes + metrics_bytes + uptime_bytes + crons_bytes`."
+            "description": "`events_bytes + transactions_bytes + logs_bytes + metrics_bytes + uptime_bytes + crons_bytes + replays_bytes`."
           },
           "events_bytes": {
             "type": "integer",
@@ -28898,6 +30666,15 @@
           },
           "project_name": {
             "type": "string"
+          },
+          "replays_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Session replays' recordings, exact: what their files weigh on disk."
+          },
+          "replays_count": {
+            "type": "integer",
+            "format": "int64"
           },
           "source_maps_count": {
             "type": "integer",
@@ -29543,6 +31320,306 @@
           }
         }
       },
+      "Replay": {
+        "type": "object",
+        "description": "One session replay, its segments summed up.",
+        "required": [
+          "id",
+          "started_at",
+          "finished_at",
+          "duration",
+          "segment_count",
+          "count_errors",
+          "count_dead_clicks",
+          "count_rage_clicks",
+          "count_urls",
+          "activity",
+          "url",
+          "user",
+          "browser",
+          "os",
+          "release",
+          "environment"
+        ],
+        "properties": {
+          "activity": {
+            "type": "integer",
+            "format": "int64",
+            "description": "From 1 to 10, how much happened in it: its errors and pages, as\nSentry weighs them."
+          },
+          "browser": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "count_dead_clicks": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Clicks nothing answered, rage clicks included."
+          },
+          "count_errors": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Errors sent while it was recording."
+          },
+          "count_rage_clicks": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Clicks nothing answered, clicked 5 times or more."
+          },
+          "count_urls": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Pages or screens it went through."
+          },
+          "duration": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Seconds from the first event recorded to the last."
+          },
+          "environment": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "description": "The SDK's replay id. Not always an RFC 4122 UUID, like an event id."
+          },
+          "os": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "release": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "segment_count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The first URL it recorded."
+          },
+          "user": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who: their email, else their username, id or IP address."
+          }
+        }
+      },
+      "ReplayError": {
+        "type": "object",
+        "description": "An error recorded during a replay, as its timeline marks it.",
+        "required": [
+          "id",
+          "issue_id",
+          "timestamp",
+          "level",
+          "calculated_type",
+          "calculated_value"
+        ],
+        "properties": {
+          "calculated_type": {
+            "type": "string"
+          },
+          "calculated_value": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The event's row id, the one its page is addressed by."
+          },
+          "issue_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "level": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ReplayFacets": {
+        "type": "object",
+        "description": "The values a project's replays hold, for the list's filters to offer.",
+        "required": [
+          "browser",
+          "os",
+          "environment",
+          "release"
+        ],
+        "properties": {
+          "browser": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "environment": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "os": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "release": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ReplaySelector": {
+        "type": "object",
+        "description": "An element clicks went unanswered on, across a project's replays.",
+        "required": [
+          "dom_element",
+          "count_dead_clicks",
+          "count_rage_clicks"
+        ],
+        "properties": {
+          "count_dead_clicks": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "count_rage_clicks": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dom_element": {
+            "type": "string",
+            "description": "The element as the SDK names it: `button#pay.primary`."
+          }
+        }
+      },
+      "ReplaySort": {
+        "type": "string",
+        "description": "What a replay list sorts by: the figures it shows",
+        "enum": [
+          "started_at",
+          "duration",
+          "browser",
+          "os",
+          "count_dead_clicks",
+          "count_rage_clicks",
+          "count_errors",
+          "activity"
+        ]
+      },
+      "ReplayTag": {
+        "type": "object",
+        "description": "A key of a replay's tags and every value it took across its segments.",
+        "required": [
+          "key",
+          "values"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ReplayTransaction": {
+        "type": "object",
+        "description": "A transaction of a trace a replay names, for its Trace tab.",
+        "required": [
+          "id",
+          "event_id",
+          "trace_id",
+          "transaction_name",
+          "op",
+          "status",
+          "start_timestamp",
+          "timestamp",
+          "duration_ms"
+        ],
+        "properties": {
+          "duration_ms": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "event_id": {
+            "type": "string",
+            "description": "The SDK's id, which need not be an RFC 4122 UUID."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "op": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "start_timestamp": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "trace_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "transaction_name": {
+            "type": "string"
+          }
+        }
+      },
       "RepoCommit": {
         "type": "object",
         "required": [
@@ -29600,6 +31677,7 @@
           "logs",
           "metrics",
           "sessions",
+          "replays",
           "releases",
           "source-maps",
           "alert-rules",
@@ -29702,9 +31780,11 @@
             "$ref": "#/components/schemas/RetentionWindows",
             "default": {
               "crons_days": null,
+              "debug_files_days": null,
               "events_days": null,
               "logs_days": null,
               "metrics_days": null,
+              "replays_days": null,
               "transactions_days": null,
               "uptime_days": null
             }
@@ -29760,7 +31840,9 @@
           "logs_days",
           "metrics_days",
           "uptime_days",
-          "crons_days"
+          "crons_days",
+          "replays_days",
+          "debug_files_days"
         ],
         "properties": {
           "crons_days": {
@@ -29769,6 +31851,15 @@
               "null"
             ],
             "format": "int64",
+            "default": null
+          },
+          "debug_files_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Source maps, native debug files and ProGuard mappings, counted from\ntheir last upload or use: one still symbolicating events never goes.",
             "default": null
           },
           "events_days": {
@@ -29789,6 +31880,14 @@
             "default": null
           },
           "metrics_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "default": null
+          },
+          "replays_days": {
             "type": [
               "integer",
               "null"
@@ -30097,6 +32196,53 @@
         "properties": {
           "has_seen": {
             "type": "boolean"
+          }
+        }
+      },
+      "SelectorSuggestion": {
+        "type": "object",
+        "description": "A selector for a data scrubbing rule, with the values it named.",
+        "required": [
+          "type",
+          "value",
+          "examples"
+        ],
+        "properties": {
+          "examples": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What it named in the event, when that was a string."
+          },
+          "type": {
+            "$ref": "#/components/schemas/SelectorSuggestionType",
+            "description": "Always `value`: a selector, not an operator."
+          },
+          "value": {
+            "type": "string",
+            "description": "The selector, such as `extra.order` or `$frame.vars.foo`."
+          }
+        }
+      },
+      "SelectorSuggestionType": {
+        "type": "string",
+        "enum": [
+          "value"
+        ]
+      },
+      "SelectorSuggestionsResponse": {
+        "type": "object",
+        "description": "The selectors of an event's fields.",
+        "required": [
+          "suggestions"
+        ],
+        "properties": {
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SelectorSuggestion"
+            }
           }
         }
       },
@@ -30711,6 +32857,17 @@
           "key": {
             "type": "string"
           },
+          "kind": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProviderType",
+                "description": "An integration setting's kind of integration."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "max": {
             "type": [
               "number",
@@ -30754,7 +32911,8 @@
           "secret",
           "number",
           "boolean",
-          "select"
+          "select",
+          "integration"
         ]
       },
       "SettingsPatch": {
@@ -31227,6 +33385,46 @@
         "type": "object",
         "description": "The release fields of Sentry's `StatusDetailsValidator`\n(`api/helpers/group_index/validators/status_details.py`): read with a\n`resolved` (or `resolvedInNextRelease`) status, ignored with any other.",
         "properties": {
+          "ignoreCount": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Archive until it occurs this many more times (in `ignoreWindow`)."
+          },
+          "ignoreDuration": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Archive for this many minutes."
+          },
+          "ignoreUserCount": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Archive until it affects this many more users (in `ignoreUserWindow`)."
+          },
+          "ignoreUserWindow": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Minutes `ignoreUserCount` users must be affected in (at most a week)."
+          },
+          "ignoreWindow": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Minutes `ignoreCount` occurrences must happen in (at most a week)."
+          },
           "inNextRelease": {
             "type": [
               "boolean",
@@ -32032,16 +34230,15 @@
         "type": "object",
         "description": "DTO for updating an alert rule",
         "properties": {
-          "alert_type": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/AlertType",
-                "description": "What the rule fires on; rules are independent, so any trigger may change."
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "alert_types": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AlertType"
+            },
+            "description": "What the rule fires on, replaced whole. A single one is also taken\nunder its old name, `alert_type`."
           },
           "channels": {
             "type": [
@@ -32300,6 +34497,27 @@
             "format": "int64",
             "description": "The project's own events-per-minute limit. It can only tighten the\noperator's `MAX_EVENTS_PER_PROJECT_PER_MINUTE`, never raise it.\nAbsent leaves it as it is; `null` removes it."
           },
+          "relay_pii_config": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Advanced Data Scrubbing (Sentry's `relayPiiConfig`): rules, and the\nselectors each applies to, as a JSON string in Relay's format. They\nrun before the data scrubber's. An empty string removes them."
+          },
+          "replay_hydration_error_issues": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether a React hydration error in a replay does (Sentry's\n`sentry:replay_hydration_error_issues`)."
+          },
+          "replay_rage_click_issues": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether a rage click in a replay raises an issue (Sentry's\n`sentry:replay_rage_click_issues`)."
+          },
           "resolve_age": {
             "type": [
               "integer",
@@ -32307,6 +34525,47 @@
             ],
             "format": "int64",
             "description": "Resolve an unresolved issue once it has gone this many hours without\nan event, from 1 to 720 (Sentry's `resolveAge`). Any later event\nreopens it as regressed. Absent leaves it as it is; `null` turns it\noff."
+          },
+          "safe_fields": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Keys, or selectors such as `extra.order.**`, never filtered. Blank\nentries are dropped."
+          },
+          "scrub_data": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Filters personal data at ingest (Sentry's \"Data Scrubber\"). Applies\nto what arrives from then on."
+          },
+          "scrub_defaults": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Uses the built-in rules, which filter passwords, card numbers,\ntokens and the like (Sentry's \"Use Default Scrubbers\")."
+          },
+          "scrub_ip_addresses": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Stops storing the client's IP address: the address an event came\nfrom and the IP fields of its payload (Sentry's \"Prevent Storing of\nIP Addresses\"). Applies to what arrives from then on."
+          },
+          "sensitive_fields": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Keys whose values are always filtered, matched in any case and as\npart of a key. Blank entries are dropped."
           },
           "slug": {
             "type": [
@@ -32688,7 +34947,7 @@
                 }
               ]
             },
-            "description": "Extra request headers as `[name, value]` pairs. A value sent back as\n`****` keeps the stored one, unless the URL moved to another scheme,\nhost or port or the number of headers of that name changed: then the\nvalues must be sent again. `host`, `content-length`,\n`transfer-encoding` and `sentry-trace` are refused."
+            "description": "Extra request headers as `[name, value]` pairs. A value sent back as\n`****` keeps the stored one, unless the URL moved to another scheme,\nhost or port or the number of headers of that name changed: then the\nvalues must be sent again. `connection`, `host`, `content-length`,\n`transfer-encoding` and `sentry-trace` are refused."
           },
           "interval_seconds": {
             "type": [
@@ -33007,6 +35266,9 @@
             "type": "string"
           }
         }
+      },
+      "VideoBytes": {
+        "description": "An MP4's bytes. Untyped in the spec: the generated client validates\nbodies with zod, which has no type for a binary one."
       },
       "ViewVisibility": {
         "type": "string",

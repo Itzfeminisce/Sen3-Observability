@@ -43,6 +43,14 @@
       "provider_type"
     ]
   },
+  "create_alert_rule": {
+    "description": "Create an alert rule for a project: alert_types is what fires it, any of new_issue, regression, new_feedback, new_event (any event of an issue), escalating and resolved; channels are the alert channels it notifies, each { integration_id, routing_override? }. Without channels the rule fires but sends nothing.",
+    "required": [
+      "alert_types",
+      "name",
+      "project_id"
+    ]
+  },
   "create_invitation": {
     "description": "Invite a person by email with a global role. By default returns a single-use, expiring invite token to share as the link `<app-url>/invite/<token>`. With send_email=true the link is also emailed to the recipient, which needs an enabled email integration or SMTP_HOST, and DASHBOARD_URL or PUBLIC_URL. Requires invitations:create.",
     "required": [
@@ -77,6 +85,13 @@
       "config",
       "name",
       "project_id"
+    ]
+  },
+  "delete_alert_rule": {
+    "description": "Delete an alert rule. Its delivery history is kept.",
+    "required": [
+      "project_id",
+      "rule_id"
     ]
   },
   "delete_issue": {
@@ -138,6 +153,13 @@
     "description": "Get the top tools by call count (gen_ai.operation.type:tool spans, grouped by tool name) for a Sen3 project — the \"Tool Calls by Tool\" AI Agent Monitoring widget.",
     "required": [
       "project_id"
+    ]
+  },
+  "get_alert_rule": {
+    "description": "Get one alert rule with its channels.",
+    "required": [
+      "project_id",
+      "rule_id"
     ]
   },
   "get_attachment": {
@@ -254,7 +276,7 @@
     ]
   },
   "get_retention": {
-    "description": "Get the storage retention (needs storage:read): how many days each kind of data (error events, transactions with their spans, logs, metrics, uptime checks, cron check-ins) is kept by default and per project (null keeps it forever), when the cleanup that enforces it runs (daily or weekly at an hour, UTC), when it runs next and how its last run went.",
+    "description": "Get the storage retention (needs storage:read): how many days each kind of data (error events, transactions with their spans, logs, metrics, uptime checks, cron check-ins, session replays) is kept by default and per project (null keeps it forever), when the cleanup that enforces it runs (daily or weekly at an hour, UTC), when it runs next and how its last run went.",
     "required": []
   },
   "get_server_version": {
@@ -329,6 +351,12 @@
   "list_alert_channels": {
     "description": "List all configured alert notification channels (Slack, email, webhook, custom webhook, etc.).",
     "required": []
+  },
+  "list_alert_history": {
+    "description": "List a project's recent alert deliveries, newest first, with their status and error, to check whether an alert was sent and why one failed. rule_id narrows to one rule.",
+    "required": [
+      "project_id"
+    ]
   },
   "list_alert_rules": {
     "description": "List all alert rules configured for a project.",
@@ -479,7 +507,7 @@
     ]
   },
   "preview_storage_cleanup": {
-    "description": "Dry-run a Sen3 retention cleanup (needs storage:read): report how many events, transactions, spans, logs, metrics, uptime checks, cron check-ins and issues would be removed if data older than `older_than_days` were deleted, optionally scoped to one project and to specific data categories. Mutates nothing — always run this before execute_storage_cleanup.",
+    "description": "Dry-run a Sen3 retention cleanup (needs storage:read): report how many events, transactions, spans, logs, metrics, uptime checks, cron check-ins, session replays and issues would be removed if data older than `older_than_days` were deleted, optionally scoped to one project and to specific data categories. Mutates nothing — always run this before execute_storage_cleanup.",
     "required": [
       "older_than_days"
     ]
@@ -570,6 +598,13 @@
     "description": "Update an alert notification channel. credentials, when given, replace the stored ones whole, so send every field the provider needs (for a custom_webhook, at least template).",
     "required": [
       "channel_id"
+    ]
+  },
+  "update_alert_rule": {
+    "description": "Update an alert rule: any of name, alert_types, is_enabled, conditions, cooldown_minutes, channels. channels, when given, replace the linked channels whole.",
+    "required": [
+      "project_id",
+      "rule_id"
     ]
   },
   "update_issue_status": {

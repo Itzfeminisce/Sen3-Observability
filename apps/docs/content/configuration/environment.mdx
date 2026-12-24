@@ -15,7 +15,7 @@ dashboard and listen on `8080`.
 | `HOST` | `0.0.0.0` | TCP bind address |
 | `PORT` | `8080` | Server port, for the API and the dashboard |
 | `RUST_LOG` | `info` | Log level (trace, debug, info, warn, error) |
-| `RUSTRAK_LOG_TIMEZONE` | `UTC` | IANA timezone name for log timestamp display (e.g. `Asia/Shanghai`) |
+| `SEN3_LOG_TIMEZONE` | `UTC` | IANA timezone name for log timestamp display (e.g. `Asia/Shanghai`) |
 | `SEN3_SELF_DSN` | unset | DSN of a project on this or another Sen3 server. When set, this server reports its own panics and 5xx responses there; no request data, headers or IPs are sent. Unset sends nothing |
 | `SEN3_SELF_ENVIRONMENT` | unset | Environment tag on those self-reports (e.g. `production`) |
 | `PUBLIC_URL` | *(none)* | Public-facing URL used in DSN strings and alert links |
@@ -46,12 +46,12 @@ PUBLIC_URL=http://192.168.1.10:9090
 
 **Why this matters:** `HOST=0.0.0.0` is the TCP *bind* address. It means "listen on all interfaces" and is not a routable address. Without `PUBLIC_URL`, the DSN shown in the dashboard contains `http://0.0.0.0:8080/...`, which your SDK cannot reach. Set it even locally, e.g. `PUBLIC_URL=http://localhost:8080`.
 
-### RUSTRAK_LOG_TIMEZONE
+### SEN3_LOG_TIMEZONE
 
 Converts the timestamps in the server's process logs (stdout: HTTP requests, background workers, event digestion, everything under `RUST_LOG`) to a specific IANA timezone for easier correlation with logs from other systems.
 
 ```bash
-RUSTRAK_LOG_TIMEZONE=Asia/Shanghai
+SEN3_LOG_TIMEZONE=Asia/Shanghai
 ```
 
 Use an IANA zone name (e.g. `Asia/Shanghai`, `America/New_York`, `Europe/Madrid`), not a fixed UTC offset, so daylight saving time is handled correctly. If unset, or set to a name that isn't a recognized IANA zone, logs fall back to UTC and the server still starts normally (a warning is logged when the value is invalid).
@@ -64,16 +64,16 @@ The dashboard is on by default, served from `/` on the same port and origin as t
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `RUSTRAK_DASHBOARD` | `on` | Whether to serve the dashboard at all. `off` keeps the server API-only |
+| `SEN3_DASHBOARD` | `on` | Whether to serve the dashboard at all. `off` keeps the server API-only |
 | `DASHBOARD_URL` | `PUBLIC_URL` | Base URL for the issue links in notifications |
-| `RUSTRAK_DASHBOARD_DIR` | `./static` | Where the compiled dashboard lives, relative to the working directory or absolute |
+| `SEN3_DASHBOARD_DIR` | `./static` | Where the compiled dashboard lives, relative to the working directory or absolute |
 
-### RUSTRAK_DASHBOARD
+### SEN3_DASHBOARD
 
 `off` keeps the dashboard unmounted even though the image carries a build. Use it for a server that should answer the API only, or when the dashboard runs from [another host](/configuration/production#dashboard-on-its-own-host).
 
 ```bash
-RUSTRAK_DASHBOARD=off
+SEN3_DASHBOARD=off
 ```
 
 `on`, `off`, `true`, `false`, `1` and `0` are accepted. Anything else refuses to start, deliberately: a typo that silently left the dashboard on would expose a UI you meant to keep off the box.
@@ -84,16 +84,16 @@ The issue links in alert notifications follow `PUBLIC_URL`, because the server s
 
 The [MCP server](/sdks/mcp) and its sign-in use the same address: `DASHBOARD_URL` when it is set, `PUBLIC_URL` otherwise.
 
-### RUSTRAK_DASHBOARD_DIR
+### SEN3_DASHBOARD_DIR
 
 The image already puts the dashboard at `/app/static`, which is what the default resolves to, so you do not normally set this. The dashboard is mounted when the directory holds an `index.html` and skipped when it does not.
 
 ```bash
 # Serve a dashboard you built and mounted yourself
-RUSTRAK_DASHBOARD_DIR=/srv/rustrak-dashboard
+SEN3_DASHBOARD_DIR=/srv/rustrak-dashboard
 ```
 
-`RUSTRAK_API_URL` is not a server variable. It belongs to the optional `rustrak/rustrak-ui` image, for a dashboard [on its own host](/configuration/production#dashboard-on-its-own-host), and names the server that image proxies the API to.
+`SEN3_API_URL` is not a server variable. It belongs to the optional `rustrak/rustrak-ui` image, for a dashboard [on its own host](/configuration/production#dashboard-on-its-own-host), and names the server that image proxies the API to.
 
 ### The update check
 
@@ -105,6 +105,7 @@ The dashboard compares the running server's version against the release feed pub
 |----------|---------|-------------|
 | `SSL_PROXY` | `false` | Set to `true` when behind HTTPS proxy (nginx, Cloudflare) |
 | `SESSION_SECRET_KEY` | (random) | 64-character key for session encryption |
+| `SEN3_AUTH_TRUSTED_NETWORKS` | (empty) | Addresses whose requests act as the owner with no sign-in |
 
 ### SSL_PROXY
 
@@ -129,6 +130,49 @@ openssl rand -hex 32
 - **Production with `SSL_PROXY=true`**: Required
 
 The key must be at least 64 characters, which is what `openssl rand -hex 32` produces: the cookie key is a 256-bit signing key followed by a 256-bit encryption key. Anything shorter is refused at startup with the length it received, so `openssl rand -base64 32` (44 characters) will not do. Changing the key invalidates every existing session.
+
+### SEN3_AUTH_TRUSTED_NETWORKS
+
+For a Sen3 nobody can reach without already passing your own access control: bound to loopback on your laptop, or on a private network you only enter through an SSH tunnel or a VPN. Requests from these addresses open the dashboard and call the API as the owner, with no login page. Leave it unset anywhere else.
+
+```bash
+# Local development
+SEN3_AUTH_TRUSTED_NETWORKS=127.0.0.1,::1
+
+# A private cluster network
+SEN3_AUTH_TRUSTED_NETWORKS=10.0.0.0/8
+```
+
+The value is a comma-separated list of IP addresses and CIDR networks. A bare address means that address alone. Empty, the default, trusts nothing. A value that does not parse stops the server at startup, and while the setting is on every start logs a warning naming the networks.
+
+- The owner is the first account created, the one from `CREATE_SUPERUSER` or the [bootstrap file](/configuration/bootstrap-file). If that account is deactivated, everyone signs in as usual.
+- Sen3 checks the address of the connection itself. It ignores `X-Forwarded-For`, so a client cannot claim a trusted address.
+- Behind a reverse proxy, every request comes from the proxy's address. Trusting it trusts everyone the proxy lets through.
+- A browser request sent from another site still has to sign in, and so does one whose `Host` is not an IP address, `localhost`, or the host of `PUBLIC_URL` or `DASHBOARD_URL`. That stops a page you visit from using your trusted browser to read or change Sen3.
+- Requests Sen3 itself sends for a user (uptime checks, alerts, plugins) never act as the owner, even when they reach Sen3 from a trusted address.
+- Ingestion is unchanged: SDKs still need the DSN key.
+- Two-factor sign-in is not asked for, and everything done this way is recorded as the owner.
+- If you sign in as someone else, that session wins. **Sign out** works, but the next page load puts you back in as the owner.
+
+#### In Docker
+
+Through a published port, Sen3 sees the gateway of the container's network as the client, never `127.0.0.1`, so `127.0.0.1` alone does not let in the browser on your host. Either of these works:
+
+- **Publish the port on the host's loopback only, and trust the gateway.** Nothing but the host itself, including an SSH tunnel to it, can reach the port.
+
+  ```bash
+  docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}'
+  # 172.17.0.1
+
+  docker run -p 127.0.0.1:8080:8080 \
+    -e SEN3_AUTH_TRUSTED_NETWORKS=172.17.0.1 ...
+  ```
+
+  With Compose, inspect the network Compose created for the project instead of `bridge`.
+
+- **On Linux, run with `network_mode: host`.** There is no gateway in between, Sen3 sees `127.0.0.1`, and `127.0.0.1,::1` is enough.
+
+Do not trust the gateway while the port is published on every interface (`-p 8080:8080`): you would have to be sure that requests from other machines never arrive with the gateway's address.
 
 ## OpenID Connect SSO
 
@@ -275,6 +319,7 @@ With `docker run`, the same is `--stop-timeout 30`; in Kubernetes,
 |----------|---------|-------------|
 | `INGEST_DIR` | `/tmp/rustrak/ingest`; `/data/ingest` in the Docker image | Events accepted but not yet digested. Keep it on a persistent volume: the next start digests what is left there |
 | `SOURCEMAP_STORAGE_PATH` | `/data/sourcemaps` | Directory for source map chunk storage |
+| `REPLAY_STORAGE_PATH` | `/data/replays` | Directory for session replay recordings |
 | `SOURCEMAP_CACHE_MB` | `64` | Memory kept for parsed source maps across events |
 | `MAX_CHUNK_SIZE_BYTES` | `10485760` (10 MiB) | Largest single chunk a source map or debug file upload may send |
 | `SESSION_FLUSH_INTERVAL_SECS` | `30` | How often release health counts are written to the database |
@@ -304,10 +349,18 @@ event over the rate limit, counted in the project's `rate_limited_event_count`.
 
 ### SOURCEMAP_STORAGE_PATH
 
-Where Sen3 stores source map chunks uploaded by Sentry SDKs. The default is inside the `/data` volume, so with `-v rustrak_data:/data` they persist with no setting. Chunks are stored in a content-addressable layout: a SHA-1 hash like `abc123...` is written to `{SOURCEMAP_STORAGE_PATH}/ab/c123....map`.
+Where Sen3 stores source map chunks uploaded by Sentry SDKs. The default is inside the `/data` volume, so with `-v rustrak_data:/data` they persist with no setting. Chunks are stored in a content-addressable layout: a SHA-1 hash like `abc123...` is written to `{SOURCEMAP_STORAGE_PATH}/ab/c123....map`. Source maps, debug files and ProGuard mappings are compressed with zstd, about a quarter of their size; the caches read for every native or Android event (symcaches, ProGuard caches, source bundles) are stored as they are, so reading them costs nothing extra. Files stored by an earlier version stay uncompressed and keep working.
 
 ```bash
 SOURCEMAP_STORAGE_PATH=/var/lib/rustrak/sourcemaps
+```
+
+### REPLAY_STORAGE_PATH
+
+Where Sen3 keeps session replay recordings, one file per replay under `{REPLAY_STORAGE_PATH}/{project_id}/`. The default is inside the `/data` volume, so with `-v rustrak_data:/data` they persist with no setting. Each segment the SDK sends is appended as it arrives, compressed with zstd; 15 minutes after a replay's last segment its file is rewritten as one compressed stream, a fraction of the size. A replay from the Android or iOS SDK is a video instead: its MP4s, one per segment, sit in `{replay_id}.videos/` beside its file, stored as they came because they are compressed already. The database holds no recording, only what the replay list shows and searches. They are deleted after their replay, by the retention set for session replays in **Settings > Storage**: an hourly sweep removes the files, up to about two hours later.
+
+```bash
+REPLAY_STORAGE_PATH=/var/lib/rustrak/replays
 ```
 
 ### SOURCEMAP_CACHE_MB
@@ -338,8 +391,8 @@ Global SMTP settings for email notifications and team invitations. Alert channel
 | Variable | Description |
 |----------|-------------|
 | `CREATE_SUPERUSER` | Create admin user on startup (`email:password`) |
-| `RUSTRAK_BOOTSTRAP_TOKEN` | The first API token: 40 lowercase hex characters (`openssl rand -hex 20`) |
-| `RUSTRAK_CONFIG` | Path of `rustrak.toml`, which declares the first owner, projects with fixed DSNs and API tokens. See [Bootstrap file](/configuration/bootstrap-file) |
+| `SEN3_BOOTSTRAP_TOKEN` | The first API token: 40 lowercase hex characters (`openssl rand -hex 20`) |
+| `SEN3_CONFIG` | Path of `rustrak.toml`, which declares the first owner, projects with fixed DSNs and API tokens. See [Bootstrap file](/configuration/bootstrap-file) |
 
 ```bash
 CREATE_SUPERUSER="admin@example.com:secure-password"
@@ -347,66 +400,110 @@ CREATE_SUPERUSER="admin@example.com:secure-password"
 
 Only creates the user if the database has no users yet. After that it is ignored.
 
-`RUSTRAK_BOOTSTRAP_TOKEN` holds the API token itself, for automation that needs the API before anyone signs in. Generate it with `openssl rand -hex 20` and give the same value to the server and to whatever calls the API. It is stored, hashed, only when the instance has no token yet, and never printed. Any other value creates nothing and logs a warning. To keep the token out of the environment, or to declare more than one, use `token_file` in the [bootstrap file](/configuration/bootstrap-file).
+`SEN3_BOOTSTRAP_TOKEN` holds the API token itself, for automation that needs the API before anyone signs in. Generate it with `openssl rand -hex 20` and give the same value to the server and to whatever calls the API. It is stored, hashed, only when the instance has no token yet, and never printed. Any other value creates nothing and logs a warning. To keep the token out of the environment, or to declare more than one, use `token_file` in the [bootstrap file](/configuration/bootstrap-file).
 
 ## Prometheus metrics
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `RUSTRAK_METRICS` | `off` | `on` serves Prometheus metrics on `/metrics` |
+| `SEN3_METRICS` | `off` | `on` serves Prometheus metrics on `/metrics` |
 
-`RUSTRAK_METRICS=on` enables `GET /metrics` on the server's existing port. It is off by default (the route returns 404); only `on` and `off` are accepted. This is independent of anonymous telemetry and does not send data anywhere.
+`SEN3_METRICS=on` enables `GET /metrics` on the server's existing port. It is off by default (the route returns 404); only `on` and `off` are accepted. This is independent of anonymous telemetry and does not send data anywhere.
 
 The scrape reports ingest totals and latency, digest outcomes, 5xx responses by matched route, and failed alerts by provider. For incidents it adds requests shed by load shedding by reason (`rustrak_ingest_shed_total{reason="backlog"|"disk"}`), `503`s from a briefly unavailable database (`rustrak_db_unavailable_total`), files moved to `INGEST_DIR/dead/` (`rustrak_spool_dead_lettered_total`), stored events whose alert step failed for good and was skipped (`rustrak_digest_post_commit_dropped_total`) and background workers restarted after a panic (`rustrak_worker_restarts_total`). `rustrak_spool_pending` is the number of events waiting for their digest, kept in memory and always current. The spool's bytes and oldest-file age come from a walk of `INGEST_DIR` once a minute, so they can be a minute old and are missing until the first walk. The database size is read at most once every 15 seconds. Counters reset on restart, not when anonymous telemetry sends a report. Labels never contain project IDs, user details or event contents.
 
 `/metrics` has no application authentication. Keep it on a trusted network or restrict it at the reverse proxy. The standalone dashboard image does not forward it, so point Prometheus at the server.
 
 ```bash
-RUSTRAK_METRICS=on
+SEN3_METRICS=on
 curl http://localhost:8080/metrics
+```
+
+## Privacy
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `SEN3_SCRUB_IP_ADDRESSES` | `off` | `on` stores no client IP address, in any project |
+| `SEN3_SCRUB_DATA` | `off` | `on` runs the data scrubber in every project, whatever its own setting |
+| `SEN3_SCRUB_DEFAULTS` | `off` | `on` runs the default scrubbers in every project |
+| `SEN3_SENSITIVE_FIELDS` | none | Comma separated keys every project filters, besides its own |
+| `SEN3_SAFE_FIELDS` | none | Comma separated keys no project filters, besides its own |
+| `SEN3_PII_CONFIG` | none | [Advanced data scrubbing](/usage/projects#advanced-data-scrubbing) rules every project runs, besides its own. The server does not start with one that is not valid |
+
+By default each event, transaction and span keeps the address it was sent from, as Sentry does. With this on, nothing that arrives afterwards keeps it: the address is not stored, and neither are the IP fields an SDK sends (`user.ip_address`, `request.env.REMOTE_ADDR`, `sdk.client_ip`, and the `client.address` and `user.ip_address` attributes of logs, spans and metrics). An address in a field that can hold personal data, such as a breadcrumb, `extra` or a log attribute, is replaced with `[ip]`. The access log writes `-` in place of the client. Rate limits still use the address in memory.
+
+Each project can also turn this on for itself, under [**Settings → Data → Prevent storing IP addresses**](/usage/projects#ip-addresses). This variable applies it to every project, whatever their own setting says.
+
+```bash
+SEN3_SCRUB_IP_ADDRESSES=on
+```
+
+The data scrubber is on in every new project, with its default scrubbers. The other variables make a setting apply to all projects at once: a project can add to them but not turn them off. See [Data scrubbing](/usage/projects#data-scrubbing) for what each one filters.
+
+```bash
+SEN3_SCRUB_DATA=on
+SEN3_SCRUB_DEFAULTS=on
+SEN3_SENSITIVE_FIELDS=pin,card_holder
+SEN3_SAFE_FIELDS=order_id
 ```
 
 ## Alerts
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `RUSTRAK_ALERTS_ALLOW_PRIVATE_NETWORKS` | `off` | `on` lets alerts reach loopback and private addresses |
+| `SEN3_ALERTS_ALLOW_PRIVATE_NETWORKS` | `off` | `on` lets alerts reach loopback and private addresses |
 
 Webhook and Slack alerts only go to addresses on the public internet. A URL that is, or resolves to, a loopback, private, link-local (cloud metadata) or reserved address fails with "Destination not allowed", and redirects are not followed. Alerts connect directly and ignore `HTTP_PROXY`, `HTTPS_PROXY` and `ALL_PROXY`, since a proxy would resolve the host where Sen3 cannot check it. Whoever configures an integration picks the URL the server calls, so without this check they could reach services on the server's own network.
 
 If your chat server or automation tool runs on your own network, for example an internal Mattermost or n8n, turn this on:
 
 ```bash
-RUSTRAK_ALERTS_ALLOW_PRIVATE_NETWORKS=on
+SEN3_ALERTS_ALLOW_PRIVATE_NETWORKS=on
 ```
+
+Link-local and cloud metadata addresses stay refused either way.
+
+## Uptime
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `SEN3_UPTIME_ALLOW_PRIVATE_NETWORKS` | `on` | `off` keeps uptime checks on the public internet |
+
+[Uptime checks](/usage/uptime) leave from the Sen3 server and can reach services on its own network, which is what a self-hosted monitor is usually for. Anyone who may create a monitor picks the URL, the method and the body, so if you give that permission to people who should not reach your network, turn this off:
+
+```bash
+SEN3_UPTIME_ALLOW_PRIVATE_NETWORKS=off
+```
+
+A check of a private address then fails with "Destination not allowed". Link-local and cloud metadata addresses, such as `169.254.169.254`, are refused whatever this is set to.
 
 ## N+1 queries
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `RUSTRAK_N_PLUS_ONE_DETECTION` | `on` | `off` stores transactions without looking for N+1 queries in them |
-| `RUSTRAK_N_PLUS_ONE_MIN_REPEATS` | `5` | Times one query must run in a row (Sentry's `count_threshold`) |
-| `RUSTRAK_N_PLUS_ONE_MIN_CYCLE_REPEATS` | `3` | Times a loop of several queries must run (Sentry's `minimum_occurrences_of_pattern`) |
-| `RUSTRAK_N_PLUS_ONE_MIN_DURATION_MS` | `50` | Time the repeated spans must take together, in milliseconds (Sentry's `duration_threshold`) |
-| `RUSTRAK_N_PLUS_ONE_MAX_EVENTS_PER_HOUR` | `60` | Occurrences stored per issue and hour. `0` removes the cap |
+| `SEN3_N_PLUS_ONE_DETECTION` | `on` | `off` stores transactions without looking for N+1 queries in them |
+| `SEN3_N_PLUS_ONE_MIN_REPEATS` | `5` | Times one query must run in a row (Sentry's `count_threshold`) |
+| `SEN3_N_PLUS_ONE_MIN_CYCLE_REPEATS` | `3` | Times a loop of several queries must run (Sentry's `minimum_occurrences_of_pattern`) |
+| `SEN3_N_PLUS_ONE_MIN_DURATION_MS` | `50` | Time the repeated spans must take together, in milliseconds (Sentry's `duration_threshold`) |
+| `SEN3_N_PLUS_ONE_MAX_EVENTS_PER_HOUR` | `60` | Occurrences stored per issue and hour. `0` removes the cap |
 
-The defaults are Sentry's. A small app with fast queries may want a lower `RUSTRAK_N_PLUS_ONE_MIN_DURATION_MS`: a loop of twenty 1 ms queries is an N+1 that 50 ms never reports. The occurrences stored do not count against the [rate limits](#rate-limiting). See [N+1 queries](/usage/n-plus-one-queries).
+The defaults are Sentry's. A small app with fast queries may want a lower `SEN3_N_PLUS_ONE_MIN_DURATION_MS`: a loop of twenty 1 ms queries is an N+1 that 50 ms never reports. The occurrences stored do not count against the [rate limits](#rate-limiting). See [N+1 queries](/usage/n-plus-one-queries).
 
 ## Plugins
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `RUSTRAK_PLUGINS_DIR` | `./plugin-data` (`/data/plugins` in the Docker image) | Installed plugin packages, their compiled code and their databases |
-| `RUSTRAK_PLUGIN_REGISTRY` | The official index | URL of a plugin registry's `index.json`. `off` hides the registry |
-| `RUSTRAK_PLUGIN_REGISTRY_KEYS` | *(none)* | Comma-separated minisign public keys trusted besides the official one |
+| `SEN3_PLUGINS_DIR` | `./plugin-data` (`/data/plugins` in the Docker image) | Installed plugin packages, their compiled code and their databases |
+| `SEN3_PLUGIN_REGISTRY` | The official index | URL of a plugin registry's `index.json`. `off` hides the registry |
+| `SEN3_PLUGIN_REGISTRY_KEYS` | *(none)* | Comma-separated minisign public keys trusted besides the official one |
 
-Back up `RUSTRAK_PLUGINS_DIR` with the database. See [Install and manage plugins](/plugins/install#server-settings). Plugins are in beta.
+Back up `SEN3_PLUGINS_DIR` with the database. See [Install and manage plugins](/plugins/install#server-settings). Plugins are in beta.
 
 ## Telemetry
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `RUSTRAK_TELEMETRY` | `off` | Anonymous usage report every 6 hours, only when set to `on`. Off by default in Sen3 |
+| `SEN3_TELEMETRY` | `off` | Anonymous usage report every 6 hours, only when set to `on`. Off by default in Sen3 |
 | `DO_NOT_TRACK` | unset | `1` sends nothing either; the cross-tool convention |
 
 Either variable on its own is enough to turn it off. What the report contains, field by field, is on the [Telemetry](/configuration/telemetry) page.

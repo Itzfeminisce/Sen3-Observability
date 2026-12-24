@@ -22,9 +22,9 @@ use crate::plugins::runtime::{CallError, Request};
 use crate::services::ProjectService;
 
 /// CPU budget of one request.
-const BUDGET: Duration = Duration::from_secs(2);
+pub(crate) const BUDGET: Duration = Duration::from_secs(2);
 /// Largest request body a plugin is handed.
-const MAX_BODY: usize = 1024 * 1024;
+pub(crate) const MAX_BODY: usize = 1024 * 1024;
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.route("/api/plugins", web::get().to(list_plugins))
@@ -53,6 +53,11 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             web::resource("/api/settings/plugins/{plugin}")
                 .route(web::put().to(configure_plugin))
                 .route(web::delete().to(uninstall_plugin)),
+        )
+        .service(
+            web::resource("/api/settings/plugins/{plugin}/integrations/{integration}")
+                .route(web::put().to(share_integration))
+                .route(web::delete().to(unshare_integration)),
         )
         .service(
             web::resource("/api/settings/plugins/{plugin}/settings")
@@ -121,16 +126,34 @@ fn require_owner(actor: &ApiActor) -> AppResult<()> {
 #[schema(value_type = Value)]
 pub struct PluginPackage(#[allow(dead_code)] Vec<u8>);
 
+/// Whether the owner approves what an update asks for beyond its installed
+/// version: Sen3's data, hosts, events.
+#[derive(Debug, Default, serde::Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::IntoParams))]
+#[cfg_attr(feature = "openapi", into_params(parameter_in = Query))]
+pub struct InstallApproval {
+    /// Approves what it asks for beyond the installed version. Without it,
+    /// such an update answers 409 with what it asks for.
+    #[serde(default)]
+    pub approve: bool,
+    /// From the registry: the version approved, named by the 409. Approving
+    /// holds only while the registry still serves that version.
+    #[serde(default)]
+    pub version: Option<String>,
+}
+
 #[cfg_attr(feature = "openapi", utoipa::path(
     post,
     path = "/api/settings/plugins",
     operation_id = "plugins.install",
     tag = "plugins",
+    params(InstallApproval),
     request_body(content = PluginPackage, content_type = "application/octet-stream", description = "The plugin package, a .rtp file"),
     responses(
         (status = 201, description = "Installed", body = crate::plugins::host::PluginSummary),
         (status = 400, description = "Not a valid package for this server", body = crate::error::ErrorResponse),
         (status = 403, description = "Not an owner", body = crate::error::ErrorResponse),
+        (status = 409, description = "An update asking for more than the installed version, not approved", body = crate::error::ErrorResponse),
     ),
     security(("bearer_auth" = [])),
 ))]
@@ -139,11 +162,17 @@ pub async fn install_plugin(
     host: web::Data<PluginHost>,
     pool: web::Data<DbPool>,
     actor: ApiActor,
+    approval: web::Query<InstallApproval>,
     body: web::Bytes,
 ) -> AppResult<HttpResponse> {
     require_owner(&actor)?;
     let installed = host
-        .install(pool.get_ref(), body.into(), Source::Upload)
+        .install_approving(
+            pool.get_ref(),
+            body.into(),
+            Source::Upload,
+            approval.approve,
+        )
         .await?;
     let summary = host
         .summary(pool.get_ref(), &installed.manifest.plugin.id)
@@ -193,6 +222,66 @@ pub async fn configure_plugin(
         body.projects.as_deref(),
     )
     .await?;
+    Ok(HttpResponse::Ok().json(host.summary(pool.get_ref(), &id).await?))
+}
+
+#[cfg_attr(feature = "openapi", utoipa::path(
+    put,
+    path = "/api/settings/plugins/{plugin}/integrations/{integration}",
+    operation_id = "plugins.shareIntegration",
+    tag = "plugins",
+    params(
+        ("plugin" = String, Path, description = "Plugin id"),
+        ("integration" = i32, Path, description = "Integration id"),
+    ),
+    responses(
+        (status = 200, description = "Shared", body = crate::plugins::host::PluginSummary),
+        (status = 400, description = "Of a kind the plugin does not send through directly", body = crate::error::ErrorResponse),
+        (status = 403, description = "Not an owner", body = crate::error::ErrorResponse),
+        (status = 404, description = "No such plugin or integration", body = crate::error::ErrorResponse),
+    ),
+    security(("bearer_auth" = [])),
+))]
+/// Shares an integration with a plugin that sends directly: it may send
+/// through it wherever it says, never seeing its credentials.
+pub async fn share_integration(
+    host: web::Data<PluginHost>,
+    pool: web::Data<DbPool>,
+    actor: ApiActor,
+    path: web::Path<(String, i32)>,
+) -> AppResult<HttpResponse> {
+    require_owner(&actor)?;
+    let (id, integration) = path.into_inner();
+    host.share(pool.get_ref(), &id, integration, true).await?;
+    Ok(HttpResponse::Ok().json(host.summary(pool.get_ref(), &id).await?))
+}
+
+#[cfg_attr(feature = "openapi", utoipa::path(
+    delete,
+    path = "/api/settings/plugins/{plugin}/integrations/{integration}",
+    operation_id = "plugins.unshareIntegration",
+    tag = "plugins",
+    params(
+        ("plugin" = String, Path, description = "Plugin id"),
+        ("integration" = i32, Path, description = "Integration id"),
+    ),
+    responses(
+        (status = 200, description = "No longer shared", body = crate::plugins::host::PluginSummary),
+        (status = 403, description = "Not an owner", body = crate::error::ErrorResponse),
+        (status = 404, description = "No such plugin", body = crate::error::ErrorResponse),
+    ),
+    security(("bearer_auth" = [])),
+))]
+/// Stops sharing an integration with a plugin.
+pub async fn unshare_integration(
+    host: web::Data<PluginHost>,
+    pool: web::Data<DbPool>,
+    actor: ApiActor,
+    path: web::Path<(String, i32)>,
+) -> AppResult<HttpResponse> {
+    require_owner(&actor)?;
+    let (id, integration) = path.into_inner();
+    host.share(pool.get_ref(), &id, integration, false).await?;
     Ok(HttpResponse::Ok().json(host.summary(pool.get_ref(), &id).await?))
 }
 
@@ -286,11 +375,12 @@ async fn published(
     path = "/api/settings/plugins/registry/{plugin}",
     operation_id = "plugins.installFromRegistry",
     tag = "plugins",
-    params(("plugin" = String, Path, description = "Plugin id")),
+    params(("plugin" = String, Path, description = "Plugin id"), InstallApproval),
     responses(
         (status = 201, description = "Installed, verified", body = crate::plugins::host::PluginSummary),
         (status = 400, description = "Not a package this Sen3 can run", body = crate::error::ErrorResponse),
         (status = 403, description = "Not an owner", body = crate::error::ErrorResponse),
+        (status = 409, description = "An update asking for more than the installed version, not approved", body = crate::error::ErrorResponse),
         (status = 502, description = "The registry could not be read, or what it served does not verify", body = crate::error::ErrorResponse),
     ),
     security(("bearer_auth" = [])),
@@ -302,11 +392,15 @@ pub async fn install_from_registry(
     pool: web::Data<DbPool>,
     actor: ApiActor,
     path: web::Path<String>,
+    approval: web::Query<InstallApproval>,
 ) -> AppResult<HttpResponse> {
     require_owner(&actor)?;
     let id = path.into_inner();
-    let (rtp, _) = published(&registry, &host, &id).await?;
-    host.install(pool.get_ref(), rtp, Source::Registry).await?;
+    let (rtp, package) = published(&registry, &host, &id).await?;
+    let served = package.manifest.plugin.version.to_string();
+    let approve = approval.approve && approval.version.as_ref().is_none_or(|v| *v == served);
+    host.install_approving(pool.get_ref(), rtp, Source::Registry, approve)
+        .await?;
     Ok(HttpResponse::Created().json(host.summary(pool.get_ref(), &id).await?))
 }
 
@@ -414,6 +508,7 @@ pub async fn set_instance_settings(
             &path.into_inner(),
             None,
             body.into_inner().0,
+            true,
         )
         .await?;
     Ok(HttpResponse::Ok().json(view))
@@ -479,6 +574,9 @@ pub async fn set_project_settings(
             &plugin,
             Some(project_id),
             body.into_inner().0,
+            actor
+                .access
+                .can(Resource::Integrations, Action::Update, None),
         )
         .await?;
     Ok(HttpResponse::Ok().json(view))
@@ -622,7 +720,14 @@ async fn instance_route(
     let actor = ApiActor::extract(&req).await?;
     check_requires(&actor, &installed, &route, None)?;
     let call = request(&req, &route, body, None);
-    respond(host.call_http(installed, call, BUDGET).await?)
+    let pool = req
+        .app_data::<web::Data<DbPool>>()
+        .ok_or_else(|| AppError::Internal("Database pool not configured".into()))?;
+    let person = Some((actor.user, actor.access));
+    respond(
+        host.call_http(pool, installed, call, BUDGET, person)
+            .await?,
+    )
 }
 
 async fn project_route(
@@ -637,25 +742,48 @@ async fn project_route(
     if route.scope != Scope::Project {
         return Err(not_found(&plugin));
     }
-    match route.auth {
-        Auth::Public => check_key(pool.get_ref(), &req, project_id).await?,
+    let person = match route.auth {
+        Auth::Public => {
+            check_key(pool.get_ref(), &req, project_id).await?;
+            if !PluginHost::active_in(pool.get_ref(), &plugin, project_id).await? {
+                return Err(not_found(&plugin));
+            }
+            None
+        }
         Auth::User => {
             let actor = ApiActor::extract(&req).await?;
-            // Seeing the project is the floor; a 404 hides that it exists.
-            actor.require(Resource::Project, Action::Read, Some(project_id))?;
-            check_requires(&actor, &installed, &route, Some(project_id))?;
+            check_project_route(pool.get_ref(), &actor, &installed, &route, project_id).await?;
+            Some((actor.user, actor.access))
         }
-    }
-    if !PluginHost::active_in(pool.get_ref(), &plugin, project_id).await? {
-        return Err(not_found(&plugin));
-    }
+    };
     let call = request(&req, &route, body, Some(project_id as u64));
-    respond(host.call_http(installed, call, BUDGET).await?)
+    respond(
+        host.call_http(pool.get_ref(), installed, call, BUDGET, person)
+            .await?,
+    )
+}
+
+/// The same project authorization and activation check for HTTP and MCP.
+pub(crate) async fn check_project_route(
+    pool: &DbPool,
+    actor: &ApiActor,
+    plugin: &Installed,
+    route: &Route,
+    project_id: i32,
+) -> AppResult<()> {
+    // Seeing the project is the floor; a 404 hides that it exists.
+    actor.require(Resource::Project, Action::Read, Some(project_id))?;
+    check_requires(actor, plugin, route, Some(project_id))?;
+    let id = &plugin.manifest.plugin.id;
+    if !PluginHost::active_in(pool, id, project_id).await? {
+        return Err(not_found(id));
+    }
+    Ok(())
 }
 
 /// The route's `requires`, a permission its plugin declares, checked like
 /// Sen3's own: through the caller's roles, where the manifest scopes it.
-fn check_requires(
+pub(crate) fn check_requires(
     actor: &ApiActor,
     plugin: &Installed,
     route: &Route,
@@ -741,7 +869,7 @@ const REFUSED: &[&str] = &[
     "connection",
 ];
 
-fn respond(
+pub(crate) fn respond(
     result: Result<crate::plugins::runtime::Response, CallError>,
 ) -> AppResult<HttpResponse> {
     match result {

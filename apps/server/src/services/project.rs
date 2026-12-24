@@ -62,7 +62,9 @@ impl ProjectService {
                    quota_exceeded_until, quota_exceeded_reason, next_quota_check,
                    quota_minute_window, quota_minute_count, quota_hour_window, quota_hour_count,
                    rate_limited_event_count, rate_limit_per_minute, rate_limit_per_hour,
-                   disabled_products, product_order, resolve_age, forward_dsn, forward_enabled
+                   disabled_products, product_order, resolve_age, forward_dsn, forward_enabled, scrub_ip_addresses,
+                   replay_rage_click_issues, replay_hydration_error_issues,
+                   scrub_data, scrub_defaults, sensitive_fields, safe_fields, relay_pii_config
             FROM projects
             WHERE deleted_at IS NULL
             ORDER BY created_at DESC
@@ -172,7 +174,9 @@ impl ProjectService {
                    quota_exceeded_until, quota_exceeded_reason, next_quota_check,
                    quota_minute_window, quota_minute_count, quota_hour_window, quota_hour_count,
                    rate_limited_event_count, rate_limit_per_minute, rate_limit_per_hour,
-                   disabled_products, product_order, resolve_age, forward_dsn, forward_enabled
+                   disabled_products, product_order, resolve_age, forward_dsn, forward_enabled, scrub_ip_addresses,
+                   replay_rage_click_issues, replay_hydration_error_issues,
+                   scrub_data, scrub_defaults, sensitive_fields, safe_fields, relay_pii_config
             FROM projects
             WHERE {filter}
             ORDER BY {order_clause}
@@ -207,7 +211,9 @@ impl ProjectService {
                    quota_exceeded_until, quota_exceeded_reason, next_quota_check,
                    quota_minute_window, quota_minute_count, quota_hour_window, quota_hour_count,
                    rate_limited_event_count, rate_limit_per_minute, rate_limit_per_hour,
-                   disabled_products, product_order, resolve_age, forward_dsn, forward_enabled
+                   disabled_products, product_order, resolve_age, forward_dsn, forward_enabled, scrub_ip_addresses,
+                   replay_rage_click_issues, replay_hydration_error_issues,
+                   scrub_data, scrub_defaults, sensitive_fields, safe_fields, relay_pii_config
             FROM projects
             WHERE id = $1 AND deleted_at IS NULL
             "#,
@@ -243,7 +249,9 @@ impl ProjectService {
                    p.quota_exceeded_until, p.quota_exceeded_reason, p.next_quota_check,
                    p.quota_minute_window, p.quota_minute_count, p.quota_hour_window, p.quota_hour_count,
                    p.rate_limited_event_count, p.rate_limit_per_minute, p.rate_limit_per_hour,
-                   p.disabled_products, p.product_order, p.resolve_age, p.forward_dsn, p.forward_enabled,
+                   p.disabled_products, p.product_order, p.resolve_age, p.forward_dsn, p.forward_enabled, p.scrub_ip_addresses,
+                   p.replay_rage_click_issues, p.replay_hydration_error_issues,
+                   p.scrub_data, p.scrub_defaults, p.sensitive_fields, p.safe_fields, p.relay_pii_config,
                    i.quota_minute_window AS installation_minute_window,
                    i.quota_minute_count AS installation_minute_count,
                    i.quota_hour_window AS installation_hour_window,
@@ -442,6 +450,8 @@ impl ProjectService {
             ));
         }
 
+        let relay_pii_config = validate_scrubbing(&input)?;
+
         let name = match input.name {
             Some(ref name) => {
                 let name = name.trim();
@@ -532,6 +542,14 @@ impl ProjectService {
             && input.resolve_age.is_none()
             && forward_dsn.is_none()
             && input.forward_enabled.is_none()
+            && input.scrub_ip_addresses.is_none()
+            && input.replay_rage_click_issues.is_none()
+            && input.replay_hydration_error_issues.is_none()
+            && input.scrub_data.is_none()
+            && input.scrub_defaults.is_none()
+            && input.sensitive_fields.is_none()
+            && input.safe_fields.is_none()
+            && input.relay_pii_config.is_none()
         {
             // If no fields to update, return project unchanged
             return Self::get_by_id(pool, id).await;
@@ -552,6 +570,15 @@ impl ProjectService {
                 resolve_age = CASE WHEN $13 THEN $14 ELSE resolve_age END,
                 forward_dsn = CASE WHEN $15 THEN $16 ELSE forward_dsn END,
                 forward_enabled = COALESCE($17, forward_enabled),
+                scrub_ip_addresses = COALESCE($18, scrub_ip_addresses),
+                replay_rage_click_issues = COALESCE($19, replay_rage_click_issues),
+                replay_hydration_error_issues =
+                    COALESCE($20, replay_hydration_error_issues),
+                scrub_data = COALESCE($21, scrub_data),
+                scrub_defaults = COALESCE($22, scrub_defaults),
+                sensitive_fields = CASE WHEN $23 THEN $24 ELSE sensitive_fields END,
+                safe_fields = CASE WHEN $25 THEN $26 ELSE safe_fields END,
+                relay_pii_config = CASE WHEN $27 THEN $28 ELSE relay_pii_config END,
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = $4
             RETURNING id, name, slug, sentry_key, stored_event_count,
@@ -559,7 +586,9 @@ impl ProjectService {
                       quota_exceeded_until, quota_exceeded_reason, next_quota_check,
                    quota_minute_window, quota_minute_count, quota_hour_window, quota_hour_count,
                    rate_limited_event_count, rate_limit_per_minute, rate_limit_per_hour,
-                   disabled_products, product_order, resolve_age, forward_dsn, forward_enabled
+                   disabled_products, product_order, resolve_age, forward_dsn, forward_enabled, scrub_ip_addresses,
+                   replay_rage_click_issues, replay_hydration_error_issues,
+                   scrub_data, scrub_defaults, sensitive_fields, safe_fields, relay_pii_config
             "#,
         )
         .bind(name)
@@ -581,6 +610,17 @@ impl ProjectService {
         .bind(forward_dsn.is_some())
         .bind(forward_dsn.flatten())
         .bind(input.forward_enabled)
+        .bind(input.scrub_ip_addresses)
+        .bind(input.replay_rage_click_issues)
+        .bind(input.replay_hydration_error_issues)
+        .bind(input.scrub_data)
+        .bind(input.scrub_defaults)
+        .bind(input.sensitive_fields.is_some())
+        .bind(sqlx::types::Json(fields(input.sensitive_fields)))
+        .bind(input.safe_fields.is_some())
+        .bind(sqlx::types::Json(fields(input.safe_fields)))
+        .bind(input.relay_pii_config.is_some())
+        .bind(relay_pii_config)
         .fetch_one(pool)
         .await
         .map_err(|e| {
@@ -771,7 +811,9 @@ impl ProjectService {
                       quota_exceeded_until, quota_exceeded_reason, next_quota_check,
                    quota_minute_window, quota_minute_count, quota_hour_window, quota_hour_count,
                    rate_limited_event_count, rate_limit_per_minute, rate_limit_per_hour,
-                   disabled_products, product_order, resolve_age, forward_dsn, forward_enabled
+                   disabled_products, product_order, resolve_age, forward_dsn, forward_enabled, scrub_ip_addresses,
+                   replay_rage_click_issues, replay_hydration_error_issues,
+                   scrub_data, scrub_defaults, sensitive_fields, safe_fields, relay_pii_config
         "#;
         // An id the caller chose goes in as `$5`; otherwise the database picks one.
         let insert_sql = match id {
@@ -928,4 +970,59 @@ fn check_slug_len(slug: &str) -> AppResult<()> {
 /// produces ASCII, so any byte offset is a char boundary.
 fn fit(slug: &str, max: usize) -> &str {
     slug[..slug.len().min(max)].trim_end_matches('-')
+}
+
+/// Field names as a person typed them, without blanks.
+fn fields(fields: Option<Vec<String>>) -> Vec<String> {
+    fields
+        .unwrap_or_default()
+        .into_iter()
+        .map(|f| f.trim().to_string())
+        .filter(|f| !f.is_empty())
+        .collect()
+}
+
+/// Longest a project's sensitive fields may be, all together, as in Sentry.
+const MAX_SENSITIVE_FIELD_CHARS: usize = 4000;
+
+/// Refuses what Sentry refuses: advanced rules Relay could not run, safe
+/// fields that are not selectors, too long a list of sensitive fields.
+/// The advanced rules to store, `None` for none.
+fn validate_scrubbing(input: &UpdateProject) -> AppResult<Option<String>> {
+    let invalid = |field: &str, message: String| {
+        AppError::Validation(message).with_field(field, FieldErrorCode::Invalid)
+    };
+    if let Some(fields) = &input.sensitive_fields
+        && fields.iter().map(|f| f.chars().count()).sum::<usize>() > MAX_SENSITIVE_FIELD_CHARS
+    {
+        return Err(
+            AppError::Validation("List of sensitive fields is too long.".into())
+                .with_field("sensitive_fields", FieldErrorCode::TooLong),
+        );
+    }
+    if let Some(fields) = &input.safe_fields {
+        let errors: Vec<String> = fields
+            .iter()
+            .map(|field| field.trim())
+            .enumerate()
+            .filter(|(_, field)| !field.is_empty())
+            .filter_map(|(line, field)| {
+                crate::pii::validate_selector(field)
+                    .err()
+                    .map(|e| format!("{e} (line {})", line + 1))
+            })
+            .collect();
+        if !errors.is_empty() {
+            return Err(invalid("safe_fields", errors.join(",\n")));
+        }
+    }
+    let config = input
+        .relay_pii_config
+        .as_deref()
+        .map(str::trim)
+        .filter(|config| !config.is_empty());
+    if let Some(config) = config {
+        crate::pii::validate_pii_config(config).map_err(|e| invalid("relay_pii_config", e))?;
+    }
+    Ok(config.map(str::to_string))
 }

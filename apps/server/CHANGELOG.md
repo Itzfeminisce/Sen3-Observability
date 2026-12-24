@@ -1,5 +1,35 @@
 # @rustrak/server
 
+## 0.40.2
+
+### Patch Changes
+
+- [`eabfe2f`](https://github.com/rustrak/rustrak/commit/eabfe2fbd95dde19668a444c288aa8658a484ae7) Thanks [@AbianS](https://github.com/AbianS)! - Two security fixes. The HTTP cron check-in endpoint refuses a body past 100 KiB once decoded, so a small compressed request can no longer exhaust the server's memory (GHSA-q943-xpvh-m49v, reported by @boy00720). An account created by accepting an invitation is never linked to an SSO identity on the provider's word: SSO asks for its password first, whatever `OIDC_LINK_EXISTING_ACCOUNTS` says, and a migration applies the same to accounts already created from an invitation (GHSA-mww7-2jq3-3v5p, reported by Adam Palmer of CWA Security, @adam-palmer1).
+
+## 0.40.1
+
+### Patch Changes
+
+- [`f6932c1`](https://github.com/rustrak/rustrak/commit/f6932c11f3be51e4368401ad4989ef2b645268c0) Thanks [@AbianS](https://github.com/AbianS)! - Security fix for uptime monitoring (GHSA-9447-8gg6-5rhc, reported by Qedix, @qedix): checks and alert deliveries never reach link-local or cloud metadata addresses, a check's reason no longer quotes the response, and a request the server makes for a user never gets the trust of `RUSTRAK_AUTH_TRUSTED_NETWORKS`. `RUSTRAK_UPTIME_ALLOW_PRIVATE_NETWORKS=off` closes private networks to checks. Plugins can offer permission-protected routes as MCP tools (@HassanHeydariNasab), and queries from v2 spans are read from `db.query.text` (@simpros).
+
+## 0.40.0
+
+### Minor Changes
+
+- [`6d66105`](https://github.com/rustrak/rustrak/commit/6d66105cd613410ebc37fa6e3376ae4e10aceae6) Thanks [@AbianS](https://github.com/AbianS)! - Session Replay: receive, store and play browser and mobile replays from the Sentry SDKs, with a Replays page, a player, replays on issues and events, rage click and hydration error issues, and a Session replays permission (@ymajoros). Alert rules can have several triggers and fire when an issue is resolved, and an uptime monitor creates an alert for its outages in one click. Error timestamps are corrected for device clock drift and clamped when more than 60 seconds ahead, as Relay does (@WahidinAji). Cron check-ins lock only their own monitor on PostgreSQL, so one stalled monitor no longer times out the others (@ysemennikov).
+
+## 0.39.1
+
+### Patch Changes
+
+- [`e88f185`](https://github.com/rustrak/rustrak/commit/e88f185f989f707b39ec41029cdade801250ce6d) Thanks [@AbianS](https://github.com/AbianS)! - Archive an issue until it escalates, for a set time, or until it gets a number of events or users, with an Escalating alert trigger. Projects and `RUSTRAK_SCRUB_IP_ADDRESSES` can stop storing client IP addresses. Copy an event as Markdown, manage alert rules and read alert history through MCP, plugins that send through the instance's integrations, project pages grouped in the sidebar, and an issue list that opens on the sort last picked.
+
+## 0.39.0
+
+### Minor Changes
+
+- [`dba72ea`](https://github.com/rustrak/rustrak/commit/dba72ea54addfdfe293c3358616f918ecb612e54) Thanks [@AbianS](https://github.com/AbianS)! - Exceptions are grouped by their stack trace, as Sentry does, and existing issues move to the new key with their next event. Plugins can read and act on issues and projects through `ctx.issues()`. A New event alert trigger, with alert cooldowns now counted per issue. `RUSTRAK_AUTH_TRUSTED_NETWORKS` signs requests from trusted networks in as the owner. Source maps and debug files are stored compressed with zstd and get their own retention. The User context shows custom fields, and nested event data renders as a tree.
+
 ## 0.38.2
 
 ### Patch Changes

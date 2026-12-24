@@ -59,7 +59,7 @@ export const FACT_LABELS = {
 
 export type FactKey = keyof typeof FACT_LABELS;
 
-export const RUSTRAK_FACTS: Record<FactKey, string> = {
+export const SEN3_FACTS: Record<FactKey, string> = {
   license: 'AGPL-3.0',
   language: 'Rust',
   storage: 'SQLite, or PostgreSQL',
@@ -132,7 +132,7 @@ export const COMPETITORS: Competitor[] = [
     faq: [
       {
         q: 'Can Sen3 replace self-hosted Sentry?',
-        a: 'For errors, tracing, logs, crons, releases, source maps and user feedback, yes: it accepts the same SDKs, and you switch by changing the DSN. Uptime checks are there too, though they need no SDK: you create the monitors again in Sen3. Sen3 has no session replay, profiling or attachments.',
+        a: 'For errors, tracing, logs, crons, releases, source maps, user feedback and session replay, yes: it accepts the same SDKs, and you switch by changing the DSN. Uptime checks are there too, though they need no SDK: you create the monitors again in Sen3. Sen3 has no profiling or attachments.',
       },
       {
         q: 'How much memory does self-hosted Sentry need?',

@@ -62,16 +62,16 @@ Sentry.withMonitor(
 Any job that can run `curl` can check in. The URL carries the project ID, the slug and the DSN's public key:
 
 ```bash
-RUSTRAK_CRONS="https://sen3.example.com/api/<project_id>/cron/<monitor-slug>/<dsn_key>/"
+SEN3_CRONS="https://sen3.example.com/api/<project_id>/cron/<monitor-slug>/<dsn_key>/"
 
-curl "$RUSTRAK_CRONS?status=in_progress"
-./run-backup.sh && curl "$RUSTRAK_CRONS?status=ok" || curl "$RUSTRAK_CRONS?status=error"
+curl "$SEN3_CRONS?status=in_progress"
+./run-backup.sh && curl "$SEN3_CRONS?status=ok" || curl "$SEN3_CRONS?status=error"
 ```
 
 `GET` and `POST` both work. The query string takes `status` (required), `check_in_id`, `environment` and `duration` in seconds. To create the monitor from a check-in, `POST` a JSON body with a `monitor_config` and `Content-Type: application/json`. Without that header the body is ignored:
 
 ```bash
-curl -X POST "$RUSTRAK_CRONS" \
+curl -X POST "$SEN3_CRONS" \
   -H "Content-Type: application/json" \
   -d '{"status": "ok", "monitor_config": {"schedule": {"type": "crontab", "value": "0 3 * * *"}}}'
 ```

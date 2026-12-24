@@ -38,6 +38,8 @@
     "hidePassword": "隐藏密码",
     "loading": "加载中",
     "copyLabel": "复制{label}",
+    "copyPath": "复制路径",
+    "copyValue": "复制值",
     "unfinished": "未完成",
     "noSpans": "没有 span",
     "noSpansHint": "此追踪没有可绘制的时间数据。",
@@ -52,7 +54,12 @@
     "closeNavigation": "关闭导航",
     "attributes": "属性",
     "ownAttributes": "自定义",
-    "filterByValue": "按此值筛选"
+    "filterByValue": "按此值筛选",
+    "scrubbed": {
+      "redacted": "已隐藏",
+      "project": "{method, select, removed {已移除} replaced {已替换} masked {已遮盖} pseudonymized {已假名化} encrypted {已加密} other {已标注}}：项目设置中的数据清理规则",
+      "instance": "{method, select, removed {已移除} replaced {已替换} masked {已遮盖} pseudonymized {已假名化} encrypted {已加密} other {已标注}}：服务器配置中的数据清理规则"
+    }
   },
   "theme": {
     "light": "浅色",
@@ -183,6 +190,7 @@
     "close": "关闭",
     "hidePages": "隐藏页面",
     "cronsDescription": "定时任务及其运行情况。",
+    "replaysDescription": "用户在出错前看到和做的事。",
     "uptimeDescription": "服务器请求的 URL 及其是否响应。",
     "feedbackDescription": "用户在应用中提交的反馈。",
     "rolesDescription": "定义每个角色可以执行的操作",
@@ -489,6 +497,25 @@
       "resolveInCurrentRelease": "在当前版本中解决",
       "resolveInAnotherRelease": "在其他版本中解决…"
     },
+    "archiveMenu": {
+      "label": "更多存档方式",
+      "untilEscalating": "直到升级",
+      "untilEscalatingHint": "事件比平时多时会自动恢复",
+      "forever": "永久",
+      "for": "持续…",
+      "untilOccurs": "直到再次发生…",
+      "untilAffects": "直到再影响…",
+      "fromNow": "从现在起",
+      "perHour": "每小时",
+      "perDay": "每天",
+      "perWeek": "每周",
+      "minutes": "{count} 分钟",
+      "hours": "{count} 小时",
+      "days": "{count} 天",
+      "weeks": "{count} 周",
+      "times": "{count} 次",
+      "users": "{count} 位用户"
+    },
     "toasts": {
       "updateFailed": "更新问题失败",
       "deleteOneFailed": "删除问题失败",
@@ -536,6 +563,12 @@
       "statusChanged": "将状态改为 {status}",
       "priorityChanged": "将优先级设为 {priority}",
       "regression": "检测到回归",
+      "escalating": "将此问题标记为升级：一小时内超过 {forecast} 个事件",
+      "escalatingFlagged": "将此问题标记为升级中",
+      "escalatingAfterEvents": "将此问题标记为升级中: 在又出现 {count, plural, other {# 个事件}}之后",
+      "escalatingAfterEventsWithin": "将此问题标记为升级中: 在 {unit, select, days {{amount, plural, other {#天}}} hours {{amount, plural, other {#小时}}} other {{amount, plural, other {#分钟}}}} 内出现 {count, plural, other {# 个事件}}之后",
+      "escalatingAfterUsers": "将此问题标记为升级中: 在又影响 {count, plural, other {# 位用户}}之后",
+      "escalatingAfterUsersWithin": "将此问题标记为升级中: 在 {unit, select, days {{amount, plural, other {#天}}} hours {{amount, plural, other {#小时}}} other {{amount, plural, other {#分钟}}}} 内影响 {count, plural, other {# 位用户}}之后",
       "firstSeen": "首次发现此问题",
       "resolvedByCommit": "在提交 {sha} 中解决了此 Issue",
       "closedOnGitHub": "在 GitHub 上关闭了关联的 Issue",
@@ -549,7 +582,8 @@
       "regressionInRelease": "在 {version} 中检测到回归",
       "resolvedByAge": "因无活动解决了此问题",
       "resolvedByAgeHours": "在 {count} 小时无活动后解决了此问题",
-      "resolvedByAgeDays": "在 {count} 天无活动后解决了此问题"
+      "resolvedByAgeDays": "在 {count} 天无活动后解决了此问题",
+      "viaPlugin": "通过 {plugin}"
     },
     "issueStatus": {
       "new": "新出现",
@@ -605,11 +639,18 @@
         "muted": "已归档",
         "all": "全部"
       },
-      "project": "项目"
+      "project": "项目",
+      "category": "类别",
+      "categories": {
+        "performance": "性能",
+        "frontend": "前端"
+      }
     },
     "detail": {
       "linkCopied": "已复制链接",
       "copyLink": "复制链接",
+      "copyMarkdown": "复制为 Markdown",
+      "markdownCopied": "已复制为 Markdown",
       "status": "状态",
       "firstSeen": "首次出现于 {when}",
       "lastSeen": "最近出现于 {when}",
@@ -622,6 +663,7 @@
       "properties": "属性",
       "tags": "标签",
       "code": "代码",
+      "replays": "回放",
       "activity": "动态",
       "resolvedInNextRelease": "在下一个版本中",
       "resolvedInRelease": "在 {version} 中"
@@ -890,10 +932,13 @@
       "metrics": "指标",
       "settings": "设置",
       "crons": "Crons",
+      "replays": "回放",
       "uptime": "可用性",
       "feedback": "用户反馈",
       "groupTriage": "分诊",
-      "groupMonitor": "监控",
+      "groupExplore": "探索",
+      "groupInsights": "洞察",
+      "groupMonitors": "监控器",
       "alerts": "告警",
       "docs": "文档",
       "jumpTo": "跳转到",
@@ -996,6 +1041,143 @@
       "enabled": "已开启转发到 Sentry",
       "disabled": "已关闭转发到 Sentry,DSN 已保留。",
       "switchDescription": "尽可能将此项目收到的事件也发送到 Sentry,让你无需离开 Sentry 即可试用 Sen3。关闭后保留 DSN。"
+    },
+    "privacy": {
+      "title": "隐私",
+      "scrub_data": {
+        "label": "数据清理",
+        "description": "在存储之前，从事件、日志、Span 和回放中过滤密码、令牌和卡号等个人数据。对之后收到的数据生效。",
+        "enabled": "从现在起将过滤个人数据",
+        "disabled": "此项目已关闭数据清理"
+      },
+      "scrub_defaults": {
+        "label": "使用默认清理规则",
+        "description": "过滤内置规则能识别的内容：密码、密钥、令牌、卡号、IBAN、私钥以及 URL 中的密码。",
+        "enabled": "默认清理规则已开启",
+        "disabled": "只过滤你的敏感字段"
+      },
+      "sensitive_fields": {
+        "label": "敏感字段",
+        "description": "其值始终被过滤的键，用逗号分隔。匹配时不区分大小写，也会匹配更长键的一部分。",
+        "placeholder": "pin, card_holder",
+        "saved": "敏感字段已保存"
+      },
+      "safe_fields": {
+        "label": "安全字段",
+        "description": "从不过滤的键，用逗号分隔。像 extra.order.** 这样的路径会保留其下的全部内容。",
+        "placeholder": "order_id, extra.order.**",
+        "saved": "安全字段已保存"
+      },
+      "scrub_ip_addresses": {
+        "label": "不存储 IP 地址",
+        "description": "事件、事务、日志、span 和指标在存储时不包含其来源地址，也不包含 SDK 发送的 IP 地址字段。仅适用于今后到达的数据。",
+        "enabled": "已不再存储 IP 地址",
+        "disabled": "已为此项目关闭"
+      },
+      "saveFailed": "无法保存隐私设置"
+    },
+    "scrubbingRules": {
+      "title": "高级数据清理",
+      "description": "你自己的规则：在哪里移除、遮盖、哈希或替换什么。它们在数据清理器之前运行，作用于此后到达的数据。",
+      "add": "添加规则",
+      "edit": "编辑规则",
+      "delete": "删除规则",
+      "from": "位于 {source}",
+      "with": "替换为 {placeholder}",
+      "kept": "规则",
+      "keptHint": "通过 API 设置：此处只能删除",
+      "added": "规则已添加",
+      "updated": "规则已保存",
+      "deleted": "规则已删除",
+      "saveFailed": "无法保存清理规则",
+      "empty": {
+        "title": "暂无规则",
+        "description": "添加规则来清理上方设置无法识别的数据，例如消息中的订单号。"
+      },
+      "deleteDialog": {
+        "title": "删除这条规则？",
+        "description": "此后到达的事件将不再由它清理。",
+        "confirm": "删除",
+        "cancel": "取消"
+      },
+      "methods": {
+        "mask": {
+          "label": "遮盖",
+          "description": "将每个字符替换为 *"
+        },
+        "remove": {
+          "label": "移除",
+          "description": "移除该值"
+        },
+        "hash": {
+          "label": "哈希",
+          "description": "替换为其哈希值"
+        },
+        "replace": {
+          "label": "替换",
+          "description": "替换为占位文本"
+        }
+      },
+      "types": {
+        "pattern": "正则匹配",
+        "creditcard": "信用卡号",
+        "password": "密码字段",
+        "ip": "IP 地址",
+        "imei": "IMEI 号码",
+        "email": "电子邮件地址",
+        "uuid": "UUID",
+        "pemkey": "PEM 密钥",
+        "url_auth": "URL 中的凭据",
+        "us_ssn": "美国社会安全号码",
+        "userpath": "文件路径中的用户名",
+        "mac": "MAC 地址",
+        "anything": "任何内容"
+      },
+      "selectors": {
+        "allFields": "所有可能包含个人数据的字段",
+        "passwordFields": "名为 \"password\" 的字段",
+        "errorValue": "异常的值",
+        "message": "消息",
+        "extraKey": "extra 中的键 \"MyValue\"",
+        "extraAll": "extra 中的所有内容",
+        "header": "HTTP 头 X-Custom-Token",
+        "userIp": "用户的 IP 地址",
+        "frameVar": "局部变量 \"foo\"",
+        "deviceTimezone": "设备上下文中的时区",
+        "tag": "标签 \"server_name\"",
+        "codeFile": "原生崩溃中代码模块的路径",
+        "debugFile": "原生崩溃中调试模块的路径"
+      },
+      "form": {
+        "addTitle": "添加清理规则",
+        "editTitle": "编辑清理规则",
+        "description": "对哪些数据、在事件的何处做什么。",
+        "method": "方法",
+        "type": "数据类型",
+        "placeholder": "占位文本",
+        "placeholderHint": "可选。留空时为 [Filtered]。",
+        "pattern": "正则表达式",
+        "patternHint": "正则表达式，按 Rust regex crate 的语法解析。",
+        "replaceCaptured": "只替换第一个捕获组",
+        "noCaptureGroups": "该正则没有捕获组",
+        "source": "来源",
+        "sourceHint": "一个选择器，例如 $string、extra.order 或 $frame.vars.token。可用 &&、|| 和 ! 组合。",
+        "sourcePlaceholder": "$string",
+        "eventId": "事件 ID",
+        "eventHint": "可选。用本项目某个事件的字段来补全来源。",
+        "eventInvalid": "这不是事件 ID：它由 32 位十六进制数字组成。",
+        "eventNotFound": "本项目中没有此 ID 的事件。",
+        "eventFailed": "无法加载该事件的字段。",
+        "eventLoaded": "来自此事件的建议",
+        "required": "此字段为必填项",
+        "cancel": "取消",
+        "save": "保存规则"
+      },
+      "errors": {
+        "source": "来源不是有效的选择器：{reason}",
+        "pattern": "正则表达式无法解析：{reason}",
+        "patternTooLarge": "正则表达式编译后过大，请简化。"
+      }
     }
   },
   "alerts": {
@@ -1123,6 +1305,10 @@
           "last_seen": "最近出现时间"
         },
         "issue_url": "在 Sen3 中的问题链接",
+        "event": {
+          "id": "触发此告警的事件 ID",
+          "url": "在 Sen3 中该事件的链接"
+        },
         "project": {
           "name": "项目名称",
           "slug": "项目标识",
@@ -1302,6 +1488,18 @@
         "name": "新反馈",
         "description": "用户从你的应用发送了反馈。"
       },
+      "new_event": {
+        "name": "新事件",
+        "description": "任何事件到达，无论属于新问题还是已有问题。"
+      },
+      "escalating": {
+        "name": "升级",
+        "description": "你存档至升级的问题收到的事件比平时多。"
+      },
+      "resolved": {
+        "name": "已解决",
+        "description": "问题被解决，无论是有人手动解决还是监控已恢复。"
+      },
       "metric_monitor": {
         "name": "指标阈值",
         "description": "指标在时间窗口内越过阈值，创建 issue。"
@@ -1312,11 +1510,16 @@
       "when": {
         "new_issue": "当出现<strong>新问题</strong>时",
         "regression": "当<strong>已解决的问题回归</strong>时",
-        "new_feedback": "当<strong>用户发送反馈</strong>时"
+        "new_feedback": "当<strong>用户发送反馈</strong>时",
+        "new_event": "当<strong>任何事件</strong>到达时",
+        "escalating": "当<strong>已存档的问题升级</strong>时",
+        "resolved": "当<strong>问题被解决</strong>时"
       },
+      "whenAny": "当发生<strong>{triggers}</strong>时",
       "inEnvironments": "，在 <strong>{envs}</strong> 中",
       "atLevel": "，级别为 <strong>{level}</strong> 或更高",
       "afterEvents": "，达到 <strong>{count} 个事件</strong>后",
+      "newIssuesAfterEvents": "，新问题仅在达到 <strong>{count} 个事件</strong>后",
       "notify": "，通知 <strong>{channels}</strong>",
       "notifyNobody": "，<strong>暂不通知任何人</strong>",
       "atMostOnce": {
@@ -1473,6 +1676,9 @@
       "new_issue": "获知新问题",
       "regression": "获知回归",
       "new_feedback": "获知用户反馈",
+      "new_event": "接收每个事件的通知",
+      "escalating": "获取问题升级通知",
+      "resolved": "获知问题已解决",
       "metric_monitor": "当指标越过阈值时"
     },
     "table": {
@@ -1483,12 +1689,16 @@
       "frequency": "最多",
       "lastSent": "上次触发",
       "active": "启用",
-      "afterEvents": "{count} 个事件后"
+      "afterEvents": "新问题在 {count} 个事件后"
     },
     "detail": {
       "created": "创建于",
       "setup": "配置",
       "channelFailing": "失败中"
+    },
+    "integrationSetting": {
+      "unset": "未设置",
+      "inherited": "同实例：{name}"
     }
   },
   "events": {
@@ -1576,6 +1786,7 @@
       "variables": "变量"
     },
     "copy": {
+      "markdown": "Markdown",
       "plainText": "纯文本",
       "json": "JSON"
     },
@@ -1646,6 +1857,168 @@
     },
     "search": "搜索版本…",
     "environment": "环境"
+  },
+  "replays": {
+    "title": "回放",
+    "count": "{count, plural, other {# 个回放}}",
+    "errorCount": "{count, plural, =0 {无错误} other {# 个错误}}",
+    "emptyPage": "此页没有回放",
+    "empty": {
+      "title": "还没有回放",
+      "description": "在浏览器 SDK 中添加 <code>replayIntegration()</code>，并将 <code>replaysSessionSampleRate</code> 或 <code>replaysOnErrorSampleRate</code> 设置为大于 0，会话就会出现在这里。移动应用在 Android 或 iOS SDK 中启用 Session Replay 后即会发送。"
+    },
+    "columns": {
+      "replay": "回放",
+      "duration": "时长",
+      "errors": "错误",
+      "os": "操作系统",
+      "browser": "浏览器",
+      "deadClicks": "无效点击",
+      "rageClicks": "狂点",
+      "element": "元素",
+      "activity": "活跃度"
+    },
+    "meta": {
+      "listTitle": "回放 · {project}",
+      "detailTitle": "回放 {replay} · {project}"
+    },
+    "player": {
+      "play": "播放",
+      "pause": "暂停",
+      "position": "位置",
+      "speed": "速度",
+      "empty": "此回放还没有可播放的内容。",
+      "skipInactive": "跳过无操作",
+      "fullscreen": "全屏",
+      "back10": "后退 10 秒",
+      "forward10": "前进 10 秒",
+      "pages": "访问过的页面",
+      "exitFullscreen": "退出全屏",
+      "copyLink": "复制此刻的链接",
+      "linkCopied": "链接已复制"
+    },
+    "openReplay": "打开回放",
+    "clipFailed": "无法加载回放",
+    "allReplays": "全部回放",
+    "countOfIssue": "{count, plural, other {此问题的 # 个回放}}",
+    "seeAll": "{count, plural, =1 {查看回放} other {查看全部 # 个回放}}",
+    "panels": {
+      "console": "控制台",
+      "network": "网络",
+      "errors": "错误",
+      "error": "错误",
+      "crumb": {
+        "click": "点击",
+        "input": "输入",
+        "deadClick": "无效点击",
+        "rageClick": "狂点",
+        "tap": "点按",
+        "swipe": "滑动",
+        "scroll": "滚动",
+        "foreground": "应用进入前台",
+        "background": "应用进入后台",
+        "connectivity": "网络连接",
+        "battery": "电量",
+        "orientation": "屏幕方向"
+      },
+      "empty": {
+        "console": "控制台没有输出。",
+        "network": "没有记录到请求。",
+        "errors": "此回放期间没有错误。"
+      },
+      "trace": "追踪",
+      "tags": "标签"
+    },
+    "anonymous": "匿名",
+    "search": "按 URL、用户或标签搜索...",
+    "environment": "环境",
+    "tabs": {
+      "replays": "回放",
+      "selectors": "选择器"
+    },
+    "selectors": {
+      "count": "{count} 个元素",
+      "empty": {
+        "title": "没有无效点击",
+        "description": "链接和按钮上 7 秒内没有响应的点击将按元素列在这里。"
+      }
+    },
+    "countOfSelector": "{selector} 上有无效点击的回放 {count} 个",
+    "has": {
+      "label": "包含",
+      "errors": "错误",
+      "deadClicks": "无效点击",
+      "rageClicks": "狂点"
+    },
+    "actions": {
+      "more": "更多操作",
+      "delete": "删除",
+      "deleteTitle": "删除此回放?",
+      "deleteDescription": "其录制内容会一并删除。捕获的错误会保留。",
+      "confirmDelete": "删除",
+      "cancel": "取消",
+      "deleted": "回放已删除",
+      "deleteFailed": "无法删除回放"
+    },
+    "memory": {
+      "used": "已用堆内存"
+    },
+    "network": {
+      "url": "URL",
+      "type": "类型",
+      "method": "方法",
+      "status": "状态码",
+      "unknown": "未知",
+      "requestSize": "请求体大小",
+      "responseSize": "响应体大小",
+      "duration": "耗时",
+      "requestHeaders": "请求头",
+      "responseHeaders": "响应头",
+      "query": "查询字符串参数",
+      "requestBody": "请求体",
+      "responseBody": "响应体",
+      "urlSkipped": "在 replayIntegration() 的 networkDetailAllowUrls 中添加此 URL 以记录其请求头和正文。",
+      "warning": {
+        "MAYBE_JSON_TRUNCATED": "正文过大，已被截断。",
+        "TEXT_TRUNCATED": "正文过大，已被截断。",
+        "BODY_PARSE_ERROR": "SDK 无法解析正文。",
+        "BODY_PARSE_TIMEOUT": "SDK 解析正文超时。",
+        "UNPARSEABLE_BODY_TYPE": "SDK 无法记录此类型的正文。"
+      }
+    },
+    "trace": {
+      "failed": "无法加载追踪"
+    },
+    "tags": {
+      "failed": "无法加载标签"
+    },
+    "release": "版本",
+    "durationSeconds": "时长（秒）",
+    "oldest": "最早优先",
+    "newest": "最新优先",
+    "rageClickCount": "{count} 次狂点",
+    "deadClickCount": "{count} 次无效点击",
+    "activity": {
+      "tab": "活动",
+      "all": "全部",
+      "actions": "操作",
+      "search": "搜索活动...",
+      "filter": "显示",
+      "empty": "没有记录到点击或输入。",
+      "noMatch": "没有与搜索匹配的内容。",
+      "events": "{count} 个事件",
+      "more": "还有 {count} 个",
+      "requests": "{count} 个请求",
+      "openIssue": "打开问题"
+    },
+    "details": {
+      "tab": "详情",
+      "session": "会话",
+      "user": "用户",
+      "started": "开始时间",
+      "id": "回放 ID",
+      "sdkOptions": "SDK 选项"
+    }
   },
   "transactions": {
     "measurements": {
@@ -1903,7 +2276,9 @@
       "metrics": "指标",
       "uptime": "可用性检查",
       "crons": "Cron 签到",
-      "sourceMaps": "Source map"
+      "sourceMaps": "Source map",
+      "debugFiles": "Source map 和调试文件",
+      "replays": "会话回放"
     },
     "overview": {
       "title": "已用空间",
@@ -2006,7 +2381,9 @@
       "cronCheckIns": "{count, plural, other {# 次 cron 签到}}",
       "emptyIssues": "{count} 个空 issue",
       "sourceMaps": "{count} 个未使用的 source map",
-      "pluginRows": "{count} 行插件数据"
+      "pluginRows": "{count} 行插件数据",
+      "debugFiles": "{count, plural, other {# 个未使用的调试文件}}",
+      "replays": "{count} 个会话回放"
     },
     "deleteAction": "立即删除数据",
     "kindHint": {
@@ -2015,7 +2392,9 @@
       "logs": "结构化日志",
       "metrics": "计数器、仪表和分布",
       "uptime": "对受监控 URL 的请求",
-      "crons": "定时任务上报的运行记录"
+      "crons": "定时任务上报的运行记录",
+      "debugFiles": "从最后一次上传或使用起计算：仍在符号化错误的文件会被保留",
+      "replays": "浏览器录下的用户所见与操作"
     },
     "delete": {
       "title": "立即删除数据",
@@ -2373,6 +2752,7 @@
       "sectionDetails": "事件详情",
       "sectionRawJson": "原始 JSON",
       "sectionTags": "标签",
+      "formatMarkdown": "Markdown",
       "formatPlainText": "纯文本",
       "formatJson": "JSON",
       "noEventsYet": "暂无事件",
@@ -2392,7 +2772,14 @@
       "sectionAttachments": "附件",
       "attachmentDownload": "下载",
       "attachmentsFailed": "无法加载附件",
-      "userFeedbackFailed": "无法加载用户反馈"
+      "userFeedbackFailed": "无法加载用户反馈",
+      "sectionReplay": "会话回放",
+      "sectionEvidence": "证据",
+      "evidence": {
+        "clicked_element": "被点击的元素",
+        "selector": "选择器路径",
+        "component_name": "React 组件"
+      }
     },
     "feedback": {
       "title": "用户反馈",
@@ -2418,7 +2805,8 @@
       "page": "页面",
       "received": "收到时间",
       "openIssue": "作为问题打开",
-      "back": "返回列表"
+      "back": "返回列表",
+      "replay": "会话回放"
     },
     "spanCount": "{count} 个跨度",
     "metricDetail": {
@@ -2723,6 +3111,7 @@
         "logs": "来自 SDK 的结构化日志。",
         "metrics": "来自 SDK 的计数器、仪表和分布。",
         "crons": "定时任务的签到。",
+        "replays": "会话回放：用户在浏览器中看到和做的事。",
         "agents": "AI 代理追踪：性能数据中的 gen_ai span。"
       }
     },
@@ -2787,6 +3176,8 @@
         "network": "可访问",
         "networkSetting": "{setting} 中的主机",
         "events": "接收事件",
+        "core": "对 Sen3 数据的操作",
+        "integrations": "通过集成发送",
         "none": "无",
         "yes": "是",
         "about": "关于",
@@ -2819,7 +3210,8 @@
         "pages": "页面",
         "widgets": "小组件",
         "repository": "仓库",
-        "openSetup": "安装与设置"
+        "openSetup": "安装与设置",
+        "direct": "直接发送通过"
       },
       "form": {
         "save": "保存",
@@ -2867,7 +3259,44 @@
         "title": "从文件安装插件？",
         "description": "从文件安装的插件未经验证：Sen3 无法确认其作者，也无法确认它是否被修改过。它的服务端代码在沙箱中运行，但请只安装你信任的插件。",
         "confirm": "选择文件"
+      },
+      "approve": {
+        "title": "批准此版本的请求?",
+        "description": "此版本请求的比已安装版本更多:",
+        "confirm": "批准并安装",
+        "host": "调用 {host}",
+        "mcpTool": "公开 MCP 工具 {tool}",
+        "hostSetting": "调用其设置 {setting} 中的主机",
+        "event": "接收 {event} 事件",
+        "integration": "通过 {integration} 发送",
+        "direct": "通过你共享给它的 {integration} 集成发送到它选择的地方"
+      },
+      "core": {
+        "issuesRead": "读取问题",
+        "issuesUpdate": "更改问题"
+      },
+      "integrations": {
+        "slack": "Slack",
+        "email": "邮件",
+        "webhook": "Webhook",
+        "customWebhook": "自定义 Webhook",
+        "github": "GitHub"
+      },
+      "direct": {
+        "title": "直接发送所用的集成",
+        "hint": "此插件自行选择每条消息的去向。它只通过你在此开启的集成发送，且永远看不到其凭据。",
+        "none": "暂无它所用类型的集成",
+        "failed": "无法更改该集成"
       }
+    },
+    "replayIssues": {
+      "title": "回放问题",
+      "note": "在会话回放中发现并单独创建问题的情况。",
+      "rageClicks": "狂点",
+      "rageClicksNote": "有人在同一个链接或按钮上点击了五次或更多次，但没有任何反应。",
+      "hydrationErrors": "水合错误",
+      "hydrationErrorsNote": "React 发现服务器渲染的 HTML 与页面不一致。",
+      "saveFailed": "无法保存回放问题设置"
     }
   },
   "github": {
@@ -3339,7 +3768,8 @@
       "start": "开始",
       "status": "状态",
       "spanId": "Span ID",
-      "missingInstrumentation": "缺少插桩"
+      "missingInstrumentation": "缺少插桩",
+      "replay": "会话回放"
     },
     "overview": {
       "title": "概览",
@@ -3445,6 +3875,7 @@
       "alert-rules": "告警规则",
       "monitors": "Cron 监控",
       "uptime": "可用性监控",
+      "replays": "会话回放",
       "project": "项目设置",
       "client-keys": "SDK 密钥（DSN）",
       "project-members": "项目成员",
@@ -3526,6 +3957,7 @@
       "logs": "项目日志流。",
       "metrics": "应用指标：计数器、仪表和分布。",
       "sessions": "版本健康度：无崩溃会话和用户。",
+      "replays": "会话回放：用户在浏览器中看到和做过的事。",
       "releases": "版本及其提交和部署。",
       "source-maps": "用于显示可读堆栈的 Source Map 和调试文件。",
       "alert-rules": "满足条件时通过 Slack、Webhook 或邮件发送通知的规则。",
@@ -3732,6 +4164,7 @@
   "uptime": {
     "title": "可用性",
     "newMonitor": "新建监控",
+    "newAlert": "新建告警",
     "count": "{count, plural, other {# 个监控}}",
     "downCount": "{count, plural, other {# 个宕机}}",
     "never": "从未",

@@ -5,14 +5,17 @@ use crate::config::SmtpSettings;
 use crate::config::{Config, RateLimitConfig};
 use crate::db::DbPool;
 use crate::db::payload::{Column, Encoder};
-use crate::digest::performance;
+use crate::digest::occurrence::{Kind, Occurrence};
 use crate::error::{AppError, AppResult};
 use crate::ingest::EventMetadata;
 use crate::ingest::storage::{
     PendingRead, delete_event, delete_paths, pending_event_path, read_pending,
 };
-use crate::models::{AlertType, Issue, Product};
-use crate::protocol::{clamp, is_stale, relay_level};
+use crate::models::{AlertType, Issue, Product, RetentionSettings};
+use crate::protocol::{
+    MAX_IN_FUTURE, MIN_CLOCK_DRIFT, clamp, extract_timestamp, is_stale, relay_level,
+    timestamp_from_value,
+};
 use crate::services::alert::AlertRuleCache;
 use crate::services::event::EventRow;
 use crate::services::sourcemap::SourceMapProvider;
@@ -46,9 +49,10 @@ pub(crate) struct PreparedEvent {
     pub project: crate::models::Project,
     pub grouping_key: String,
     pub grouping_key_hash: String,
-    /// The key this event would have had before the grouping changes, so an
-    /// issue created by an older release still claims its own events.
-    pub legacy_grouping_key_hash: String,
+    /// The keys this event would have had under older releases, newest
+    /// first and none equal to the current one, so an issue an older release
+    /// created still claims its own events.
+    pub legacy_grouping_key_hashes: Vec<String>,
     pub denormalized: DenormalizedFields,
     pub level: Option<&'static str>,
     /// Cut to its column, for a new issue.
@@ -60,10 +64,12 @@ pub(crate) struct PreparedEvent {
     /// The raw `platform`, for the project's platform inference.
     pub event_platform: Option<String>,
     pub feedback: Option<Feedback>,
-    /// An N+1 occurrence ([`crate::digest::performance`]): its issue is a
-    /// performance issue.
-    pub performance: bool,
+    /// The kind of issue the server raised it for
+    /// ([`crate::digest::occurrence`]).
+    pub occurrence: Option<&'static Kind>,
     pub attachments: Vec<NewAttachment>,
+    /// The session replay that was recording, as [`replay_of`] reads it.
+    pub replay_id: Option<Uuid>,
     /// Bytes of `data` plus attachments.
     pub data_bytes: usize,
 }
@@ -137,6 +143,9 @@ pub(crate) struct Committed {
 /// lives in the durable temp store and is read inside [`Self::process`].
 pub struct ErrorProcessor {
     ingest_dir: PathBuf,
+    /// What every project scrubs (the instance's settings), added to each
+    /// project's own when its events are digested.
+    scrubbing: crate::pii::DataScrubbing,
     rate_limit_config: RateLimitConfig,
     sourcemap_provider: Arc<dyn SourceMapProvider>,
     in_flight: Arc<InFlightDigests>,
@@ -171,6 +180,8 @@ pub struct ErrorProcessor {
     pub(crate) plus: crate::services::alert::Plus,
     /// Which projects have alert rules, so most digests skip that query.
     alert_rules: Arc<AlertRuleCache>,
+    /// One settings snapshot for all projects, shared by the preparation workers.
+    retention: tokio::sync::Mutex<Option<(std::time::Instant, RetentionSettings)>>,
     /// Where an issue's lifecycle is published for plugins.
     pub(crate) plugin_events: crate::plugins::events::PluginEvents,
     /// SQLite has one writer at a time. Digests queue for it here, in process,
@@ -245,6 +256,7 @@ impl ErrorProcessor {
         #[cfg(feature = "sqlite")]
         let write_slot = Arc::new(tokio::sync::Mutex::new(()));
         Self {
+            scrubbing: config.data_scrubbing(),
             committer: tokio::sync::Mutex::new(None),
             committer_closed: Default::default(),
             ingest_dir,
@@ -264,6 +276,7 @@ impl ErrorProcessor {
             smtp: config.smtp.clone(),
             plus: None,
             alert_rules: Arc::default(),
+            retention: Default::default(),
             plugin_events: Default::default(),
             #[cfg(feature = "sqlite")]
             write_slot,
@@ -478,7 +491,7 @@ impl ErrorProcessor {
                 ..like.metadata.clone()
             },
             project: like.project.clone(),
-            legacy_grouping_key_hash: like.legacy_grouping_key_hash.clone(),
+            legacy_grouping_key_hashes: like.legacy_grouping_key_hashes.clone(),
             grouping_key_hash: like.grouping_key_hash.clone(),
             grouping_key: like.grouping_key.clone(),
             row: EventRow::new(
@@ -498,8 +511,9 @@ impl ErrorProcessor {
             facts_environment: None,
             event_platform: None,
             feedback: None,
-            performance: like.performance,
+            occurrence: like.occurrence,
             attachments: Vec::new(),
+            replay_id: None,
             data_bytes: 0,
         };
         let mut committer = self.committer.lock().await;
@@ -789,6 +803,13 @@ impl ErrorProcessor {
         result
     }
 
+    /// A file recovery listed whose owner digested and removed it since:
+    /// settled, and not counted as a failed digest.
+    pub(crate) async fn settle_finished_by_owner(&self, r: SpoolRef) -> AppResult<Digested> {
+        self.settle_inner(r.project_id, r.event_id, Ok(Digested::Missing))
+            .await
+    }
+
     async fn settle_skipped_inner(&self, r: SpoolRef, skip: Skip) -> AppResult<Digested> {
         let (project_id, event_id) = (r.project_id, r.event_id);
         match skip {
@@ -908,6 +929,35 @@ impl ErrorProcessor {
         result
     }
 
+    /// Relay's `max_secs_in_past` is the project's event retention. The live
+    /// stream prepares events before forming batches, so share the settings
+    /// for one second and let only one worker refresh them on expiry.
+    async fn events_retention(
+        &self,
+        pool: &DbPool,
+        project_id: i32,
+    ) -> AppResult<Option<chrono::Duration>> {
+        use crate::scheduler::{engine::Scheduler, jobs::StorageCleanupJob};
+        use std::time::{Duration, Instant};
+
+        let mut cache = self.retention.lock().await;
+        let settings = match cache.as_ref() {
+            Some((loaded, settings)) if loaded.elapsed() < Duration::from_secs(1) => settings,
+            _ => {
+                let settings = match Scheduler::job(pool, StorageCleanupJob::KEY).await {
+                    Ok(state) => StorageCleanupJob::settings(&state.settings),
+                    Err(AppError::NotFound(_)) => RetentionSettings::default(),
+                    Err(e) => return Err(e),
+                };
+                &cache.insert((Instant::now(), settings)).1
+            }
+        };
+        Ok(settings
+            .windows_for(project_id)
+            .events_days
+            .map(chrono::Duration::days))
+    }
+
     /// Everything a digest does before its write: the project row, the
     /// event read and decoded, its frames processed, its grouping keys and
     /// the `events` row it will become. The parsed tree is dropped here.
@@ -962,41 +1012,26 @@ impl ErrorProcessor {
             );
         }
         drop_stale_breadcrumbs(&mut event_data);
-        // Taken out of every event so they are never stored in its data.
-        let attachments = feedback::take_attachments(&mut event_data);
-        // A feedback Sentry would filter is dropped here, like an invalid event.
-        let feedback = check!(Feedback::from_event(&event_data));
-        // Checked here and not at ingest: a feedback also arrives as an event
-        // of type `feedback` and from the user-report endpoint, and every one
-        // of them is digested through this line.
-        if feedback.is_some() && !project.keeps(Product::Feedback) {
-            return Prepared::Kept(
-                r,
-                AppError::Validation("feedback dropped: turned off for this project".to_string()),
-            );
-        }
-        // An N+1 found in a transaction, spooled by the performance stage.
-        let occurrence = performance::Occurrence::from_event(&event_data);
-        // A feedback occurrence defaults to `info`, and the event, its issue
-        // and its alert rules all read that level from here.
-        if feedback.is_some() && event_data.get("level").and_then(relay_level).is_none() {
-            event_data["level"] = serde_json::json!("info");
-        }
+        move_custom_user_keys_into_data(&mut event_data);
         crate::services::event_trim::cap_stack_frames(&mut event_data);
+        // Up to 0.40 a bare array was grouped by its frames as they came.
+        let bare_key =
+            wrap_bare_stack_traces(&mut event_data).then(|| calculate_grouping_key(&event_data));
         // Rewrite stack frames using source maps (non-fatal)
-        if let Err(e) = crate::services::sourcemap::rewrite_frames(
+        let mut fields_before = crate::services::sourcemap::rewrite_frames(
             self.sourcemap_provider.as_ref(),
             project_id,
             &mut event_data,
         )
         .await
-        {
+        .unwrap_or_else(|e| {
             log::warn!(
                 "source map rewriting failed for event {}: {:?}",
                 metadata.event_id,
                 e
             );
-        }
+            Default::default()
+        });
         // Deobfuscate JVM frames with ProGuard mappings and source
         // bundles, before grouping as Sentry does (non-fatal).
         crate::services::jvm::process_event(
@@ -1012,6 +1047,47 @@ impl ErrorProcessor {
             &mut event_data,
         )
         .await;
+        // Scrubbed here, where the event is parsed anyway, rather than at
+        // ingest: the spool holds it as sent until now, as Relay's buffer
+        // holds an envelope until it is processed. After symbolication, so
+        // what it brings in (a path in its author's home) is scrubbed too:
+        // Sentry scrubs again after it, which one pass here does without
+        // hashing or masking anything twice. Not an issue the server
+        // raised itself (`occurrence`, which ingest takes out of an SDK's
+        // event, so one that is not a valid issue of ours is an SDK's): it
+        // is made of a transaction or replay already scrubbed, and Sentry's
+        // occurrences skip Relay too.
+        if Occurrence::from_event(&event_data).is_none() {
+            crate::ingest::scrub::Scrub::new(&project.data_scrubbing(&self.scrubbing))
+                .value(crate::pii::Item::Event, &mut event_data);
+        }
+        // Taken out of every event so they are never stored in its data.
+        let attachments = feedback::take_attachments(&mut event_data);
+        // A feedback Sentry would filter is dropped here, like an invalid event.
+        let feedback = check!(Feedback::from_event(&event_data));
+        // Checked here and not at ingest: a feedback also arrives as an event
+        // of type `feedback` and from the user-report endpoint, and every one
+        // of them is digested through this line.
+        if feedback.is_some() && !project.keeps(Product::Feedback) {
+            return Prepared::Kept(
+                r,
+                AppError::Validation("feedback dropped: turned off for this project".to_string()),
+            );
+        }
+        // An issue the server found in a transaction or a replay.
+        let occurrence = Occurrence::from_event(&event_data);
+        let max_in_past = check!(self.events_retention(pool, project_id).await);
+        normalize_timestamps(
+            &mut event_data,
+            metadata.ingested_at,
+            metadata.sent_at,
+            max_in_past,
+        );
+        // A feedback occurrence defaults to `info`, and the event, its issue
+        // and its alert rules all read that level from here.
+        if feedback.is_some() && event_data.get("level").and_then(relay_level).is_none() {
+            event_data["level"] = serde_json::json!("info");
+        }
 
         // Trim oversized fields (deep context windows, frame vars, huge
         // breadcrumb trails) for events whose raw payload came in above the
@@ -1039,7 +1115,7 @@ impl ErrorProcessor {
         // that decides a race. An event already stored is a replay, not a
         // new event: it goes on to the transaction, which finds it. An N+1
         // occurrence is not counted: its transaction was not either.
-        if occurrence.is_none()
+        if occurrence.as_ref().is_none_or(|o| o.kind.counted)
             && RateLimitService::check_quota(
                 &installation_quota,
                 &crate::services::rate_limit::quota_project(&project, || self.own_quotas()),
@@ -1056,20 +1132,29 @@ impl ErrorProcessor {
         }
 
         // Calculate grouping key and hash. Every feedback is its own issue:
-        // Sentry gives each one a random fingerprint. An N+1 groups by its
-        // fingerprint.
+        // Sentry gives each one a random fingerprint. An issue the
+        // server raised groups by its fingerprint.
         let grouping_key = match (&feedback, &occurrence) {
             (Some(_), _) => format!("feedback:{}", event_id.simple()),
             (None, Some(occurrence)) => occurrence.grouping_key.clone(),
             (None, None) => calculate_grouping_key(&event_data),
         };
         let grouping_key_hash = hash_grouping_key(&grouping_key);
-        let legacy_grouping_key_hash = match (&feedback, &occurrence) {
-            (None, None) => {
-                hash_grouping_key(&crate::services::calculate_grouping_key_v1(&event_data))
+        let mut legacy_grouping_key_hashes = Vec::new();
+        if feedback.is_none() && occurrence.is_none() {
+            let key_v3 = (!fields_before.is_empty()).then(|| {
+                crate::services::calculate_grouping_key_v3(&mut event_data, &mut fields_before)
+            });
+            for key in key_v3.into_iter().chain(bare_key).chain([
+                crate::services::calculate_grouping_key_v2(&event_data),
+                crate::services::calculate_grouping_key_v1(&event_data),
+            ]) {
+                let hash = hash_grouping_key(&key);
+                if hash != grouping_key_hash && !legacy_grouping_key_hashes.contains(&hash) {
+                    legacy_grouping_key_hashes.push(hash);
+                }
             }
-            _ => grouping_key_hash.clone(),
-        };
+        }
 
         let mut denormalized = get_denormalized_fields(&event_data);
         if let Some(feedback) = &feedback {
@@ -1080,10 +1165,10 @@ impl ErrorProcessor {
             denormalized.culprit = "user".to_string();
         }
         if let Some(occurrence) = &occurrence {
-            // Sentry's occurrence: title "N+1 Query", the query as its
-            // subtitle; the culprit stays the transaction.
-            denormalized.calculated_type = performance::TITLE.to_string();
-            denormalized.calculated_value = occurrence.query.clone();
+            // Sentry's occurrence: its title and subtitle; the culprit stays
+            // the transaction or the page.
+            denormalized.calculated_type = occurrence.kind.title.to_string();
+            denormalized.calculated_value = occurrence.subtitle.clone();
         }
         let facts = event_facts(&event_data);
         let level = event_data.get("level").and_then(relay_level);
@@ -1104,7 +1189,7 @@ impl ErrorProcessor {
             project,
             grouping_key,
             grouping_key_hash,
-            legacy_grouping_key_hash,
+            legacy_grouping_key_hashes,
             level,
             // Cut to the VARCHAR(64) column, which Postgres enforces.
             platform: event_data
@@ -1126,8 +1211,9 @@ impl ErrorProcessor {
             denormalized,
             row,
             feedback,
-            performance: occurrence.is_some(),
+            occurrence: occurrence.map(|o| o.kind),
             attachments,
+            replay_id: replay_of(&event_data),
             data_bytes,
             r,
         }))
@@ -1642,8 +1728,8 @@ impl ErrorProcessor {
         if types.contains(&AlertType::NewIssue) {
             self.spawn_auto_create(pool, &e.project, &issue, facts);
         }
-        // A regression reopens the linked GitHub issues too.
-        if regressed {
+        // A regression or an escalation reopens the linked GitHub issues too.
+        if regressed || lifecycle == Some(AlertType::Escalating) {
             crate::services::github::sync::spawn(
                 "status sync",
                 crate::services::github::sync::mirror_status(pool.clone(), issue.id),
@@ -1766,7 +1852,10 @@ impl ErrorProcessor {
         }
         // Mirrors the issue's current status, so a no-op when the
         // first run already did.
-        if alert_type == Some(AlertType::Regression) {
+        if matches!(
+            alert_type,
+            Some(AlertType::Regression | AlertType::Escalating)
+        ) {
             crate::services::github::sync::spawn(
                 "status sync",
                 crate::services::github::sync::mirror_status(pool.clone(), issue.id),
@@ -2047,6 +2136,25 @@ fn after_commit(result: AppResult<()>, event_id: &str) -> AppResult<()> {
     }
 }
 
+/// The session replay an event was sent from: its `contexts.replay`, or the
+/// `replayId` tag, as Sentry stores it (snuba's `errors.rs`). The tag is all
+/// there is when the error itself started the replay
+/// (`replaysOnErrorSampleRate`).
+fn replay_of(event: &serde_json::Value) -> Option<Uuid> {
+    let id = |v: &serde_json::Value| Uuid::parse_str(v.as_str()?).ok();
+    let tag = || match event.get("tags")? {
+        serde_json::Value::Array(pairs) => pairs
+            .iter()
+            .find(|pair| pair.get(0).and_then(|k| k.as_str()) == Some("replayId"))?
+            .get(1),
+        tags => tags.get("replayId"),
+    };
+    event
+        .pointer("/contexts/replay/replay_id")
+        .and_then(id)
+        .or_else(|| tag().and_then(id))
+}
+
 /// How long the live committer waits before retrying a batch the database
 /// failed: 50 ms, doubling, at most 5 s.
 fn outage_backoff(attempt: u32) -> std::time::Duration {
@@ -2163,12 +2271,16 @@ pub const MAX_DIGEST_ATTEMPTS: u32 = 5;
 
 /// The alerts an event fires: its lifecycle's, and a new-issue rule's, since
 /// any unmuted event, a regression too, can be the one that brings the issue
-/// to the rule's `min_events`; the rule decides. A feedback fires only its
-/// own `new_feedback` rule.
+/// to the rule's `min_events`; the rule decides. Any unmuted event fires a
+/// `new_event` rule too, a feedback included, as Sentry's "every event"
+/// condition does; a feedback fires no new-issue rule.
 fn event_alert_types(lifecycle: Option<AlertType>, muted: bool, feedback: bool) -> Vec<AlertType> {
     let mut types: Vec<AlertType> = lifecycle.into_iter().collect();
-    if !feedback && lifecycle != Some(AlertType::NewIssue) && !muted {
-        types.push(AlertType::NewIssue);
+    if !muted {
+        if !feedback && lifecycle != Some(AlertType::NewIssue) {
+            types.push(AlertType::NewIssue);
+        }
+        types.push(AlertType::NewEvent);
     }
     types
 }
@@ -2189,6 +2301,92 @@ pub(crate) fn alert_type_for_lifecycle(
     }
 }
 
+/// Relay's timestamp normalization, before `EventRow` reads the payload so the
+/// stored JSON and the indexed timestamp agree. First the envelope's `sent_at`:
+/// a device clock 55 minutes or more off moves every timestamp by the drift
+/// (`clock_drift`). Then `normalize_timestamps` (validation.rs): an event more
+/// than 60 s ahead or older than `max_in_past` moves them all onto the
+/// received time (`future_timestamp`, `past_timestamp`). Last, `received` is
+/// stamped, and an event without a timestamp takes it.
+fn normalize_timestamps(
+    event: &mut serde_json::Value,
+    received: chrono::DateTime<chrono::Utc>,
+    sent_at: Option<chrono::DateTime<chrono::Utc>>,
+    max_in_past: Option<chrono::Duration>,
+) {
+    // Indexing anything but an object to write a key panics.
+    if !event.is_object() {
+        return;
+    }
+    if let Some(sent) = sent_at
+        && (received - sent).abs() >= MIN_CLOCK_DRIFT
+    {
+        shift_timestamps(event, "clock_drift", sent, received);
+    }
+    match extract_timestamp(event, "timestamp") {
+        Some(at) if at > received + MAX_IN_FUTURE => {
+            shift_timestamps(event, "future_timestamp", at, received);
+        }
+        Some(at) if max_in_past.is_some_and(|max| at < received - max) => {
+            shift_timestamps(event, "past_timestamp", at, received);
+        }
+        Some(_) => {}
+        None => event["timestamp"] = relay_epoch(received),
+    }
+    event["received"] = relay_epoch(received);
+}
+
+/// A timestamp as Relay's `datetime_to_timestamp` writes it: epoch seconds,
+/// to the microsecond.
+fn relay_epoch(t: chrono::DateTime<chrono::Utc>) -> serde_json::Value {
+    let micros = (f64::from(t.timestamp_subsec_nanos()) / 1_000.0).round();
+    serde_json::json!(t.timestamp() as f64 + micros / 1_000_000.0)
+}
+
+/// Relay's `ClockDriftProcessor`: adds `received - sent` to every timestamp an
+/// error event carries, and lists the correction in `errors` as
+/// `EmitEventErrors` does.
+fn shift_timestamps(
+    event: &mut serde_json::Value,
+    kind: &str,
+    sent: chrono::DateTime<chrono::Utc>,
+    received: chrono::DateTime<chrono::Utc>,
+) {
+    use serde_json::{Value, json};
+
+    let drift = received - sent;
+    let shift = |v: &mut Value| {
+        if let Some(t) = timestamp_from_value(v) {
+            *v = relay_epoch(t + drift);
+        }
+    };
+    for key in ["timestamp", "start_timestamp"] {
+        if let Some(v) = event.get_mut(key) {
+            shift(v);
+        }
+    }
+    let crumbs = match event.get_mut("breadcrumbs") {
+        Some(Value::Object(o)) => o.get_mut("values"),
+        other => other,
+    };
+    if let Some(Value::Array(crumbs)) = crumbs {
+        for v in crumbs.iter_mut().filter_map(|c| c.get_mut("timestamp")) {
+            shift(v);
+        }
+    }
+
+    let error = json!({
+        "type": kind,
+        "name": "timestamp",
+        "sdk_time": sent.to_rfc3339(),
+        "server_time": received.to_rfc3339(),
+    });
+    match event.get_mut("errors") {
+        Some(Value::Array(errors)) => errors.push(error),
+        _ => event["errors"] = json!([error]),
+    }
+}
+
 /// Removes breadcrumbs from before 1970, in both the `{ "values": [...] }`
 /// form and the bare array form that `Values<T>` also accepts.
 fn drop_stale_breadcrumbs(event_data: &mut serde_json::Value) {
@@ -2202,6 +2400,56 @@ fn drop_stale_breadcrumbs(event_data: &mut serde_json::Value) {
     };
     if let Some(crumbs) = crumbs.as_array_mut() {
         crumbs.retain(|crumb| !is_stale(crumb, "timestamp"));
+    }
+}
+
+/// Relay's `Values<T>`: a bare array of exceptions or threads is read as
+/// `{ "values": [...] }`, the form symbolication walks. Whether any was one.
+fn wrap_bare_stack_traces(event_data: &mut serde_json::Value) -> bool {
+    let mut wrapped = false;
+    for key in ["exception", "threads"] {
+        if let Some(root) = event_data.get_mut(key).filter(|root| root.is_array()) {
+            *root = serde_json::json!({ "values": root.take() });
+            wrapped = true;
+        }
+    }
+    wrapped
+}
+
+/// Relay's `normalize_user`: a key `user` does not define moves into
+/// `user.data`, overriding one of the same name there. A `data` that is not
+/// an object is dropped first, as Relay's schema does (`expected an object`).
+fn move_custom_user_keys_into_data(event_data: &mut serde_json::Value) {
+    const KNOWN: [&str; 8] = [
+        "id",
+        "email",
+        "ip_address",
+        "username",
+        "name",
+        "geo",
+        "segment",
+        "data",
+    ];
+    let Some(user) = event_data.get_mut("user").and_then(|u| u.as_object_mut()) else {
+        return;
+    };
+    if user.get("data").is_some_and(|d| !d.is_object()) {
+        user.remove("data");
+    }
+    let custom: Vec<String> = user
+        .keys()
+        .filter(|k| !KNOWN.contains(&k.as_str()))
+        .cloned()
+        .collect();
+    if custom.is_empty() {
+        return;
+    }
+    if !user.contains_key("data") {
+        user.insert("data".into(), serde_json::json!({}));
+    }
+    for key in custom {
+        let value = user.remove(&key).expect("listed above");
+        user["data"][key] = value;
     }
 }
 
@@ -2333,14 +2581,27 @@ mod tests {
     }
 
     #[test]
-    fn feedback_fires_only_its_own_rule() {
+    fn a_muted_issue_fires_no_new_event_rule() {
+        assert_eq!(event_alert_types(None, true, false), []);
+        assert_eq!(
+            event_alert_types(None, false, false),
+            [AlertType::NewIssue, AlertType::NewEvent]
+        );
+    }
+
+    #[test]
+    fn feedback_fires_its_own_rule_and_every_event_ones() {
         assert_eq!(
             event_alert_types(Some(AlertType::NewFeedback), false, true),
-            [AlertType::NewFeedback]
+            [AlertType::NewFeedback, AlertType::NewEvent]
         );
         assert_eq!(
             event_alert_types(Some(AlertType::Regression), false, false),
-            [AlertType::Regression, AlertType::NewIssue]
+            [
+                AlertType::Regression,
+                AlertType::NewIssue,
+                AlertType::NewEvent
+            ]
         );
     }
 
