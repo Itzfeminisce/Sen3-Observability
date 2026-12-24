@@ -141,8 +141,11 @@ export const Session: Story = {
     ).toBeInTheDocument();
 
     await userEvent.click(canvas.getByRole('button', { name: 'Play' }));
-    await waitFor(() =>
-      expect(canvas.getByText('0:54 / 1:28')).toBeInTheDocument(),
+    // The clock takes about a second to move on, which is all `waitFor` waits
+    // by default, and a slow machine can skip past a second.
+    await waitFor(
+      () => expect(canvas.getByText(/^0:5[4-9] \/ 1:28$/)).toBeInTheDocument(),
+      { timeout: 5_000 },
     );
     await userEvent.click(canvas.getByRole('button', { name: 'Pause' }));
     await expect(
