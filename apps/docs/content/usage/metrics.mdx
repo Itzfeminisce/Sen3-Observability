@@ -113,8 +113,8 @@ Creating a monitor takes the `monitors` permission and reading metrics.
 Read metrics with an [API token](/usage/tokens):
 
 ```bash
-curl -H "Authorization: Bearer $RUSTRAK_TOKEN" \
-  "$RUSTRAK_URL/api/projects/2/metrics/timeseries?name=checkout.duration&type=distribution&aggregate=p95&group_by=carrier&period=7d"
+curl -H "Authorization: Bearer $SEN3_TOKEN" \
+  "$SEN3_URL/api/projects/2/metrics/timeseries?name=checkout.duration&type=distribution&aggregate=p95&group_by=carrier&period=7d"
 ```
 
 | Endpoint | Returns |

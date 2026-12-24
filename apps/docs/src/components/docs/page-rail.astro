@@ -15,7 +15,7 @@ interface Props {
 const { headings, edit } = Astro.props;
 const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const latest = (await getReleases())[0];
-const IMAGE = 'rustrak/rustrak-server:latest';
+const IMAGE = 'ghcr.io/itzfeminisce/sen3:latest';
 const DATE = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   day: 'numeric',

@@ -13,6 +13,7 @@ import {
   type EventJumpTarget,
   eventJumpTargets,
 } from '@/features/event/lib/event-jumps';
+import { eventToMarkdown } from '@/features/event/lib/event-markdown';
 import {
   readEventPayload,
   splitIssueTitle,
@@ -23,8 +24,10 @@ import { frameSourceUrl } from '@/features/github/lib/source-url';
 import { IssueGitHubButton } from '@/features/github/ui/components/issue-github-button';
 import { issueQueries } from '@/features/issue/api/queries';
 import { useAssignable } from '@/features/issue/ui/hooks/use-assignable';
+import { pluginQueries } from '@/features/plugin/api/queries';
 import { PluginWidgets } from '@/features/plugin/ui/components/plugin-widgets';
 import { projectQueries } from '@/features/project/api/queries';
+import { issueReplays } from '@/features/replay/api/queries';
 import { userQueries } from '@/features/user/api/queries';
 import { startIfAllowed } from '@/shared/api/permissions';
 import { useTranslations } from '@/shared/i18n/use-translations';
@@ -66,6 +69,8 @@ export const Route = createFileRoute(
     void queryClient.query(reads.issue).catch(noop);
     void queryClient.query(reads.event).catch(noop);
     void queryClient.query(reads.navigation).catch(noop);
+    // Its activity names the plugins that acted through them.
+    void queryClient.query(pluginQueries.list()).catch(noop);
     startIfAllowed(
       queryClient,
       (p) => p.can('project-github', 'read', projectId),
@@ -81,6 +86,14 @@ export const Route = createFileRoute(
       queryClient,
       (p) => p.can('project-members', 'read', projectId),
       () => void queryClient.query(reads.members).catch(noop),
+    );
+    startIfAllowed(
+      queryClient,
+      (p) => p.can('replays', 'read', projectId),
+      () =>
+        void queryClient
+          .query(issueReplays(projectId, params.issueId))
+          .catch(noop),
     );
   },
   pendingComponent: EventLoading,
@@ -195,6 +208,16 @@ function EventView() {
             />
           ) : undefined
         }
+        markdown={() =>
+          eventToMarkdown({
+            issue,
+            event,
+            projectId,
+            // The event on screen, not the address: while the next event
+            // loads, the address already names it.
+            url: `${window.location.origin}/projects/${projectId}/issues/${issueId}/events/${eventId}`,
+          })
+        }
       />
 
       <div className="flex min-h-0 flex-1 max-lg:flex-col">
@@ -216,7 +239,10 @@ function EventView() {
               jumps={jumps}
             />
 
+            {/* Keyed by the event, so another event starts with every row,
+                tree and fold closed rather than as the last one left it. */}
             <EventSections
+              key={event.id}
               projectId={projectId}
               issueId={issueId}
               attachments={attachments}

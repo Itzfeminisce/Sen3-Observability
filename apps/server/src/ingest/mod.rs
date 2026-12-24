@@ -4,6 +4,7 @@ pub mod forward;
 pub mod otlp;
 pub mod parser;
 pub mod pipeline;
+pub mod scrub;
 pub mod storage;
 
 pub use decompression::{MAX_COMPRESSED_SIZE, read_body};

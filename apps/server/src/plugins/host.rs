@@ -11,7 +11,7 @@
 
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::mem::DropGuard;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex, OnceLock, PoisonError, RwLock};
@@ -161,6 +161,11 @@ pub struct PluginSettingsView {
     /// defaults. No secrets.
     #[cfg_attr(feature = "openapi", schema(value_type = Object))]
     pub resolved: Map<String, Value>,
+    /// What applies once this level sets nothing: in a project the
+    /// instance's value, then the default; for the instance the default.
+    /// No secrets.
+    #[cfg_attr(feature = "openapi", schema(value_type = Object))]
+    pub inherited: Map<String, Value>,
     /// Whether each secret is set; their values never leave the server.
     pub secrets: BTreeMap<String, bool>,
     /// Required settings nothing sets yet: the plugin answers 503 until then.
@@ -199,6 +204,13 @@ impl Installed {
             values: settings::public(specs, own),
             missing: settings::missing(specs, &resolved),
             resolved: settings::public(specs, resolved),
+            inherited: settings::public(
+                specs,
+                match project {
+                    None => settings::resolve(specs, &Map::new(), None),
+                    Some(_) => settings::resolve(specs, &stored.instance, None),
+                },
+            ),
             secrets: specs
                 .iter()
                 .filter(|s| s.kind == settings::SettingType::Secret)
@@ -260,6 +272,16 @@ pub struct PluginSummary {
     pub network_settings: Vec<String>,
     /// The core events it receives (`issue.created`, ...), with their data.
     pub events: Vec<String>,
+    /// What it may do on Sen3's data (`issues:update`, ...), in the
+    /// projects it is active in.
+    pub core: Vec<String>,
+    /// The kinds of integration it sends through directly, wherever it
+    /// says: through the ones the owner shares with it.
+    pub direct_integrations: Vec<crate::models::ProviderType>,
+    /// The integrations the owner shares with it, by id.
+    pub shared_integrations: Vec<i32>,
+    /// Whether it acts on GitHub through the GitHub App.
+    pub github: bool,
     /// Active in every project, those created later included.
     pub all_projects: bool,
     /// Projects it was turned on in one by one.
@@ -309,6 +331,11 @@ pub struct PluginHost {
     jobs_queued: Arc<tokio::sync::Notify>,
     /// Where Sen3's events are published, and who takes them.
     events: PluginEvents,
+    /// The instance's SMTP, which plugins' email integrations fall back on.
+    smtp: crate::config::SmtpSettings,
+    /// Where what plugins open on GitHub links back to.
+    dashboard_url: String,
+    plus: crate::services::alert::Plus,
 }
 
 impl PluginHost {
@@ -323,10 +350,31 @@ impl PluginHost {
             running_tasks: Arc::default(),
             jobs_queued: Arc::default(),
             events: PluginEvents::default(),
+            smtp: crate::config::SmtpSettings::default(),
+            dashboard_url: String::new(),
+            plus: None,
         }
     }
 
+    /// The license plugins' sends through Slack, webhooks and GitHub check.
+    pub fn with_license(mut self, license: Arc<crate::services::license::License>) -> Self {
+        self.plus = Some(license);
+        self
+    }
+
     /// Publishes to `events`, the one the digest and the services share.
+    /// What plugins' integrations need of the instance: its SMTP, and the
+    /// dashboard's address for links back to it.
+    pub fn with_integrations(
+        mut self,
+        smtp: crate::config::SmtpSettings,
+        dashboard_url: String,
+    ) -> Self {
+        self.smtp = smtp;
+        self.dashboard_url = dashboard_url;
+        self
+    }
+
     pub fn with_events(mut self, events: PluginEvents) -> Self {
         self.events = events;
         self
@@ -392,19 +440,52 @@ impl PluginHost {
 
     /// Verifies, migrates, compiles and records a package. Nothing changes
     /// unless every step succeeds; installing an id again replaces it.
+    /// Whatever it asks for is approved: for a caller that holds the admin's
+    /// approval already.
     pub async fn install(
         &self,
         pool: &DbPool,
         rtp: Vec<u8>,
         source: Source,
     ) -> AppResult<Arc<Installed>> {
+        self.install_approving(pool, rtp, source, true).await
+    }
+
+    /// [`PluginHost::install`], refusing with a conflict, unless `approved`,
+    /// an update that asks for more than the version installed ([`Manifest::asks`]).
+    pub async fn install_approving(
+        &self,
+        pool: &DbPool,
+        rtp: Vec<u8>,
+        source: Source,
+        approved: bool,
+    ) -> AppResult<Arc<Installed>> {
         let _write = self.writes.lock().await;
+        let asked: HashMap<String, BTreeSet<(&'static str, String)>> = if approved {
+            HashMap::new()
+        } else {
+            // One installed but not running (it failed to start) has nothing
+            // approved to compare with: all it asks for is asked again.
+            let rows: Vec<(String,)> = sqlx::query_as("SELECT id FROM plugins")
+                .fetch_all(pool)
+                .await?;
+            let installed = self.installed.read().expect("plugins lock");
+            rows.into_iter()
+                .map(|(id,)| {
+                    let asks = installed
+                        .get(&id)
+                        .map(|p| p.manifest.asks())
+                        .unwrap_or_default();
+                    (id, asks)
+                })
+                .collect()
+        };
         let installed = {
             let runtime = self.runtime()?;
             let dir = self.dir.clone();
             let host_version = self.host_version.clone();
             tokio::task::spawn_blocking(move || {
-                prepare(&runtime, &dir, &host_version, &rtp, source, true)
+                prepare(&runtime, &dir, &host_version, &rtp, source, Some(asked))
             })
             .await
             .map_err(|e| AppError::Internal(format!("plugin install: {e}")))??
@@ -469,6 +550,8 @@ impl PluginHost {
                 super::fetch::source(network.allowed_hosts.clone(), network.host_settings.clone());
             installed.loaded.set_fetch(source);
         }
+        let core = self.core_caller(pool, &installed, None);
+        installed.loaded.set_core(super::core_api::source(core));
         *installed.stored.write().expect("settings lock") = load_settings(pool, &id).await?;
         let installed = Arc::new(installed);
         let replaced = self
@@ -498,7 +581,7 @@ impl PluginHost {
             let loaded = tokio::task::spawn_blocking(move || {
                 let rtp = std::fs::read(&path)
                     .map_err(|e| AppError::Internal(format!("{}: {e}", path.display())))?;
-                prepare(&runtime, &dir, &host_version, &rtp, source, false)
+                prepare(&runtime, &dir, &host_version, &rtp, source, None)
             })
             .await
             .map_err(|e| AppError::Internal(e.to_string()))?;
@@ -529,6 +612,11 @@ impl PluginHost {
             sqlx::query_as("SELECT plugin_id, project_id FROM plugin_projects")
                 .fetch_all(pool)
                 .await?;
+        let shared: Vec<(String, i32)> = sqlx::query_as(
+            "SELECT plugin_id, integration_id FROM plugin_integrations ORDER BY integration_id",
+        )
+        .fetch_all(pool)
+        .await?;
         Ok(rows
             .into_iter()
             .filter_map(|(id, all_projects)| {
@@ -570,6 +658,14 @@ impl PluginHost {
                     permissions: manifest.permissions.clone(),
                     network: manifest.capabilities.allowed_hosts.clone(),
                     network_settings: manifest.capabilities.host_settings.clone(),
+                    core: manifest.capabilities.core.clone(),
+                    direct_integrations: manifest.capabilities.direct_integrations.clone(),
+                    shared_integrations: shared
+                        .iter()
+                        .filter(|(p, _)| *p == id)
+                        .map(|(_, integration)| *integration)
+                        .collect(),
+                    github: manifest.capabilities.github,
                     events: {
                         let mut kinds: Vec<_> =
                             manifest.events.iter().map(|e| e.kind.clone()).collect();
@@ -638,6 +734,51 @@ impl PluginHost {
         self.index_events(pool).await
     }
 
+    /// Shares the integration `integration` with the plugin `id`, to send
+    /// through directly, or stops sharing it.
+    pub async fn share(
+        &self,
+        pool: &DbPool,
+        id: &str,
+        integration: i32,
+        shared: bool,
+    ) -> AppResult<()> {
+        let _write = self.writes.lock().await;
+        let plugin = self.require(id)?;
+        if !shared {
+            sqlx::query(
+                "DELETE FROM plugin_integrations WHERE plugin_id = $1 AND integration_id = $2",
+            )
+            .bind(id)
+            .bind(integration)
+            .execute(pool)
+            .await?;
+            return Ok(());
+        }
+        let kind = crate::services::AlertService::get_channel(pool, integration)
+            .await?
+            .provider_type;
+        if !plugin
+            .manifest
+            .capabilities
+            .direct_integrations
+            .contains(&kind)
+        {
+            return Err(AppError::Validation(format!(
+                "{id} does not send through {kind} integrations directly"
+            )));
+        }
+        sqlx::query(
+            "INSERT INTO plugin_integrations (plugin_id, integration_id) VALUES ($1, $2) \
+             ON CONFLICT (plugin_id, integration_id) DO NOTHING",
+        )
+        .bind(id)
+        .bind(integration)
+        .execute(pool)
+        .await?;
+        Ok(())
+    }
+
     /// Removes a plugin: it stops answering at once. Its database stays for a
     /// reinstall unless `purge`.
     pub async fn uninstall(&self, pool: &DbPool, id: &str, purge: bool) -> AppResult<()> {
@@ -701,6 +842,7 @@ impl PluginHost {
     pub async fn active_in(pool: &DbPool, id: &str, project_id: i32) -> AppResult<bool> {
         let active: Option<bool> = sqlx::query_scalar(
             "SELECT p.all_projects OR pp.project_id IS NOT NULL FROM plugins p \
+             JOIN projects project ON project.id = $2 AND project.deleted_at IS NULL \
              LEFT JOIN plugin_projects pp ON pp.plugin_id = p.id AND pp.project_id = $2 \
              WHERE p.id = $1 AND p.state = 'enabled'",
         )
@@ -900,12 +1042,16 @@ impl PluginHost {
 
     /// Writes `patch` into the instance's (`None`) or one project's values,
     /// checked against the plugin's schema: a value sets, `null` clears.
+    /// `may_redirect` is whether whoever writes them may send an
+    /// integration somewhere other than its own URL, as an alert rule's
+    /// channel takes `integrations:update`: its headers go with it.
     pub async fn set_settings(
         &self,
         pool: &DbPool,
         id: &str,
         project: Option<i32>,
         patch: Map<String, Value>,
+        may_redirect: bool,
     ) -> AppResult<PluginSettingsView> {
         let _write = self.writes.lock().await;
         let plugin = self.require(id)?;
@@ -942,6 +1088,20 @@ impl PluginHost {
                     Some((key.clone(), why))
                 }),
         );
+        for (key, kind) in plugin.manifest.integration_settings() {
+            let Some(value) = patch.get(key).filter(|v| !v.is_null()) else {
+                continue;
+            };
+            // Its shape is the schema's to check, below.
+            let Ok(set) =
+                serde_json::from_value::<crate::models::AlertRuleChannelInput>(value.clone())
+            else {
+                continue;
+            };
+            if let Err(why) = integration_setting(pool, kind, &set, may_redirect).await? {
+                invalid.push((key.to_string(), why));
+            }
+        }
         let applied = if invalid.is_empty() {
             settings::apply(&plugin.manifest.settings, level, &mut values, patch)
         } else {
@@ -992,12 +1152,42 @@ impl PluginHost {
         Ok(plugin.view(project))
     }
 
-    /// One HTTP request to a plugin, off the async workers.
+    /// Who `plugin`'s calls on Sen3's data act for: the plugin alone, or
+    /// `person` (who they are and what they may do) through it.
+    fn core_caller(
+        &self,
+        pool: &DbPool,
+        plugin: &Installed,
+        person: Option<(Option<crate::models::User>, crate::models::rbac::Access)>,
+    ) -> super::core_api::Caller {
+        super::core_api::Caller {
+            pool: pool.clone(),
+            plugin: plugin.manifest.plugin.id.as_str().into(),
+            grants: plugin.manifest.capabilities.core_grants(),
+            person,
+            events: self.events.clone(),
+            settings: plugin
+                .manifest
+                .integration_settings()
+                .map(|(key, kind)| (key.to_string(), kind))
+                .collect(),
+            direct: plugin.manifest.capabilities.direct_integrations.clone(),
+            smtp: self.smtp.clone(),
+            dashboard_url: self.dashboard_url.clone(),
+            plus: self.plus.clone(),
+        }
+    }
+
+    /// One HTTP request to a plugin, off the async workers. `person` is who
+    /// calls it, on a route that takes a user: its calls on Sen3's data
+    /// are theirs, made through the plugin.
     pub async fn call_http(
         &self,
+        pool: &DbPool,
         plugin: Arc<Installed>,
         req: Request,
         budget: Duration,
+        person: Option<(Option<crate::models::User>, crate::models::rbac::Access)>,
     ) -> AppResult<Result<Response, CallError>> {
         let project = req.project_id.and_then(|p| i32::try_from(p).ok());
         let missing = settings::missing(&plugin.manifest.settings, &plugin.settings(project));
@@ -1012,11 +1202,22 @@ impl PluginHost {
         let runtime = self.runtime()?;
         let call = plugin.clone();
         let settings = settings_source(plugin.clone());
+        let core =
+            person.map(|p| super::core_api::source(self.core_caller(pool, &plugin, Some(p))));
         let started = Instant::now();
         let result = run_call(&CALLS, QUEUE_WAIT, move || {
-            runtime.handle_http(&call.loaded, req, budget, settings)
+            if call.retired.load(std::sync::atomic::Ordering::SeqCst) {
+                return Err(not_found(&call.manifest.plugin.id));
+            }
+            Ok(match core {
+                Some(core) => {
+                    runtime.handle_http_as(&call.loaded, req, budget, settings, Some(core))
+                }
+                None => runtime.handle_http(&call.loaded, req, budget, settings),
+            })
         })
-        .await;
+        .await
+        .and_then(|result| result);
         let counters = Counters::global();
         let key = if plugin.verified {
             plugin.manifest.plugin.id.as_str()
@@ -1506,11 +1707,18 @@ pub struct CatalogPluginPermission {
     pub description: BTreeMap<String, String>,
 }
 
-/// What the plugin's `settings` interface answers: its values as JSON.
+/// What the plugin's `settings` interface answers: its values as JSON,
+/// without its integration settings unless the host asks.
 fn settings_source(plugin: Arc<Installed>) -> SettingsSource {
-    Arc::new(move |project: Option<u64>| {
+    Arc::new(move |project: Option<u64>, integrations: bool| {
         let project = project.and_then(|p| i32::try_from(p).ok());
-        Value::Object(plugin.settings(project)).to_string()
+        let mut values = plugin.settings(project);
+        if !integrations {
+            for (key, _) in plugin.manifest.integration_settings() {
+                values.remove(key);
+            }
+        }
+        Value::Object(values).to_string()
     })
 }
 
@@ -1539,16 +1747,19 @@ fn package_path(dir: &Path, id: &str, version: &str) -> PathBuf {
 
 /// Everything installing and booting share, off the async workers: verify
 /// the package, check this host can run it, open and migrate its database,
-/// compile it. With `write`, the package is also written, as `plugin.tmp`,
-/// for `install` to put in place.
+/// compile it. Installing, the package is also written, as `plugin.tmp`,
+/// for `install` to put in place, and refused if it asks for more than
+/// `approved` holds for its id: what the installed versions ask for, those
+/// not approved again.
 fn prepare(
     runtime: &Runtime,
     dir: &Path,
     host_version: &Version,
     rtp: &[u8],
     source: Source,
-    write: bool,
+    approved: Option<HashMap<String, BTreeSet<(&'static str, String)>>>,
 ) -> AppResult<Installed> {
+    let write = approved.is_some();
     let package = Package::read(rtp).map_err(|e| AppError::Validation(e.to_string()))?;
     let mut manifest = package.manifest;
     manifest
@@ -1589,6 +1800,26 @@ fn prepare(
     manifest
         .read_code(code)
         .map_err(|e| AppError::Validation(format!("plugin {id}: {e}")))?;
+    if let Some(before) = approved.as_ref().and_then(|a| a.get(&id)) {
+        let more: Vec<_> = manifest.asks().difference(before).cloned().collect();
+        if !more.is_empty() {
+            let listed: Vec<&str> = more.iter().map(|(_, v)| v.as_str()).collect();
+            return Err(AppError::Conflict(format!(
+                "plugin {id} {version} asks for what was not approved: {}. Install it again approving it.",
+                listed.join(", ")
+            ))
+            .with_fields(
+                more.into_iter()
+                    .map(|(field, value)| crate::error::FieldError::custom(field, value))
+                    // The version approving applies to.
+                    .chain([crate::error::FieldError::custom(
+                        "plugin.version",
+                        version.to_string(),
+                    )])
+                    .collect(),
+            ));
+        }
+    }
 
     let root = dir.join(&id);
     let version_dir = root.join(&version);
@@ -1733,6 +1964,46 @@ fn asset_url(id: &str, tag: &str, file: &str) -> String {
 
 fn not_found(id: &str) -> AppError {
     AppError::NotFound(format!("Plugin {id} not found"))
+}
+
+/// Why `set` cannot be the value of an integration setting of `kind`, if it
+/// cannot: no such integration, one of another kind, or routing it cannot
+/// send with, as an alert rule's channel.
+async fn integration_setting(
+    pool: &DbPool,
+    kind: crate::models::ProviderType,
+    set: &crate::models::AlertRuleChannelInput,
+    may_redirect: bool,
+) -> AppResult<Result<(), String>> {
+    let integration =
+        match crate::services::AlertService::get_channel(pool, set.integration_id).await {
+            Ok(i) => i,
+            Err(AppError::NotFound(_)) => {
+                return Ok(Err(format!("names no integration {}", set.integration_id)));
+            }
+            Err(e) => return Err(e),
+        };
+    if integration.provider_type != kind {
+        return Ok(Err(format!(
+            "takes {kind} integrations, not {}",
+            integration.provider_type
+        )));
+    }
+    let url = set.routing_override.get("url").and_then(Value::as_str);
+    if !may_redirect && url.is_some() && url != integration.credentials["url"].as_str() {
+        return Err(AppError::Forbidden(
+            "Sending an integration to another URL takes integrations:update".into(),
+        ));
+    }
+    Ok(crate::routes::alerts::validate_routing_override(
+        kind,
+        &integration.credentials,
+        &set.routing_override,
+    )
+    .map_err(|e| match e {
+        AppError::Validation(why) => why,
+        e => e.to_string(),
+    }))
 }
 
 #[cfg(test)]

@@ -1,5 +1,45 @@
 # docs
 
+## 0.19.14
+
+### Patch Changes
+
+- [`eabfe2f`](https://github.com/rustrak/rustrak/commit/eabfe2fbd95dde19668a444c288aa8658a484ae7) Thanks [@AbianS](https://github.com/AbianS)! - Document that an invited account confirms its password before SSO links it, even with `OIDC_LINK_EXISTING_ACCOUNTS` on.
+- Updated dependencies []:
+  - @rustrak/ui@0.40.2
+
+## 0.19.13
+
+### Patch Changes
+
+- [`f6932c1`](https://github.com/rustrak/rustrak/commit/f6932c11f3be51e4368401ad4989ef2b645268c0) Thanks [@AbianS](https://github.com/AbianS)! - Document where uptime checks may reach, the `RUSTRAK_UPTIME_ALLOW_PRIVATE_NETWORKS` variable and MCP tools in plugins.
+- Updated dependencies []:
+  - @rustrak/ui@0.40.1
+
+## 0.19.12
+
+### Patch Changes
+
+- [`6d66105`](https://github.com/rustrak/rustrak/commit/6d66105cd613410ebc37fa6e3376ae4e10aceae6) Thanks [@AbianS](https://github.com/AbianS)! - Document Session Replay, replay issues, resolved and multi-trigger alerts, and uptime alerts.
+- Updated dependencies []:
+  - @rustrak/ui@0.40.0
+
+## 0.19.11
+
+### Patch Changes
+
+- [`e88f185`](https://github.com/rustrak/rustrak/commit/e88f185f989f707b39ec41029cdade801250ce6d) Thanks [@AbianS](https://github.com/AbianS)! - Document plugin integrations, the ways to archive an issue, preventing IP address storage, copying an event as Markdown and the MCP alert rule tools. New favicon.
+- Updated dependencies []:
+  - @rustrak/ui@0.39.1
+
+## 0.19.10
+
+### Patch Changes
+
+- [`dba72ea`](https://github.com/rustrak/rustrak/commit/dba72ea54addfdfe293c3358616f918ecb612e54) Thanks [@AbianS](https://github.com/AbianS)! - Docs for plugin core access, the New event alert trigger, trusted networks, stack trace grouping and debug file retention.
+- Updated dependencies []:
+  - @rustrak/ui@0.39.0
+
 ## 0.19.9
 
 ### Patch Changes

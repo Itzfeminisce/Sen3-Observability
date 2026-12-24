@@ -463,6 +463,7 @@ Every method, grouped as it hangs off the client (`client.issues.list(...)`).
 | `projects.get({ path })` | `GET /api/projects/{id}` | Get a project by ID |
 | `projects.getRateLimits()` | `GET /api/rate-limits` | What a project without limits of its own follows |
 | `projects.list({ query? })` | `GET /api/projects` | List projects with pagination. |
+| `projects.listSelectorSuggestions({ path, query? })` | `GET /api/projects/{id}/data-scrubbing-selector-suggestions` | List the selectors a data scrubbing rule can use to name an event's fields, with what they held. |
 | `projects.update({ path, body })` | `PATCH /api/projects/{id}` | Update a project |
 
 ### Releases
@@ -484,6 +485,21 @@ Every method, grouped as it hangs off the client (`client.issues.list(...)`).
 | `releases.newIssues({ path, query? })` | `GET /api/projects/{project_id}/releases/{release}/new-issues` | Lists the issues first seen in a release. |
 | `releases.previousWithCommits({ path })` | `GET /api/0/organizations/{org_slug}/releases/{version}/previous-with-commits/` | The release before this one that has commits, or `{}`: where `sentry-cli releases set-commits` starts reading git. |
 | `releases.updateInOrganization({ path, body })` | `PUT /api/0/organizations/{org_slug}/releases/{version}/` | Updates a release in every project that has it: `ref`, `url` and `dateReleased`, which is what `sentry-cli releases finalize` sends. |
+
+### Replays
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `replays.delete({ path })` | `DELETE /api/projects/{project_id}/replays/{replay_id}` | Deletes a session replay and its recording. |
+| `replays.errors({ path })` | `GET /api/projects/{project_id}/replays/{replay_id}/errors` | Lists the errors sent while a replay was recording, each with its issue. |
+| `replays.facets({ path })` | `GET /api/projects/{project_id}/replays/facets` | Returns the browsers, systems, environments and releases a project's replays were recorded on, for the list's filters. |
+| `replays.get({ path })` | `GET /api/projects/{project_id}/replays/{replay_id}` | Returns one session replay. |
+| `replays.list({ path, query? })` | `GET /api/projects/{project_id}/replays` | Lists a project's session replays, the latest started first unless sorted. |
+| `replays.recording({ path })` | `GET /api/projects/{project_id}/replays/{replay_id}/recording` | Returns a replay's recording: one array of rrweb events per segment, as Sentry's `recording-segments` does. |
+| `replays.selectors({ path, query? })` | `GET /api/projects/{project_id}/replays/selectors` | Ranks the elements of a project's pages that clicks went unanswered on: its dead and rage clicks, by element, the most dead first. |
+| `replays.tags({ path })` | `GET /api/projects/{project_id}/replays/{replay_id}/tags` | Lists a replay's tags, each key with every value it took across the replay's segments, sorted by key. |
+| `replays.traces({ path })` | `GET /api/projects/{project_id}/replays/{replay_id}/traces` | Lists the transactions of the traces a replay recorded, oldest first. |
+| `replays.video({ path })` | `GET /api/projects/{project_id}/replays/{replay_id}/videos/{segment_id}` | Returns the video of a mobile replay's segment. |
 
 ### Saved Views
 
@@ -657,8 +673,8 @@ Every method, grouped as it hangs off the client (`client.issues.list(...)`).
 | Method | Endpoint | Description |
 |---|---|---|
 | `plugins.configure({ path, body })` | `PUT /api/settings/plugins/{plugin}` | Chooses where an installed plugin runs. |
-| `plugins.install({ body })` | `POST /api/settings/plugins` | Installs a plugin package, or replaces the installed version of it. |
-| `plugins.installFromRegistry({ path })` | `POST /api/settings/plugins/registry/{plugin}` | Installs a published plugin, its newest version this Sen3 runs, verified against the signed index. |
+| `plugins.install({ query?, body })` | `POST /api/settings/plugins` | Installs a plugin package, or replaces the installed version of it. |
+| `plugins.installFromRegistry({ path, query? })` | `POST /api/settings/plugins/registry/{plugin}` | Installs a published plugin, its newest version this Sen3 runs, verified against the signed index. |
 | `plugins.list()` | `GET /api/plugins` | Lists the installed plugins and what each adds to the dashboard. |
 | `plugins.projectSettings({ path })` | `GET /api/projects/{project_id}/plugin-settings/{plugin}` | Reads a plugin's settings in one project, without its secrets. |
 | `plugins.registry()` | `GET /api/settings/plugins/registry` | Lists the plugins the signed registry publishes, with the version this Sen3 runs. |
@@ -666,7 +682,9 @@ Every method, grouped as it hangs off the client (`client.issues.list(...)`).
 | `plugins.setProjectSettings({ path, body })` | `PUT /api/projects/{project_id}/plugin-settings/{plugin}` | Writes a plugin's settings in one project: only its project settings. |
 | `plugins.setSettings({ path, body })` | `PUT /api/settings/plugins/{plugin}/settings` | Writes a plugin's settings for the whole instance, checked against its schema. |
 | `plugins.settings({ path })` | `GET /api/settings/plugins/{plugin}/settings` | Reads a plugin's settings for the whole instance, without its secrets. |
+| `plugins.shareIntegration({ path })` | `PUT /api/settings/plugins/{plugin}/integrations/{integration}` | Shares an integration with a plugin that sends directly: it may send through it wherever it says, never seeing its credentials. |
 | `plugins.uninstall({ path, query? })` | `DELETE /api/settings/plugins/{plugin}` | Uninstalls a plugin, keeping its data unless `purge`. |
+| `plugins.unshareIntegration({ path })` | `DELETE /api/settings/plugins/{plugin}/integrations/{integration}` | Stops sharing an integration with a plugin. |
 
 <!-- api:end -->
 

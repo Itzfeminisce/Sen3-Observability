@@ -17,7 +17,7 @@ API. `SEN3_DASHBOARD=off` keeps it API-only.
 ## Requirements
 
 - Rust 1.80+
-- No database to run: SQLite is the default. PostgreSQL 16+ is optional, with
+- No database to run: SQLite is the default. PostgreSQL 19 is recommended and optional, with
   `--features postgres` (or the `:postgres` image)
 
 ## Quick Start
@@ -27,6 +27,7 @@ export SESSION_SECRET_KEY="$(openssl rand -hex 32)"
 export CREATE_SUPERUSER="admin@example.com:password123"
 export DATABASE_URL="sqlite://./rustrak.db"
 export SOURCEMAP_STORAGE_PATH="./data/sourcemaps"
+export REPLAY_STORAGE_PATH="./data/replays"
 
 cargo run
 ```
@@ -53,7 +54,7 @@ docker run -d \
   -v rustrak_data:/data \
   -e SESSION_SECRET_KEY="$(openssl rand -hex 32)" \
   -e CREATE_SUPERUSER=admin@example.com:changeme123 \
-  rustrak/rustrak-server:latest
+  ghcr.io/itzfeminisce/sen3:latest
 ```
 
 Open `http://localhost:8080` for the dashboard; the API is on the same port.
@@ -76,6 +77,7 @@ The database and uploaded source maps live in the `/data` volume. Use the
 | `SEN3_DASHBOARD_DIR` | No | `./static` | Where the compiled dashboard is; skipped when absent |
 | `DASHBOARD_URL` | No | `PUBLIC_URL` | Base of alert links, for a dashboard on another host |
 | `SOURCEMAP_STORAGE_PATH` | No | `/data/sourcemaps` | Where uploaded source maps are stored |
+| `REPLAY_STORAGE_PATH` | No | `/data/replays` | Where session replay recordings are stored |
 
 The full list is in the [environment reference](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/configuration/environment.mdx).
 

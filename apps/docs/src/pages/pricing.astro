@@ -8,7 +8,7 @@ import {
 
 const title = 'Sen3 pricing: free to run, Plus to grow';
 const description =
-  'The whole tracker is free on your server. Plus adds team, SSO, alerts, integrations and retention. Every Plus feature is free for 30 days.';
+  'The whole tracker is free on your server. Plus adds team, SSO, alerts, integrations, Session Replay and retention. Every Plus feature is free for 30 days.';
 
 const free = [
   'Errors, traces and logs',
@@ -21,6 +21,7 @@ const plusTop = [
   'Team, custom roles and SSO',
   'Slack and webhook alerts',
   'GitHub and GitLab',
+  'Session Replay',
   'Longer retention and quotas',
 ];
 const plus = [
@@ -31,6 +32,7 @@ const plus = [
   'Metric monitors',
   'GitHub',
   'GitLab',
+  'Session Replay',
   'Retention over 30 days',
   'Per-project quotas',
   'More cron and uptime monitors',
@@ -114,7 +116,6 @@ const LOCK = 'M7 11V8a5 5 0 0110 0v3M5 11h14v10H5z';
         <div class="col" style="gap:.6rem">
           <a class="btn pri lg" id="plus-cta" href={PLUS_YEARLY_URL}>Start 30-day trial</a>
           <a id="plus-alt" href={PLUS_YEARLY_URL} style="font-size:12px;color:var(--sc);text-align:center;text-decoration:underline">Pay another way</a>
-          <span style="display:inline-flex;align-items:center;justify-content:center;gap:.4rem;font-size:12px;color:var(--sc)"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d={CHECK}></path></svg>No card</span>
         </div>
         <ul class="ul">
           <li class="li" style="color:var(--sc)">Everything in Free, and</li>

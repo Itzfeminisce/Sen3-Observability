@@ -161,6 +161,7 @@ export function ProjectLogo({
 
 export function AppSidebar({ user }: { user: UserResponse }) {
   const t = useTranslations('projects');
+  const trial = useTrialChip();
   const tUser = useTranslations('user');
   const tCommands = useTranslations('commands');
   const tCommon = useTranslations('common');
@@ -255,9 +256,22 @@ export function AppSidebar({ user }: { user: UserResponse }) {
           {/* Inside settings the way out is the back row at the top, and the
               settings link would point at the page you are on. */}
           {settingsMode ? null : (
-            <FooterLinks
-              settingsHref={
-                project ? `${base}/settings/general` : '/settings/profile'
+            <SidebarItem
+              icon={SettingsIcon}
+              label={t('nav.settings')}
+              badge={
+                trial ? (
+                  <Tag tone="brand" variant="soft">
+                    {trial}
+                  </Tag>
+                ) : undefined
+              }
+              render={
+                <Link
+                  href={
+                    project ? `${base}/settings/general` : '/settings/profile'
+                  }
+                />
               }
             />
           )}
@@ -271,6 +285,13 @@ export function AppSidebar({ user }: { user: UserResponse }) {
                 label: tUser('header.settings'),
                 icon: SettingsIcon,
                 onSelect: () => router.push('/settings/profile'),
+              },
+              {
+                id: 'docs',
+                label: t('nav.docs'),
+                icon: DocsIcon,
+                onSelect: () =>
+                  window.open(DOCS_URL, '_blank', 'noopener,noreferrer'),
               },
               {
                 id: 'sign-out',
@@ -508,35 +529,6 @@ function WorkspaceNav({
           ))}
         </SidebarGroup>
       ) : null}
-    </>
-  );
-}
-
-/** Settings and the docs, at the foot of the workspace and project modes. */
-function FooterLinks({ settingsHref }: { settingsHref: string }) {
-  const t = useTranslations('projects');
-  const trial = useTrialChip();
-  return (
-    <>
-      <SidebarItem
-        icon={SettingsIcon}
-        label={t('nav.settings')}
-        badge={
-          trial ? (
-            <Tag tone="brand" variant="soft">
-              {trial}
-            </Tag>
-          ) : undefined
-        }
-        render={<Link href={settingsHref} />}
-      />
-      <SidebarItem
-        icon={DocsIcon}
-        label={t('nav.docs')}
-        render={
-          <Link href={DOCS_URL} target="_blank" rel="noopener noreferrer" />
-        }
-      />
     </>
   );
 }

@@ -12,6 +12,7 @@ export const PLUS_FEATURES = [
   'retention',
   'quotas',
   'monitors',
+  'replay',
 ] as const;
 
 export type PlusFeature = (typeof PLUS_FEATURES)[number];

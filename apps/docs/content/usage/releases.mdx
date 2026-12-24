@@ -50,14 +50,14 @@ To give a release a commit and a release date, create it from your deploy pipeli
 
 ```bash
 # Create the release (the organization part of the path is ignored)
-curl -X POST "$RUSTRAK_URL/api/0/projects/_/storefront/releases/" \
-  -H "Authorization: Bearer $RUSTRAK_TOKEN" \
+curl -X POST "$SEN3_URL/api/0/projects/_/storefront/releases/" \
+  -H "Authorization: Bearer $SEN3_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"version": "storefront@2.16.0", "ref": "a1b2c3d"}'
 
 # Finalize it: set the release date
-curl -X PUT "$RUSTRAK_URL/api/0/projects/_/storefront/releases/storefront@2.16.0/" \
-  -H "Authorization: Bearer $RUSTRAK_TOKEN" \
+curl -X PUT "$SEN3_URL/api/0/projects/_/storefront/releases/storefront@2.16.0/" \
+  -H "Authorization: Bearer $SEN3_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"dateReleased": "2026-11-01T20:00:00Z"}'
 ```
@@ -65,7 +65,7 @@ curl -X PUT "$RUSTRAK_URL/api/0/projects/_/storefront/releases/storefront@2.16.0
 `sentry-cli` works too, with the same token. Point it at Sen3 and name the project; the organization is required by sentry-cli but ignored by Sen3:
 
 ```bash
-export SENTRY_URL="$RUSTRAK_URL" SENTRY_AUTH_TOKEN="$RUSTRAK_TOKEN"
+export SENTRY_URL="$SEN3_URL" SENTRY_AUTH_TOKEN="$SEN3_TOKEN"
 export SENTRY_ORG=_ SENTRY_PROJECT=storefront
 
 sentry-cli releases new storefront@2.16.0

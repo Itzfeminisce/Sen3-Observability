@@ -36,6 +36,9 @@ pub struct Config {
     pub public_url: Option<String>,
     /// Directory where assembled source map files are stored on disk (CAS layout).
     pub sourcemap_storage_path: String,
+    /// `REPLAY_STORAGE_PATH`: one file per session replay, its recording
+    /// segments. State to back up, like the database.
+    pub replay_storage_path: PathBuf,
     /// `SEN3_PLUGINS_DIR`: installed plugin packages, their compiled code
     /// and each plugin's own SQLite file. State to back up, like the database.
     pub plugins_dir: PathBuf,
@@ -60,6 +63,30 @@ pub struct Config {
     /// private addresses. Off, since whoever configures an integration picks
     /// the URL the server calls (#504).
     pub alerts_allow_private_networks: bool,
+    /// `SEN3_UPTIME_ALLOW_PRIVATE_NETWORKS`: uptime checks may reach
+    /// loopback and private addresses. On, since that is where a self-hosted
+    /// install has the services it watches; off for one whose members must
+    /// not make the server call its own network.
+    pub uptime_allow_private_networks: bool,
+    /// `SEN3_SCRUB_IP_ADDRESSES`: no project stores the client's IP
+    /// address (Sentry's organization-wide "Prevent Storing of IP
+    /// Addresses"). Off, each project decides.
+    pub scrub_ip_addresses: bool,
+    /// `SEN3_SCRUB_DATA`: every project runs the data scrubber, whatever
+    /// its own setting (Sentry's organization-wide "Require Data Scrubber").
+    pub scrub_data: bool,
+    /// `SEN3_SCRUB_DEFAULTS`: every project uses the default scrubbers
+    /// ("Require Using Default Scrubbers").
+    pub scrub_defaults: bool,
+    /// `SEN3_SENSITIVE_FIELDS`, comma separated: keys every project
+    /// filters, besides its own ("Global Sensitive Fields").
+    pub sensitive_fields: Vec<String>,
+    /// `SEN3_SAFE_FIELDS`, comma separated: keys no project filters
+    /// ("Global Safe Fields").
+    pub safe_fields: Vec<String>,
+    /// `SEN3_PII_CONFIG`: Advanced Data Scrubbing rules every project
+    /// runs with its own (an organization's `relayPiiConfig` in Sentry).
+    pub pii_config: Option<String>,
     /// The global SMTP server alert and invitation emails go through.
     pub smtp: SmtpSettings,
     /// What makes repeated queries in a transaction an N+1 issue.
@@ -68,6 +95,10 @@ pub struct Config {
     pub oidc: Option<OidcConfig>,
     /// `SEN3_BOOTSTRAP_TOKEN`: the first API token of an empty install.
     pub bootstrap_token: Option<Secret>,
+    /// `SEN3_AUTH_TRUSTED_NETWORKS`: comma-separated addresses or CIDR
+    /// networks whose requests act as the owner with no sign-in (#732).
+    /// Empty, the default, trusts nothing. See `auth::trusted`.
+    pub auth_trusted_networks: Vec<crate::auth::TrustedNetwork>,
     /// `CREATE_SUPERUSER`, `email:password`.
     pub create_superuser: Option<Secret>,
     /// `SEN3_CONFIG`: the path of `rustrak.toml`, the declarative bootstrap
@@ -359,6 +390,7 @@ impl Default for Config {
             digest_memory_bytes: 16 * 1024 * 1024,
             public_url: None,
             sourcemap_storage_path: "/data/sourcemaps".to_string(),
+            replay_storage_path: PathBuf::from("/data/replays"),
             plugins_dir: PathBuf::from("./plugin-data"),
             plugin_registry: None,
             plugin_registry_keys: Vec::new(),
@@ -373,10 +405,18 @@ impl Default for Config {
             },
             metrics_enabled: false,
             alerts_allow_private_networks: false,
+            uptime_allow_private_networks: true,
+            scrub_ip_addresses: false,
+            scrub_data: false,
+            scrub_defaults: false,
+            sensitive_fields: Vec::new(),
+            safe_fields: Vec::new(),
+            pii_config: None,
             smtp: SmtpSettings::default(),
             n_plus_one: NPlusOneConfig::default(),
             oidc: None,
             bootstrap_token: None,
+            auth_trusted_networks: Vec::new(),
             create_superuser: None,
             config_file: None,
             self_dsn: None,
@@ -417,6 +457,9 @@ impl Config {
             digest_memory_bytes: defaults.digest_memory_bytes,
             sourcemap_storage_path: env::var("SOURCEMAP_STORAGE_PATH")
                 .unwrap_or(defaults.sourcemap_storage_path),
+            replay_storage_path: non_empty("REPLAY_STORAGE_PATH")
+                .map(PathBuf::from)
+                .unwrap_or(defaults.replay_storage_path),
             plugins_dir: non_empty("SEN3_PLUGINS_DIR")
                 .map(PathBuf::from)
                 .unwrap_or(defaults.plugins_dir),
@@ -460,10 +503,29 @@ impl Config {
             dashboard: DashboardConfig::from_env()?,
             metrics_enabled: env_bool("SEN3_METRICS", false)?,
             alerts_allow_private_networks: env_bool("SEN3_ALERTS_ALLOW_PRIVATE_NETWORKS", false)?,
+            uptime_allow_private_networks: env_bool("SEN3_UPTIME_ALLOW_PRIVATE_NETWORKS", true)?,
+            scrub_ip_addresses: env_bool("SEN3_SCRUB_IP_ADDRESSES", false)?,
+            scrub_data: env_bool("SEN3_SCRUB_DATA", false)?,
+            scrub_defaults: env_bool("SEN3_SCRUB_DEFAULTS", false)?,
+            sensitive_fields: env_fields("SEN3_SENSITIVE_FIELDS"),
+            safe_fields: env_fields("SEN3_SAFE_FIELDS"),
+            pii_config: non_empty("SEN3_PII_CONFIG")
+                .map(|c| {
+                    crate::pii::validate_pii_config(&c)
+                        .map(|_| c)
+                        .map_err(ConfigError::InvalidPiiConfig)
+                })
+                .transpose()?,
             smtp: SmtpSettings::from_env()?,
             n_plus_one: NPlusOneConfig::from_env()?,
             oidc: OidcConfig::from_env()?,
             bootstrap_token: env::var("SEN3_BOOTSTRAP_TOKEN").ok().map(Secret),
+            auth_trusted_networks: non_empty("SEN3_AUTH_TRUSTED_NETWORKS")
+                .unwrap_or_default()
+                .split(',')
+                .filter(|n| !n.trim().is_empty())
+                .map(|n| n.parse().map_err(ConfigError::InvalidTrustedNetwork))
+                .collect::<Result<_, _>>()?,
             create_superuser: env::var("CREATE_SUPERUSER").ok().map(Secret),
             config_file: non_empty("SEN3_CONFIG").map(std::path::PathBuf::from),
             self_dsn: non_empty("SEN3_SELF_DSN").map(Secret),
@@ -749,6 +811,8 @@ pub enum ConfigError {
     InvalidNumber { name: String, value: String },
     PasswordLoginDisabledWithoutSso,
     InvalidGroupRole(String),
+    InvalidTrustedNetwork(String),
+    InvalidPiiConfig(String),
 }
 
 impl std::fmt::Display for ConfigError {
@@ -786,6 +850,12 @@ impl std::fmt::Display for ConfigError {
             ConfigError::InvalidNumber { name, value } => {
                 write!(f, "{name} must be a number, got \"{value}\"")
             }
+            ConfigError::InvalidPiiConfig(reason) => {
+                write!(f, "SEN3_PII_CONFIG: {reason}")
+            }
+            ConfigError::InvalidTrustedNetwork(reason) => {
+                write!(f, "SEN3_AUTH_TRUSTED_NETWORKS: {reason}")
+            }
             ConfigError::PasswordLoginDisabledWithoutSso => write!(
                 f,
                 "OIDC_DISABLE_PASSWORD_LOGIN is on, but SSO is not configured (OIDC_ISSUER_URL is unset). \
@@ -801,6 +871,32 @@ impl std::fmt::Display for ConfigError {
 /// `OIDC_ISSUER_URL` follows. An unrecognized value stops startup instead of
 /// falling back, so a typo in a security switch never picks a value the
 /// operator did not write.
+impl Config {
+    /// What every project scrubs, whatever its own settings.
+    pub fn data_scrubbing(&self) -> crate::pii::DataScrubbing {
+        crate::pii::DataScrubbing {
+            scrub_data: self.scrub_data,
+            scrub_defaults: self.scrub_defaults,
+            scrub_ip_addresses: self.scrub_ip_addresses,
+            sensitive_fields: self.sensitive_fields.clone(),
+            safe_fields: self.safe_fields.clone(),
+            instance_pii_config: self.pii_config.clone(),
+            pii_config: None,
+        }
+    }
+}
+
+/// A comma separated list of field names, without blanks.
+fn env_fields(key: &str) -> Vec<String> {
+    non_empty(key)
+        .unwrap_or_default()
+        .split(',')
+        .map(str::trim)
+        .filter(|f| !f.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
 fn env_bool(name: &str, default: bool) -> Result<bool, ConfigError> {
     let Ok(value) = env::var(name) else {
         return Ok(default);

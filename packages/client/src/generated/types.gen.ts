@@ -32,6 +32,11 @@ export type ActivityEntry = {
     data: string;
     id: string;
     issue_id: string;
+    /**
+     * The plugin the change was made through, beside `user_id` when
+     * someone asked for it there.
+     */
+    plugin_id: string | null;
     type: string;
     user_id: number | null;
 };
@@ -221,7 +226,10 @@ export type AlertRuleChannelInput = {
  * Response for alert rule including linked integration info
  */
 export type AlertRuleResponse = {
-    alert_type: AlertType;
+    /**
+     * Any of these fires the rule.
+     */
+    alert_types: Array<AlertType>;
     /**
      * All linked integrations including routing_override per channel.
      */
@@ -251,7 +259,7 @@ export type AlertStatus = 'pending' | 'sent' | 'failed' | 'skipped';
 /**
  * Type of alert trigger
  */
-export type AlertType = 'new_issue' | 'regression' | 'new_feedback';
+export type AlertType = 'new_issue' | 'regression' | 'new_feedback' | 'new_event' | 'escalating' | 'resolved';
 
 export type AssembleBody = {
     checksum: string;
@@ -461,6 +469,7 @@ export type BulkUpdateIssues = {
     priority?: IssuePriority | null;
     status?: IssueStatusUpdate | null;
     statusDetails?: StatusDetailsUpdate | null;
+    substatus?: string | null;
 };
 
 export type BulkUpdateResponse = {
@@ -575,6 +584,15 @@ export type ChunkUploadOptions = {
  */
 export type CleanupCounts = {
     cron_checkins: number;
+    /**
+     * Debug files (source maps, dSYMs, ProGuard mappings) unused past their
+     * window; only a retention cleanup removes them.
+     */
+    debug_files: number;
+    /**
+     * What the files those debug files leave unused weigh; previews only.
+     */
+    debug_files_bytes: number;
     events: number;
     issues_removed: number;
     logs: number;
@@ -586,6 +604,7 @@ export type CleanupCounts = {
      * Plugins' history rows deleted; only a retention cleanup removes them.
      */
     plugin_rows: number;
+    replays: number;
     /**
      * Unused source maps deleted; only a retention cleanup removes them.
      */
@@ -620,6 +639,12 @@ export type CleanupRequest = {
      */
     include_crons?: boolean | null;
     /**
+     * Whether to delete source maps and debug files not uploaded or used
+     * within the window, as the scheduled cleanup does. Left out, they
+     * stay: only a caller that names them deletes them.
+     */
+    include_debug_files?: boolean;
+    /**
      * Whether to purge error events (and the issues they empty). Defaults to
      * `true` so an older client that omits it keeps the "delete everything"
      * behaviour.
@@ -634,6 +659,11 @@ export type CleanupRequest = {
      * flags as `include_uptime` does.
      */
     include_metrics?: boolean | null;
+    /**
+     * Whether to purge session replays. Left out, it follows the other
+     * flags as `include_uptime` does.
+     */
+    include_replays?: boolean | null;
     /**
      * Whether to purge transactions (and their cascaded spans). Defaults to `true`.
      */
@@ -892,7 +922,11 @@ export type CreateAlertIntegration = {
  * DTO for creating an alert rule
  */
 export type CreateAlertRule = {
-    alert_type: AlertType;
+    /**
+     * Any of these fires the rule, once per event. A single one is also
+     * taken under its old name, `alert_type`.
+     */
+    alert_types: Array<AlertType>;
     channels?: Array<AlertRuleChannelInput>;
     conditions?: {
         [key: string]: unknown;
@@ -1281,6 +1315,10 @@ export type FeedbackResponse = {
     message: string;
     name: string;
     project_id: number;
+    /**
+     * The session replay it was sent from.
+     */
+    replay_id: string | null;
     status: IssueStatus;
     /**
      * The page it was sent from.
@@ -1506,7 +1544,7 @@ export type IssueAggregates = {
  * Which kind of issue a list shows. Feedback is kept out of the default
  * list, as Sentry's `FeedbackGroup` is (`in_default_search=False`).
  */
-export type IssueCategory = 'error' | 'feedback' | 'performance';
+export type IssueCategory = 'error' | 'feedback' | 'performance' | 'frontend';
 
 /**
  * Filter for issues listing
@@ -2489,6 +2527,14 @@ export type PluginPackage = unknown;
  */
 export type PluginSettingsView = {
     /**
+     * What applies once this level sets nothing: in a project the
+     * instance's value, then the default; for the instance the default.
+     * No secrets.
+     */
+    inherited: {
+        [key: string]: unknown;
+    };
+    /**
      * Required settings nothing sets yet: the plugin answers 503 until then.
      */
     missing: Array<string>;
@@ -2544,14 +2590,28 @@ export type PluginSummary = {
     allProjects: boolean;
     author: string | null;
     /**
+     * What it may do on Sen3's data (`issues:update`, ...), in the
+     * projects it is active in.
+     */
+    core: Array<string>;
+    /**
      * Whether it keeps its own database.
      */
     database: boolean;
     description: string | null;
     /**
+     * The kinds of integration it sends through directly, wherever it
+     * says: through the ones the owner shares with it.
+     */
+    directIntegrations: Array<ProviderType>;
+    /**
      * The core events it receives (`issue.created`, ...), with their data.
      */
     events: Array<string>;
+    /**
+     * Whether it acts on GitHub through the GitHub App.
+     */
+    github: boolean;
     /**
      * A `@rustrak/ui` icon name.
      */
@@ -2602,6 +2662,10 @@ export type PluginSummary = {
      * What its settings form is drawn from.
      */
     settings: Array<SettingSpec>;
+    /**
+     * The integrations the owner shares with it, by id.
+     */
+    sharedIntegrations: Array<number>;
     ui: PluginUi | null;
     /**
      * Installed from the signed registry; `false` for one uploaded by hand.
@@ -2668,7 +2732,7 @@ export type PreviewTemplateResponse = {
  * with a 200 as Relay drops filtered data, so nothing new is stored and the
  * SDK does not retry. What was already stored stays.
  */
-export type Product = 'issues' | 'feedback' | 'releases' | 'performance' | 'agents' | 'logs' | 'metrics' | 'crons';
+export type Product = 'issues' | 'feedback' | 'releases' | 'performance' | 'agents' | 'logs' | 'metrics' | 'crons' | 'replays';
 
 /**
  * Whether a project had an issue seen inside a window.
@@ -2684,6 +2748,10 @@ export type ProjectAge = {
     logs: KindAge;
     metrics: KindAge;
     project_id: number;
+    /**
+     * Session replays, by their last segment, as retention counts them.
+     */
+    replays: KindAge;
     /**
      * Transactions; their spans are as old.
      */
@@ -2824,10 +2892,46 @@ export type ProjectResponse = {
      */
     rate_limited_event_count: number;
     /**
+     * Advanced Data Scrubbing's rules, as a JSON string; `null` when there
+     * are none.
+     */
+    relay_pii_config: string | null;
+    /**
+     * Whether a React hydration error in a replay does (Sentry's
+     * `sentry:replay_hydration_error_issues`).
+     */
+    replay_hydration_error_issues: boolean;
+    /**
+     * Whether a rage click in a replay raises an issue (Sentry's
+     * `sentry:replay_rage_click_issues`).
+     */
+    replay_rage_click_issues: boolean;
+    /**
      * Hours without events after which an unresolved issue is resolved, or
      * `null` when auto resolve is off.
      */
     resolve_age: number | null;
+    /**
+     * Keys, or selectors, never filtered.
+     */
+    safe_fields: Array<string>;
+    /**
+     * Whether personal data is filtered at ingest (Sentry's "Data
+     * Scrubber").
+     */
+    scrub_data: boolean;
+    /**
+     * Whether the built-in rules run (Sentry's "Use Default Scrubbers").
+     */
+    scrub_defaults: boolean;
+    /**
+     * Whether the client's IP address is left out of what is stored.
+     */
+    scrub_ip_addresses: boolean;
+    /**
+     * Keys whose values are always filtered.
+     */
+    sensitive_fields: Array<string>;
     /**
      * The DSN's public key: its 32 hex digits in hyphenated UUID form
      * (8-4-4-4-12), not necessarily an RFC 4122 UUID. The DSN carries the
@@ -2851,6 +2955,10 @@ export type ProjectRetention = {
      * Left out by clients from before cron retention: kept forever.
      */
     crons_days: number | null;
+    /**
+     * Left out by clients from before debug file retention: kept forever.
+     */
+    debug_files_days: number | null;
     events_days: number | null;
     logs_days: number | null;
     /**
@@ -2858,6 +2966,10 @@ export type ProjectRetention = {
      */
     metrics_days: number | null;
     project_id: number;
+    /**
+     * Left out by clients from before session replays: kept forever.
+     */
+    replays_days: number | null;
     transactions_days: number | null;
     /**
      * Left out by clients from before uptime monitors: kept forever.
@@ -2909,7 +3021,7 @@ export type ProjectStorage = {
      */
     crons_bytes: number;
     /**
-     * `events_bytes + transactions_bytes + logs_bytes + metrics_bytes + uptime_bytes + crons_bytes`.
+     * `events_bytes + transactions_bytes + logs_bytes + metrics_bytes + uptime_bytes + crons_bytes + replays_bytes`.
      */
     estimated_bytes: number;
     /**
@@ -2923,6 +3035,11 @@ export type ProjectStorage = {
     metrics_count: number;
     project_id: number;
     project_name: string;
+    /**
+     * Session replays' recordings, exact: what their files weigh on disk.
+     */
+    replays_bytes: number;
+    replays_count: number;
     source_maps_count: number;
     spans_count: number;
     /**
@@ -3185,6 +3302,124 @@ export type ReleaseSummary = {
     version: string;
 };
 
+/**
+ * One session replay, its segments summed up.
+ */
+export type Replay = {
+    /**
+     * From 1 to 10, how much happened in it: its errors and pages, as
+     * Sentry weighs them.
+     */
+    activity: number;
+    browser: string | null;
+    /**
+     * Clicks nothing answered, rage clicks included.
+     */
+    count_dead_clicks: number;
+    /**
+     * Errors sent while it was recording.
+     */
+    count_errors: number;
+    /**
+     * Clicks nothing answered, clicked 5 times or more.
+     */
+    count_rage_clicks: number;
+    /**
+     * Pages or screens it went through.
+     */
+    count_urls: number;
+    /**
+     * Seconds from the first event recorded to the last.
+     */
+    duration: number;
+    environment: string | null;
+    finished_at: string;
+    /**
+     * The SDK's replay id. Not always an RFC 4122 UUID, like an event id.
+     */
+    id: string;
+    os: string | null;
+    release: string | null;
+    segment_count: number;
+    started_at: string;
+    /**
+     * The first URL it recorded.
+     */
+    url: string | null;
+    /**
+     * Who: their email, else their username, id or IP address.
+     */
+    user: string | null;
+};
+
+/**
+ * An error recorded during a replay, as its timeline marks it.
+ */
+export type ReplayError = {
+    calculated_type: string;
+    calculated_value: string;
+    /**
+     * The event's row id, the one its page is addressed by.
+     */
+    id: string;
+    issue_id: string;
+    level: string;
+    timestamp: string;
+};
+
+/**
+ * The values a project's replays hold, for the list's filters to offer.
+ */
+export type ReplayFacets = {
+    browser: Array<string>;
+    environment: Array<string>;
+    os: Array<string>;
+    release: Array<string>;
+};
+
+/**
+ * An element clicks went unanswered on, across a project's replays.
+ */
+export type ReplaySelector = {
+    count_dead_clicks: number;
+    count_rage_clicks: number;
+    /**
+     * The element as the SDK names it: `button#pay.primary`.
+     */
+    dom_element: string;
+};
+
+/**
+ * What a replay list sorts by: the figures it shows
+ */
+export type ReplaySort = 'started_at' | 'duration' | 'browser' | 'os' | 'count_dead_clicks' | 'count_rage_clicks' | 'count_errors' | 'activity';
+
+/**
+ * A key of a replay's tags and every value it took across its segments.
+ */
+export type ReplayTag = {
+    key: string;
+    values: Array<string>;
+};
+
+/**
+ * A transaction of a trace a replay names, for its Trace tab.
+ */
+export type ReplayTransaction = {
+    duration_ms: number | null;
+    /**
+     * The SDK's id, which need not be an RFC 4122 UUID.
+     */
+    event_id: string;
+    id: string;
+    op: string | null;
+    start_timestamp: string | null;
+    status: string | null;
+    timestamp: string;
+    trace_id: string | null;
+    transaction_name: string;
+};
+
 export type RepoCommit = {
     author_login: string | null;
     author_name: string;
@@ -3198,7 +3433,7 @@ export type RepoCommit = {
 /**
  * Every resource a permission can name.
  */
-export type Resource = 'projects' | 'users' | 'invitations' | 'roles' | 'api-tokens' | 'integrations' | 'github-app' | 'storage' | 'mcp' | 'issues' | 'performance' | 'logs' | 'metrics' | 'sessions' | 'releases' | 'source-maps' | 'alert-rules' | 'monitors' | 'uptime' | 'project' | 'client-keys' | 'project-members' | 'project-github';
+export type Resource = 'projects' | 'users' | 'invitations' | 'roles' | 'api-tokens' | 'integrations' | 'github-app' | 'storage' | 'mcp' | 'issues' | 'performance' | 'logs' | 'metrics' | 'sessions' | 'replays' | 'releases' | 'source-maps' | 'alert-rules' | 'monitors' | 'uptime' | 'project' | 'client-keys' | 'project-members' | 'project-github';
 
 export type RetentionResponse = {
     last_run: RetentionRun | null;
@@ -3257,11 +3492,17 @@ export type RetentionSettings = {
 export type RetentionWindows = {
     crons_days: number | null;
     /**
+     * Source maps, native debug files and ProGuard mappings, counted from
+     * their last upload or use: one still symbolicating events never goes.
+     */
+    debug_files_days: number | null;
+    /**
      * Error events, and the issues they leave empty.
      */
     events_days: number | null;
     logs_days: number | null;
     metrics_days: number | null;
+    replays_days: number | null;
     /**
      * Transactions with their spans.
      */
@@ -3376,6 +3617,33 @@ export type Scope = 'instance' | 'project';
 
 export type SeenResponse = {
     has_seen: boolean;
+};
+
+/**
+ * A selector for a data scrubbing rule, with the values it named.
+ */
+export type SelectorSuggestion = {
+    /**
+     * What it named in the event, when that was a string.
+     */
+    examples: Array<string>;
+    /**
+     * Always `value`: a selector, not an operator.
+     */
+    type: SelectorSuggestionType;
+    /**
+     * The selector, such as `extra.order` or `$frame.vars.foo`.
+     */
+    value: string;
+};
+
+export type SelectorSuggestionType = 'value';
+
+/**
+ * The selectors of an event's fields.
+ */
+export type SelectorSuggestionsResponse = {
+    suggestions: Array<SelectorSuggestion>;
 };
 
 /**
@@ -3619,6 +3887,7 @@ export type SettingSpec = {
     default?: unknown;
     integer?: boolean | null;
     key: string;
+    kind?: ProviderType | null;
     max?: number | null;
     min?: number | null;
     options?: Array<string> | null;
@@ -3627,7 +3896,7 @@ export type SettingSpec = {
     type: SettingType;
 };
 
-export type SettingType = 'text' | 'url' | 'secret' | 'number' | 'boolean' | 'select';
+export type SettingType = 'text' | 'url' | 'secret' | 'number' | 'boolean' | 'select' | 'integration';
 
 /**
  * Values for a plugin's settings: a value sets, `null` clears, a key left
@@ -3853,6 +4122,26 @@ export type StatusDetails = {
  * `resolved` (or `resolvedInNextRelease`) status, ignored with any other.
  */
 export type StatusDetailsUpdate = {
+    /**
+     * Archive until it occurs this many more times (in `ignoreWindow`).
+     */
+    ignoreCount?: number | null;
+    /**
+     * Archive for this many minutes.
+     */
+    ignoreDuration?: number | null;
+    /**
+     * Archive until it affects this many more users (in `ignoreUserWindow`).
+     */
+    ignoreUserCount?: number | null;
+    /**
+     * Minutes `ignoreUserCount` users must be affected in (at most a week).
+     */
+    ignoreUserWindow?: number | null;
+    /**
+     * Minutes `ignoreCount` occurrences must happen in (at most a week).
+     */
+    ignoreWindow?: number | null;
     /**
      * Resolve in the release that ships next. Needs a release in the project.
      */
@@ -4261,7 +4550,11 @@ export type UpdateAlertIntegration = {
  * DTO for updating an alert rule
  */
 export type UpdateAlertRule = {
-    alert_type?: AlertType | null;
+    /**
+     * What the rule fires on, replaced whole. A single one is also taken
+     * under its old name, `alert_type`.
+     */
+    alert_types?: Array<AlertType> | null;
     channels?: Array<AlertRuleChannelInput> | null;
     conditions?: {
         [key: string]: unknown;
@@ -4382,12 +4675,54 @@ export type UpdateProject = {
      */
     rate_limit_per_minute?: number | null;
     /**
+     * Advanced Data Scrubbing (Sentry's `relayPiiConfig`): rules, and the
+     * selectors each applies to, as a JSON string in Relay's format. They
+     * run before the data scrubber's. An empty string removes them.
+     */
+    relay_pii_config?: string | null;
+    /**
+     * Whether a React hydration error in a replay does (Sentry's
+     * `sentry:replay_hydration_error_issues`).
+     */
+    replay_hydration_error_issues?: boolean | null;
+    /**
+     * Whether a rage click in a replay raises an issue (Sentry's
+     * `sentry:replay_rage_click_issues`).
+     */
+    replay_rage_click_issues?: boolean | null;
+    /**
      * Resolve an unresolved issue once it has gone this many hours without
      * an event, from 1 to 720 (Sentry's `resolveAge`). Any later event
      * reopens it as regressed. Absent leaves it as it is; `null` turns it
      * off.
      */
     resolve_age?: number | null;
+    /**
+     * Keys, or selectors such as `extra.order.**`, never filtered. Blank
+     * entries are dropped.
+     */
+    safe_fields?: Array<string> | null;
+    /**
+     * Filters personal data at ingest (Sentry's "Data Scrubber"). Applies
+     * to what arrives from then on.
+     */
+    scrub_data?: boolean | null;
+    /**
+     * Uses the built-in rules, which filter passwords, card numbers,
+     * tokens and the like (Sentry's "Use Default Scrubbers").
+     */
+    scrub_defaults?: boolean | null;
+    /**
+     * Stops storing the client's IP address: the address an event came
+     * from and the IP fields of its payload (Sentry's "Prevent Storing of
+     * IP Addresses"). Applies to what arrives from then on.
+     */
+    scrub_ip_addresses?: boolean | null;
+    /**
+     * Keys whose values are always filtered, matched in any case and as
+     * part of a key. Blank entries are dropped.
+     */
+    sensitive_fields?: Array<string> | null;
     /**
      * New slug, slugified before storing.
      *
@@ -4532,7 +4867,7 @@ export type UptimeConfigInput = {
      * Extra request headers as `[name, value]` pairs. A value sent back as
      * `****` keeps the stored one, unless the URL moved to another scheme,
      * host or port or the number of headers of that name changed: then the
-     * values must be sent again. `host`, `content-length`,
+     * values must be sent again. `connection`, `host`, `content-length`,
      * `transfer-encoding` and `sentry-trace` are refused.
      */
     headers?: Array<[
@@ -4656,6 +4991,12 @@ export type UserRole = 'admin' | 'member';
 export type VersionResponse = {
     version: string;
 };
+
+/**
+ * An MP4's bytes. Untyped in the spec: the generated client validates
+ * bodies with zod, which has no type for a binary one.
+ */
+export type VideoBytes = unknown;
 
 /**
  * Who sees a view: its creator only, or everyone who sees the project.
@@ -6056,6 +6397,10 @@ export type FeedbackListAllResponses = {
             message: string;
             name: string;
             project_id: number;
+            /**
+             * The session replay it was sent from.
+             */
+            replay_id: string | null;
             status: IssueStatus;
             /**
              * The page it was sent from.
@@ -6404,7 +6749,7 @@ export type AlertChannelsListErrors = {
      */
     401: ErrorResponse;
     /**
-     * Missing integrations:read and every alert-rules permission
+     * Missing integrations:read, every alert-rules permission and project:update
      */
     403: ErrorResponse;
 };
@@ -6818,13 +7163,19 @@ export type IssuesListAllData = {
          */
         filter?: IssueFilter;
         /**
-         * Issue category: error (default), feedback or performance
+         * Issue category: error (default), feedback, performance or frontend
          */
         category?: IssueCategory;
         /**
          * Free-text search across type, value, transaction, and culprit.
          */
         q?: string | null;
+        /**
+         * With a short id as `q` (`MY-API-12`), only the issue it names,
+         * whatever its category, status, environment, release or other
+         * filter, when there is one: Sentry's `shortIdLookup`.
+         */
+        short_id_lookup?: boolean;
         /**
          * Only issues seen in one of these environments, comma-separated, with
          * their first and last seen, event count, users and trend there (added
@@ -7427,10 +7778,46 @@ export type ProjectsListResponses = {
              */
             rate_limited_event_count: number;
             /**
+             * Advanced Data Scrubbing's rules, as a JSON string; `null` when there
+             * are none.
+             */
+            relay_pii_config: string | null;
+            /**
+             * Whether a React hydration error in a replay does (Sentry's
+             * `sentry:replay_hydration_error_issues`).
+             */
+            replay_hydration_error_issues: boolean;
+            /**
+             * Whether a rage click in a replay raises an issue (Sentry's
+             * `sentry:replay_rage_click_issues`).
+             */
+            replay_rage_click_issues: boolean;
+            /**
              * Hours without events after which an unresolved issue is resolved, or
              * `null` when auto resolve is off.
              */
             resolve_age: number | null;
+            /**
+             * Keys, or selectors, never filtered.
+             */
+            safe_fields: Array<string>;
+            /**
+             * Whether personal data is filtered at ingest (Sentry's "Data
+             * Scrubber").
+             */
+            scrub_data: boolean;
+            /**
+             * Whether the built-in rules run (Sentry's "Use Default Scrubbers").
+             */
+            scrub_defaults: boolean;
+            /**
+             * Whether the client's IP address is left out of what is stored.
+             */
+            scrub_ip_addresses: boolean;
+            /**
+             * Keys whose values are always filtered.
+             */
+            sensitive_fields: Array<string>;
             /**
              * The DSN's public key: its 32 hex digits in hyphenated UUID form
              * (8-4-4-4-12), not necessarily an RFC 4122 UUID. The DSN carries the
@@ -7599,6 +7986,49 @@ export type ProjectsUpdateResponses = {
 };
 
 export type ProjectsUpdateResponse = ProjectsUpdateResponses[keyof ProjectsUpdateResponses];
+
+export type ProjectsListSelectorSuggestionsData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        id: number;
+    };
+    query?: {
+        /**
+         * The Sentry ID of one of the project's events, 32 hex digits.
+         */
+        event_id?: string | null;
+    };
+    url: '/api/projects/{id}/data-scrubbing-selector-suggestions';
+};
+
+export type ProjectsListSelectorSuggestionsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type ProjectsListSelectorSuggestionsError = ProjectsListSelectorSuggestionsErrors[keyof ProjectsListSelectorSuggestionsErrors];
+
+export type ProjectsListSelectorSuggestionsResponses = {
+    /**
+     * Selectors, none without an event that is found
+     */
+    200: SelectorSuggestionsResponse;
+};
+
+export type ProjectsListSelectorSuggestionsResponse = ProjectsListSelectorSuggestionsResponses[keyof ProjectsListSelectorSuggestionsResponses];
 
 export type AgentsConversationsData = {
     body?: never;
@@ -8720,6 +9150,10 @@ export type FeedbackListResponses = {
             message: string;
             name: string;
             project_id: number;
+            /**
+             * The session replay it was sent from.
+             */
+            replay_id: string | null;
             status: IssueStatus;
             /**
              * The page it was sent from.
@@ -8955,13 +9389,19 @@ export type IssuesListData = {
          */
         filter?: IssueFilter;
         /**
-         * Issue category: error (default), feedback or performance
+         * Issue category: error (default), feedback, performance or frontend
          */
         category?: IssueCategory;
         /**
          * Free-text search across type, value, transaction, and culprit.
          */
         q?: string | null;
+        /**
+         * With a short id as `q` (`MY-API-12`), only the issue it names,
+         * whatever its category, status, environment, release or other
+         * filter, when there is one: Sentry's `shortIdLookup`.
+         */
+        short_id_lookup?: boolean;
         /**
          * Only issues seen in one of these environments, comma-separated, with
          * their first and last seen, event count, users and trend there (added
@@ -11646,6 +12086,578 @@ export type ReleasesNewIssuesResponses = {
 
 export type ReleasesNewIssuesResponse = ReleasesNewIssuesResponses[keyof ReleasesNewIssuesResponses];
 
+export type ReplaysListData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query?: {
+        /**
+         * Page number (1-indexed, default: 1)
+         */
+        page?: number;
+        /**
+         * Items per page (default: 20, max: 100)
+         */
+        per_page?: number;
+        /**
+         * Only the replays that recorded an error of this issue.
+         */
+        issue_id?: string | null;
+        /**
+         * What to sort by (default: started_at)
+         */
+        sort?: ReplaySort;
+        /**
+         * Sort order: asc or desc (default: desc)
+         */
+        order?: SortOrder;
+        /**
+         * Text in any URL the replay went through, its user or its tags; or its
+         * id.
+         */
+        query?: string | null;
+        /**
+         * Only the replays with a dead click on this element.
+         */
+        selector?: string | null;
+        /**
+         * Only the replays that had any of these, comma-separated: `errors`,
+         * `dead_clicks`, `rage_clicks`.
+         */
+        has?: string | null;
+        /**
+         * Browsers to keep, comma-separated (`Chrome,Firefox`).
+         */
+        browser?: string | null;
+        /**
+         * Operating systems to keep, comma-separated.
+         */
+        os?: string | null;
+        /**
+         * Environments to keep, comma-separated.
+         */
+        environment?: string | null;
+        /**
+         * Releases to keep, comma-separated.
+         */
+        release?: string | null;
+        /**
+         * Only the replays with at least this many seconds.
+         */
+        duration_min?: number | null;
+        /**
+         * Only the replays with at most this many seconds.
+         */
+        duration_max?: number | null;
+        /**
+         * Only the replays with at least this many errors.
+         */
+        errors_min?: number | null;
+        /**
+         * Only the replays with at most this many errors.
+         */
+        errors_max?: number | null;
+        /**
+         * Only the replays with at least this many dead clicks.
+         */
+        dead_clicks_min?: number | null;
+        /**
+         * Only the replays with at most this many dead clicks.
+         */
+        dead_clicks_max?: number | null;
+        /**
+         * Only the replays with at least this many rage clicks.
+         */
+        rage_clicks_min?: number | null;
+        /**
+         * Only the replays with at most this many rage clicks.
+         */
+        rage_clicks_max?: number | null;
+    };
+    url: '/api/projects/{project_id}/replays';
+};
+
+export type ReplaysListErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type ReplaysListError = ReplaysListErrors[keyof ReplaysListErrors];
+
+export type ReplaysListResponses = {
+    /**
+     * Offset-based paginated response wrapper
+     */
+    200: {
+        items: Array<{
+            /**
+             * From 1 to 10, how much happened in it: its errors and pages, as
+             * Sentry weighs them.
+             */
+            activity: number;
+            browser: string | null;
+            /**
+             * Clicks nothing answered, rage clicks included.
+             */
+            count_dead_clicks: number;
+            /**
+             * Errors sent while it was recording.
+             */
+            count_errors: number;
+            /**
+             * Clicks nothing answered, clicked 5 times or more.
+             */
+            count_rage_clicks: number;
+            /**
+             * Pages or screens it went through.
+             */
+            count_urls: number;
+            /**
+             * Seconds from the first event recorded to the last.
+             */
+            duration: number;
+            environment: string | null;
+            finished_at: string;
+            /**
+             * The SDK's replay id. Not always an RFC 4122 UUID, like an event id.
+             */
+            id: string;
+            os: string | null;
+            release: string | null;
+            segment_count: number;
+            started_at: string;
+            /**
+             * The first URL it recorded.
+             */
+            url: string | null;
+            /**
+             * Who: their email, else their username, id or IP address.
+             */
+            user: string | null;
+        }>;
+        page: number;
+        per_page: number;
+        total_count: number;
+        total_pages: number;
+    };
+};
+
+export type ReplaysListResponse = ReplaysListResponses[keyof ReplaysListResponses];
+
+export type ReplaysFacetsData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/replays/facets';
+};
+
+export type ReplaysFacetsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type ReplaysFacetsError = ReplaysFacetsErrors[keyof ReplaysFacetsErrors];
+
+export type ReplaysFacetsResponses = {
+    /**
+     * Every value the replays hold, per filter
+     */
+    200: ReplayFacets;
+};
+
+export type ReplaysFacetsResponse = ReplaysFacetsResponses[keyof ReplaysFacetsResponses];
+
+export type ReplaysSelectorsData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+    };
+    query?: {
+        /**
+         * Page number (1-indexed, default: 1)
+         */
+        page?: number;
+        /**
+         * Items per page (default: 20, max: 100)
+         */
+        per_page?: number;
+    };
+    url: '/api/projects/{project_id}/replays/selectors';
+};
+
+export type ReplaysSelectorsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type ReplaysSelectorsError = ReplaysSelectorsErrors[keyof ReplaysSelectorsErrors];
+
+export type ReplaysSelectorsResponses = {
+    /**
+     * Offset-based paginated response wrapper
+     */
+    200: {
+        items: Array<{
+            count_dead_clicks: number;
+            count_rage_clicks: number;
+            /**
+             * The element as the SDK names it: `button#pay.primary`.
+             */
+            dom_element: string;
+        }>;
+        page: number;
+        per_page: number;
+        total_count: number;
+        total_pages: number;
+    };
+};
+
+export type ReplaysSelectorsResponse = ReplaysSelectorsResponses[keyof ReplaysSelectorsResponses];
+
+export type ReplaysDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+        /**
+         * Replay ID
+         */
+        replay_id: string;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/replays/{replay_id}';
+};
+
+export type ReplaysDeleteErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type ReplaysDeleteError = ReplaysDeleteErrors[keyof ReplaysDeleteErrors];
+
+export type ReplaysDeleteResponses = {
+    /**
+     * Deleted
+     */
+    204: void;
+};
+
+export type ReplaysDeleteResponse = ReplaysDeleteResponses[keyof ReplaysDeleteResponses];
+
+export type ReplaysGetData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+        /**
+         * Replay ID
+         */
+        replay_id: string;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/replays/{replay_id}';
+};
+
+export type ReplaysGetErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type ReplaysGetError = ReplaysGetErrors[keyof ReplaysGetErrors];
+
+export type ReplaysGetResponses = {
+    /**
+     * The replay
+     */
+    200: Replay;
+};
+
+export type ReplaysGetResponse = ReplaysGetResponses[keyof ReplaysGetResponses];
+
+export type ReplaysErrorsData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+        /**
+         * Replay ID
+         */
+        replay_id: string;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/replays/{replay_id}/errors';
+};
+
+export type ReplaysErrorsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type ReplaysErrorsError = ReplaysErrorsErrors[keyof ReplaysErrorsErrors];
+
+export type ReplaysErrorsResponses = {
+    /**
+     * The replay's errors, oldest first
+     */
+    200: Array<ReplayError>;
+};
+
+export type ReplaysErrorsResponse = ReplaysErrorsResponses[keyof ReplaysErrorsResponses];
+
+export type ReplaysRecordingData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+        /**
+         * Replay ID
+         */
+        replay_id: string;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/replays/{replay_id}/recording';
+};
+
+export type ReplaysRecordingErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type ReplaysRecordingError = ReplaysRecordingErrors[keyof ReplaysRecordingErrors];
+
+export type ReplaysRecordingResponses = {
+    /**
+     * The rrweb events of each segment, in segment order
+     */
+    200: Array<Array<unknown>>;
+};
+
+export type ReplaysRecordingResponse = ReplaysRecordingResponses[keyof ReplaysRecordingResponses];
+
+export type ReplaysTagsData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+        /**
+         * Replay ID
+         */
+        replay_id: string;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/replays/{replay_id}/tags';
+};
+
+export type ReplaysTagsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type ReplaysTagsError = ReplaysTagsErrors[keyof ReplaysTagsErrors];
+
+export type ReplaysTagsResponses = {
+    /**
+     * The replay's tags, by key
+     */
+    200: Array<ReplayTag>;
+};
+
+export type ReplaysTagsResponse = ReplaysTagsResponses[keyof ReplaysTagsResponses];
+
+export type ReplaysTracesData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+        /**
+         * Replay ID
+         */
+        replay_id: string;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/replays/{replay_id}/traces';
+};
+
+export type ReplaysTracesErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type ReplaysTracesError = ReplaysTracesErrors[keyof ReplaysTracesErrors];
+
+export type ReplaysTracesResponses = {
+    /**
+     * The transactions of the replay's traces, oldest first
+     */
+    200: Array<ReplayTransaction>;
+};
+
+export type ReplaysTracesResponse = ReplaysTracesResponses[keyof ReplaysTracesResponses];
+
+export type ReplaysVideoData = {
+    body?: never;
+    path: {
+        /**
+         * Project ID
+         */
+        project_id: number;
+        /**
+         * Replay ID
+         */
+        replay_id: string;
+        /**
+         * Segment ID, from 0
+         */
+        segment_id: number;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/replays/{replay_id}/videos/{segment_id}';
+};
+
+export type ReplaysVideoErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+};
+
+export type ReplaysVideoError = ReplaysVideoErrors[keyof ReplaysVideoErrors];
+
+export type ReplaysVideoResponses = {
+    /**
+     * The MP4 of the screen during the segment
+     */
+    200: VideoBytes;
+    /**
+     * The range of it asked for
+     */
+    206: VideoBytes;
+};
+
+export type ReplaysVideoResponse = ReplaysVideoResponses[keyof ReplaysVideoResponses];
+
 export type SessionsGetStatsData = {
     body?: never;
     path: {
@@ -13958,7 +14970,18 @@ export type PluginsInstallData = {
      */
     body: PluginPackage;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Approves what it asks for beyond the installed version. Without it,
+         * such an update answers 409 with what it asks for.
+         */
+        approve?: boolean;
+        /**
+         * From the registry: the version approved, named by the 409. Approving
+         * holds only while the registry still serves that version.
+         */
+        version?: string;
+    };
     url: '/api/settings/plugins';
 };
 
@@ -13971,6 +14994,10 @@ export type PluginsInstallErrors = {
      * Not an owner
      */
     403: ErrorResponse;
+    /**
+     * An update asking for more than the installed version, not approved
+     */
+    409: ErrorResponse;
 };
 
 export type PluginsInstallError = PluginsInstallErrors[keyof PluginsInstallErrors];
@@ -14017,7 +15044,18 @@ export type PluginsInstallFromRegistryData = {
          */
         plugin: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Approves what it asks for beyond the installed version. Without it,
+         * such an update answers 409 with what it asks for.
+         */
+        approve?: boolean;
+        /**
+         * From the registry: the version approved, named by the 409. Approving
+         * holds only while the registry still serves that version.
+         */
+        version?: string;
+    };
     url: '/api/settings/plugins/registry/{plugin}';
 };
 
@@ -14030,6 +15068,10 @@ export type PluginsInstallFromRegistryErrors = {
      * Not an owner
      */
     403: ErrorResponse;
+    /**
+     * An update asking for more than the installed version, not approved
+     */
+    409: ErrorResponse;
     /**
      * The registry could not be read, or what it served does not verify
      */
@@ -14155,6 +15197,86 @@ export type PluginsConfigureResponses = {
 };
 
 export type PluginsConfigureResponse = PluginsConfigureResponses[keyof PluginsConfigureResponses];
+
+export type PluginsUnshareIntegrationData = {
+    body?: never;
+    path: {
+        /**
+         * Plugin id
+         */
+        plugin: string;
+        /**
+         * Integration id
+         */
+        integration: number;
+    };
+    query?: never;
+    url: '/api/settings/plugins/{plugin}/integrations/{integration}';
+};
+
+export type PluginsUnshareIntegrationErrors = {
+    /**
+     * Not an owner
+     */
+    403: ErrorResponse;
+    /**
+     * No such plugin
+     */
+    404: ErrorResponse;
+};
+
+export type PluginsUnshareIntegrationError = PluginsUnshareIntegrationErrors[keyof PluginsUnshareIntegrationErrors];
+
+export type PluginsUnshareIntegrationResponses = {
+    /**
+     * No longer shared
+     */
+    200: PluginSummary;
+};
+
+export type PluginsUnshareIntegrationResponse = PluginsUnshareIntegrationResponses[keyof PluginsUnshareIntegrationResponses];
+
+export type PluginsShareIntegrationData = {
+    body?: never;
+    path: {
+        /**
+         * Plugin id
+         */
+        plugin: string;
+        /**
+         * Integration id
+         */
+        integration: number;
+    };
+    query?: never;
+    url: '/api/settings/plugins/{plugin}/integrations/{integration}';
+};
+
+export type PluginsShareIntegrationErrors = {
+    /**
+     * Of a kind the plugin does not send through directly
+     */
+    400: ErrorResponse;
+    /**
+     * Not an owner
+     */
+    403: ErrorResponse;
+    /**
+     * No such plugin or integration
+     */
+    404: ErrorResponse;
+};
+
+export type PluginsShareIntegrationError = PluginsShareIntegrationErrors[keyof PluginsShareIntegrationErrors];
+
+export type PluginsShareIntegrationResponses = {
+    /**
+     * Shared
+     */
+    200: PluginSummary;
+};
+
+export type PluginsShareIntegrationResponse = PluginsShareIntegrationResponses[keyof PluginsShareIntegrationResponses];
 
 export type PluginsSettingsData = {
     body?: never;
@@ -14508,7 +15630,7 @@ export type StorageGetProjectsResponses = {
          */
         crons_bytes: number;
         /**
-         * `events_bytes + transactions_bytes + logs_bytes + metrics_bytes + uptime_bytes + crons_bytes`.
+         * `events_bytes + transactions_bytes + logs_bytes + metrics_bytes + uptime_bytes + crons_bytes + replays_bytes`.
          */
         estimated_bytes: number;
         /**
@@ -14522,6 +15644,11 @@ export type StorageGetProjectsResponses = {
         metrics_count: number;
         project_id: number;
         project_name: string;
+        /**
+         * Session replays' recordings, exact: what their files weigh on disk.
+         */
+        replays_bytes: number;
+        replays_count: number;
         source_maps_count: number;
         spans_count: number;
         /**

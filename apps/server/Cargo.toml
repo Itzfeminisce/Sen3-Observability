@@ -1,6 +1,6 @@
 [package]
 name = "rustrak"
-version = "0.38.2"
+version = "0.40.2"
 edition = "2024"
 authors = ["Sen3 Team"]
 description = "Ultra-lightweight error tracking server compatible with Sentry SDKs"
@@ -8,7 +8,7 @@ license = "AGPL-3.0-only"
 
 [dependencies]
 # Web framework (HTTP/2 is disabled until Actix moves to h2 0.4.)
-actix-web = { version = "4.21.0", default-features = false, features = [
+actix-web = { version = "4.24.2", default-features = false, features = [
     "macros",
     "compress-brotli",
     "compress-gzip",
@@ -20,7 +20,7 @@ actix-rt = "2.16.0"
 
 # Static file serving for the compiled dashboard. Optional at runtime: the
 # server mounts it only when a build is actually present on disk.
-actix-files = "0.7.6"
+actix-files = "0.7.10"
 
 # Session management
 actix-session = "0.12"
@@ -31,23 +31,23 @@ anyhow = "1.0.105"
 argon2 = "0.6.0"
 
 # Async runtime
-tokio = { version = "1.54.1", features = ["full"] }
+tokio = { version = "1.54.2", features = ["full"] }
 
 # Serialization
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = { version = "1.0.156", features = ["raw_value"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["raw_value"] }
 # rustrak.toml, the declarative bootstrap file (SEN3_CONFIG)
 toml = { version = "1.2.3", default-features = false, features = ["std", "serde", "parse", "display"] }
 
 # Logging
-env_logger = "0.11.12"
+env_logger = "0.11.13"
 log = "0.4.35"
 
 # Environment
 dotenvy = "0.15.7"
 
 # Time
-chrono = { version = "0.4.45", features = ["serde"] }
+chrono = { version = "0.4.46", features = ["serde"] }
 chrono-tz = "0.10.4"
 # time 0.3.48 broke cookie 0.16.2 (E0119 blanket impl conflict); fixed upstream by 0.3.53 with cookie still on 0.16.
 time = "=0.3.55"
@@ -71,7 +71,7 @@ slug = "0.1.6"
 thiserror = "2.0.21"
 
 # Random number generation for tokens
-rand = "0.10.4"
+rand = "0.10.5"
 
 # Hex encoding
 hex = "0.4.3"
@@ -80,7 +80,7 @@ hex = "0.4.3"
 flate2 = "1.1.11"
 # brotli and zstd held at the versions actix-http 3.18 depends on; going past
 # them compiles a second copy of each. Bump together with actix-http.
-brotli = "9.1.5"
+brotli = "9.1.6"
 zstd = "0.14.5"
 
 # Async utilities
@@ -104,9 +104,9 @@ rusqlite = { version = "0.43", features = ["bundled", "hooks", "limits"] }
 # Plugins run as WebAssembly components. 48 is a wasmtime LTS line (24 months
 # of security fixes). Only what the host uses: the default features add about
 # 3.5 MB to a stripped binary.
-wasmtime = { version = "51.0.1", default-features = false, features = ["std", "runtime", "cranelift", "component-model", "pooling-allocator"] }
+wasmtime = { version = "51.0.2", default-features = false, features = ["std", "runtime", "cranelift", "component-model", "pooling-allocator"] }
 wasmparser = "0.264.0"
-wasmtime-wasi = { version = "51.0.1", default-features = false, features = ["p2"] }
+wasmtime-wasi = { version = "51.0.2", default-features = false, features = ["p2"] }
 
 # formatting edge cases match.
 dynfmt = { version = "0.2", features = ["python", "curly"] }
@@ -120,7 +120,7 @@ fancy-regex = "0.21"
 # ipnetwork removed - store IP as String for multi-DB support
 
 # CORS support
-actix-cors = "0.7.2"
+actix-cors = "0.7.4"
 
 # Base64 encoding for pagination cursors
 base64 = "0.23.1"
@@ -151,7 +151,7 @@ url = "2.5.9"
 async-trait = "0.1.92"
 
 # MCP server at /mcp (stateless Streamable HTTP, protocol 2026-07-28)
-rmcp = { version = "3.12.1", features = ["transport-streamable-http-server"] }
+rmcp = { version = "3.16.0", features = ["transport-streamable-http-server"] }
 # The tools' argument schemas, derived on the handlers' own request types.
 schemars = { version = "1.2.3", features = ["uuid1"] }
 http = "1.6.0"
@@ -159,7 +159,7 @@ http-body-util = "0.1.5"
 
 # Source map processing
 sourcemap = "9"
-zip = { version = "9.9", default-features = false, features = ["deflate-flate2"] }  # CVE-2025-29787 fixed in 2.3+; DO NOT lower below 2.3; no zstd (non-SPDX license)
+zip = { version = "9.10", default-features = false, features = ["deflate-flate2"] }  # CVE-2025-29787 fixed in 2.3+; DO NOT lower below 2.3; no zstd (non-SPDX license)
 # JVM deobfuscation: the crate Symbolicator remaps Android frames with
 proguard = "5.10"
 # Native (Apple) symbolication: the crates Symbolicator symbolicates with.
@@ -173,7 +173,7 @@ sha1 = "0.11"
 tempfile = "3.27.0"
 
 # Email sending
-lettre = { version = "0.11.25", default-features = false, features = ["tokio1", "tokio1-rustls-tls", "builder", "smtp-transport"] }
+lettre = { version = "0.11.26", default-features = false, features = ["tokio1", "tokio1-rustls-tls", "builder", "smtp-transport"] }
 
 # Global allocator. glibc malloc keeps one arena per thread and never gives an
 # arena back once its thread exits; the blocking pool creates and retires threads
@@ -183,10 +183,10 @@ mimalloc = "0.1.52"
 # OpenAPI spec generation (optional, behind `openapi` feature flag)
 utoipa = { version = "6.0.0", features = ["actix_extras", "uuid", "chrono"], optional = true }
 utoipa-scalar = { version = "0.4.0", features = ["actix-web"], optional = true }
-croner = "5.0.1"
+croner = "5.1.0"
 # Sentry's release parser, the one Relay and Sentry compare versions with.
 sentry-release-parser = { version = "1.4.0", default-features = false }
-minisign-verify = "0.3.0"
+minisign-verify = "0.3.2"
 
 [target.'cfg(unix)'.dependencies]
 # statvfs: free disk before a SQLite compaction. Already built for `zip`.
@@ -200,7 +200,7 @@ nix = { version = "0.32.0", default-features = false, features = ["fs", "process
 rustrak = { path = ".", default-features = false, features = ["test-seams"] }
 
 # Names the request type for helpers that drive an `init_service` app
-actix-http = "3.22.3"
+actix-http = "3.23.3"
 
 # Test framework & fixtures
 rstest = "0.29.1"
@@ -208,13 +208,11 @@ rstest = "0.29.1"
 # Note: reqwest available from main dependencies
 
 # Database testing with real PostgreSQL containers
-# testcontainers held at 0.27: testcontainers-modules 0.15 (latest) still requires
-# testcontainers ^0.27, and 0.28 pulls bollard 0.21 whose pinned bollard-stubs
-# conflicts with bollard 0.20's. Bump once testcontainers-modules supports 0.28.
-testcontainers = "0.27.3"
-testcontainers-modules = { version = "0.15.0", features = ["postgres"] }
+# Plain GenericImage, no testcontainers-modules: the modules crate lags behind
+# testcontainers releases and held it back a version.
+testcontainers = "0.29.2"
 # atexit: the one Postgres container a test binary shares is removed when it exits.
-libc = "0.2.191"
+libc = "0.2.192"
 
 # Sentry SDK for E2E tests
 sentry = { version = "0.49.6", features = ["test"] }
@@ -226,8 +224,8 @@ proptest = "1.12.0"
 pretty_assertions = "1.4.1"
 
 # Validates real responses against openapi.json (openapi_contract_test)
-jsonschema = "0.64.1"
-minisign = "0.10.0"
+jsonschema = "0.67.0"
+minisign = "0.11.0"
 
 # tempfile moved to [dependencies] (needed at runtime for assembly)
 

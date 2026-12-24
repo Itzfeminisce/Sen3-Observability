@@ -23,6 +23,7 @@ pub mod plugins;
 pub mod plus;
 pub mod projects;
 pub mod releases;
+pub mod replays;
 pub mod roles;
 pub mod saved_views;
 pub mod schedules;
@@ -88,6 +89,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 .configure(uptime::configure_project)
                 .configure(plugins::configure_project)
                 .configure(releases::configure_project)
+                .configure(replays::configure_project)
                 .configure(sessions::configure_project)
                 .configure(spans::configure_project)
                 .configure(stats::configure_project)

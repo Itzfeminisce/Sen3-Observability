@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useFormatter } from 'use-intl';
 import { issueMutations } from '@/features/issue/api/mutations';
 import {
+  escalatingMessage,
   regressionMessage,
   resolvedByAgeMessage,
   resolvedInReleaseMessage,
@@ -19,6 +20,8 @@ interface IssueActivityProps {
   projectId: number;
   issueId: string;
   activity: ActivityEntry[];
+  /** A plugin's name, by its id: who made a change through one. */
+  pluginName?: (id: string) => string;
 }
 
 function parseData(data: string): Record<string, unknown> {
@@ -101,6 +104,10 @@ function describe(entry: ActivityEntry, t: Translate): string {
       const message = regressionMessage(d);
       return t(message.key, message.values);
     }
+    case 'set_escalating': {
+      const message = escalatingMessage(d);
+      return t(message.key, message.values);
+    }
     case 'set_resolved_by_age': {
       const message = resolvedByAgeMessage(d);
       return t(message.key, message.values);
@@ -116,6 +123,7 @@ export function IssueActivity({
   projectId,
   issueId,
   activity,
+  pluginName = (id) => id,
 }: IssueActivityProps) {
   const format = useFormatter();
   const relativeTime = useRelativeTime();
@@ -205,6 +213,13 @@ export function IssueActivity({
                       <GitHubMark className="size-3" />
                       {github.author || 'GitHub'}
                     </a>
+                  ) : null}
+                  {entry.plugin_id ? (
+                    <span className="text-hint text-fg-subtle">
+                      {t('activity.viaPlugin', {
+                        plugin: pluginName(entry.plugin_id),
+                      })}
+                    </span>
                   ) : null}
                   {isNote ? (
                     <p className="whitespace-pre-wrap break-words rounded-md border border-border-subtle bg-surface px-3 py-2 text-value text-fg">
