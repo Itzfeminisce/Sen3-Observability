@@ -9,7 +9,7 @@ export type MailResult = { ok: true } | { ok: false; code: string };
 
 const TXN = /^txn_[a-z0-9]{10,60}$/;
 const DEFAULT_FROM = 'Sen3 <accounts@penv.cloud>';
-const REPLY_TO = 'accounts@penv.cloud';
+export const REPLY_TO = 'accounts@penv.cloud';
 const BUCKET_MS = 10 * 60 * 1000;
 
 const fail = (code: string): MailResult => ({ ok: false, code });
@@ -75,16 +75,27 @@ function content(row: Row) {
   return { text, html };
 }
 
-/** Looks up the buyer in Paddle and mails them the key through Resend. */
-export async function sendKeyEmail(
+export type Message = { subject: string; text: string; html: string };
+
+/** Whether a mail can be sent at all: both services are set up. */
+export const canMail = (env: PaddleEnv): boolean =>
+  Boolean(
+    env.RESEND_API_KEY?.trim() &&
+      env.PADDLE_API_KEY?.trim() &&
+      environmentOf(env),
+  );
+
+/** Mails a Paddle customer's checkout address through Resend. */
+export async function mailBuyer(
   env: PaddleEnv,
   fetchFn: Fetch,
-  row: Row,
-  idempotencyKey = `sen3-key-${row.key}`,
+  customerId: string,
+  message: Message,
+  idempotencyKey: string,
 ): Promise<MailResult> {
   const resend = env.RESEND_API_KEY?.trim();
   if (!resend) return fail('not_configured');
-  const buyer = await buyerEmail(env, fetchFn, row.customer_id);
+  const buyer = await buyerEmail(env, fetchFn, customerId);
   if ('code' in buyer) return fail(buyer.code);
   let res: Response;
   try {
@@ -99,14 +110,29 @@ export async function sendKeyEmail(
         from: env.RESEND_FROM?.trim() || DEFAULT_FROM,
         to: [buyer.email],
         reply_to: REPLY_TO,
-        subject: 'Your Sen3 Plus license key',
-        ...content(row),
+        ...message,
       }),
     });
   } catch {
     return fail('resend_unreachable');
   }
   return res.ok ? { ok: true } : fail(await errorCode(res, 'resend'));
+}
+
+/** Looks up the buyer in Paddle and mails them the key through Resend. */
+export function sendKeyEmail(
+  env: PaddleEnv,
+  fetchFn: Fetch,
+  row: Row,
+  idempotencyKey = `sen3-key-${row.key}`,
+): Promise<MailResult> {
+  return mailBuyer(
+    env,
+    fetchFn,
+    row.customer_id,
+    { subject: 'Your Sen3 Plus license key', ...content(row) },
+    idempotencyKey,
+  );
 }
 
 /** POST /api/paddle/email: resends to the Paddle address of the txn's customer. */
