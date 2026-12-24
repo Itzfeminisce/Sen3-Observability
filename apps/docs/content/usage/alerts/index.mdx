@@ -48,11 +48,15 @@ Sen3 POSTs a JSON payload to your URL. The URL is optional on the channel: leave
     "event_count": 5
   },
   "issue_url": "https://sen3.example.com/projects/1/issues/550e8400-e29b-41d4-a716-446655440000",
+  "event": {
+    "id": "9c4e6f1a2b3d4e5f8a7b6c5d4e3f2a1b",
+    "url": "https://sen3.example.com/projects/1/events/sentry/9c4e6f1a2b3d4e5f8a7b6c5d4e3f2a1b"
+  },
   "actor": "Sen3"
 }
 ```
 
-`alert_type` is `new_issue`, `regression` or `new_feedback`. `issue.level` can be absent.
+`alert_type` is `new_issue`, `regression`, `new_feedback`, `new_event`, `escalating` or `resolved`. `event` is the event that fired the alert; for `resolved` it is the issue's last one, and its fields are empty if none is stored any more. `issue.level` can be absent.
 
 Every request carries these headers:
 
@@ -104,7 +108,7 @@ Mattermost takes alerts through a custom webhook:
 
 To post somewhere other than the webhook's channel, add `"channel": "town-square"` (the channel's name, not its display name) to the body. This only works when the webhook is not locked to its channel, and only for public channels or private ones the webhook's creator belongs to. Mattermost also honours `"username"` and `"icon_url"` when its admin allows integrations to override them. Mattermost does not render Slack Block Kit, so a body copied from a Slack app needs `text` or `attachments` instead.
 
-A Mattermost server on your own network is a private address, which alerts refuse by default: set [`RUSTRAK_ALERTS_ALLOW_PRIVATE_NETWORKS=on`](/configuration/environment).
+A Mattermost server on your own network is a private address, which alerts refuse by default: set [`SEN3_ALERTS_ALLOW_PRIVATE_NETWORKS=on`](/configuration/environment).
 
 ### Extra headers
 
@@ -116,12 +120,12 @@ Open a project, go to **Alerts** and click **New alert**:
 
 | Field | What it does |
 |---|---|
-| **When** | **New issue**, **Regression** (a resolved issue comes back) or **New feedback** |
+| **When** | One or more of these. An event that matches several sends one alert. **New issue**, **Regression** (a resolved issue comes back), **New feedback**, **New event** (every event, feedback included, for a new issue or an existing one), **Escalating** (an issue archived until escalating gets more events in an hour than usual and reopens) or **Resolved** (someone resolves the issue, or it resolves itself, as when a monitor recovers; sent within 30 seconds) |
 | **Environments** | Only events from these. **All** by default |
-| **Level** | Only events at this level or higher. An event with no level counts as `error` |
+| **Level** | Only events at this level or higher. An event with no level counts as `error`. Resolving is not an event and has no level, so an alert with this filter never fires for **Resolved** |
 | **After this many events** | New issues only: wait until the issue has this many events, then alert once |
 | **Notify** | One or more channels. Email asks for recipients, a Slack bot for a channel, and a webhook can take its own URL here |
-| **At most** | How often this alert can notify about the same issue: every time, every 5 minutes, once an hour, once a day, or any number of minutes |
+| **At most** | How often this alert can notify about the same issue: every time, every 5 minutes, once an hour, once a day, or any number of minutes. Every time by default. The limit counts all of the alert's triggers together |
 
 The summary on the right reads the alert back in a sentence before you save. **Send a test** sends a sample through the chosen channels.
 

@@ -45,6 +45,7 @@ pub fn config() -> Config {
         port: 0,
         rate_limit: rate_limit(),
         sourcemap_storage_path: "/tmp/test_sourcemaps".to_string(),
+        replay_storage_path: std::env::temp_dir().join("rustrak-test-replays"),
         plugins_dir: std::env::temp_dir().join(format!("rustrak-test-plugins-{}", Uuid::new_v4())),
         ..Config::default()
     };
@@ -216,6 +217,7 @@ pub async fn store_event(
             project_id,
             ingested_at: chrono::Utc::now(),
             remote_addr: None,
+            sent_at: None,
         },
     )
     .await
@@ -238,6 +240,32 @@ impl SourceMapProvider for NullSourceMapProvider {
 
 pub fn null_sourcemap_provider() -> Arc<dyn SourceMapProvider> {
     Arc::new(NullSourceMapProvider)
+}
+
+/// Serves one source map for every debug ID.
+pub struct BuildFiles {
+    pub source_map: String,
+}
+
+#[async_trait::async_trait]
+impl SourceMapProvider for BuildFiles {
+    async fn fetch_sourcemap(
+        &self,
+        _project_id: i32,
+        _debug_id: &str,
+        file_type: &str,
+    ) -> AppResult<Option<SourceMapEntry>> {
+        Ok((file_type == "source_map").then(|| SourceMapEntry {
+            data: self.source_map.clone().into(),
+        }))
+    }
+}
+
+/// The files of the build that sends [`fixtures::shop_event`].
+pub fn shop_files() -> BuildFiles {
+    BuildFiles {
+        source_map: fixtures::SHOP_MAP.to_string(),
+    }
 }
 
 /// The role named `name`, created on first use: the install ships none, so the

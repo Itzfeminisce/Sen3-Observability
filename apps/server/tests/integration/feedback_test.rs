@@ -119,6 +119,7 @@ async fn digest(s: &Setup, event: &Value) -> rustrak::error::AppResult<()> {
         project_id: s.project.id,
         ingested_at: Utc::now(),
         remote_addr: None,
+        sent_at: None,
     };
     process_error_event(
         &s.db.pool,
@@ -325,6 +326,27 @@ async fn legacy_user_report_becomes_a_feedback_issue() {
 }
 
 #[actix_web::test]
+async fn legacy_user_report_keeps_server_time_when_the_device_is_ahead() {
+    let s = setup().await;
+    let app = crate::common::app_with_config(&s.db.pool, config(s.ingest.path())).await;
+    let before = Utc::now();
+    let header = json!({"event_id": new_id(), "sent_at": before + chrono::Duration::hours(2)});
+    let body =
+        format!("{header}\n{{\"type\":\"user_report\"}}\n{{\"comments\":\"Fresh feedback\"}}");
+    let resp = test::call_service(&app, post_envelope(&s, body.into_bytes())).await;
+    assert_eq!(resp.status(), 200);
+
+    let rows = wait_for_issues(&s.db.pool, s.project.id, 1).await;
+    let event = rustrak::services::EventService::latest_for_issue(&s.db.pool, rows[0].id)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(event.event_type, "feedback");
+    assert!(event.timestamp.timestamp_millis() >= before.timestamp_millis());
+    assert!(event.data.get("errors").is_none());
+}
+
+#[actix_web::test]
 async fn a_retried_user_report_is_one_feedback() {
     let s = setup().await;
     let app = crate::common::app_with_config(&s.db.pool, config(s.ingest.path())).await;
@@ -415,7 +437,7 @@ async fn rule(s: &Setup, alert_type: AlertType, conditions: Value) {
         s.project.id,
         CreateAlertRule {
             name: alert_type.to_string(),
-            alert_type,
+            alert_types: vec![alert_type],
             conditions,
             cooldown_minutes: 0,
             channels: vec![AlertRuleChannelInput {
@@ -1251,4 +1273,55 @@ async fn an_attachment_that_is_not_an_image_is_described_over_mcp() {
     assert_eq!(content["type"], "text", "{body}");
     assert!(content["text"].as_str().unwrap().contains("not an image"));
     assert_eq!(body["result"]["isError"], false);
+}
+
+/// The widget sends the session's replay with the feedback
+/// (`contexts.feedback.replay_id`), and the feedback names it.
+#[actix_web::test]
+async fn feedback_names_the_replay_it_was_sent_from() {
+    let s = setup().await;
+    let app = crate::common::app_with_config(&s.db.pool, config(s.ingest.path())).await;
+    let token = rustrak::services::AuthTokenService::create(
+        &s.db.pool,
+        rustrak::models::CreateAuthToken::default(),
+    )
+    .await
+    .unwrap()
+    .token;
+    let replay_id = new_id();
+    for feedback in [
+        json!({ "message": "With replay", "replay_id": replay_id }),
+        json!({ "message": "Without" }),
+    ] {
+        let id = new_id();
+        let event = feedback_event(&id, feedback);
+        let resp =
+            test::call_service(&app, post_envelope(&s, envelope(&id, "feedback", &event))).await;
+        assert_eq!(resp.status(), 200);
+    }
+    wait_for_issues(&s.db.pool, s.project.id, 2).await;
+
+    let resp = test::call_service(
+        &app,
+        test::TestRequest::get()
+            .uri(&format!("/api/projects/{}/feedback", s.project.id))
+            .insert_header(("Authorization", format!("Bearer {token}")))
+            .to_request(),
+    )
+    .await;
+    assert_eq!(resp.status(), 200);
+    let body: Value = test::read_body_json(resp).await;
+    let replays: std::collections::HashMap<String, Value> = body["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| {
+            (
+                f["message"].as_str().unwrap().to_string(),
+                f["replay_id"].clone(),
+            )
+        })
+        .collect();
+    assert_eq!(replays["With replay"], json!(replay_id));
+    assert_eq!(replays["Without"], Value::Null);
 }

@@ -37,7 +37,7 @@ Errors, messages, transactions, logs, replays and the rest of what comes through
 
 Forwarding is best effort. The SDK never waits for it, and a Sentry that fails or answers `429` is only logged; Sen3 stores the event as usual. Nothing is retried. If Sentry falls behind, Sen3 keeps at most 32 envelopes (32 MB) on their way to it and drops the ones that do not fit.
 
-The DSN must point at a public address. A Sentry on `localhost` or a private network is refused, and the server logs `Forward to <url> refused: not on the public internet`. Set [`RUSTRAK_ALERTS_ALLOW_PRIVATE_NETWORKS=on`](/configuration/environment) to allow it; the same variable covers alerts.
+The DSN must point at a public address. A Sentry on `localhost` or a private network is refused, and the server logs `Forward to <url> refused: not on the public internet`. Set [`SEN3_ALERTS_ALLOW_PRIVATE_NETWORKS=on`](/configuration/environment) to allow it; the same variable covers alerts.
 
 ## Who can change it
 

@@ -7,8 +7,7 @@ import { resolveAgeDuration } from '@/shared/lib/resolve-age';
  * until the next release is known, then `inRelease`. A plain resolve has none.
  */
 export type Resolution =
-  | { kind: 'nextRelease' }
-  | { kind: 'release'; version: string };
+  { kind: 'nextRelease' } | { kind: 'release'; version: string };
 
 export function resolutionOf(
   issue: Pick<IssueResponse, 'status' | 'status_details'>,
@@ -77,4 +76,34 @@ export function resolvedByAgeMessage(data: Record<string, unknown>): Message {
         : 'activity.resolvedByAgeHours',
     values: { count },
   };
+}
+
+/** A window in minutes, in the largest unit that divides it. */
+function window(minutes: number) {
+  if (minutes % 1440 === 0) return { amount: minutes / 1440, unit: 'days' };
+  if (minutes % 60 === 0) return { amount: minutes / 60, unit: 'hours' };
+  return { amount: minutes, unit: 'minutes' };
+}
+
+/**
+ * Sentry's `SET_ESCALATING` activity: the forecast it went over, or the
+ * condition of the archive that ran out (`expired_snooze`).
+ */
+export function escalatingMessage(data: Record<string, unknown>): Message {
+  const forecast = Number(data.forecast);
+  if (forecast > 0) return { key: 'activity.escalating', values: { forecast } };
+  const snooze = (data.expired_snooze ?? {}) as Record<string, unknown>;
+  const count = Number(snooze.count);
+  const users = Number(snooze.user_count);
+  const [n, win, name] =
+    count > 0
+      ? [count, Number(snooze.window), 'Events']
+      : [users, Number(snooze.user_window), 'Users'];
+  if (!(n > 0)) return { key: 'activity.escalatingFlagged' };
+  return win > 0
+    ? {
+        key: `activity.escalatingAfter${name}Within`,
+        values: { count: n, ...window(win) },
+      }
+    : { key: `activity.escalatingAfter${name}`, values: { count: n } };
 }

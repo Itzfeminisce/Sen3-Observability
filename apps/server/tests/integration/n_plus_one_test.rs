@@ -299,6 +299,7 @@ async fn hand_over(s: &Setup, payload: &Value) {
         ingested_at: Utc::now(),
         remote_addr: None,
         keep_ai_spans: true,
+        scrub: Default::default(),
     };
     let detection = s
         .state
@@ -505,7 +506,7 @@ async fn rule(s: &Setup, alert_type: AlertType, conditions: Value) {
         s.project.id,
         CreateAlertRule {
             name: alert_type.to_string(),
-            alert_type,
+            alert_types: vec![alert_type],
             conditions,
             cooldown_minutes: 0,
             channels: vec![AlertRuleChannelInput {
@@ -881,6 +882,7 @@ async fn a_streamed_segment_marks_its_n_plus_one() {
                 ingested_at: Utc::now(),
                 remote_addr: None,
                 keep_ai_spans: true,
+                scrub: Default::default(),
             },
         )
         .await

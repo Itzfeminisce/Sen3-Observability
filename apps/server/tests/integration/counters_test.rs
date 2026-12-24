@@ -277,6 +277,7 @@ mod digest {
             project_id: project.id,
             ingested_at: Utc::now(),
             remote_addr: None,
+            sent_at: None,
         };
         (processors, metadata)
     }
@@ -371,7 +372,7 @@ mod alerts {
             project.id,
             CreateAlertRule {
                 name: "Any new issue".to_string(),
-                alert_type: AlertType::NewIssue,
+                alert_types: vec![AlertType::NewIssue],
                 channels: vec![AlertRuleChannelInput {
                     integration_id: channel.id,
                     routing_override: json!({}),

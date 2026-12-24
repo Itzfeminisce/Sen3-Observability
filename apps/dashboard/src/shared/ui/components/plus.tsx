@@ -89,7 +89,7 @@ export function PlusChip({
 export function PlusHint({
   feature,
 }: {
-  feature: 'alerts' | 'sso' | 'quotas';
+  feature: 'alerts' | 'sso' | 'quotas' | 'replay';
 }) {
   const t = useTranslations('plus');
   const { canTrial, startTrial, trialPending } = usePlus();

@@ -38,6 +38,8 @@
     "hidePassword": "パスワードを非表示",
     "loading": "読み込み中",
     "copyLabel": "{label} をコピー",
+    "copyPath": "パスをコピー",
+    "copyValue": "値をコピー",
     "unfinished": "未完了",
     "noSpans": "スパンなし",
     "noSpansHint": "このトレースには描画できるタイミング情報がありません。",
@@ -52,7 +54,12 @@
     "closeNavigation": "ナビゲーションを閉じる",
     "attributes": "属性",
     "ownAttributes": "カスタム",
-    "filterByValue": "この値で絞り込む"
+    "filterByValue": "この値で絞り込む",
+    "scrubbed": {
+      "redacted": "非表示",
+      "project": "{method, select, removed {削除済み} replaced {置換済み} masked {マスク済み} pseudonymized {仮名化済み} encrypted {暗号化済み} other {注釈付き}}：プロジェクト設定のデータスクラビングルール",
+      "instance": "{method, select, removed {削除済み} replaced {置換済み} masked {マスク済み} pseudonymized {仮名化済み} encrypted {暗号化済み} other {注釈付き}}：サーバー設定のデータスクラビングルール"
+    }
   },
   "theme": {
     "light": "ライト",
@@ -183,6 +190,7 @@
     "close": "閉じる",
     "hidePages": "ページを非表示",
     "cronsDescription": "スケジュールされたジョブとその実行結果。",
+    "replaysDescription": "エラーの前にユーザーが見て操作した内容。",
     "uptimeDescription": "サーバーがリクエストする URL と応答の有無。",
     "feedbackDescription": "ユーザーがアプリから報告した内容。",
     "rolesDescription": "各ロールに許可する操作を定義",
@@ -489,6 +497,25 @@
       "resolveInCurrentRelease": "現在のリリースで解決済みにする",
       "resolveInAnotherRelease": "別のリリースで解決済みにする…"
     },
+    "archiveMenu": {
+      "label": "その他のアーカイブ方法",
+      "untilEscalating": "エスカレートするまで",
+      "untilEscalatingHint": "通常より多くのイベントが届くと自動で戻ります",
+      "forever": "無期限",
+      "for": "期間…",
+      "untilOccurs": "再発するまで…",
+      "untilAffects": "追加で影響するまで…",
+      "fromNow": "今から",
+      "perHour": "1 時間あたり",
+      "perDay": "1 日あたり",
+      "perWeek": "1 週間あたり",
+      "minutes": "{count} 分",
+      "hours": "{count} 時間",
+      "days": "{count} 日",
+      "weeks": "{count} 週間",
+      "times": "{count} 回",
+      "users": "{count} ユーザー"
+    },
     "toasts": {
       "updateFailed": "イシューの更新に失敗しました",
       "deleteOneFailed": "イシューの削除に失敗しました",
@@ -536,6 +563,12 @@
       "statusChanged": "ステータスを {status} に変更しました",
       "priorityChanged": "優先度を {priority} に設定しました",
       "regression": "リグレッションを検出しました",
+      "escalating": "このイシューをエスカレートとしてマーク: 1 時間に {forecast} 件を超えるイベント",
+      "escalatingFlagged": "この問題をエスカレート中としてマークしました",
+      "escalatingAfterEvents": "この問題をエスカレート中としてマークしました: さらに{count, plural, other {#件のイベント}}の後",
+      "escalatingAfterEventsWithin": "この問題をエスカレート中としてマークしました: {unit, select, days {{amount, plural, other {#日}}} hours {{amount, plural, other {#時間}}} other {{amount, plural, other {#分}}}}以内に{count, plural, other {#件のイベント}}の後",
+      "escalatingAfterUsers": "この問題をエスカレート中としてマークしました: さらに{count, plural, other {#人のユーザー}}に影響した後",
+      "escalatingAfterUsersWithin": "この問題をエスカレート中としてマークしました: {unit, select, days {{amount, plural, other {#日}}} hours {{amount, plural, other {#時間}}} other {{amount, plural, other {#分}}}}以内に{count, plural, other {#人のユーザー}}に影響した後",
       "firstSeen": "このイシューを初めて確認しました",
       "resolvedByCommit": "コミット {sha} でこのイシューを解決しました",
       "closedOnGitHub": "GitHub でリンクされたイシューをクローズしました",
@@ -549,7 +582,8 @@
       "regressionInRelease": "{version} でリグレッションを検出しました",
       "resolvedByAge": "アクティビティがないためこのイシューを解決済みにしました",
       "resolvedByAgeHours": "{count} 時間アクティビティがなかったためこのイシューを解決済みにしました",
-      "resolvedByAgeDays": "{count} 日間アクティビティがなかったためこのイシューを解決済みにしました"
+      "resolvedByAgeDays": "{count} 日間アクティビティがなかったためこのイシューを解決済みにしました",
+      "viaPlugin": "{plugin} 経由"
     },
     "issueStatus": {
       "new": "新規",
@@ -605,11 +639,18 @@
         "muted": "アーカイブ済み",
         "all": "すべて"
       },
-      "project": "プロジェクト"
+      "project": "プロジェクト",
+      "category": "カテゴリー",
+      "categories": {
+        "performance": "パフォーマンス",
+        "frontend": "フロントエンド"
+      }
     },
     "detail": {
       "linkCopied": "リンクをコピーしました",
       "copyLink": "リンクをコピー",
+      "copyMarkdown": "Markdown としてコピー",
+      "markdownCopied": "Markdown としてコピーしました",
       "status": "ステータス",
       "firstSeen": "初回確認 {when}",
       "lastSeen": "最終確認 {when}",
@@ -622,6 +663,7 @@
       "properties": "プロパティ",
       "tags": "タグ",
       "code": "コード",
+      "replays": "リプレイ",
       "activity": "アクティビティ",
       "resolvedInNextRelease": "次のリリースで",
       "resolvedInRelease": "{version} で"
@@ -890,10 +932,13 @@
       "metrics": "メトリクス",
       "settings": "設定",
       "crons": "Crons",
+      "replays": "リプレイ",
       "uptime": "稼働監視",
       "feedback": "ユーザーフィードバック",
       "groupTriage": "トリアージ",
-      "groupMonitor": "モニター",
+      "groupExplore": "探索",
+      "groupInsights": "インサイト",
+      "groupMonitors": "モニター",
       "alerts": "アラート",
       "docs": "ドキュメント",
       "jumpTo": "移動先",
@@ -996,6 +1041,143 @@
       "enabled": "Sentry への転送を有効にしました",
       "disabled": "Sentry への転送を無効にしました。DSN は保持されます。",
       "switchDescription": "このプロジェクトが受け取るイベントを可能な限り Sentry にも送信し、Sentry を使い続けたまま Sen3 を試せます。オフにしても DSN は保持されます。"
+    },
+    "privacy": {
+      "title": "プライバシー",
+      "scrub_data": {
+        "label": "データスクラバー",
+        "description": "パスワード、トークン、カード番号などの個人データを、保存前にイベント、ログ、スパン、リプレイから除去します。今後届くデータに適用されます。",
+        "enabled": "今後、個人データは除去されます",
+        "disabled": "このプロジェクトではデータスクラバーがオフです"
+      },
+      "scrub_defaults": {
+        "label": "デフォルトのスクラバーを使用",
+        "description": "組み込みルールが認識するもの（パスワード、シークレット、トークン、カード番号、IBAN、秘密鍵、URL 内のパスワード）を除去します。",
+        "enabled": "デフォルトのスクラバーがオンです",
+        "disabled": "機密フィールドのみ除去されます"
+      },
+      "sensitive_fields": {
+        "label": "機密フィールド",
+        "description": "値を常に除去するキー（カンマ区切り）。大文字小文字を区別せず、より長いキーの一部としても一致します。",
+        "placeholder": "pin, card_holder",
+        "saved": "機密フィールドを保存しました"
+      },
+      "safe_fields": {
+        "label": "安全なフィールド",
+        "description": "除去しないキー（カンマ区切り）。extra.order.** のようなパスは配下すべてを保持します。",
+        "placeholder": "order_id, extra.order.**",
+        "saved": "安全なフィールドを保存しました"
+      },
+      "scrub_ip_addresses": {
+        "label": "IP アドレスを保存しない",
+        "description": "イベント、トランザクション、ログ、スパン、メトリクスを、送信元のアドレスや SDK が送る IP アドレスのフィールドなしで保存します。今後届くデータに適用されます。",
+        "enabled": "IP アドレスは保存されなくなりました",
+        "disabled": "このプロジェクトでは無効にしました"
+      },
+      "saveFailed": "プライバシー設定を保存できませんでした"
+    },
+    "scrubbingRules": {
+      "title": "高度なデータスクラブ",
+      "description": "独自のルール：どこで何を削除、マスク、ハッシュ化、置換するか。データスクラバーより先に、今後届くデータに適用されます。",
+      "add": "ルールを追加",
+      "edit": "ルールを編集",
+      "delete": "ルールを削除",
+      "from": "対象: {source}",
+      "with": "置換: {placeholder}",
+      "kept": "ルール",
+      "keptHint": "API で設定されたルールです。ここでは削除のみできます",
+      "added": "ルールを追加しました",
+      "updated": "ルールを保存しました",
+      "deleted": "ルールを削除しました",
+      "saveFailed": "スクラブルールを保存できませんでした",
+      "empty": {
+        "title": "ルールはまだありません",
+        "description": "上の設定で認識されないデータ（メッセージ内の注文番号など）をスクラブするには、ルールを追加します。"
+      },
+      "deleteDialog": {
+        "title": "このルールを削除しますか？",
+        "description": "以降に届くイベントには、このルールが適用されなくなります。",
+        "confirm": "削除",
+        "cancel": "キャンセル"
+      },
+      "methods": {
+        "mask": {
+          "label": "マスク",
+          "description": "各文字を * に置き換えます"
+        },
+        "remove": {
+          "label": "削除",
+          "description": "値を取り除きます"
+        },
+        "hash": {
+          "label": "ハッシュ",
+          "description": "ハッシュ値に置き換えます"
+        },
+        "replace": {
+          "label": "置換",
+          "description": "プレースホルダーに置き換えます"
+        }
+      },
+      "types": {
+        "pattern": "正規表現の一致",
+        "creditcard": "クレジットカード番号",
+        "password": "パスワード項目",
+        "ip": "IP アドレス",
+        "imei": "IMEI 番号",
+        "email": "メールアドレス",
+        "uuid": "UUID",
+        "pemkey": "PEM キー",
+        "url_auth": "URL 内の認証情報",
+        "us_ssn": "米国社会保障番号",
+        "userpath": "ファイルパス内のユーザー名",
+        "mac": "MAC アドレス",
+        "anything": "すべて"
+      },
+      "selectors": {
+        "allFields": "個人データを含みうるすべての項目",
+        "passwordFields": "\"password\" という名前の項目",
+        "errorValue": "例外の値",
+        "message": "メッセージ",
+        "extraKey": "extra のキー \"MyValue\"",
+        "extraAll": "extra のすべて",
+        "header": "HTTP ヘッダー X-Custom-Token",
+        "userIp": "ユーザーの IP アドレス",
+        "frameVar": "ローカル変数 \"foo\"",
+        "deviceTimezone": "デバイスコンテキストのタイムゾーン",
+        "tag": "タグ \"server_name\"",
+        "codeFile": "ネイティブクラッシュのコードモジュールのパス",
+        "debugFile": "ネイティブクラッシュのデバッグモジュールのパス"
+      },
+      "form": {
+        "addTitle": "スクラブルールを追加",
+        "editTitle": "スクラブルールを編集",
+        "description": "どのデータに、イベントのどこで、何をするか。",
+        "method": "方法",
+        "type": "データの種類",
+        "placeholder": "プレースホルダー",
+        "placeholderHint": "任意。空の場合は [Filtered]。",
+        "pattern": "正規表現",
+        "patternHint": "Rust の regex クレートの構文による正規表現です。",
+        "replaceCaptured": "最初のキャプチャグループだけを置換",
+        "noCaptureGroups": "この正規表現にはキャプチャグループがありません",
+        "source": "ソース",
+        "sourceHint": "$string、extra.order、$frame.vars.token などのセレクター。&&、||、! で組み合わせられます。",
+        "sourcePlaceholder": "$string",
+        "eventId": "イベント ID",
+        "eventHint": "任意。このプロジェクトのイベントの項目からソースを補完します。",
+        "eventInvalid": "イベント ID ではありません。16 進数 32 桁です。",
+        "eventNotFound": "このプロジェクトにこの ID のイベントはありません。",
+        "eventFailed": "イベントの項目を読み込めませんでした。",
+        "eventLoaded": "このイベントからの候補",
+        "required": "この項目は必須です",
+        "cancel": "キャンセル",
+        "save": "ルールを保存"
+      },
+      "errors": {
+        "source": "ソースがセレクターではありません: {reason}",
+        "pattern": "正規表現を解析できません: {reason}",
+        "patternTooLarge": "コンパイル後の正規表現が大きすぎます。簡単にしてください。"
+      }
     }
   },
   "alerts": {
@@ -1123,6 +1305,10 @@
           "last_seen": "最後に検出された日時"
         },
         "issue_url": "Sen3 のイシューへのリンク",
+        "event": {
+          "id": "アラートを発火したイベントの ID",
+          "url": "Sen3 のそのイベントへのリンク"
+        },
         "project": {
           "name": "プロジェクト名",
           "slug": "プロジェクトのスラッグ",
@@ -1302,6 +1488,18 @@
         "name": "新しいフィードバック",
         "description": "ユーザーがアプリからフィードバックを送信します。"
       },
+      "new_event": {
+        "name": "新しいイベント",
+        "description": "新規・既存を問わず、イベントが届いたとき。"
+      },
+      "escalating": {
+        "name": "エスカレート",
+        "description": "エスカレートするまでアーカイブしたイシューに、通常より多くのイベントが届きます。"
+      },
+      "resolved": {
+        "name": "解決",
+        "description": "誰かが解決したか、モニターが復旧して、イシューが解決されます。"
+      },
       "metric_monitor": {
         "name": "メトリクスしきい値",
         "description": "メトリクスがウィンドウ内でしきい値を超えると issue を開きます。"
@@ -1312,11 +1510,16 @@
       "when": {
         "new_issue": "<strong>新しいイシュー</strong>が発生したとき",
         "regression": "<strong>解決済みのイシューが再発</strong>したとき",
-        "new_feedback": "<strong>ユーザーがフィードバックを送信</strong>したとき"
+        "new_feedback": "<strong>ユーザーがフィードバックを送信</strong>したとき",
+        "new_event": "<strong>イベント</strong>が届いたとき",
+        "escalating": "<strong>アーカイブしたイシューがエスカレート</strong>したとき",
+        "resolved": "<strong>イシューが解決</strong>したとき"
       },
+      "whenAny": "<strong>{triggers}</strong>のとき",
       "inEnvironments": "、<strong>{envs}</strong> 環境で",
       "atLevel": "、レベル <strong>{level}</strong> 以上で",
       "afterEvents": "、<strong>{count} 件のイベント</strong>に達したら",
+      "newIssuesAfterEvents": "、新しいイシューは<strong>{count} 件のイベント</strong>に達したときのみ",
       "notify": "、<strong>{channels}</strong> に通知します",
       "notifyNobody": "、まだ<strong>誰にも通知しません</strong>",
       "atMostOnce": {
@@ -1473,6 +1676,9 @@
       "new_issue": "新しいイシューの通知を受け取る",
       "regression": "リグレッションの通知を受け取る",
       "new_feedback": "ユーザーフィードバックの通知を受け取る",
+      "new_event": "すべてのイベントを受け取る",
+      "escalating": "エスカレートしたイシューを通知",
+      "resolved": "解決の通知を受け取る",
       "metric_monitor": "メトリクスがしきい値を超えたとき"
     },
     "table": {
@@ -1483,12 +1689,16 @@
       "frequency": "最大頻度",
       "lastSent": "最終トリガー",
       "active": "有効",
-      "afterEvents": "{count} 件のイベントの後"
+      "afterEvents": "新しいイシューは {count} 件のイベントの後"
     },
     "detail": {
       "created": "作成日",
       "setup": "設定",
       "channelFailing": "失敗中"
+    },
+    "integrationSetting": {
+      "unset": "未設定",
+      "inherited": "インスタンスと同じ: {name}"
     }
   },
   "events": {
@@ -1576,6 +1786,7 @@
       "variables": "変数"
     },
     "copy": {
+      "markdown": "Markdown",
       "plainText": "プレーンテキスト",
       "json": "JSON"
     },
@@ -1646,6 +1857,168 @@
     },
     "search": "バージョンを検索…",
     "environment": "環境"
+  },
+  "replays": {
+    "title": "リプレイ",
+    "count": "{count, plural, other {# 件のリプレイ}}",
+    "errorCount": "{count, plural, =0 {エラーなし} other {# 件のエラー}}",
+    "emptyPage": "このページにリプレイはありません",
+    "empty": {
+      "title": "リプレイはまだありません",
+      "description": "ブラウザ SDK に <code>replayIntegration()</code> を追加し、<code>replaysSessionSampleRate</code> または <code>replaysOnErrorSampleRate</code> を 0 より大きい値に設定すると、セッションがここに届きます。モバイルアプリは、Android または iOS の SDK で Session Replay を有効にすると送信されます。"
+    },
+    "columns": {
+      "replay": "リプレイ",
+      "duration": "長さ",
+      "errors": "エラー",
+      "os": "OS",
+      "browser": "ブラウザ",
+      "deadClicks": "デッドクリック",
+      "rageClicks": "レイジクリック",
+      "element": "要素",
+      "activity": "アクティビティ"
+    },
+    "meta": {
+      "listTitle": "リプレイ · {project}",
+      "detailTitle": "リプレイ {replay} · {project}"
+    },
+    "player": {
+      "play": "再生",
+      "pause": "一時停止",
+      "position": "再生位置",
+      "speed": "速度",
+      "empty": "このリプレイにはまだ再生できる内容がありません。",
+      "skipInactive": "無操作をスキップ",
+      "fullscreen": "全画面",
+      "back10": "10 秒戻る",
+      "forward10": "10 秒進む",
+      "pages": "訪れたページ",
+      "exitFullscreen": "全画面表示を終了",
+      "copyLink": "この時点へのリンクをコピー",
+      "linkCopied": "リンクをコピーしました"
+    },
+    "openReplay": "リプレイを開く",
+    "clipFailed": "リプレイを読み込めませんでした",
+    "allReplays": "すべてのリプレイ",
+    "countOfIssue": "{count, plural, other {この issue のリプレイ # 件}}",
+    "seeAll": "{count, plural, =1 {リプレイを見る} other {# 件のリプレイをすべて見る}}",
+    "panels": {
+      "console": "コンソール",
+      "network": "ネットワーク",
+      "errors": "エラー",
+      "error": "エラー",
+      "crumb": {
+        "click": "クリック",
+        "input": "入力",
+        "deadClick": "デッドクリック",
+        "rageClick": "レイジクリック",
+        "tap": "タップ",
+        "swipe": "スワイプ",
+        "scroll": "スクロール",
+        "foreground": "アプリがフォアグラウンド",
+        "background": "アプリがバックグラウンド",
+        "connectivity": "接続",
+        "battery": "バッテリー",
+        "orientation": "画面の向き"
+      },
+      "empty": {
+        "console": "コンソール出力はありません。",
+        "network": "リクエストは記録されていません。",
+        "errors": "このリプレイ中のエラーはありません。"
+      },
+      "trace": "トレース",
+      "tags": "タグ"
+    },
+    "anonymous": "匿名",
+    "search": "URL、ユーザー、タグで検索...",
+    "environment": "環境",
+    "tabs": {
+      "replays": "リプレイ",
+      "selectors": "セレクター"
+    },
+    "selectors": {
+      "count": "{count} 個の要素",
+      "empty": {
+        "title": "デッドクリックはありません",
+        "description": "7 秒間反応のなかったリンクやボタンのクリックが、要素ごとにここに表示されます。"
+      }
+    },
+    "countOfSelector": "{selector} でデッドクリックがあったリプレイ {count} 件",
+    "has": {
+      "label": "含む",
+      "errors": "エラー",
+      "deadClicks": "デッドクリック",
+      "rageClicks": "レイジクリック"
+    },
+    "actions": {
+      "more": "その他の操作",
+      "delete": "削除",
+      "deleteTitle": "このリプレイを削除しますか?",
+      "deleteDescription": "録画も一緒に削除されます。記録されたエラーは残ります。",
+      "confirmDelete": "削除",
+      "cancel": "キャンセル",
+      "deleted": "リプレイを削除しました",
+      "deleteFailed": "リプレイを削除できませんでした"
+    },
+    "memory": {
+      "used": "使用中のヒープメモリ"
+    },
+    "network": {
+      "url": "URL",
+      "type": "種類",
+      "method": "メソッド",
+      "status": "ステータスコード",
+      "unknown": "不明",
+      "requestSize": "リクエストボディのサイズ",
+      "responseSize": "レスポンスボディのサイズ",
+      "duration": "所要時間",
+      "requestHeaders": "リクエストヘッダー",
+      "responseHeaders": "レスポンスヘッダー",
+      "query": "クエリ文字列パラメータ",
+      "requestBody": "リクエストボディ",
+      "responseBody": "レスポンスボディ",
+      "urlSkipped": "ヘッダーとボディを記録するには、replayIntegration() の networkDetailAllowUrls にこの URL を追加してください。",
+      "warning": {
+        "MAYBE_JSON_TRUNCATED": "ボディが大きすぎるため切り詰められました。",
+        "TEXT_TRUNCATED": "ボディが大きすぎるため切り詰められました。",
+        "BODY_PARSE_ERROR": "SDK はボディを解析できませんでした。",
+        "BODY_PARSE_TIMEOUT": "SDK のボディ解析がタイムアウトしました。",
+        "UNPARSEABLE_BODY_TYPE": "SDK はこの種類のボディを記録できません。"
+      }
+    },
+    "trace": {
+      "failed": "トレースを読み込めませんでした"
+    },
+    "tags": {
+      "failed": "タグを読み込めませんでした"
+    },
+    "release": "リリース",
+    "durationSeconds": "長さ（秒）",
+    "oldest": "古い順",
+    "newest": "新しい順",
+    "rageClickCount": "レイジクリック {count} 件",
+    "deadClickCount": "デッドクリック {count} 件",
+    "activity": {
+      "tab": "アクティビティ",
+      "all": "すべて",
+      "actions": "操作",
+      "search": "アクティビティを検索...",
+      "filter": "表示",
+      "empty": "クリックや入力は記録されていません。",
+      "noMatch": "検索に一致するものはありません。",
+      "events": "{count} 件のイベント",
+      "more": "他 {count} 件",
+      "requests": "{count} 件のリクエスト",
+      "openIssue": "課題を開く"
+    },
+    "details": {
+      "tab": "詳細",
+      "session": "セッション",
+      "user": "ユーザー",
+      "started": "開始",
+      "id": "リプレイ ID",
+      "sdkOptions": "SDK オプション"
+    }
   },
   "transactions": {
     "measurements": {
@@ -1903,7 +2276,9 @@
       "metrics": "メトリクス",
       "uptime": "稼働チェック",
       "crons": "Cron チェックイン",
-      "sourceMaps": "ソースマップ"
+      "sourceMaps": "ソースマップ",
+      "debugFiles": "ソースマップとデバッグファイル",
+      "replays": "セッションリプレイ"
     },
     "overview": {
       "title": "使用中のストレージ",
@@ -2006,7 +2381,9 @@
       "cronCheckIns": "{count, plural, other {# 件の cron チェックイン}}",
       "emptyIssues": "{count} 件の空のイシュー",
       "sourceMaps": "{count} 件の未使用のソースマップ",
-      "pluginRows": "{count} 行のプラグインデータ"
+      "pluginRows": "{count} 行のプラグインデータ",
+      "debugFiles": "{count, plural, other {未使用のデバッグファイル #件}}",
+      "replays": "{count} 件のセッションリプレイ"
     },
     "deleteAction": "今すぐデータを削除",
     "kindHint": {
@@ -2015,7 +2392,9 @@
       "logs": "構造化ログ行",
       "metrics": "カウンター、ゲージ、分布",
       "uptime": "監視対象 URL へのリクエスト",
-      "crons": "スケジュールジョブが報告した実行"
+      "crons": "スケジュールジョブが報告した実行",
+      "debugFiles": "最後のアップロードまたは使用から数えます。エラーのシンボル化に使われているものは保持されます",
+      "replays": "ブラウザーが記録した、ユーザーが見て操作した内容"
     },
     "delete": {
       "title": "今すぐデータを削除",
@@ -2373,6 +2752,7 @@
       "sectionDetails": "イベントの詳細",
       "sectionRawJson": "Raw JSON",
       "sectionTags": "タグ",
+      "formatMarkdown": "Markdown",
       "formatPlainText": "プレーンテキスト",
       "formatJson": "JSON",
       "noEventsYet": "まだイベントはありません",
@@ -2392,7 +2772,14 @@
       "sectionAttachments": "添付ファイル",
       "attachmentDownload": "ダウンロード",
       "attachmentsFailed": "添付ファイルを読み込めませんでした",
-      "userFeedbackFailed": "ユーザーフィードバックを読み込めませんでした"
+      "userFeedbackFailed": "ユーザーフィードバックを読み込めませんでした",
+      "sectionReplay": "セッションリプレイ",
+      "sectionEvidence": "証拠",
+      "evidence": {
+        "clicked_element": "クリックされた要素",
+        "selector": "セレクターパス",
+        "component_name": "React コンポーネント"
+      }
     },
     "feedback": {
       "title": "ユーザーフィードバック",
@@ -2418,7 +2805,8 @@
       "page": "ページ",
       "received": "受信日時",
       "openIssue": "イシューとして開く",
-      "back": "一覧に戻る"
+      "back": "一覧に戻る",
+      "replay": "セッションリプレイ"
     },
     "spanCount": "{count} 件のスパン",
     "metricDetail": {
@@ -2723,6 +3111,7 @@
         "logs": "SDK からの構造化ログです。",
         "metrics": "SDK から送られるカウンター、ゲージ、分布。",
         "crons": "スケジュール済みジョブからのチェックインです。",
+        "replays": "セッションリプレイ：ユーザーがブラウザで見て操作した内容。",
         "agents": "AI エージェントのトレース：パフォーマンスデータ内の gen_ai スパンです。"
       }
     },
@@ -2787,6 +3176,8 @@
         "network": "通信先",
         "networkSetting": "{setting} のホスト",
         "events": "受け取るイベント",
+        "core": "Sen3 のデータに対する操作",
+        "integrations": "連携経由で送信",
         "none": "なし",
         "yes": "はい",
         "about": "概要",
@@ -2819,7 +3210,8 @@
         "pages": "ページ",
         "widgets": "ウィジェット",
         "repository": "リポジトリ",
-        "openSetup": "セットアップと設定"
+        "openSetup": "セットアップと設定",
+        "direct": "直接送信先"
       },
       "form": {
         "save": "保存",
@@ -2867,7 +3259,44 @@
         "title": "ファイルからプラグインをインストールしますか？",
         "description": "ファイルからインストールしたプラグインは未検証です：Sen3 では作成者や改変の有無を確認できません。サーバーコードはサンドボックスで実行されますが、信頼できるプラグインのみインストールしてください。",
         "confirm": "ファイルを選択"
+      },
+      "approve": {
+        "title": "このバージョンの要求を承認しますか?",
+        "description": "このバージョンはインストール済みのものより多くを要求しています:",
+        "confirm": "承認してインストール",
+        "host": "{host} を呼び出す",
+        "mcpTool": "MCP ツール {tool} を公開する",
+        "hostSetting": "設定 {setting} のホストを呼び出す",
+        "event": "{event} イベントを受け取る",
+        "integration": "{integration} 経由で送信",
+        "direct": "共有した {integration} インテグレーションから、選んだ宛先へ送信する"
+      },
+      "core": {
+        "issuesRead": "イシューを読む",
+        "issuesUpdate": "イシューを変更する"
+      },
+      "integrations": {
+        "slack": "Slack",
+        "email": "メール",
+        "webhook": "Webhook",
+        "customWebhook": "カスタム Webhook",
+        "github": "GitHub"
+      },
+      "direct": {
+        "title": "直接送信に使うインテグレーション",
+        "hint": "このプラグインは各メッセージの送信先を自分で選びます。ここで有効にしたインテグレーションだけを使い、認証情報は見えません。",
+        "none": "使用する種類のインテグレーションはまだありません",
+        "failed": "インテグレーションを変更できませんでした"
       }
+    },
+    "replayIssues": {
+      "title": "リプレイのイシュー",
+      "note": "セッションリプレイで見つかり、個別のイシューになる問題です。",
+      "rageClicks": "レイジクリック",
+      "rageClicksNote": "同じリンクやボタンが 5 回以上クリックされても、何も起こりませんでした。",
+      "hydrationErrors": "ハイドレーションエラー",
+      "hydrationErrorsNote": "サーバーが生成した HTML とページが一致しないことを React が検出しました。",
+      "saveFailed": "リプレイのイシュー設定を保存できませんでした"
     }
   },
   "github": {
@@ -3339,7 +3768,8 @@
       "start": "開始",
       "status": "ステータス",
       "spanId": "スパン ID",
-      "missingInstrumentation": "計測が不足しています"
+      "missingInstrumentation": "計測が不足しています",
+      "replay": "セッションリプレイ"
     },
     "overview": {
       "title": "概要",
@@ -3445,6 +3875,7 @@
       "alert-rules": "アラートルール",
       "monitors": "Cron モニター",
       "uptime": "稼働モニター",
+      "replays": "セッションリプレイ",
       "project": "プロジェクト設定",
       "client-keys": "SDK キー（DSN）",
       "project-members": "プロジェクトメンバー",
@@ -3526,6 +3957,7 @@
       "logs": "プロジェクトのログストリーム。",
       "metrics": "アプリケーションメトリクス：カウンター、ゲージ、分布。",
       "sessions": "リリースヘルス：クラッシュフリーセッションとユーザー。",
+      "replays": "セッションリプレイ：ユーザーがブラウザで見たこと、したこと。",
       "releases": "リリース、そのコミットとデプロイ。",
       "source-maps": "読みやすいスタックトレースを表示するために使用されるソースマップとデバッグファイル。",
       "alert-rules": "条件が満たされたときに Slack、Webhook、メールで通知を送信するルール。",
@@ -3732,6 +4164,7 @@
   "uptime": {
     "title": "稼働監視",
     "newMonitor": "新しいモニター",
+    "newAlert": "新しいアラート",
     "count": "{count, plural, other {# 件のモニター}}",
     "downCount": "{count, plural, other {# 件ダウン}}",
     "never": "なし",
@@ -3960,7 +4393,8 @@
       "gitlab": "GitLab",
       "retention": "30日を超える保持",
       "quotas": "プロジェクトごとのクォータ",
-      "monitors": "さらに多くの cron・稼働監視"
+      "monitors": "さらに多くの cron・稼働監視",
+      "replay": "セッションリプレイ"
     },
     "footer": {
       "free": "それ以外はずっと無料です。",
@@ -3998,7 +4432,8 @@
     "hint": {
       "alerts": "Slack と Webhook は Plus で使えます",
       "sso": "シングルサインオンは Plus で使えます",
-      "quotas": "プロジェクトごとのクォータは Plus で使えます"
+      "quotas": "プロジェクトごとのクォータは Plus で使えます",
+      "replay": "セッションリプレイは Plus で使えます"
     },
     "features": {
       "team": {
@@ -4036,6 +4471,10 @@
       "monitors": {
         "name": "さらに多くの cron・稼働監視",
         "benefit": "すべてのジョブとサイトを監視"
+      },
+      "replay": {
+        "name": "セッションリプレイ",
+        "benefit": "エラーの前にユーザーが何をしたかを確認"
       }
     },
     "chipLabel": "{feature} · Plus",

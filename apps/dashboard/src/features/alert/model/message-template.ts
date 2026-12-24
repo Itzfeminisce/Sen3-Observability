@@ -75,6 +75,13 @@ export const TEMPLATE_VARIABLES: readonly TemplateVariable[] = [
     'string',
     'https://sen3.example/issues/sample',
   ),
+  variable('issue', 'event.id', 'string', '0123456789abcdef0123456789abcdef'),
+  variable(
+    'issue',
+    'event.url',
+    'string',
+    'https://sen3.example/projects/1/events/sentry/0123456789abcdef0123456789abcdef',
+  ),
   variable(
     'issue',
     'issue.id',

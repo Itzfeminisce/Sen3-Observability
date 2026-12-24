@@ -170,13 +170,13 @@ ghcr.io/itzfeminisce/sen3:postgres
 ```yaml
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_USER: rustrak
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?generate one with openssl rand -hex 16}
       POSTGRES_DB: rustrak
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U rustrak -d rustrak"]
       interval: 5s
@@ -205,8 +205,8 @@ volumes:
   rustrak_data:
 ```
 
-The `/data` volume holds uploaded source maps, which stay on disk rather than
-in the database.
+The `/data` volume holds uploaded source maps and session replay recordings,
+which stay on disk rather than in the database.
 
 ### DATABASE_URL format
 

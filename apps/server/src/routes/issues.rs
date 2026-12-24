@@ -75,13 +75,19 @@ pub struct ListIssuesQuery {
     #[serde(default)]
     pub filter: IssueFilter,
 
-    /// Issue category: error (default), feedback or performance
+    /// Issue category: error (default), feedback, performance or frontend
     #[serde(default)]
     pub category: IssueCategory,
 
     /// Free-text search across type, value, transaction, and culprit.
     #[serde(default)]
     pub q: Option<String>,
+
+    /// With a short id as `q` (`MY-API-12`), only the issue it names,
+    /// whatever its category, status, environment, release or other
+    /// filter, when there is one: Sentry's `shortIdLookup`.
+    #[serde(default)]
+    pub short_id_lookup: bool,
 
     /// Only issues seen in one of these environments, comma-separated, with
     /// their first and last seen, event count, users and trend there (added
@@ -253,20 +259,35 @@ async fn issue_page(
         environment: query.environment.as_deref(),
         release: query.release.as_deref(),
     };
-    let (issues, total_count) = IssueService::list_offset(
-        pool,
-        projects,
-        query.sort,
-        query.order,
-        query.filter,
-        query.category,
-        query.page,
-        query.per_page,
-        query.q.as_deref(),
-        scope,
-        &query.issue_filters(),
-    )
-    .await?;
+    // A hit is still a page: one the list would refuse is refused.
+    crate::pagination::page(query.page)?;
+    crate::pagination::per_page(query.per_page)?;
+    let hit = match query.q.as_deref() {
+        Some(q) if query.short_id_lookup => {
+            IssueService::get_by_short_id(pool, projects, q).await?
+        }
+        _ => None,
+    };
+    let (issues, total_count) = match hit {
+        // The whole answer is on the first page.
+        Some(issue) => (if query.page == 1 { vec![issue] } else { vec![] }, 1),
+        None => {
+            IssueService::list_offset(
+                pool,
+                projects,
+                query.sort,
+                query.order,
+                query.filter,
+                query.category,
+                query.page,
+                query.per_page,
+                query.q.as_deref(),
+                scope,
+                &query.issue_filters(),
+            )
+            .await?
+        }
+    };
 
     // Bulk-compute per-issue user_count/trend for this page in one request
     // (avoids the list UI firing one aggregates/stats call per visible row).
@@ -725,7 +746,11 @@ pub async fn bulk_update_issues(
         pool.get_ref(),
         project_id,
         &body.ids,
-        crate::models::status_change(body.status.as_deref(), body.status_details.as_ref(), None)?,
+        crate::models::status_change(
+            body.status.as_deref(),
+            body.status_details.as_ref(),
+            body.validated_substatus()?,
+        )?,
         body.priority.as_deref(),
         actor.user_id(),
     )
@@ -904,6 +929,7 @@ pub async fn create_issue_comment(
             pool.get_ref().clone(),
             issue_id,
             actor.user_id(),
+            crate::services::issue_social::acting_plugin(),
             body.text.clone(),
         ),
     );

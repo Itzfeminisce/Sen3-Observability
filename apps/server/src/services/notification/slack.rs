@@ -51,6 +51,7 @@ impl SlackNotifier {
         let alert_emoji = match payload.alert_type.as_str() {
             "new_issue" => ":new:",
             "regression" => ":repeat:",
+            "resolved" => ":white_check_mark:",
             "new_feedback" => ":speech_balloon:",
             _ => ":bell:",
         };
@@ -149,10 +150,8 @@ impl SlackNotifier {
     fn format_bot_message(
         creds: &SlackBotTokenConfig,
         routing: &SlackRoutingOverride,
-        payload: &AlertPayload,
+        mut body: serde_json::Value,
     ) -> serde_json::Value {
-        let mut body = Self::format_webhook_message(payload);
-
         // Channel: routing wins over credentials
         let channel = routing
             .channel
@@ -181,9 +180,8 @@ impl SlackNotifier {
     async fn send_webhook(
         &self,
         cfg: &SlackWebhookConfig,
-        payload: &AlertPayload,
+        message: serde_json::Value,
     ) -> NotificationResult {
-        let message = Self::format_webhook_message(payload);
         let (status, error_body) = match deliver(
             self.client
                 .post(&cfg.webhook_url)
@@ -215,7 +213,7 @@ impl SlackNotifier {
         &self,
         cfg: &SlackBotTokenConfig,
         routing: &SlackRoutingOverride,
-        payload: &AlertPayload,
+        message: serde_json::Value,
     ) -> NotificationResult {
         let channel = routing
             .channel
@@ -229,7 +227,7 @@ impl SlackNotifier {
             );
         }
 
-        let body = Self::format_bot_message(cfg, routing, payload);
+        let body = Self::format_bot_message(cfg, routing, message);
         let (http_status, answer) = match deliver(
             self.client
                 .post("https://slack.com/api/chat.postMessage")
@@ -264,6 +262,23 @@ impl SlackNotifier {
     }
 }
 
+impl SlackNotifier {
+    /// Posts a built message, an alert's or a plugin's, where `routing`
+    /// says: an incoming webhook to its own channel, a bot to the routing's
+    /// channel or else its own.
+    pub async fn send_message(
+        &self,
+        config: &SlackConfig,
+        routing: &SlackRoutingOverride,
+        message: serde_json::Value,
+    ) -> NotificationResult {
+        match config {
+            SlackConfig::Webhook(cfg) => self.send_webhook(cfg, message).await,
+            SlackConfig::BotToken(cfg) => self.send_bot_token(cfg, routing, message).await,
+        }
+    }
+}
+
 impl Default for SlackNotifier {
     fn default() -> Self {
         Self::new()
@@ -295,12 +310,12 @@ impl NotificationDispatcher for SlackNotifier {
                 icon_emoji: None,
             });
 
-        match config {
-            SlackConfig::Webhook(cfg) => self.send_webhook(&cfg, payload).await,
-            SlackConfig::BotToken(cfg) => {
-                self.send_bot_token(&cfg, &routing_override, payload).await
-            }
-        }
+        self.send_message(
+            &config,
+            &routing_override,
+            Self::format_webhook_message(payload),
+        )
+        .await
     }
 
     fn validate_config(&self, config: &serde_json::Value) -> AppResult<()> {
@@ -376,6 +391,10 @@ mod tests {
                 event_count: 5,
             },
             issue_url: "https://example.com/issues/abc-123".to_string(),
+            event: crate::models::EventInfo {
+                id: "00000000000000000000000000000000".to_string(),
+                url: "https://example.com/events/test".to_string(),
+            },
             actor: "Sen3".to_string(),
         }
     }
@@ -394,7 +413,11 @@ mod tests {
             icon_emoji: None,
         };
         let payload = create_test_payload();
-        let body = SlackNotifier::format_bot_message(&creds, &routing, &payload);
+        let body = SlackNotifier::format_bot_message(
+            &creds,
+            &routing,
+            SlackNotifier::format_webhook_message(&payload),
+        );
         assert_eq!(body["channel"], "#fe-alerts");
     }
 
@@ -412,7 +435,11 @@ mod tests {
             icon_emoji: None,
         };
         let payload = create_test_payload();
-        let body = SlackNotifier::format_bot_message(&creds, &routing, &payload);
+        let body = SlackNotifier::format_bot_message(
+            &creds,
+            &routing,
+            SlackNotifier::format_webhook_message(&payload),
+        );
         assert_eq!(body["channel"], "#routing-channel");
     }
 
@@ -439,6 +466,15 @@ mod tests {
                 .unwrap()
                 .ends_with("(TEST-1, 5 events) <https://example.com/issues/abc-123>")
         );
+    }
+
+    #[test]
+    fn a_resolved_alert_reads_as_good_news() {
+        let mut payload = create_test_payload();
+        payload.alert_type = "resolved".to_string();
+        let message = SlackNotifier::format_webhook_message(&payload).to_string();
+        assert!(message.contains(":white_check_mark:"), "{message}");
+        assert!(message.contains("Resolved"), "{message}");
     }
 
     #[test]

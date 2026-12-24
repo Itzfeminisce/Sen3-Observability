@@ -3,27 +3,12 @@
 The Rust API server. Actix-web 4, SQLx against SQLite (default) or PostgreSQL
 (feature `postgres`), Tokio for background work. Root context: `/CLAUDE.md`.
 
-## Layout
+`src/app.rs` is the one assembly of state, app and workers: `main` and the tests
+both serve it. Every environment variable is read in `src/config.rs`.
 
-```
-src/
-├── main.rs, lib.rs, bootstrap.rs   entry and startup (superuser, migrations)
-├── app.rs                          the one assembly: state, app, workers
-├── config.rs, logging.rs           every env read, and env_logger setup
-├── error.rs                        AppError, built on thiserror
-├── openapi.rs                      utoipa spec; bin/gen_openapi.rs writes it out
-├── routes/                         HTTP handlers, one module per resource
-├── services/                       business logic the handlers call
-├── models/                         domain types and their SQLx mappings
-├── db/                             pool, queries and migrations
-├── ingest/                         envelope parsing, temp storage, the pipeline
-├── digest/                         grouping, issue creation and session counts, off the hot path
-├── workers/                        Tokio background tasks
-├── mcp/                            the MCP tools served at /mcp
-├── auth/                           the three extractors
-├── middleware/                     CORS and telemetry (extractors authenticate)
-└── pagination/                     the page contract and the event cursor
-```
+**A migration is written twice**, in `migrations/sqlite` and
+`migrations/postgres`, with the same version and name, each with its `up` and
+`down`.
 
 ## Ingestion is two-phase
 
@@ -32,12 +17,17 @@ src/
 2. **Digest**, asynchronous: compute the fingerprint, create or update the
    Issue, store the event.
 
-Events group by custom fingerprint if the SDK sent one, otherwise by exception
-type plus the first line of the message plus transaction, with a message-based
-and then a generic fallback. The algorithm is deterministic: same input, same
-group, always.
+Events group by custom fingerprint if the SDK sent one, otherwise as Sentry
+does: each exception by its type and its stack trace's contributing frames
+(in-app ones when there are any), or by type and message when it has no frames;
+an event without an exception by its thread or stack trace, then its message.
+The transaction never takes part. The algorithm is deterministic: same input,
+same group, always. A change to how keys are built keeps the previous key as a
+fallback (`calculate_grouping_key_v3` and `_v2`, `grouping_v1.rs`) so existing
+issues claim their next event. So does one to the frames they are built from:
+`rewrite_frames` returns the fields it now resolves differently.
 
-## Three ways to authenticate
+## Four ways to authenticate
 
 | Method | Who | How |
 |---|---|---|
@@ -50,6 +40,18 @@ They are separate on purpose, the same way GitHub separates sessions from PATs.
 Session auth is better UX for people; token auth is the standard for machines.
 
 DSN format: `http://<sentry_key>@<host>/<project_id>`.
+
+**Two-factor sign-in** (`routes/two_factor.rs`, `services/two_factor.rs`) is
+TOTP plus one-time recovery codes, asked for on every way in once it is on,
+as Sentry does. A correct password, or an SSO callback, for such an account
+answers `202` (a browser callback redirects to `/login?step=two-factor`) and
+keeps a pending sign-in in the session, never `user_id`; `POST
+/auth/login/two-factor` completes it. `OIDC_TRUST_PROVIDER_MFA` skips it for an
+SSO login whose ID token's `amr` holds `mfa`. Codes go
+through `TwoFactorLimiter`, a map of its own keyed by user id, never the
+email-keyed `LoginLimiter`, whose keys a caller chooses. `POST /auth/sso/link`
+asks for it too, before anything is linked. Changes to it email the person
+(`services/security_email.rs`, in the background, only when SMTP resolves).
 
 ## Permissions (`src/models/rbac.rs`)
 
@@ -86,9 +88,11 @@ per combination of permissions and projects.
 - **No escalation**: writing a role, assigning one, inviting with one or
   adding a project member all need `Access::covers` (you hold it, where it
   applies). Nobody edits their own assignments or project roles.
-- **Tokens are created from a session only**, with `api-tokens:create`, never
-  with another token and never with a permission the creator lacks, so a
-  limited token cannot mint its way out.
+- **Tokens are created** with `api-tokens:create`, never with a permission the
+  creator lacks. A token can create one (#688, for Terraform), only within
+  itself: permissions, projects and expiry are a subset of its own, what it
+  leaves out is inherited, and revoking it revokes what it created
+  (`parent_token_id ON DELETE CASCADE`). A limited token cannot mint its way out.
 - **Tokens** act as their owner narrowed by their own scope
   (`Access::capped`: permissions, projects, expiry). A token with no owner
   (legacy) holds everything.
@@ -147,13 +151,13 @@ one module per area, mirroring `routes/`.
 
 `routes/dashboard.rs` mounts `apps/dashboard`'s compiled output at `/`, so one
 process answers both the page and the API and the session cookie stays
-first-party. `RUSTRAK_DASHBOARD_DIR` says where the build is (default
+first-party. `SEN3_DASHBOARD_DIR` says where the build is (default
 `./static`, which is where `scripts/bundle-dashboard.sh` puts it).
 
 **It stays optional.** No `index.html` in that directory means nothing is
 mounted and the server behaves exactly as it did before: the premise is that
 the server alone is a complete product, and `cargo build` has to keep working
-for anyone who never installs Node. `RUSTRAK_DASHBOARD=off` skips a build that
+for anyone who never installs Node. `SEN3_DASHBOARD=off` skips a build that
 is present, which is how a published image runs API-only.
 
 The one rule the fallback must not break: `API_PREFIXES` (`/api`, `/auth`,
@@ -161,8 +165,8 @@ The one rule the fallback must not break: `API_PREFIXES` (`/api`, `/auth`,
 answer with the application shell. An
 unmatched path under one of them is a JSON 404 like any other error, because a
 mistyped endpoint answering `200 text/html` makes `@rustrak/client` report a
-schema failure against itself. `apps/dashboard/vite.config.ts` proxies the same
-prefixes in development; **the two lists must not drift.**
+schema failure against itself. The dashboard keeps copies of this list, and its
+`api-prefixes.test.ts` fails when they disagree.
 
 ## `openapi.json` is a contract
 
@@ -203,14 +207,13 @@ piece), the same `app::app` main serves. Server changes are written
 test-first.
 
 **Crash tests** (`tests/e2e/crash_test.rs`) run with the rest: they start the
-real binary, abort it at a `failpoint!("name")` (`RUSTRAK_FAILPOINT=name`),
+real binary, abort it at a `failpoint!("name")` (`SEN3_FAILPOINT=name`),
 restart it and assert every 200'd event is stored exactly once. The macro only
 exists in test builds (`test-seams`). A new crash-safety boundary gets a
 `failpoint!` and one test there.
 
 ## Conventions
 
-- `rustfmt` and `clippy` both clean before a commit.
 - Errors are `AppError` via `thiserror`, never `unwrap` on a request path.
 - Async everywhere; nothing blocking inside a handler.
 - Logging through `log`, configured with `RUST_LOG`.
