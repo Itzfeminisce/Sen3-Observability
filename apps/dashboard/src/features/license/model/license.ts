@@ -43,12 +43,7 @@ export const isPaid = (license: Pick<LicenseView, 'state'>) =>
 
 /** What the License page says above the plan. */
 export type Notice =
-  | 'grace'
-  | 'offline'
-  | 'unreachable'
-  | 'past_due'
-  | 'card'
-  | 'renews';
+  'grace' | 'offline' | 'unreachable' | 'past_due' | 'card' | 'renews';
 
 /** How long before a renewal the page starts to announce it. */
 const RENEWS_SOON_MS = 3 * DAY_MS;
