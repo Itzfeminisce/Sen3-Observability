@@ -100,7 +100,8 @@ semver = { version = "1.0.28", features = ["serde"] }
 # Each plugin's own SQLite file. rusqlite 0.43 links the same libsqlite3-sys
 # as sqlx (0.40), so it is one SQLite in the binary, and it exposes the
 # authorizer, progress handler and limits a plugin's SQL is fenced with.
-rusqlite = { version = "0.43", features = ["bundled", "hooks", "limits"] }
+# `backup` copies the database before an update changes it (`db::backup`).
+rusqlite = { version = "0.43", features = ["backup", "bundled", "hooks", "limits"] }
 # Plugins run as WebAssembly components. 48 is a wasmtime LTS line (24 months
 # of security fixes). Only what the host uses: the default features add about
 # 3.5 MB to a stripped binary.

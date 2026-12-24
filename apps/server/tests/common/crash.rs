@@ -527,3 +527,44 @@ async fn crash_cycle(
     assert_eq!(dead_letters(dir), 0, "events were dead-lettered");
     (temp, bodies)
 }
+
+/// Starts the server on a database one migration behind, as an update does,
+/// and checks that it saved a copy that still has the old version.
+pub async fn assert_update_saves_a_copy() {
+    let temp = TempDir::new().expect("temp dir");
+    let dir = temp.path();
+    create_project(dir).await;
+    let applied = "SELECT MAX(version) FROM _sqlx_migrations";
+    let pool = open_pool(dir).await;
+    let newest: i64 = sqlx::query_scalar(applied).fetch_one(&pool).await.unwrap();
+    rustrak::db::MIGRATOR
+        .undo(&pool, newest - 1)
+        .await
+        .expect("undo the newest migration");
+    pool.close().await;
+
+    let mut server = spawn(dir, None);
+    wait_healthy(&mut server, &reqwest::Client::new(), dir).await;
+    drop(server);
+
+    let copies: Vec<_> = std::fs::read_dir(dir.join("backups"))
+        .expect("backups")
+        .flatten()
+        .map(|e| e.path())
+        .collect();
+    assert_eq!(copies.len(), 1, "{copies:?}");
+    // Put back as the docs say, and opened again.
+    let restored = TempDir::new().expect("temp dir");
+    std::fs::copy(&copies[0], restored.path().join("rustrak.db")).unwrap();
+    for (dir, updated) in [(dir, true), (restored.path(), false)] {
+        let pool = open_pool(dir).await;
+        let version: i64 = sqlx::query_scalar(applied).fetch_one(&pool).await.unwrap();
+        assert_eq!(version == newest, updated);
+        let projects: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM projects")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(projects, 1);
+        pool.close().await;
+    }
+}

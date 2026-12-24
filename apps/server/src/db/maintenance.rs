@@ -32,14 +32,14 @@ pub async fn yield_to_writers() {
 #[cfg(all(feature = "sqlite", unix))]
 // `fsblkcnt_t` and `c_ulong` are u64 on Linux but u32 on macOS.
 #[allow(clippy::unnecessary_cast)]
-fn free_disk_bytes(file: &std::path::Path) -> Option<i64> {
+pub(super) fn free_disk_bytes(file: &std::path::Path) -> Option<i64> {
     let stat = nix::sys::statvfs::statvfs(file.parent()?).ok()?;
     let bytes = (stat.blocks_available() as u64).checked_mul(stat.fragment_size() as u64)?;
     i64::try_from(bytes).ok()
 }
 
 #[cfg(all(feature = "sqlite", not(unix)))]
-fn free_disk_bytes(_file: &std::path::Path) -> Option<i64> {
+pub(super) fn free_disk_bytes(_file: &std::path::Path) -> Option<i64> {
     None
 }
 

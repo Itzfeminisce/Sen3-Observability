@@ -369,6 +369,42 @@ impl ScheduledJob for SessionPurgeJob {
     }
 }
 
+/// Deletes the database copies past their limits (`db::backup`), daily.
+#[cfg(feature = "sqlite")]
+pub struct UpdateBackupPurgeJob;
+
+#[cfg(feature = "sqlite")]
+impl UpdateBackupPurgeJob {
+    pub const KEY: &'static str = "update_backup_purge";
+}
+
+#[cfg(feature = "sqlite")]
+#[async_trait]
+impl ScheduledJob for UpdateBackupPurgeJob {
+    fn key(&self) -> &'static str {
+        Self::KEY
+    }
+
+    fn schedule(&self, _settings: &Value) -> Option<(Schedule, Tz)> {
+        Some((
+            Schedule::Interval {
+                value: 1,
+                unit: IntervalUnit::Day,
+            },
+            Tz::UTC,
+        ))
+    }
+
+    fn misfire(&self) -> Misfire {
+        Misfire::RunOnce
+    }
+
+    async fn run(&self, ctx: JobContext<'_>) -> AppResult<Value> {
+        let deleted = crate::db::backup::prune(ctx.pool, ctx.now).await?;
+        Ok(json!({ "deleted": deleted }))
+    }
+}
+
 /// Trains the payload compression dictionaries that are due
 /// ([`crate::db::payload::train_due`]), off the ingest and digest paths.
 /// Each run reads three row estimates; a training reads at most 16 MB, also

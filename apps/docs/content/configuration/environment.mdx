@@ -210,6 +210,7 @@ and troubleshooting.
 | `DATABASE_ACQUIRE_TIMEOUT_SECS` | `5` | How long a request waits for a free connection before failing |
 | `DATABASE_IDLE_TIMEOUT_SECS` | `600` | How long an unused connection stays open |
 | `DATABASE_MAX_LIFETIME_SECS` | `1800` | How long a connection lives before it is replaced |
+| `SEN3_UPDATE_BACKUP` | `on` | Save a copy of the SQLite database before an update changes it |
 
 ### DATABASE_URL
 
@@ -235,6 +236,16 @@ postgres://username:password@host:port/database
 DATABASE_URL=postgres://rustrak:rustrak@postgres:5432/rustrak  # Docker
 DATABASE_URL=postgres://user:pass@host:5432/rustrak?sslmode=require  # With SSL
 ```
+
+### SEN3_UPDATE_BACKUP
+
+Before a new version changes the SQLite database, Sen3 saves a copy in `backups`, next to the database, and does not start if it cannot. See [the copy Sen3 makes before an update](/upgrading#the-copy-sen3-makes-before-an-update) for how long copies stay and how to go back to one. `off` updates without a copy: use it when you make your own backup first, or when the disk has no room for one.
+
+```bash
+SEN3_UPDATE_BACKUP=off
+```
+
+It has no effect on PostgreSQL, which Sen3 does not back up.
 
 ## Rate Limiting
 

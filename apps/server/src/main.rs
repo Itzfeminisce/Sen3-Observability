@@ -91,10 +91,20 @@ async fn serve(
         log::error!("Database pool error: {}", e);
         std::io::Error::other(e.to_string())
     })?;
+    let copy = db::backup::before_update(&db_pool, &db::MIGRATOR, config.update_backup)
+        .await
+        .map_err(|e| {
+            log::error!("{e}");
+            std::io::Error::other(e.to_string())
+        })?;
     db::run_migrations(&db_pool).await.map_err(|e| {
         log::error!("Migration error: {}", e);
+        if let Some(copy) = &copy {
+            log::error!("Your data from before this update is in {}", copy.display());
+        }
         std::io::Error::other(e.to_string())
     })?;
+    db::backup::update_finished(&db_pool).await;
 
     // A SQLite file from before incremental mode never shrinks; say so once.
     // On Postgres compacting is a tool on offer, not a state to warn about.

@@ -4,6 +4,7 @@ compile_error!("Features \"postgres\" and \"sqlite\" are mutually exclusive. Ena
 #[cfg(not(any(feature = "postgres", feature = "sqlite")))]
 compile_error!("Either feature \"postgres\" or \"sqlite\" must be enabled.");
 
+pub mod backup;
 pub mod dialect;
 pub mod maintenance;
 pub mod payload;
@@ -304,15 +305,17 @@ pub async fn connect_committer(
     sqlx::ConnectOptions::connect(&options).await
 }
 
+/// Every migration this version knows.
+#[cfg(feature = "postgres")]
+pub static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("./migrations/postgres");
+#[cfg(feature = "sqlite")]
+pub static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("./migrations/sqlite");
+
 /// Runs all pending database migrations
 pub async fn run_migrations(pool: &DbPool) -> Result<(), sqlx::migrate::MigrateError> {
     log::info!("Running database migrations...");
 
-    #[cfg(feature = "postgres")]
-    sqlx::migrate!("./migrations/postgres").run(pool).await?;
-
-    #[cfg(feature = "sqlite")]
-    sqlx::migrate!("./migrations/sqlite").run(pool).await?;
+    MIGRATOR.run(pool).await?;
 
     log::info!("Database migrations completed successfully");
     Ok(())
