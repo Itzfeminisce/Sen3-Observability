@@ -3873,7 +3873,8 @@
       "trial": "Trial",
       "trialEnded": "Trial ended",
       "active": "Active",
-      "ended": "Ended {date}"
+      "ended": "Ended {date}",
+      "notActive": "Not active"
     },
     "line": {
       "free": "Try every Plus feature free for 30 days. No card.",
@@ -3910,8 +3911,19 @@
       "invalid": "This key isn't valid",
       "invalidHint": "Check for typos or get a new key",
       "inUse": "This key is in use on another server",
-      "inUseHint": "Remove it there, then try again",
+      "inUseHint": "Remove it there, or move it here",
       "server": "Set on the server"
+    },
+    "move": {
+      "title": "Move key here",
+      "action": "Move it here",
+      "again": "Send again",
+      "offer": "Can't reach that server? We'll email a confirmation link to the address used at checkout.",
+      "sent": "We emailed a link to the address used at checkout. It works for 1 hour.",
+      "unconfirmed": "Open the link in the email and confirm first",
+      "wait": "An email was already sent. Check the spam folder, or ask again {when}.",
+      "support": "Only support can move this key. Write to <mail></mail>.",
+      "failed": "Couldn't send the email. Try again later, or write to <mail></mail>."
     },
     "plan": {
       "title": "Choose plan",
