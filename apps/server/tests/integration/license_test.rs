@@ -11,6 +11,8 @@ use std::sync::{Arc, Mutex};
 const GOOD: &str = "S3P-TEST-0000";
 const USED: &str = "S3P-TEST-1111";
 const BUSY: &str = "S3P-TEST-2222";
+/// Its renewal payment fails until the billing portal has been opened.
+const UNPAID: &str = "S3P-TEST-3333";
 
 type Calls = Arc<Mutex<Vec<(String, Value)>>>;
 
@@ -44,10 +46,15 @@ async fn answer(
     let body: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
     let action = req.path().trim_start_matches("/api/license/").to_string();
     calls.lock().unwrap().push((action.clone(), body.clone()));
+    let fixed = calls.lock().unwrap().iter().any(|(a, _)| a == "portal");
     match (action.as_str(), body["key"].as_str()) {
-        (_, Some(GOOD)) if action == "portal" => HttpResponse::Ok()
+        (_, Some(UNPAID)) if !fixed => HttpResponse::Ok().json(json!({
+            "status": "active", "instance_id": "inst-2",
+            "expires_at": "2099-01-01T00:00:00Z", "plan": "monthly", "past_due": true,
+        })),
+        (_, Some(GOOD | UNPAID)) if action == "portal" => HttpResponse::Ok()
             .json(json!({ "status": "active", "url": "https://billing.example.com/p" })),
-        (_, Some(GOOD)) => HttpResponse::Ok().json(json!({
+        (_, Some(GOOD | UNPAID)) => HttpResponse::Ok().json(json!({
             "status": "active", "instance_id": "inst-1",
             "expires_at": "2099-01-01T00:00:00Z", "plan": "yearly",
         })),
@@ -143,6 +150,8 @@ async fn a_key_is_activated_shown_as_a_hint_and_released() {
     assert_eq!(body["plan"], "yearly");
     assert_eq!(body["key_hint"], "S3P-••••-0000");
     assert_eq!(body["renews_at"], "2099-01-01T00:00:00Z");
+    // The service said nothing about payment.
+    assert_eq!(body["past_due"], false);
     assert!(!body.to_string().contains(GOOD));
 
     // The key this install holds keeps its seat.
@@ -189,6 +198,71 @@ async fn a_key_is_activated_shown_as_a_hint_and_released() {
         deactivate.1,
         json!({ "key": GOOD, "instance_id": "inst-1" })
     );
+}
+
+#[actix_web::test]
+async fn a_failed_payment_is_shown_with_plus_on_until_it_goes_through() {
+    let db = TestDb::new().await;
+    let (url, calls) = fake_proxy().await;
+    let token = create_test_token(&db.pool).await;
+    let app = crate::common::free_app_with_config(&db.pool, config(&url)).await;
+    let get = || test::TestRequest::get().uri("/api/license");
+    let set_key = test::TestRequest::post()
+        .uri("/api/license/key")
+        .set_json(json!({ "key": UNPAID }));
+
+    let (status, body) = send(&app, set_key, &token).await;
+    assert_eq!(status, 200);
+    assert_eq!(body["past_due"], true);
+    assert_eq!(body["state"], "active");
+    assert!(
+        body["features"]
+            .as_object()
+            .unwrap()
+            .values()
+            .all(|on| on == true)
+    );
+
+    // Checked a moment ago: reading it asks nobody.
+    let (_, body) = send(&app, get(), &token).await;
+    assert_eq!(body["past_due"], true);
+    assert_eq!(calls.lock().unwrap().len(), 1);
+
+    // It survives a restart. The owner then pays through the portal.
+    let state = crate::common::free_state(&db.pool, config(&url)).await;
+    assert!(state.license.view().past_due);
+    state.license.portal_url().await.unwrap();
+    assert!(state.license.current().await.past_due);
+
+    // The next reader past the minute sees it paid, a day before the job would.
+    sqlx::query("UPDATE license SET last_checked_at = $1")
+        .bind(chrono::Utc::now() - chrono::Duration::minutes(2))
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let app = crate::common::free_app_with_config(&db.pool, config(&url)).await;
+    let (_, body) = send(&app, get(), &token).await;
+    assert_eq!(body["past_due"], false);
+    assert_eq!(body["state"], "active");
+    let asked = calls.lock().unwrap().len();
+    send(&app, get(), &token).await;
+    assert_eq!(calls.lock().unwrap().len(), asked);
+}
+
+#[actix_web::test]
+async fn a_failed_payment_goes_with_its_key() {
+    let db = TestDb::new().await;
+    let (url, _) = fake_proxy().await;
+    let state = crate::common::free_state(&db.pool, config(&url)).await;
+    let license = &state.license;
+
+    assert!(license.set_key(UNPAID).await.unwrap().unwrap().past_due);
+    assert!(!license.set_key(GOOD).await.unwrap().unwrap().past_due);
+    assert!(license.set_key(UNPAID).await.unwrap().unwrap().past_due);
+    assert!(!license.remove_key().await.unwrap().past_due);
+
+    let reloaded = crate::common::free_state(&db.pool, config(&url)).await;
+    assert!(!reloaded.license.view().past_due);
 }
 
 #[actix_web::test]

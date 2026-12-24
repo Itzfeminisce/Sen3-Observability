@@ -3942,6 +3942,7 @@
     "banner": {
       "grace": "{days, plural, one {Pago fallido · Plus sigue activo # día más} other {Pago fallido · Plus sigue activo # días más}}",
       "offline": "No se pudo comprobar tu clave · Plus sigue activo durante 7 días",
+      "pastDue": "El último pago falló · Actualiza tu tarjeta para conservar Plus",
       "retry": "Reintentar",
       "update": "Actualizar pago"
     },

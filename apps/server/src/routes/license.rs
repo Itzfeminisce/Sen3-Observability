@@ -59,7 +59,7 @@ fn require_owner(actor: &ApiActor) -> AppResult<()> {
 ))]
 /// The install's Sen3 Plus license and which features it turns on.
 pub async fn get_license(license: web::Data<License>, _actor: ApiActor) -> AppResult<HttpResponse> {
-    Ok(HttpResponse::Ok().json(license.view()))
+    Ok(HttpResponse::Ok().json(license.current().await))
 }
 
 #[cfg_attr(feature = "openapi", utoipa::path(

@@ -8,6 +8,8 @@ use serde::{Deserialize, Serialize};
 pub const TRIAL_DAYS: i64 = 30;
 pub const GRACE_DAYS: i64 = 7;
 pub const OFFLINE_DAYS: i64 = 7;
+/// How old a past due key's last check may be before a reader renews it.
+pub const PAST_DUE_RECHECK_SECS: i64 = 60;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
@@ -166,6 +168,7 @@ pub struct LicenseRow {
     pub last_checked_at: Option<DateTime<Utc>>,
     pub last_ok_at: Option<DateTime<Utc>>,
     pub grace_started_at: Option<DateTime<Utc>>,
+    pub past_due: bool,
 }
 
 // The key never reaches a log line: Debug shows its hint only.
@@ -182,6 +185,7 @@ impl std::fmt::Debug for LicenseRow {
             .field("last_checked_at", &self.last_checked_at)
             .field("last_ok_at", &self.last_ok_at)
             .field("grace_started_at", &self.grace_started_at)
+            .field("past_due", &self.past_due)
             .finish()
     }
 }
@@ -207,6 +211,9 @@ pub struct LicenseView {
     pub last_checked_at: Option<DateTime<Utc>>,
     /// The last check could not reach the license service.
     pub offline: bool,
+    /// The last renewal payment failed and is being retried. Plus stays on
+    /// meanwhile, and `renews_at` is the end of the period not yet paid for.
+    pub past_due: bool,
     pub features: BTreeMap<String, bool>,
 }
 
@@ -218,6 +225,7 @@ pub enum ProxyOutcome {
         instance_id: Option<String>,
         expires_at: Option<DateTime<Utc>>,
         plan: Option<Plan>,
+        past_due: bool,
     },
     /// A 4xx: the key is unknown, used up or at its instance limit.
     Rejected(KeyRejection),
@@ -312,6 +320,7 @@ pub fn evaluate(row: &LicenseRow, now: DateTime<Utc>) -> LicenseView {
         grace_ends_at,
         last_checked_at: row.last_checked_at,
         offline,
+        past_due: enabled && row.past_due,
         features: Feature::ALL
             .iter()
             .map(|f| (f.code().to_string(), enabled))
@@ -351,11 +360,13 @@ pub fn apply(row: &LicenseRow, outcome: &ProxyOutcome, now: DateTime<Utc>) -> Li
             instance_id,
             expires_at,
             plan,
+            past_due,
         } => {
             next.last_ok_at = Some(now);
             next.status = Some(*status);
             next.expires_at = *expires_at;
             next.plan = plan.or(row.plan);
+            next.past_due = *past_due;
             if instance_id.is_some() {
                 next.instance_id = instance_id.clone();
             }
@@ -375,10 +386,20 @@ pub fn apply(row: &LicenseRow, outcome: &ProxyOutcome, now: DateTime<Utc>) -> Li
             next.last_ok_at = Some(now);
             next.status = Some(ProxyStatus::Disabled);
             next.grace_started_at = None;
+            next.past_due = false;
         }
         ProxyOutcome::Unreachable => {}
     }
     next
+}
+
+/// Whether a past due key is worth asking about again: the card may have been
+/// fixed since, and the daily check is up to a day away.
+pub fn recheck_due(row: &LicenseRow, now: DateTime<Utc>) -> bool {
+    row.past_due
+        && row
+            .last_checked_at
+            .is_none_or(|at| now >= at + Duration::seconds(PAST_DUE_RECHECK_SECS))
 }
 
 /// The row once `key` replaces whatever key it held, before any check.
@@ -602,6 +623,7 @@ mod tests {
                 instance_id: None,
                 expires_at: Some(days(60)),
                 plan: Some(Plan::Yearly),
+                past_due: false,
             },
             days(1),
         );
@@ -620,6 +642,7 @@ mod tests {
             instance_id: None,
             expires_at: None,
             plan: None,
+            past_due: false,
         };
         let first = apply(&paid(ProxyStatus::Active), &lapsed, days(2));
         assert_eq!(first.grace_started_at, Some(days(2)));
@@ -635,6 +658,7 @@ mod tests {
             instance_id: None,
             expires_at: Some(days(30)),
             plan: None,
+            past_due: false,
         };
         let next = apply(&paid(ProxyStatus::Active), &lapsed, days(35));
         assert_eq!(next.grace_started_at, Some(days(30)));
@@ -656,6 +680,7 @@ mod tests {
             instance_id: None,
             expires_at: None,
             plan: None,
+            past_due: false,
         };
         let next = apply(&LicenseRow::default(), &lapsed, t0());
         assert_eq!(next.grace_started_at, None);
@@ -680,19 +705,84 @@ mod tests {
         assert_eq!(evaluate(&next, days(1)).state, LicenseState::Expired);
     }
 
+    /// What the service answers while a renewal payment fails, or not.
+    fn answered(past_due: bool) -> ProxyOutcome {
+        ProxyOutcome::Answered {
+            status: ProxyStatus::Active,
+            instance_id: None,
+            expires_at: Some(days(60)),
+            plan: None,
+            past_due,
+        }
+    }
+
+    #[test]
+    fn a_failed_payment_changes_the_notice_and_nothing_else() {
+        let row = paid(ProxyStatus::Active);
+        let ok = evaluate(&apply(&row, &answered(false), days(31)), days(31));
+        let failed = evaluate(&apply(&row, &answered(true), days(31)), days(31));
+        assert!(!ok.past_due);
+        assert_eq!(failed.state, LicenseState::Active);
+        assert_eq!(
+            failed,
+            LicenseView {
+                past_due: true,
+                ..ok
+            }
+        );
+    }
+
+    #[test]
+    fn a_past_due_key_is_so_until_the_service_says_otherwise() {
+        let row = apply(&paid(ProxyStatus::Active), &answered(true), days(31));
+        assert!(apply(&row, &ProxyOutcome::Unreachable, days(32)).past_due);
+        assert!(!apply(&row, &answered(false), days(32)).past_due);
+        let rejected = ProxyOutcome::Rejected(KeyRejection::InvalidKey);
+        assert!(!apply(&row, &rejected, days(32)).past_due);
+    }
+
+    #[test]
+    fn a_key_that_turned_plus_off_is_not_past_due() {
+        let row = LicenseRow {
+            past_due: true,
+            ..paid(ProxyStatus::Active)
+        };
+        let grace = evaluate(&row, days(31));
+        assert_eq!(grace.state, LicenseState::Grace);
+        assert!(grace.past_due);
+        let expired = evaluate(&row, days(37));
+        assert_eq!(expired.state, LicenseState::Expired);
+        assert!(!expired.past_due);
+    }
+
+    #[test]
+    fn only_a_past_due_key_is_asked_about_again_and_once_a_minute() {
+        let row = paid(ProxyStatus::Active);
+        assert!(!recheck_due(&row, days(1)));
+        let row = LicenseRow {
+            past_due: true,
+            ..row
+        };
+        assert!(!recheck_due(&row, t0() + Duration::seconds(59)));
+        assert!(recheck_due(&row, t0() + Duration::seconds(60)));
+    }
+
     #[test]
     fn a_new_key_or_none_keeps_only_the_trial() {
         let row = LicenseRow {
             trial_started_at: Some(t0()),
             grace_started_at: Some(t0()),
+            past_due: true,
             ..paid(ProxyStatus::Active)
         };
         let next = with_key(&row, "S3P-TEST-1111".to_string(), Source::Server);
         assert_eq!(next.source, Some(Source::Server));
         assert_eq!(next.status, None);
+        assert!(!next.past_due);
         assert_eq!(next.trial_started_at, Some(t0()));
         let cleared = without_key(&row);
         assert_eq!(cleared.key, None);
+        assert!(!cleared.past_due);
         assert_eq!(cleared.trial_started_at, Some(t0()));
     }
 }

@@ -3942,6 +3942,7 @@
     "banner": {
       "grace": "{days, plural, other {결제 실패 · Plus는 #일 더 유지됩니다}}",
       "offline": "키를 확인하지 못했습니다 · Plus는 7일 동안 유지됩니다",
+      "pastDue": "최근 결제에 실패했습니다 · Plus를 유지하려면 카드를 업데이트하세요",
       "retry": "다시 시도",
       "update": "결제 수단 업데이트"
     },

@@ -20,6 +20,8 @@ struct Answer {
     instance_id: Option<String>,
     expires_at: Option<DateTime<Utc>>,
     plan: Option<String>,
+    /// Absent from a service that does not track it.
+    past_due: Option<bool>,
     url: Option<String>,
 }
 
@@ -116,6 +118,7 @@ impl Proxy {
                     instance_id: answer.instance_id,
                     expires_at: answer.expires_at,
                     plan: answer.plan.as_deref().and_then(Plan::parse),
+                    past_due: answer.past_due.unwrap_or(false),
                 },
                 answer.url,
             ),

@@ -3942,6 +3942,7 @@
     "banner": {
       "grace": "{days, plural, one {Plata a eșuat · Plus rămâne activ încă # zi} few {Plata a eșuat · Plus rămâne activ încă # zile} other {Plata a eșuat · Plus rămâne activ încă # de zile}}",
       "offline": "Nu am putut verifica cheia · Plus rămâne activ 7 zile",
+      "pastDue": "Ultima plată a eșuat · Actualizează-ți cardul ca să păstrezi Plus",
       "retry": "Reîncearcă",
       "update": "Actualizează plata"
     },

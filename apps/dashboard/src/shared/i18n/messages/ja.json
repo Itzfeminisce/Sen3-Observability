@@ -3942,6 +3942,7 @@
     "banner": {
       "grace": "{days, plural, other {支払いに失敗しました · Plus はあと # 日間有効です}}",
       "offline": "キーを確認できませんでした · Plus は7日間有効です",
+      "pastDue": "前回の支払いに失敗しました · Plus を継続するにはカードを更新してください",
       "retry": "再試行",
       "update": "支払いを更新"
     },

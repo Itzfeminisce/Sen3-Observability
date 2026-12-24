@@ -26,6 +26,8 @@ import {
   FEATURE_ROWS,
   hasKey,
   isPaid,
+  lineState,
+  noticeFor,
 } from '@/features/license/model/license';
 import { PRICING_URL } from '@/shared/config/plus';
 import { useNow } from '@/shared/i18n/use-now';
@@ -81,22 +83,21 @@ function Banner({
   const now = useNow();
   const refetch = useQuery(licenseQueries.current());
   const portal = usePortal();
-  const grace = license.state === 'grace';
-  if (!grace && !license.offline) return null;
+  const notice = noticeFor(license);
+  if (!notice) return null;
+  const text = {
+    grace: t('banner.grace', { days: daysUntil(license.grace_ends_at, now) }),
+    offline: t('banner.offline'),
+    past_due: t('banner.pastDue'),
+  }[notice];
   return (
     <div
       role="alert"
       className="mb-4 flex items-center gap-3 rounded-lg bg-sev-warning-surface px-4 py-3 text-value text-sev-warning-fg"
     >
       <WarningIcon size="sm" aria-hidden="true" />
-      <span className="flex-1">
-        {grace
-          ? t('banner.grace', {
-              days: daysUntil(license.grace_ends_at, now),
-            })
-          : t('banner.offline')}
-      </span>
-      {grace ? null : (
+      <span className="flex-1">{text}</span>
+      {notice === 'offline' ? (
         <Button
           size="sm"
           icon={RefreshIcon}
@@ -105,8 +106,7 @@ function Banner({
         >
           {t('banner.retry')}
         </Button>
-      )}
-      {grace && canManage ? (
+      ) : canManage ? (
         <Button size="sm" loading={portal.isPending} onClick={portal.open}>
           {t('banner.update')}
         </Button>
@@ -170,7 +170,7 @@ function PlanCard({
         : t('line.renews', { date: date(license.renews_at) }),
     grace: t('line.grace'),
     expired: t('line.expired'),
-  }[state];
+  }[lineState(license)];
 
   const left = state === 'trial' ? daysUntil(license.trial_ends_at, now) : null;
 

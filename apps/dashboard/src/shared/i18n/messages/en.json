@@ -3942,6 +3942,7 @@
     "banner": {
       "grace": "{days, plural, one {Payment failed · Plus stays on for # more day} other {Payment failed · Plus stays on for # more days}}",
       "offline": "Couldn't check your key · Plus stays on for 7 days",
+      "pastDue": "Last payment failed · Update your card to keep Plus",
       "retry": "Retry",
       "update": "Update payment"
     },

@@ -26398,6 +26398,7 @@
           "grace_ends_at",
           "last_checked_at",
           "offline",
+          "past_due",
           "features"
         ],
         "properties": {
@@ -26434,6 +26435,10 @@
           "offline": {
             "type": "boolean",
             "description": "The last check could not reach the license service."
+          },
+          "past_due": {
+            "type": "boolean",
+            "description": "The last renewal payment failed and is being retried. Plus stays on\nmeanwhile, and `renews_at` is the end of the period not yet paid for."
           },
           "plan": {
             "oneOf": [

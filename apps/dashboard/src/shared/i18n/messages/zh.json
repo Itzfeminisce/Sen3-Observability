@@ -3942,6 +3942,7 @@
     "banner": {
       "grace": "{days, plural, other {付款失败 · Plus 还将保持开启 # 天}}",
       "offline": "无法检查你的密钥 · Plus 将保持开启 7 天",
+      "pastDue": "上次付款失败 · 请更新银行卡以保留 Plus",
       "retry": "重试",
       "update": "更新付款"
     },

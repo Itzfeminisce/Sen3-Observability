@@ -1731,6 +1731,11 @@ export type LicenseView = {
      * The last check could not reach the license service.
      */
     offline: boolean;
+    /**
+     * The last renewal payment failed and is being retried. Plus stays on
+     * meanwhile, and `renews_at` is the end of the period not yet paid for.
+     */
+    past_due: boolean;
     plan: LicensePlan | null;
     renews_at: string | null;
     source: LicenseSource;

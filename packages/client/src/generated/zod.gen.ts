@@ -1099,6 +1099,7 @@ export const zLicenseView = z.object({
     key_hint: z.nullable(z.string()),
     last_checked_at: z.nullable(z.iso.datetime({ offset: true })),
     offline: z.boolean(),
+    past_due: z.boolean(),
     plan: z.nullable(zLicensePlan),
     renews_at: z.nullable(z.iso.datetime({ offset: true })),
     source: zLicenseSource,

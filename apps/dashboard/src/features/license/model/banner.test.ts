@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { bannerFor, isLocked, trialChipDays } from './license';
+import {
+  bannerFor,
+  isLocked,
+  lineState,
+  noticeFor,
+  trialChipDays,
+} from './license';
 
 const now = new Date('2026-12-01T12:00:00Z');
 const inDays = (n: number) =>
@@ -39,6 +45,52 @@ describe('bannerFor', () => {
         bannerFor({ state, trial_ends_at: null, grace_ends_at: null }, now),
       ).toBeNull();
     }
+  });
+});
+
+describe('noticeFor', () => {
+  const active = {
+    state: 'active',
+    offline: false,
+    past_due: false,
+    trial_ends_at: null,
+    grace_ends_at: null,
+  } as const;
+
+  it('says nothing about a paid plan', () => {
+    expect(noticeFor(active)).toBeNull();
+  });
+
+  it('warns of a failed payment on the License page only', () => {
+    const license = { ...active, past_due: true };
+    expect(noticeFor(license)).toBe('past_due');
+    expect(bannerFor(license, now)).toBeNull();
+  });
+
+  it('gives way to grace, which says the same with a deadline', () => {
+    const license = {
+      ...active,
+      state: 'grace',
+      past_due: true,
+      offline: true,
+      grace_ends_at: inDays(6),
+    } as const;
+    expect(noticeFor(license)).toBe('grace');
+    expect(bannerFor(license, now)?.kind).toBe('grace');
+  });
+
+  it('gives way to offline, when the payment cannot be checked', () => {
+    expect(noticeFor({ ...active, offline: true })).toBe('offline');
+    expect(noticeFor({ ...active, offline: true, past_due: true })).toBe(
+      'offline',
+    );
+  });
+});
+
+describe('lineState', () => {
+  it('names no renewal date while the payment is due', () => {
+    expect(lineState({ state: 'active', past_due: true })).toBe('grace');
+    expect(lineState({ state: 'active', past_due: false })).toBe('active');
   });
 });
 

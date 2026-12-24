@@ -41,6 +41,29 @@ export const canRemoveKey = (license: Pick<LicenseView, 'state' | 'source'>) =>
 export const isPaid = (license: Pick<LicenseView, 'state'>) =>
   license.state === 'active' || license.state === 'grace';
 
+/** What the License page warns about. */
+export type Notice = 'grace' | 'offline' | 'past_due';
+
+/**
+ * The one warning the License page shows. Grace already says the payment
+ * failed. While the last check could not reach the license service, whether
+ * the payment is still due is unknown and billing cannot open either.
+ */
+export function noticeFor(
+  license: Pick<LicenseView, 'state' | 'offline' | 'past_due'>,
+): Notice | null {
+  if (license.state === 'grace') return 'grace';
+  if (license.offline) return 'offline';
+  return license.past_due ? 'past_due' : null;
+}
+
+/**
+ * The state whose line the plan card shows. Past due, `renews_at` is the end of
+ * a period nobody has paid for, so the card says what grace does instead.
+ */
+export const lineState = (license: Pick<LicenseView, 'state' | 'past_due'>) =>
+  license.past_due ? 'grace' : license.state;
+
 export const hasKey = (license: Pick<LicenseView, 'source'>) =>
   license.source !== 'none';
 

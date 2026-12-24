@@ -82,6 +82,7 @@ struct DbRow {
     last_checked_at: Option<DateTime<Utc>>,
     last_ok_at: Option<DateTime<Utc>>,
     grace_started_at: Option<DateTime<Utc>>,
+    past_due: bool,
 }
 
 impl From<DbRow> for LicenseRow {
@@ -97,6 +98,7 @@ impl From<DbRow> for LicenseRow {
             last_checked_at: row.last_checked_at,
             last_ok_at: row.last_ok_at,
             grace_started_at: row.grace_started_at,
+            past_due: row.past_due,
         }
     }
 }
@@ -165,6 +167,19 @@ impl License {
         evaluate(&self.row(), Utc::now())
     }
 
+    /// The view for a reader, who may have just fixed the card: a past due key
+    /// is checked first when its last check is over a minute old.
+    pub async fn current(&self) -> LicenseView {
+        if state::recheck_due(&self.row(), Utc::now())
+            // Whoever holds the lock is changing or checking the key already.
+            && let Ok(guard) = self.writes.try_lock()
+            && let Err(e) = self.check_locked(&guard).await
+        {
+            log::warn!("License check failed: {e}");
+        }
+        self.view()
+    }
+
     /// `license.require(Feature::Team)?` in a handler returning
     /// `Result<_, actix_web::Error>`, or [`gate`] on a scope.
     pub fn require(&self, feature: Feature) -> Result<(), PlusRequired> {
@@ -199,7 +214,12 @@ impl License {
     /// Validates the key with the proxy (activating it first if this install
     /// holds no instance yet). Nothing to do without a key.
     pub async fn check(&self) -> AppResult<LicenseView> {
-        let _guard = self.writes.lock().await;
+        let guard = self.writes.lock().await;
+        self.check_locked(&guard).await
+    }
+
+    /// [`Self::check`] for whoever already holds `writes`.
+    async fn check_locked(&self, _: &tokio::sync::MutexGuard<'_, ()>) -> AppResult<LicenseView> {
         let row = self.row();
         let Some(key) = row.key.clone() else {
             return Ok(self.view());
@@ -302,7 +322,7 @@ impl License {
             r#"
             UPDATE license SET key = $1, source = $2, instance_id = $3, status = $4,
                 plan = $5, expires_at = $6, trial_started_at = $7, last_checked_at = $8,
-                last_ok_at = $9, grace_started_at = $10
+                last_ok_at = $9, grace_started_at = $10, past_due = $11
             WHERE id = 1
             "#,
         )
@@ -316,6 +336,7 @@ impl License {
         .bind(row.last_checked_at)
         .bind(row.last_ok_at)
         .bind(row.grace_started_at)
+        .bind(row.past_due)
         .execute(&self.pool)
         .await?;
         self.refresh_plus(&row, Utc::now());
@@ -337,7 +358,7 @@ async fn read(pool: &DbPool) -> AppResult<LicenseRow> {
     let row: DbRow = sqlx::query_as(
         r#"
         SELECT key, source, instance_id, status, plan, expires_at, trial_started_at,
-            last_checked_at, last_ok_at, grace_started_at
+            last_checked_at, last_ok_at, grace_started_at, past_due
         FROM license WHERE id = 1
         "#,
     )

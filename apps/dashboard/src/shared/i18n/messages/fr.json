@@ -3942,6 +3942,7 @@
     "banner": {
       "grace": "{days, plural, one {Paiement refusé · Plus reste actif encore # jour} other {Paiement refusé · Plus reste actif encore # jours}}",
       "offline": "Vérification de la clé impossible · Plus reste actif pendant 7 jours",
+      "pastDue": "Le dernier paiement a échoué · Mettez à jour votre carte pour garder Plus",
       "retry": "Réessayer",
       "update": "Mettre à jour le paiement"
     },
