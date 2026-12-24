@@ -6,7 +6,9 @@ import type { Fetch } from '../_license/proxy.ts';
 import { canMail, type Message, mailBuyer, REPLY_TO } from './mail.ts';
 import type { MoveStore } from './moves.ts';
 import type { Plus } from './plus.ts';
+import { isRevoked } from './refund.ts';
 import { hasEnded } from './renewal.ts';
+import type { Row } from './store.ts';
 import { PLUS_KEY, type Random, type Reply } from './webhook.ts';
 
 const MINUTE = 60_000;
@@ -39,6 +41,10 @@ export async function hashOf(token: string): Promise<string> {
 
 const before = (now: Date, ms: number) =>
   new Date(now.getTime() - ms).toISOString();
+
+/** Over or refunded: a key that would turn Plus on nowhere is not moved. */
+const isDead = async (plus: Plus, row: Row, now: Date): Promise<boolean> =>
+  hasEnded(row, now) || (await isRevoked(plus.store, row));
 
 const hintOf = (key: string) => `S3P-••••-${key.slice(-4)}`;
 
@@ -156,7 +162,9 @@ export async function requestMove(
     plus.env,
     fetchFn,
     row.customer_id,
-    hasEnded(row, now) ? endedMessage(key) : linkMessage(key, token),
+    (await isDead(plus, row, now))
+      ? endedMessage(key)
+      : linkMessage(key, token),
     `sen3-move-${hash}`,
   );
   if (!sent.ok) {
@@ -181,7 +189,7 @@ export async function confirmMove(
   if (!move) return dead;
   const row = await plus.store.byKey(move.key);
   if (!row || row.instance_id !== move.instance_id) return dead;
-  if (hasEnded(row, now)) return refuse(409, 'subscription_ended');
+  if (await isDead(plus, row, now)) return refuse(409, 'subscription_ended');
   return (await moves.release(hash, at))
     ? { status: 200, body: { status: 'released' } }
     : dead;

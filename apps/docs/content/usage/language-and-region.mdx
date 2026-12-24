@@ -20,7 +20,7 @@ The time zone decides how every date and time is shown.
 - The picker is searchable and shows each zone's current UTC offset, so you can type a city or an offset such as `+02`.
 - Pick **UTC** to read times the way events record them. Times shown in UTC are labelled as such; times in your own zone are not.
 
-Event and issue times are always stored in UTC. The server's own log lines are in UTC too, unless `RUSTRAK_LOG_TIMEZONE` names another zone for them.
+Event and issue times are always stored in UTC. The server's own log lines are in UTC too, unless `SEN3_LOG_TIMEZONE` names another zone for them.
 
 <InteractiveDemo src="/demos/language.openshowcase" />
 
@@ -41,7 +41,7 @@ Until someone flips it, times follow their language's clock: 12-hour in English 
 ```bash
 curl -X PATCH -b cookies.txt -H "Content-Type: application/json" \
   -d '{"language": "zh", "timezone": "Asia/Shanghai"}' \
-  "$RUSTRAK_URL/auth/me"
+  "$SEN3_URL/auth/me"
 ```
 
 | Body | Effect |

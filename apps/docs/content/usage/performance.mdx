@@ -76,8 +76,8 @@ Open a sample to see its trace: the transaction and its spans as a waterfall. Cl
 Read transactions with an [API token](/usage/tokens):
 
 ```bash
-curl -H "Authorization: Bearer $RUSTRAK_TOKEN" \
-  "$RUSTRAK_URL/api/projects/3/transactions?name=POST%20/api/orders&op=http.server&sort=slowest&period=7d"
+curl -H "Authorization: Bearer $SEN3_TOKEN" \
+  "$SEN3_URL/api/projects/3/transactions?name=POST%20/api/orders&op=http.server&sort=slowest&period=7d"
 ```
 
 | Parameter | What it does |

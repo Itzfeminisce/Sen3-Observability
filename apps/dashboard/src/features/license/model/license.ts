@@ -148,6 +148,7 @@ export const FEATURE_ROWS = [
   { name: 'retention', code: 'retention' },
   { name: 'quotas', code: 'quotas' },
   { name: 'monitors', code: 'monitors' },
+  { name: 'replay', code: 'replay' },
 ] as const;
 
 /** A key typed into the dialog: the server's refusal, as the page words it. */

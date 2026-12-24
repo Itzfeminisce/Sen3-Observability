@@ -19,8 +19,9 @@ use crate::routes::dashboard::Dashboard;
 use crate::routes::metrics::MetricsEndpoint;
 use crate::scheduler::engine::Scheduler;
 use crate::scheduler::jobs::{
-    AutoResolveJob, LicenseCheckJob, MetricMonitorJob, MonitorSweepJob, PayloadDictionaryJob,
-    PluginTasksJob, SessionPurgeJob, StorageCleanupJob, UptimeCheckJob,
+    AutoResolveJob, EscalatingForecastJob, ExpiredSnoozesJob, LicenseCheckJob, MetricMonitorJob,
+    MonitorSweepJob, PayloadDictionaryJob, PluginTasksJob, ReplayCompactionJob, ReplayFileSweepJob,
+    SessionPurgeJob, StorageCleanupJob, UptimeCheckJob,
 };
 use crate::services::license::License;
 use crate::services::oauth::{ClientMetadataSource, HttpClientMetadata};
@@ -152,7 +153,9 @@ impl AppState {
 
         let plugins = web::Data::new(
             PluginHost::new(config.plugins_dir.clone(), config.base_url())
-                .with_events(plugin_events),
+                .with_events(plugin_events)
+                .with_integrations(config.smtp.clone(), config.dashboard_url())
+                .with_license(Arc::clone(&license)),
         );
         let cleanup_job = web::Data::new(CleanupJob::new(plugins.clone().into_inner()));
         let registry = crate::plugins::registry::Registry::new(
@@ -294,9 +297,13 @@ impl AppState {
             ),
             Arc::new(PluginTasksJob::new(self.plugins.clone().into_inner())),
             Arc::new(SessionPurgeJob),
+            Arc::new(ReplayCompactionJob::new(self.processors.replays.clone())),
+            Arc::new(ReplayFileSweepJob::new(self.processors.replays.clone())),
             Arc::new(PayloadDictionaryJob),
             Arc::new(AutoResolveJob),
             Arc::new(LicenseCheckJob::new(self.license.clone().into_inner())),
+            Arc::new(EscalatingForecastJob),
+            Arc::new(ExpiredSnoozesJob),
             Arc::new(StorageCleanupJob::new(
                 self.cleanup_job.clone().into_inner(),
                 Arc::clone(&self.sourcemap_store),
@@ -362,16 +369,23 @@ impl AppState {
             }
         });
 
-        supervise("alert retries", {
+        supervise("alerts", {
             let pool = pool.clone();
             let smtp = self.config.smtp.clone();
             let plus = Some(self.license.clone().into_inner());
+            let dashboard_url = self.config.dashboard_url();
             move || {
                 let pool = pool.clone();
                 let smtp = smtp.clone();
                 let plus = plus.clone();
+                let dashboard_url = dashboard_url.clone();
                 async move {
                     loop {
+                        if let Err(e) =
+                            AlertService::fire_resolved(&pool, &dashboard_url, &smtp, &plus).await
+                        {
+                            log::error!("Resolved alerts worker error: {:?}", e);
+                        }
                         if let Err(e) = AlertService::process_retry_queue_with(
                             &pool,
                             &smtp,
@@ -538,21 +552,8 @@ pub fn app(
         .app_data(state.registry.clone())
         .app_data(state.forwarder.clone())
         .app_data(state.license.clone())
-        // `Logger::default()`'s format, plus the incident id a 5xx echoes
-        // in `INCIDENT_ID_HEADER`. `error_response` never sees the request
-        // and so cannot name the route in its own log line; this is the
-        // line that has the method and path, so the id has to appear here
-        // for the two to be greppable as one incident. Reads `-` on every
-        // response that is not a 5xx.
-        //
-        // `%{r}a` instead of `%a`: behind a reverse proxy the peer is
-        // always the proxy, so `%a` logs its address on every line. The
-        // real-IP form reads `Forwarded` / `X-Forwarded-For` and falls
-        // back to the peer without them, the same address ingest already
-        // stores on each event (`realip_remote_addr` in routes/ingest.rs).
-        .wrap(middleware::Logger::new(&format!(
-            "%{{r}}a \"%r\" %s %b \"%{{Referer}}i\" \"%{{User-Agent}}i\" %T incident=%{{{}}}o",
-            crate::error::INCIDENT_ID_HEADER
+        .wrap(middleware::Logger::new(&crate::logging::access_log_format(
+            state.config.scrub_ip_addresses,
         )))
         .wrap(middleware::Compress::default())
         .wrap(crate::middleware::telemetry::TelemetryMiddleware::new(

@@ -154,10 +154,11 @@ pub enum Feature {
     Retention,
     Quotas,
     Monitors,
+    Replay,
 }
 
 impl Feature {
-    pub const ALL: [Feature; 9] = [
+    pub const ALL: [Feature; 10] = [
         Feature::Team,
         Feature::Roles,
         Feature::Sso,
@@ -167,6 +168,7 @@ impl Feature {
         Feature::Retention,
         Feature::Quotas,
         Feature::Monitors,
+        Feature::Replay,
     ];
 
     pub fn code(self) -> &'static str {
@@ -180,6 +182,7 @@ impl Feature {
             Feature::Retention => "retention",
             Feature::Quotas => "quotas",
             Feature::Monitors => "monitors",
+            Feature::Replay => "replay",
         }
     }
 }
@@ -559,7 +562,7 @@ mod tests {
         assert_eq!(view.source, Source::None);
         assert_eq!(view.key_hint, None);
         assert!(!view.offline);
-        assert_eq!(view.features.len(), 9);
+        assert_eq!(view.features.len(), 10);
         assert!(view.features.values().all(|on| !on));
     }
 

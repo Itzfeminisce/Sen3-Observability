@@ -5,6 +5,7 @@ import type {
   IssueResponse,
 } from '@rustrak/client';
 import { RailBlock } from '@rustrak/ui';
+import { useQuery } from '@tanstack/react-query';
 import { IssueCodeBlock } from '@/features/github/ui/components/issue-code-block';
 import { IssueActivity } from '@/features/issue/ui/components/issue-activity';
 import {
@@ -12,7 +13,11 @@ import {
   IssueProperties,
 } from '@/features/issue/ui/components/issue-properties';
 import { TagDistribution } from '@/features/issue/ui/components/tag-distribution';
+import { pluginQueries } from '@/features/plugin/api/queries';
+import { issueReplays } from '@/features/replay/api/queries';
+import { IssueReplays } from '@/features/replay/ui/components/issue-replays';
 import { useTranslations } from '@/shared/i18n/use-translations';
+import { usePermissionsLater } from '@/shared/ui/hooks/use-permissions';
 
 /**
  * The rail: everything about the **issue**, beside the event being read.
@@ -46,7 +51,19 @@ export function EventRail({
   me: number;
 }) {
   const t = useTranslations('issues');
+  // Who made a change through a plugin, by its name: already read for the
+  // page's widgets.
+  const plugins = useQuery(pluginQueries.list()).data;
   const tags = aggregates?.tags ?? [];
+  // Replays that caught one of its errors; a reader who cannot see replays,
+  // or an issue none recorded, gets no block.
+  const seesReplays = usePermissionsLater().can('replays', 'read', projectId);
+  const replayPage = useQuery({
+    ...issueReplays(projectId, issueId),
+    enabled: seesReplays,
+  }).data;
+  // Gated here too: a list read before the permission was taken stays cached.
+  const replays = seesReplays ? (replayPage?.items ?? []) : [];
   // A connected repository with nothing to say about this issue gets no
   // block; an unconnected one gets the line that offers to connect it.
   const showCode =
@@ -81,11 +98,23 @@ export function EventRail({
         </RailBlock>
       ) : null}
 
+      {replays.length > 0 ? (
+        <RailBlock title={t('detail.replays')}>
+          <IssueReplays
+            projectId={projectId}
+            issueId={issueId}
+            replays={replays}
+            total={replayPage?.total_count ?? replays.length}
+          />
+        </RailBlock>
+      ) : null}
+
       <RailBlock title={t('detail.activity')}>
         <IssueActivity
           projectId={projectId}
           issueId={issueId}
           activity={activity}
+          pluginName={(id) => plugins?.find((p) => p.id === id)?.name ?? id}
         />
       </RailBlock>
     </div>

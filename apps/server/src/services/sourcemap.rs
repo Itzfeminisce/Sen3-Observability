@@ -12,6 +12,7 @@ use crate::db::DbPool;
 use crate::error::{AppError, AppResult};
 use crate::models::source_file::{AssembleResponse, AssemblyJob, DIF_JOB_KIND, SourceMapFile};
 use crate::services::sourcemap_store::SourceMapStore;
+use crate::services::stacktrace_grouping::is_javascript;
 use crate::workers::sourcemap_assembly::AssemblyQueue;
 
 pub struct SourceMapEntry {
@@ -228,11 +229,14 @@ impl DbSourceMapProvider {
 
         // times_used is a best-effort counter: a failed bump never fails the
         // lookup.
-        if let Err(e) =
-            sqlx::query("UPDATE source_file_metadata SET times_used = times_used + 1 WHERE id = $1")
-                .bind(sfm_id)
-                .execute(&self.pool)
-                .await
+        if let Err(e) = sqlx::query(
+            "UPDATE source_file_metadata SET times_used = times_used + 1, last_used_at = $1 \
+                 WHERE id = $2",
+        )
+        .bind(chrono::Utc::now())
+        .bind(sfm_id)
+        .execute(&self.pool)
+        .await
         {
             log::debug!("Could not count a use of source map {sfm_id}: {e}");
         }
@@ -242,6 +246,13 @@ impl DbSourceMapProvider {
 
     async fn read(&self, storage_path: &str) -> Option<Bytes> {
         match self.store.get(storage_path).await {
+            Ok(d) if d.starts_with(&ZSTD_MAGIC) => match decompress(&d, MAX_DECODED_SIZE) {
+                Ok(d) => Some(Bytes::from(d)),
+                Err(e) => {
+                    log::warn!("failed to decompress {storage_path}: {e}");
+                    None
+                }
+            },
             Ok(d) => Some(d),
             Err(crate::services::sourcemap_store::StoreError::NotFound(_)) => {
                 log::warn!(
@@ -688,6 +699,63 @@ pub async fn write_chunks<W: tokio::io::AsyncWrite + Unpin>(
     Ok(written)
 }
 
+/// Files read whole for every event that needs them. They stay as they
+/// came: decompressing a 17 MB native symcache took an event from 0.6 ms to
+/// 8 ms in measurement. The rest is read once (to build a cache at upload)
+/// or parsed once into the map cache, so they are stored compressed.
+const READ_ON_EVERY_EVENT: [&str; 3] = [
+    crate::services::native::SYMCACHE_FILE_TYPE,
+    crate::services::jvm::PROGUARD_CACHE_FILE_TYPE,
+    crate::services::jvm::SOURCE_BUNDLE_FILE_TYPE,
+];
+
+/// The frame every zstd file starts with; nothing else stored does (JSON,
+/// ProGuard text, ELF and Mach-O have their own).
+const ZSTD_MAGIC: [u8; 4] = [0x28, 0xb5, 0x2f, 0xfd];
+
+/// `data` with zstd at its default level, or as it is when that is not
+/// smaller. Level 3 kept source maps at 23% of their size, against 20% at
+/// level 9 for four times the CPU.
+async fn compress(data: Bytes) -> AppResult<Bytes> {
+    tokio::task::spawn_blocking(move || match zstd::bulk::compress(&data, 3) {
+        Ok(z) if z.len() < data.len() => Ok(Bytes::from(z)),
+        Ok(_) => Ok(data),
+        Err(e) => Err(AppError::Internal(format!(
+            "failed to compress source file: {e}"
+        ))),
+    })
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?
+}
+
+/// The most a stored file decodes to: the 1 GiB Sentry allows a file in a
+/// bundle, larger than any debug file the assembly accepts. Nothing stored
+/// compressed is larger, but an uploader can store a zstd frame of their own
+/// as a cache, which is kept as it came and decoded when read.
+const MAX_DECODED_SIZE: usize = 1 << 30;
+
+/// `data` decompressed, refused past `max` bytes: into one buffer of the size
+/// its frame records, which [`compress`] always writes, checked before it is
+/// allocated; or, for a frame that records none, streamed and cut off there.
+fn decompress(data: &[u8], max: usize) -> std::io::Result<Vec<u8>> {
+    let too_large = || std::io::Error::other(format!("decodes past {max} bytes"));
+    match zstd::bulk::Decompressor::upper_bound(data) {
+        Some(size) if size > max => Err(too_large()),
+        Some(size) => zstd::bulk::decompress(data, size),
+        None => {
+            use std::io::Read;
+            let mut out = Vec::new();
+            zstd::stream::read::Decoder::new(data)?
+                .take(max as u64 + 1)
+                .read_to_end(&mut out)?;
+            if out.len() > max {
+                return Err(too_large());
+            }
+            Ok(out)
+        }
+    }
+}
+
 /// Stores `file_bytes` in the CAS and records it as `project_id`'s
 /// `file_type` for `debug_uuid`. A re-upload for the same debug ID wins, as
 /// in Sentry, which resolves to the newest file.
@@ -702,15 +770,22 @@ pub(crate) async fn store_file(
     let mut fhasher = sha1::Sha1::new();
     fhasher.update(&file_bytes);
     let storage_key = hex::encode(fhasher.finalize());
-    let file_size = file_bytes.len() as i32;
+    let file_bytes = if READ_ON_EVERY_EVENT.contains(&file_type) {
+        file_bytes
+    } else {
+        compress(file_bytes).await?
+    };
 
     // Store file in CAS (outside transaction — idempotent).
     // Propagate errors: a store failure must abort the job so chunks are NOT
-    // deleted and the assembly can be retried.
-    store
+    // deleted and the assembly can be retried. Its answer is what the disk
+    // holds, which is what the storage figures add up: a file an earlier
+    // version stored uncompressed is kept as it is.
+    let file_size = store
         .put(&storage_key, file_bytes)
         .await
-        .map_err(|e| AppError::Internal(format!("failed to store source file: {}", e)))?;
+        .map_err(|e| AppError::Internal(format!("failed to store source file: {}", e)))?
+        as i32;
 
     // Insert, then select: an upsert's RETURNING is empty on conflict.
     sqlx::query(
@@ -733,9 +808,10 @@ pub(crate) async fn store_file(
 
     sqlx::query(
         r#"
-        INSERT INTO source_file_metadata(id, project_id, debug_id, file_type, file_id)
-        VALUES ($1, $2, $3, $4, $5)
-        ON CONFLICT(project_id, debug_id, file_type) DO UPDATE SET file_id = EXCLUDED.file_id
+        INSERT INTO source_file_metadata(id, project_id, debug_id, file_type, file_id, last_used_at)
+        VALUES ($1, $2, $3, $4, $5, $6)
+        ON CONFLICT(project_id, debug_id, file_type)
+        DO UPDATE SET file_id = EXCLUDED.file_id, last_used_at = EXCLUDED.last_used_at
         "#,
     )
     .bind(Uuid::new_v4())
@@ -743,6 +819,7 @@ pub(crate) async fn store_file(
     .bind(debug_uuid)
     .bind(file_type)
     .bind(file_id)
+    .bind(chrono::Utc::now())
     .execute(&mut **tx)
     .await?;
     Ok(())
@@ -830,11 +907,18 @@ fn manifest_files(manifest: &serde_json::Value) -> serde_json::Map<String, serde
 /// shape, so the same walk works under either root key.
 ///
 /// Frame-rewriting errors are non-fatal: we `warn!` and continue.
+///
+/// Every JavaScript frame's `in_app` is then decided again, with a source map
+/// or without one.
+///
+/// Returns what the release before would have stored where that groups
+/// differently, for
+/// [`calculate_grouping_key_v3`](crate::services::calculate_grouping_key_v3).
 pub async fn rewrite_frames(
     provider: &dyn SourceMapProvider,
     project_id: i32,
     event_data: &mut serde_json::Value,
-) -> AppResult<()> {
+) -> AppResult<FieldsBefore> {
     // Build code_file → debug_id_str map from debug_meta.images
     let images_map: HashMap<String, String> = event_data
         .get("debug_meta")
@@ -852,34 +936,133 @@ pub async fn rewrite_frames(
         })
         .unwrap_or_default();
 
-    if images_map.is_empty() {
-        return Ok(());
-    }
-
     // Parsed maps live for the whole event: one fetch and one parse per
     // debug_id, shared by every frame under either root key. Symbolicator does
     // the same in `SourceMapLookup::get_module`.
     let mut parsed: ParsedMaps = HashMap::new();
-    rewrite_frames_under(
-        provider,
-        project_id,
-        event_data,
-        "exception",
-        &images_map,
-        &mut parsed,
-    )
-    .await?;
-    rewrite_frames_under(
-        provider,
-        project_id,
-        event_data,
-        "threads",
-        &images_map,
-        &mut parsed,
-    )
-    .await?;
+    let mut sources = SourceUrls::new();
+    if !images_map.is_empty() {
+        for root_key in STACKTRACE_ROOTS {
+            rewrite_frames_under(
+                provider,
+                project_id,
+                event_data,
+                root_key,
+                &images_map,
+                &mut parsed,
+                &mut sources,
+            )
+            .await?;
+        }
+    }
 
-    Ok(())
+    Ok(correct_in_app(event_data, &sources))
+}
+
+/// The event's keys whose `values` carry stack traces.
+const STACKTRACE_ROOTS: [&str; 2] = ["exception", "threads"];
+
+/// The original source's URL of each frame a source map resolved, by root key,
+/// value index and frame index.
+type SourceUrls = HashMap<(&'static str, usize, usize), String>;
+
+/// Sets `in_app` on the JavaScript frames whose location decides it, as
+/// Sentry's `process_js_stacktraces` does. The SDK sees only the URL it runs
+/// from, which a bundle's packages share. Returns the values that changed.
+fn correct_in_app(event_data: &mut serde_json::Value, sources: &SourceUrls) -> FieldsBefore {
+    let mut before = FieldsBefore::new();
+    let event_platform = event_data["platform"].as_str().map(str::to_string);
+    for root_key in STACKTRACE_ROOTS {
+        let Some(values) = event_data
+            .get_mut(root_key)
+            .and_then(|root| root.get_mut("values"))
+            .and_then(|values| values.as_array_mut())
+        else {
+            continue;
+        };
+        for (value_idx, value) in values.iter_mut().enumerate() {
+            let Some(frames) = value
+                .pointer_mut("/stacktrace/frames")
+                .and_then(|frames| frames.as_array_mut())
+            else {
+                continue;
+            };
+            for (frame_idx, frame) in frames.iter_mut().enumerate() {
+                let in_app = match sources.get(&(root_key, value_idx, frame_idx)) {
+                    Some(url) => is_in_app(url),
+                    None => unmapped_in_app(frame, event_platform.as_deref()),
+                };
+                let Some(in_app) = in_app else { continue };
+                let old = std::mem::replace(&mut frame["in_app"], in_app.into());
+                if (old == true) != in_app {
+                    before.push((
+                        format!(
+                            "/{root_key}/values/{value_idx}/stacktrace/frames/{frame_idx}/in_app"
+                        ),
+                        old,
+                    ));
+                }
+            }
+        }
+    }
+    before
+}
+
+/// What the place a frame ran from says about `in_app`, when no source map
+/// resolved it. `None` keeps the SDK's value.
+fn unmapped_in_app(frame: &serde_json::Value, event_platform: Option<&str>) -> Option<bool> {
+    let field = |name: &str| frame.get(name)?.as_str().filter(|s| !s.is_empty());
+    let platform = field("platform").or(event_platform);
+    if !is_javascript(platform) {
+        return None;
+    }
+    // Relay fills an absent `abs_path` with the filename.
+    let path = field("abs_path").or_else(|| field("filename"))?;
+    if matches!(path, "native" | "[native code]")
+        || (platform == Some("node") && is_node_builtin(path))
+    {
+        return Some(false);
+    }
+    frame.get("lineno")?.as_u64().filter(|line| *line > 0)?;
+    is_in_app(path)
+}
+
+/// Sentry's `_is_built_in`: `node:fs` and the like, neither a path nor a URL.
+fn is_node_builtin(path: &str) -> bool {
+    let is_path = path.starts_with('/')
+        || path.split_once(':').is_some_and(|(scheme, _)| {
+            matches!(scheme, "app" | "webpack" | "http" | "https")
+                || (scheme.len() == 1 && scheme.as_bytes()[0].is_ascii_alphabetic())
+        });
+    !is_path
+}
+
+/// Sentry's `is_in_app` (sentry/lang/javascript/processing.py, ce55242) and the
+/// `path:**/node_modules/** -app` rule it applies next, which ignores case and
+/// reads `\\` as `/`. `None` when the location does not tell.
+fn is_in_app(url: &str) -> Option<bool> {
+    let url = url.replace('\\', "/").to_lowercase();
+    let webpack = url.starts_with("webpack:");
+    if url.starts_with("node_modules/")
+        || url.contains("/node_modules/")
+        // How webpack 1 writes node_modules.
+        || (webpack && url.contains("/~/"))
+    {
+        return Some(false);
+    }
+    (webpack || url.starts_with("app:")).then_some(true)
+}
+
+/// A source map's source as a URL, relative to the script it was built into.
+/// As symbolicator's `join_paths`: `~/` is the host's root, and only `://`
+/// makes a source absolute, so a `C:/` one is relative too.
+fn source_url(script: Option<&str>, source: &str) -> String {
+    let source = source.strip_prefix('~').unwrap_or(source);
+    let relative = !source.starts_with('/') && !source.contains("://");
+    let path = format!("{}{source}", if relative { "./" } else { "" });
+    script
+        .and_then(|script| url::Url::parse(script).ok()?.join(&path).ok())
+        .map_or_else(|| source.to_string(), String::from)
 }
 
 /// The map and 0-indexed position a frame lookup should use. An index map
@@ -910,6 +1093,10 @@ fn section_for(
 /// records a miss so the next frame does not ask the provider again.
 type ParsedMaps = HashMap<String, Option<Arc<sourcemap::DecodedMap>>>;
 
+/// JSON pointers into an event, each with the value the release before had
+/// there.
+pub type FieldsBefore = Vec<(String, serde_json::Value)>;
+
 async fn load_decoded_map(
     provider: &dyn SourceMapProvider,
     project_id: i32,
@@ -930,9 +1117,10 @@ async fn rewrite_frames_under(
     provider: &dyn SourceMapProvider,
     project_id: i32,
     event_data: &mut serde_json::Value,
-    root_key: &str,
+    root_key: &'static str,
     images_map: &HashMap<String, String>,
     parsed: &mut ParsedMaps,
+    sources: &mut SourceUrls,
 ) -> AppResult<()> {
     // Iterate by index to avoid holding a &mut borrow across .await points.
     let value_count = event_data[root_key]["values"]
@@ -1090,6 +1278,10 @@ async fn rewrite_frames_under(
             // A None/empty source (malformed map) must not corrupt the original filename.
             // Reference: getsentry/symbolicator symbolication.rs L246-273 (e282ec0)
             if !original_file.is_empty() {
+                sources.insert(
+                    (root_key, value_idx, frame_idx),
+                    source_url(abs_path.as_deref().or(filename.as_deref()), &original_file),
+                );
                 frame["filename"] = original_file.into();
                 frame["abs_path"] = serde_json::Value::Null;
             }
@@ -1145,6 +1337,21 @@ pub async fn enqueue_assembly(
                 Some(response) => return Ok(response),
                 None => None,
             }
+        }
+        // Sentry forgets an assembly's state after 10 minutes
+        // (`set_assemble_status`, `ex=600`), so the same bundle uploaded later
+        // is assembled again and re-dated. Its chunks are gone here, so a
+        // later upload is asked for them: it renews the files, or restores
+        // them once retention has deleted them.
+        Some(job)
+            if job.state == "ok"
+                && chrono::Utc::now() - job.updated_at >= chrono::Duration::minutes(10) =>
+        {
+            sqlx::query("DELETE FROM assembly_jobs WHERE id = $1")
+                .bind(job.id)
+                .execute(pool)
+                .await?;
+            None
         }
         Some(job) if job.state != "error" => {
             return Ok(job_response(job.state.as_str(), job.detail));
@@ -1354,6 +1561,24 @@ pub async fn list_files(pool: &DbPool, project_id: i32) -> AppResult<Vec<SourceM
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A frame that would decode past the cap is refused, whether it says
+    /// its size (checked before anything is allocated) or not (cut off
+    /// while streaming): an uploader chooses both.
+    #[test]
+    fn decompressing_stops_at_the_cap() {
+        let data = vec![0u8; 64 * 1024];
+        let sized = zstd::bulk::compress(&data, 3).unwrap();
+        let mut unsized_ = zstd::stream::Encoder::new(Vec::new(), 3).unwrap();
+        std::io::Write::write_all(&mut unsized_, &data).unwrap();
+        let unsized_ = unsized_.finish().unwrap();
+        assert!(zstd::bulk::Decompressor::upper_bound(&unsized_).is_none());
+
+        for frame in [&sized, &unsized_] {
+            assert_eq!(decompress(frame, data.len()).unwrap(), data);
+            assert!(decompress(frame, data.len() - 1).is_err());
+        }
+    }
 
     struct MockProvider {
         data: Bytes,

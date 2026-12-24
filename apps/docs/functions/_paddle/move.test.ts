@@ -92,6 +92,7 @@ async function world(kind: string, over: Partial<Row> = {}): Promise<World> {
   if (kind === 'sqlite') {
     const { d1 } = sqlite(
       '0001_paddle.sql',
+      '0002_refunds.sql',
       '0003_moves.sql',
       '0004_renewals.sql',
     );
@@ -330,6 +331,20 @@ for (const kind of ['memory', 'sqlite']) {
       await ask(w);
       assert.equal((await confirm(w, mailed(w))).status, 200);
     }
+  });
+
+  on('a key refunded before the confirm is not moved', async (w) => {
+    await ask(w);
+    await w.store.adjust({
+      adjustment_id: 'adj_1',
+      transaction_id: row().transaction_id,
+      action: 'refund',
+      status: 'approved',
+      full_items: null,
+      occurred_at: '2026-12-24T12:01:00.000Z',
+    });
+    assert.equal((await confirm(w, mailed(w))).status, 409);
+    assert.equal((await w.key()).instance_id, OLD);
   });
 
   on('a subscription that ends before the confirm is not moved', async (w) => {

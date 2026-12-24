@@ -4,6 +4,7 @@
 
 use crate::common::TestDb;
 use crate::common::create_test_project;
+use crate::common::fixtures::shop_event;
 use crate::common::process_error_event;
 use chrono::Utc;
 use rustrak::config::RateLimitConfig;
@@ -62,6 +63,7 @@ async fn test_digest_creates_issue_and_event() {
         project_id: project.id,
         ingested_at: Utc::now(),
         remote_addr: None,
+        sent_at: None,
     };
 
     process_error_event(
@@ -126,6 +128,7 @@ async fn test_error_processor_impl_creates_issue_and_event() {
         project_id: project.id,
         ingested_at: Utc::now(),
         remote_addr: None,
+        sent_at: None,
     };
 
     let processor = ErrorProcessor::new(
@@ -207,6 +210,7 @@ async fn test_digest_groups_similar_events() {
             project_id: project.id,
             ingested_at: Utc::now(),
             remote_addr: None,
+            sent_at: None,
         };
 
         process_error_event(
@@ -280,6 +284,7 @@ async fn test_digest_creates_separate_issues_for_different_errors() {
             project_id: project.id,
             ingested_at: Utc::now(),
             remote_addr: None,
+            sent_at: None,
         };
 
         process_error_event(
@@ -356,6 +361,7 @@ async fn test_digest_handles_custom_fingerprint() {
             project_id: project.id,
             ingested_at: Utc::now(),
             remote_addr: None,
+            sent_at: None,
         };
 
         process_error_event(
@@ -427,6 +433,7 @@ async fn test_digest_empty_fingerprint_does_not_collapse_issues() {
             project_id: project.id,
             ingested_at: Utc::now(),
             remote_addr: None,
+            sent_at: None,
         };
 
         process_error_event(
@@ -503,6 +510,7 @@ async fn test_digest_handles_default_fingerprint_placeholder() {
         project_id: project.id,
         ingested_at: Utc::now(),
         remote_addr: None,
+        sent_at: None,
     };
 
     process_error_event(
@@ -556,6 +564,7 @@ async fn test_digest_ignores_duplicate_event_id() {
             project_id: project.id,
             ingested_at: Utc::now(),
             remote_addr: None,
+            sent_at: None,
         };
 
         // The second time is a duplicate, which is not an error.
@@ -615,6 +624,7 @@ async fn ingest_error_event_at(
         project_id,
         ingested_at,
         remote_addr: None,
+        sent_at: None,
     };
     process_error_event(
         pool,
@@ -868,6 +878,7 @@ async fn digest(
             project_id,
             ingested_at: at,
             remote_addr: None,
+            sent_at: None,
         },
         ingest_dir,
         &crate::common::rate_limit(),
@@ -895,6 +906,208 @@ async fn only_issue(pool: &rustrak::db::DbPool, project_id: i32) -> rustrak::mod
     .expect("Failed to list issues");
     assert_eq!(issues.len(), 1, "expected the events to share one issue");
     issues.into_iter().next().unwrap()
+}
+
+/// Digests `data` received at `received`, from an envelope sent at `sent_at`
+/// by the device's clock, and returns the stored event.
+async fn digest_at(
+    received: chrono::DateTime<Utc>,
+    sent_at: Option<chrono::DateTime<Utc>>,
+    data: serde_json::Value,
+) -> rustrak::models::Event {
+    digest_kept_for(None, received, sent_at, data).await
+}
+
+/// [`digest_at`] in an instance that keeps events for `events_days`.
+async fn digest_kept_for(
+    events_days: Option<i64>,
+    received: chrono::DateTime<Utc>,
+    sent_at: Option<chrono::DateTime<Utc>>,
+    mut data: serde_json::Value,
+) -> rustrak::models::Event {
+    let db = TestDb::new().await;
+    let project = create_test_project(&db.pool, "Clock drift").await;
+    rustrak::scheduler::engine::Scheduler::update_settings(
+        &db.pool,
+        rustrak::scheduler::jobs::StorageCleanupJob::KEY,
+        json!({"defaults": {"events_days": events_days}}),
+    )
+    .await
+    .unwrap();
+    let dir = TempDir::new().unwrap();
+    let event_id = Uuid::new_v4().simple().to_string();
+    data["event_id"] = json!(&event_id);
+    crate::common::store_event(
+        dir.path(),
+        project.id,
+        &event_id,
+        &serde_json::to_vec(&data).unwrap(),
+    )
+    .await
+    .unwrap();
+    process_error_event(
+        &db.pool,
+        &EventMetadata {
+            event_id,
+            project_id: project.id,
+            ingested_at: received,
+            remote_addr: None,
+            sent_at,
+        },
+        dir.path(),
+        &crate::common::rate_limit(),
+        crate::common::null_sourcemap_provider(),
+    )
+    .await
+    .unwrap();
+    let issue = only_issue(&db.pool, project.id).await;
+    EventService::latest_for_issue(&db.pool, issue.id)
+        .await
+        .unwrap()
+        .unwrap()
+}
+
+/// A timestamp as Relay writes one: epoch seconds.
+fn epoch(t: chrono::DateTime<Utc>) -> serde_json::Value {
+    json!(t.timestamp() as f64 + t.timestamp_subsec_micros() as f64 / 1e6)
+}
+
+/// Relay's `test_future_timestamp`: further than 60 s ahead, the event is
+/// moved onto the received time, its breadcrumbs with it.
+#[actix_web::test]
+async fn event_dated_over_a_minute_ahead_moves_to_the_received_time() {
+    let received = chrono::DateTime::from_timestamp(1_700_000_000, 123_000_000).unwrap();
+    let sent = received + chrono::Duration::milliseconds(60_001);
+    let crumb = received + chrono::Duration::seconds(50);
+    let event = digest_at(
+        received,
+        None,
+        json!({
+            "message": "fast clock", "timestamp": sent.to_rfc3339(),
+            "breadcrumbs": {"values": [{"message": "a", "timestamp": crumb.to_rfc3339()}]},
+            "errors": [{"type": "invalid_data"}]
+        }),
+    )
+    .await;
+    assert_eq!(event.timestamp, received);
+    assert_eq!(event.data["timestamp"], epoch(received));
+    assert_eq!(
+        event.data["breadcrumbs"]["values"][0]["timestamp"],
+        epoch(crumb + (received - sent))
+    );
+    assert_eq!(
+        event.data["errors"],
+        json!([
+            {"type": "invalid_data"},
+            {"type": "future_timestamp", "name": "timestamp", "sdk_time": sent.to_rfc3339(),
+             "server_time": received.to_rfc3339()}
+        ])
+    );
+}
+
+#[actix_web::test]
+async fn event_dated_exactly_a_minute_ahead_is_kept() {
+    let received = chrono::DateTime::from_timestamp(1_700_000_000, 0).unwrap();
+    let sent = received + chrono::Duration::seconds(60);
+    let event = digest_at(
+        received,
+        None,
+        json!({"message": "within tolerance", "timestamp": sent.timestamp()}),
+    )
+    .await;
+    assert_eq!(event.timestamp, sent);
+    assert_eq!(event.data["timestamp"], sent.timestamp());
+    assert_eq!(event.data["received"], epoch(received));
+    assert!(event.data.get("errors").is_none());
+}
+
+/// Relay's `normalize_timestamps` stamps `received`, and an event without a
+/// timestamp takes it.
+#[actix_web::test]
+async fn an_event_without_a_timestamp_takes_its_received_time() {
+    let received = chrono::DateTime::from_timestamp(1_700_000_000, 250_000_000).unwrap();
+    let event = digest_at(received, None, json!({"message": "no clock"})).await;
+    assert_eq!(event.timestamp, received);
+    assert_eq!(event.data["timestamp"], epoch(received));
+    assert_eq!(event.data["received"], epoch(received));
+    assert!(event.data.get("errors").is_none());
+}
+
+/// Relay's `test_past_timestamp`: older than the project keeps its events
+/// (`max_secs_in_past` is the project's retention), the event is moved onto
+/// the received time.
+#[actix_web::test]
+async fn event_dated_before_the_retention_moves_to_the_received_time() {
+    let received = chrono::DateTime::from_timestamp(1_700_000_000, 0).unwrap();
+    let sent = received - chrono::Duration::days(31);
+    let event = digest_kept_for(
+        Some(30),
+        received,
+        None,
+        json!({"message": "slow clock", "timestamp": sent.timestamp()}),
+    )
+    .await;
+    assert_eq!(event.timestamp, received);
+    assert_eq!(event.data["errors"][0]["type"], "past_timestamp");
+}
+
+/// Kept forever, no timestamp is older than what the instance keeps.
+#[actix_web::test]
+async fn event_dated_long_ago_is_kept_when_events_are_kept_forever() {
+    let received = chrono::DateTime::from_timestamp(1_700_000_000, 0).unwrap();
+    let sent = received - chrono::Duration::days(365);
+    let event = digest_at(
+        received,
+        None,
+        json!({"message": "slow clock", "timestamp": sent.timestamp()}),
+    )
+    .await;
+    assert_eq!(event.timestamp, sent);
+    assert!(event.data.get("errors").is_none());
+}
+
+/// Relay's envelope `sent_at` correction: a device clock 55 minutes or more
+/// off shifts every timestamp by the drift, and nothing is then ahead.
+#[actix_web::test]
+async fn envelope_sent_at_corrects_a_drifted_device_clock() {
+    let received = chrono::DateTime::from_timestamp(1_700_000_000, 0).unwrap();
+    let sent_at = received + chrono::Duration::hours(2);
+    let at = sent_at - chrono::Duration::seconds(1);
+    let event = digest_at(
+        received,
+        Some(sent_at),
+        json!({
+            "message": "fast clock", "timestamp": at.timestamp(),
+            "breadcrumbs": [{"message": "a", "timestamp": at.timestamp() - 4}]
+        }),
+    )
+    .await;
+    assert_eq!(event.timestamp, received - chrono::Duration::seconds(1));
+    assert_eq!(
+        event.data["breadcrumbs"][0]["timestamp"],
+        epoch(received - chrono::Duration::seconds(5))
+    );
+    assert_eq!(
+        event.data["errors"],
+        json!([{"type": "clock_drift", "name": "timestamp", "sdk_time": sent_at.to_rfc3339(),
+                "server_time": received.to_rfc3339()}])
+    );
+}
+
+/// Under 55 minutes the device clock is trusted, so only the 60 s check runs.
+#[actix_web::test]
+async fn envelope_sent_at_under_the_minimum_drift_is_trusted() {
+    let received = chrono::DateTime::from_timestamp(1_700_000_000, 0).unwrap();
+    let at = received + chrono::Duration::minutes(54);
+    let event = digest_at(
+        received,
+        Some(at),
+        json!({"message": "fast clock", "timestamp": at.timestamp()}),
+    )
+    .await;
+    assert_eq!(event.timestamp, received);
+    assert_eq!(event.data["errors"][0]["type"], "future_timestamp");
+    assert_eq!(event.data["errors"].as_array().unwrap().len(), 1);
 }
 
 #[actix_web::test]
@@ -1359,6 +1572,17 @@ async fn digest_as_pre_upgrade(
     event: serde_json::Value,
 ) -> rustrak::models::Issue {
     let key = rustrak::services::calculate_grouping_key_v1(&event);
+    create_issue_under_key(pool, ingest_dir, project_id, event, key).await
+}
+
+/// An issue that exists under `key`, as an older release created it.
+async fn create_issue_under_key(
+    pool: &rustrak::db::DbPool,
+    ingest_dir: &std::path::Path,
+    project_id: i32,
+    event: serde_json::Value,
+    key: String,
+) -> rustrak::models::Issue {
     let hash = rustrak::services::hash_grouping_key(&key);
     let denormalized = rustrak::services::get_denormalized_fields(&event);
     let issue = IssueService::create(
@@ -1548,6 +1772,7 @@ async fn test_digest_message_only_events_get_their_own_issue_and_title() {
             project_id: project.id,
             ingested_at: Utc::now(),
             remote_addr: None,
+            sent_at: None,
         };
 
         process_error_event(
@@ -1622,6 +1847,7 @@ async fn test_digest_groups_log_messages() {
             project_id: project.id,
             ingested_at: Utc::now(),
             remote_addr: None,
+            sent_at: None,
         };
 
         process_error_event(
@@ -1689,6 +1915,7 @@ async fn test_digest_updates_issue_last_seen() {
         project_id: project.id,
         ingested_at: Utc::now(),
         remote_addr: None,
+        sent_at: None,
     };
 
     process_error_event(
@@ -1747,6 +1974,7 @@ async fn test_digest_updates_issue_last_seen() {
         project_id: project.id,
         ingested_at: later,
         remote_addr: None,
+        sent_at: None,
     };
 
     process_error_event(
@@ -1803,6 +2031,7 @@ async fn test_digest_updates_project_counters() {
             project_id: project.id,
             ingested_at: Utc::now(),
             remote_addr: None,
+            sent_at: None,
         };
 
         process_error_event(
@@ -1857,6 +2086,7 @@ async fn test_digest_sets_project_platform_from_first_valid_event() {
         project_id: project.id,
         ingested_at: Utc::now(),
         remote_addr: None,
+        sent_at: None,
     };
 
     process_error_event(
@@ -1903,6 +2133,7 @@ async fn test_digest_does_not_overwrite_existing_project_platform() {
             project_id: project.id,
             ingested_at: Utc::now(),
             remote_addr: None,
+            sent_at: None,
         },
         ingest_dir,
         &rate_limit_config,
@@ -1930,6 +2161,7 @@ async fn test_digest_does_not_overwrite_existing_project_platform() {
             project_id: project.id,
             ingested_at: Utc::now(),
             remote_addr: None,
+            sent_at: None,
         },
         ingest_dir,
         &rate_limit_config,
@@ -1972,6 +2204,7 @@ async fn test_digest_ignores_invalid_platform_for_project_platform_detection() {
             project_id: project.id,
             ingested_at: Utc::now(),
             remote_addr: None,
+            sent_at: None,
         },
         ingest_dir,
         &rate_limit_config,
@@ -2020,6 +2253,7 @@ async fn test_digest_ignores_framework_specific_platform_for_detection() {
             project_id: project.id,
             ingested_at: Utc::now(),
             remote_addr: None,
+            sent_at: None,
         },
         ingest_dir,
         &rate_limit_config,
@@ -2061,6 +2295,7 @@ async fn test_process_event_cleans_up_temp_file_on_failure() {
         project_id: 99999,
         ingested_at: Utc::now(),
         remote_addr: None,
+        sent_at: None,
     };
 
     let result = process_error_event(
@@ -2109,6 +2344,7 @@ async fn test_digest_handles_missing_exception() {
         project_id: project.id,
         ingested_at: Utc::now(),
         remote_addr: None,
+        sent_at: None,
     };
 
     // Should still process successfully with fallback grouping
@@ -2173,6 +2409,7 @@ async fn test_digest_handles_multiline_error_value() {
         project_id: project.id,
         ingested_at: Utc::now(),
         remote_addr: None,
+        sent_at: None,
     };
 
     process_error_event(
@@ -2229,6 +2466,7 @@ async fn test_digest_cleans_up_temp_file() {
         project_id: project.id,
         ingested_at: Utc::now(),
         remote_addr: None,
+        sent_at: None,
     };
 
     process_error_event(
@@ -2263,6 +2501,7 @@ async fn ingest_error_event(
         project_id,
         ingested_at: Utc::now(),
         remote_addr: None,
+        sent_at: None,
     };
     process_error_event(
         pool,
@@ -2439,6 +2678,7 @@ async fn ingest_event_with_tags(
         project_id,
         ingested_at: Utc::now(),
         remote_addr: None,
+        sent_at: None,
     };
     process_error_event(
         pool,
@@ -3549,7 +3789,8 @@ pub(super) async fn spool_event(
     let raw = event_id.simple().to_string();
     let obj = event.as_object_mut().unwrap();
     obj.insert("event_id".into(), json!(&raw));
-    obj.insert("timestamp".into(), json!(at.timestamp() as f64));
+    obj.entry("timestamp")
+        .or_insert_with(|| json!(at.timestamp() as f64));
     rustrak::ingest::store_event_with_metadata(
         ingest_dir,
         &raw,
@@ -3559,6 +3800,7 @@ pub(super) async fn spool_event(
             project_id,
             ingested_at: at,
             remote_addr: None,
+            sent_at: None,
         },
     )
     .await
@@ -3595,6 +3837,47 @@ pub(super) async fn digest_in_order(
     }
     for result in rustrak::ingest::pipeline::digest_refs(&processors, pool, refs).await {
         result.expect("digest");
+    }
+}
+
+#[actix_web::test]
+async fn one_batch_uses_each_projects_retention_window() {
+    let db = TestDb::new().await;
+    let short = create_test_project(&db.pool, "Short retention").await;
+    let default = create_test_project(&db.pool, "Default retention").await;
+    rustrak::scheduler::engine::Scheduler::update_settings(
+        &db.pool,
+        rustrak::scheduler::jobs::StorageCleanupJob::KEY,
+        json!({"defaults": {"events_days": 30}, "overrides": [{"project_id": short.id, "events_days": 1}]}),
+    ).await.unwrap();
+
+    let dir = TempDir::new().unwrap();
+    let processors = std::sync::Arc::new(crate::common::processors(&db.pool, dir.path()));
+    let received = chrono::DateTime::from_timestamp(1_700_000_000, 0).unwrap();
+    let sent = received - chrono::Duration::days(2);
+    let mut refs = Vec::new();
+    for project in [short.id, default.id] {
+        let id = Uuid::new_v4();
+        spool_event(
+            dir.path(),
+            project,
+            id,
+            received,
+            json!({"message": "delayed", "timestamp": sent}),
+        )
+        .await;
+        refs.push(spool_ref(&processors, project, id));
+    }
+    for result in rustrak::ingest::pipeline::digest_refs(&processors, &db.pool, refs).await {
+        result.unwrap();
+    }
+    for (project, expected) in [(short.id, received), (default.id, sent)] {
+        let issue = only_issue(&db.pool, project).await;
+        let event = EventService::latest_for_issue(&db.pool, issue.id)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(event.timestamp, expected);
     }
 }
 
@@ -3655,6 +3938,57 @@ async fn a_resolved_issue_regresses_once_per_batch() {
         ("unresolved", Some("regressed"))
     );
     assert_eq!(issue.digested_event_count, 4);
+}
+
+/// Issues opened before grouping read stack traces (GH #740) keep receiving
+/// their events: the first claims the issue under the new key, and an event
+/// that only shares its frames then finds it there.
+#[actix_web::test]
+async fn events_find_the_issue_grouped_before_stack_traces_counted() {
+    let db = TestDb::new().await;
+    let project = create_test_project(&db.pool, "Stack Trace Upgrade").await;
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let dir = temp_dir.path();
+    let frames = json!({ "frames": [{
+        "filename": "app/Listeners/SeoProErrorLogger.php",
+        "function": "handle", "in_app": true
+    }]});
+    let query_failed = |path: &str| {
+        json!({
+            "platform": "php",
+            "transaction": "/{slug}",
+            "exception": { "values": [
+                {
+                    "type": "PDOException",
+                    "value": "Data too long for column 'url'",
+                    "stacktrace": frames
+                },
+                {
+                    "type": "Illuminate\\Database\\QueryException",
+                    "value": format!("Data too long for column 'url' (SQL: insert values ({path}))"),
+                    "stacktrace": frames
+                }
+            ]}
+        })
+    };
+    let article = query_failed("/img/articles/article.jpg");
+    let key = rustrak::services::calculate_grouping_key_v2(&article);
+    let old = create_issue_under_key(&db.pool, dir, project.id, article.clone(), key).await;
+
+    let now = Utc::now();
+    digest(&db.pool, dir, project.id, now, article).await;
+    digest(
+        &db.pool,
+        dir,
+        project.id,
+        now,
+        query_failed("/img/products/product.jpg"),
+    )
+    .await;
+
+    let issue = only_issue(&db.pool, project.id).await;
+    assert_eq!(issue.id, old.id, "an event opened a second issue");
+    assert_eq!(issue.digested_event_count, 3);
 }
 
 /// Two events of one batch with different current keys but the same
@@ -3894,6 +4228,14 @@ async fn run_mixed_batch(ids: &[Uuid], run: MixedRun) -> Vec<String> {
     };
     use rustrak::services::AlertService;
 
+    // The snapshot holds the quota's minute and hour counts, which restart
+    // with each window: a run that crosses a minute counts differently from
+    // one that does not. Start every run at least 10 s before the next minute.
+    let second = chrono::Utc::now().timestamp().rem_euclid(60);
+    if second >= 50 {
+        tokio::time::sleep(std::time::Duration::from_secs((61 - second) as u64)).await;
+    }
+
     let db = TestDb::new().await;
     let project = create_test_project(&db.pool, "Ambiguous Commit").await;
     let channel = AlertService::create_channel(
@@ -3913,7 +4255,7 @@ async fn run_mixed_batch(ids: &[Uuid], run: MixedRun) -> Vec<String> {
         project.id,
         CreateAlertRule {
             name: "New issues".to_string(),
-            alert_type: AlertType::NewIssue,
+            alert_types: vec![AlertType::NewIssue],
             channels: vec![AlertRuleChannelInput {
                 integration_id: channel.id,
                 routing_override: json!({}),
@@ -3925,12 +4267,7 @@ async fn run_mixed_batch(ids: &[Uuid], run: MixedRun) -> Vec<String> {
     .await
     .unwrap();
     // In cooldown: recorded, never delivered.
-    sqlx::query("UPDATE alert_rules SET last_triggered_at = $1 WHERE id = $2")
-        .bind(Utc::now())
-        .bind(rule.id)
-        .execute(&db.pool)
-        .await
-        .unwrap();
+    crate::common::db::hold_in_cooldown(&db.pool, rule.id).await;
 
     let temp_dir = TempDir::new().unwrap();
     let dir = temp_dir.path();
@@ -4046,6 +4383,7 @@ async fn run_mixed_batch(ids: &[Uuid], run: MixedRun) -> Vec<String> {
                         project_id: project.id,
                         ingested_at: now,
                         remote_addr: None,
+                        sent_at: None,
                     },
                     serde_json::to_vec(&event).unwrap().into(),
                 )
@@ -4082,4 +4420,264 @@ enum MixedRun {
     Clean,
     AmbiguousOnce,
     AmbiguousLive,
+}
+
+/// A `new_event` rule with its channel, for the issue-agnostic trigger.
+async fn new_event_rule(pool: &rustrak::db::DbPool, project_id: i32) {
+    use rustrak::models::{
+        AlertRuleChannelInput, AlertType, CreateAlertIntegration, CreateAlertRule, ProviderType,
+    };
+    use rustrak::services::AlertService;
+    let channel = AlertService::create_channel(
+        pool,
+        &Default::default(),
+        CreateAlertIntegration {
+            name: "Every event".to_string(),
+            provider_type: ProviderType::Webhook,
+            credentials: json!({ "url": "https://example.com/webhook" }),
+            is_enabled: true,
+        },
+    )
+    .await
+    .unwrap();
+    AlertService::create_rule(
+        pool,
+        project_id,
+        CreateAlertRule {
+            name: "Every event".to_string(),
+            alert_types: vec![AlertType::NewEvent],
+            channels: vec![AlertRuleChannelInput {
+                integration_id: channel.id,
+                routing_override: json!({}),
+            }],
+            conditions: json!({}),
+            cooldown_minutes: 0,
+        },
+    )
+    .await
+    .unwrap();
+}
+
+/// Sentry's "The event occurs": every event of the issue fires, not only
+/// the one that opened it.
+#[actix_web::test]
+async fn a_new_event_rule_fires_for_every_event_of_an_existing_issue() {
+    let db = TestDb::new().await;
+    let project = create_test_project(&db.pool, "Every Event").await;
+    new_event_rule(&db.pool, project.id).await;
+    let temp_dir = TempDir::new().unwrap();
+    let cfg = crate::common::rate_limit();
+
+    let ids: Vec<String> = (0..2)
+        .map(|_| Uuid::new_v4().to_string().replace("-", ""))
+        .collect();
+    for id in &ids {
+        ingest_error_event(&db.pool, project.id, temp_dir.path(), &cfg, id).await;
+    }
+
+    let fired: Vec<String> = sqlx::query_scalar(
+        "SELECT idempotency_key FROM alert_history WHERE alert_type = 'new_event' ORDER BY id",
+    )
+    .fetch_all(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(fired.len(), 2, "one alert per event: {fired:?}");
+
+    // Each alert names its event, as Sentry's `error.created` does.
+    let payloads: Vec<serde_json::Value> = sqlx::query_scalar(
+        "SELECT payload FROM alert_history WHERE alert_type = 'new_event' ORDER BY id",
+    )
+    .fetch_all(&db.pool)
+    .await
+    .unwrap();
+    for (payload, id) in payloads.iter().zip(&ids) {
+        assert_eq!(payload["event"]["id"], *id);
+        let url = payload["event"]["url"].as_str().unwrap();
+        assert!(
+            url.ends_with(&format!("/projects/{}/events/sentry/{id}", project.id)),
+            "{url}"
+        );
+    }
+}
+
+#[actix_web::test]
+async fn test_list_offset_search_finds_an_issue_by_its_short_id() {
+    // Sentry's issue search resolves a short id (`PROJECT-123`) to its issue
+    // across every project the reader sees, case-insensitively, and the
+    // slug may itself hold hyphens.
+    use rustrak::pagination::{IssueFilter, IssueSort, SortOrder};
+    use rustrak::services::grouping::get_denormalized_fields;
+    let db = TestDb::new().await;
+    let api = create_test_project(&db.pool, "My Api").await;
+    let web = create_test_project(&db.pool, "Web").await;
+
+    let mut second_in_api = None;
+    for (i, project) in [api.id, api.id, web.id, web.id].into_iter().enumerate() {
+        let fields = get_denormalized_fields(
+            &json!({"exception":{"values":[{"type":"Error","value":format!("boom {i}")}]}}),
+        );
+        let issue = IssueService::create(
+            &db.pool,
+            project,
+            Utc::now(),
+            &fields,
+            Some("error"),
+            Some("rust"),
+        )
+        .await
+        .unwrap();
+        if i == 1 {
+            second_in_api = Some(issue.id);
+        }
+    }
+
+    let search = |q: String| {
+        let pool = db.pool.clone();
+        async move {
+            IssueService::list_offset(
+                &pool,
+                &rustrak::models::rbac::ProjectScope::All,
+                IssueSort::DigestOrder,
+                SortOrder::Desc,
+                IssueFilter::All,
+                rustrak::pagination::IssueCategory::Error,
+                1,
+                50,
+                Some(&q),
+                Scope::default(),
+                &rustrak::services::issue::IssueFilters::default(),
+            )
+            .await
+            .unwrap()
+        }
+    };
+
+    let (hits, total) = search(format!("{}-2", api.slug.to_uppercase())).await;
+    assert_eq!(total, 1);
+    assert_eq!(hits[0].id, second_in_api.unwrap());
+
+    let (hits, _) = search(format!(" {}-2 ", api.slug)).await;
+    assert_eq!(hits.len(), 1, "case and surrounding spaces do not matter");
+    assert_eq!(hits[0].id, second_in_api.unwrap());
+
+    // Sentry's `parse_short_id` also takes `issue:`, and a space or `_`
+    // before the number.
+    for q in [
+        format!("issue:{}-2", api.slug),
+        format!("{} 2", api.slug),
+        format!("{}_2", api.slug),
+    ] {
+        let (hits, _) = search(q.clone()).await;
+        assert_eq!(hits.len(), 1, "{q}");
+        assert_eq!(hits[0].id, second_in_api.unwrap(), "{q}");
+    }
+    let (_, total) = search(format!("{}-+2", api.slug)).await;
+    assert_eq!(total, 0, "only digits after the separator");
+
+    let (_, total) = search("NOPE-2".into()).await;
+    assert_eq!(total, 0, "an unknown project matches nothing");
+}
+
+/// The key 0.40 gave the [`shop_event`]: every frame in-app, the package's too.
+const SHOP_KEY_0_40: &str = "TypeError \
+    ⋄ cart.ts ⋄ openShop(); \
+    ⋄ cart.ts ⋄ const label = handlers.checkout(new Cart()); \
+    ⋄ cart.ts ⋄ return \"Total: \" + cart.total(); \
+    ⋄ cart.ts ⋄ eachItem(this.items, (item) => { \
+    ⋄ index.js ⋄ for (var i = 0; i < items.length; i++) visit(items[i]); \
+    ⋄ cart.ts ⋄ sum += priceOf(item); \
+    ⋄ cart.ts ⋄ const priceOf = (item) => item.price.cents;";
+
+/// Digests an event like [`shop_event`], of a project whose source maps are stored, and
+/// returns the stored event.
+async fn digest_shop_event(
+    pool: &rustrak::db::DbPool,
+    dir: &std::path::Path,
+    project_id: i32,
+    mut event: serde_json::Value,
+) -> rustrak::models::Event {
+    let event_id = Uuid::new_v4().simple().to_string();
+    event["event_id"] = json!(&event_id);
+    crate::common::store_event(
+        dir,
+        project_id,
+        &event_id,
+        &serde_json::to_vec(&event).unwrap(),
+    )
+    .await
+    .unwrap();
+    process_error_event(
+        pool,
+        &EventMetadata {
+            event_id: event_id.clone(),
+            project_id,
+            ingested_at: Utc::now(),
+            remote_addr: None,
+            sent_at: None,
+        },
+        dir,
+        &RateLimitConfig::default(),
+        std::sync::Arc::new(crate::common::shop_files()),
+    )
+    .await
+    .unwrap();
+    EventService::get_by_event_id(pool, project_id, event_id.parse().unwrap())
+        .await
+        .unwrap()
+}
+
+/// Correcting a package frame's `in_app` changes the key of every issue that
+/// has one, and an issue opened before that still gets its events.
+#[actix_web::test]
+async fn events_find_the_issue_opened_before_package_frames_left_the_app() {
+    let db = TestDb::new().await;
+    let project = create_test_project(&db.pool, "Package Frames Upgrade").await;
+    let temp_dir = TempDir::new().unwrap();
+    let dir = temp_dir.path();
+    let key = SHOP_KEY_0_40.to_string();
+    let old = create_issue_under_key(&db.pool, dir, project.id, shop_event(), key).await;
+
+    digest_shop_event(&db.pool, dir, project.id, shop_event()).await;
+    let event = digest_shop_event(&db.pool, dir, project.id, shop_event()).await;
+
+    let issue = only_issue(&db.pool, project.id).await;
+    assert_eq!(issue.id, old.id, "an event opened a second issue");
+    let keys: Vec<String> =
+        sqlx::query_scalar("SELECT grouping_key FROM groupings WHERE issue_id = $1 ORDER BY id")
+            .bind(old.id)
+            .fetch_all(&db.pool)
+            .await
+            .unwrap();
+    assert_eq!(keys.len(), 2, "the old key and the current one: {keys:?}");
+    assert!(!keys[1].contains("visit(items[i])"), "{}", keys[1]);
+    // Computing the old key leaves no trace in the stored event.
+    let frames = &event.data["exception"]["values"][0]["stacktrace"]["frames"];
+    assert_eq!(frames[4]["in_app"], false);
+}
+
+/// Relay reads a bare array as `{"values": [...]}`, so its frames are source
+/// mapped too. The issue opened under their minified names keeps its events.
+#[rstest::rstest]
+#[case::exception("exception")]
+#[case::thread("threads")]
+#[actix_web::test]
+async fn a_bare_array_of_stack_traces_is_source_mapped(#[case] root: &str) {
+    let db = TestDb::new().await;
+    let project = create_test_project(&db.pool, "Bare Array").await;
+    let temp_dir = TempDir::new().unwrap();
+    let dir = temp_dir.path();
+    let mut event = shop_event();
+    event[root] = event["exception"]["values"].take();
+    if root != "exception" {
+        event.as_object_mut().unwrap().remove("exception");
+    }
+    let key = rustrak::services::calculate_grouping_key(&event);
+    let old = create_issue_under_key(&db.pool, dir, project.id, event.clone(), key).await;
+
+    let stored = digest_shop_event(&db.pool, dir, project.id, event).await;
+
+    let frames = &stored.data[root]["values"][0]["stacktrace"]["frames"];
+    assert_eq!(frames[4]["filename"], "node_modules/list-kit/index.js");
+    assert_eq!(frames[4]["in_app"], false);
+    assert_eq!(only_issue(&db.pool, project.id).await.id, old.id);
 }

@@ -6,20 +6,35 @@ import { api } from '@/shared/api/rustrak';
 import { pluginQueries } from './queries';
 
 export const pluginMutations = {
-  /** Installs a `.rtp` package, or replaces the installed version of it. */
+  /**
+   * Installs a `.rtp` package, or replaces the installed version of it. An
+   * update asking for more than the installed version is a conflict unless
+   * `approve`.
+   */
   install: () =>
     mutationOptions({
-      mutationFn: (file: Blob) =>
-        orThrow(api().plugins.install({ body: file })),
+      mutationFn: ({ file, approve }: { file: Blob; approve?: boolean }) =>
+        orThrow(api().plugins.install({ body: file, query: { approve } })),
       // Its permissions join the catalog Roles is drawn from.
       meta: { invalidates: [pluginQueries.all(), accessQueries.root()] },
     }),
   /** Installs a published plugin from the signed registry: verified. */
   installFromRegistry: () =>
     mutationOptions({
-      mutationFn: (pluginId: string) =>
+      mutationFn: ({
+        id,
+        approve,
+        version,
+      }: {
+        id: string;
+        approve?: boolean;
+        version?: string;
+      }) =>
         orThrow(
-          api().plugins.installFromRegistry({ path: { plugin: pluginId } }),
+          api().plugins.installFromRegistry({
+            path: { plugin: id },
+            query: { approve, version },
+          }),
         ),
       meta: { invalidates: [pluginQueries.all(), accessQueries.root()] },
     }),
@@ -28,6 +43,19 @@ export const pluginMutations = {
     mutationOptions({
       mutationFn: (body: { allProjects: boolean; projects?: number[] }) =>
         orThrow(api().plugins.configure({ path: { plugin: pluginId }, body })),
+      meta: { invalidates: [pluginQueries.all()] },
+    }),
+  /** Shares an integration with a plugin that sends directly, or stops. */
+  shareIntegration: (pluginId: string) =>
+    mutationOptions({
+      mutationFn: ({ id, shared }: { id: number; shared: boolean }) => {
+        const path = { plugin: pluginId, integration: id };
+        return orThrow(
+          shared
+            ? api().plugins.shareIntegration({ path })
+            : api().plugins.unshareIntegration({ path }),
+        );
+      },
       meta: { invalidates: [pluginQueries.all()] },
     }),
   /** Writes a plugin's settings, for the whole instance or one project. */

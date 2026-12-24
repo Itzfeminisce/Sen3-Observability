@@ -2,7 +2,8 @@
 //! it: its routes from the `rustrak:routes` custom section the SDK's route
 //! macros write, its tasks and jobs from `rustrak:tasks` and `rustrak:jobs`,
 //! the events it handles from `rustrak:events`, its database from whether
-//! it imports `sql`.
+//! it imports `sql`, its use of Sen3's issues from whether it imports
+//! `issues`, the integrations it sends through from the ones it imports.
 
 use wasmparser::{Parser, Payload};
 
@@ -21,6 +22,11 @@ pub struct Code {
     pub events: Vec<EventSpec>,
     /// It imports its database.
     pub sql: bool,
+    /// It imports `issues`: it calls `ctx.issues()`.
+    pub issues: bool,
+    /// The kinds of integration it imports (`slack`, `custom_webhook`...):
+    /// it calls `ctx.slack(..)`, `ctx.custom_webhook(..)`...
+    pub integrations: Vec<&'static str>,
 }
 
 /// Reads `wasm`, a component built with the `rustrak-plugin` SDK.
@@ -46,11 +52,18 @@ pub fn inspect(wasm: &[u8]) -> Result<Code, InspectError> {
                 for import in imports {
                     let import =
                         import.map_err(|e| InspectError(format!("component imports: {e}")))?;
-                    code.sql |= import
-                        .name
-                        .name
-                        .strip_prefix("rustrak:plugin/sql@")
-                        .is_some();
+                    let name = import.name.name;
+                    code.sql |= name.starts_with("rustrak:plugin/sql@");
+                    code.issues |= name.starts_with("rustrak:plugin/issues@");
+                    let kind = name
+                        .strip_prefix("rustrak:plugin/")
+                        .and_then(|n| n.split_once('@'))
+                        .and_then(|(interface, _)| {
+                            super::manifest::INTEGRATIONS
+                                .iter()
+                                .find(|k| k.replace('_', "-") == interface)
+                        });
+                    code.integrations.extend(kind);
                 }
             }
             _ => {}

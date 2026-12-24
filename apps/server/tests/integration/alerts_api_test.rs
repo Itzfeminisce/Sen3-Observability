@@ -85,7 +85,7 @@ async fn test_queued_delivery_to_a_disabled_integration_is_skipped() {
         project_id,
         CreateAlertRule {
             name: "Rule".to_string(),
-            alert_type: AlertType::NewIssue,
+            alert_types: vec![AlertType::NewIssue],
             channels: vec![AlertRuleChannelInput {
                 integration_id: channel.id,
                 routing_override: json!({}),
@@ -165,7 +165,7 @@ async fn test_event_alert_cooldown_is_a_durable_replay_barrier() {
         project_id,
         CreateAlertRule {
             name: "Cooldown Rule".to_string(),
-            alert_type: AlertType::NewIssue,
+            alert_types: vec![AlertType::NewIssue],
             channels: vec![AlertRuleChannelInput {
                 integration_id: channel.id,
                 routing_override: json!({}),
@@ -176,12 +176,6 @@ async fn test_event_alert_cooldown_is_a_durable_replay_barrier() {
     )
     .await
     .expect("rule creation must succeed");
-    sqlx::query("UPDATE alert_rules SET last_triggered_at = $1 WHERE id = $2")
-        .bind(Utc::now())
-        .bind(rule.id)
-        .execute(&db.pool)
-        .await
-        .expect("cooldown setup must succeed");
 
     let issue = IssueService::create(
         &db.pool,
@@ -203,6 +197,15 @@ async fn test_event_alert_cooldown_is_a_durable_replay_barrier() {
     )
     .await
     .expect("issue creation must succeed");
+    sqlx::query(
+        "INSERT INTO alert_rule_issue_cooldowns (alert_rule_id, issue_id, last_triggered_at) VALUES ($1, $2, $3)",
+    )
+    .bind(rule.id)
+    .bind(issue.id)
+    .bind(Utc::now())
+    .execute(&db.pool)
+    .await
+    .expect("cooldown setup must succeed");
     let event_id = Uuid::new_v4();
 
     AlertService::trigger_event_alert(
@@ -228,7 +231,7 @@ async fn test_event_alert_cooldown_is_a_durable_replay_barrier() {
 
     // Replayed once the cooldown is over, the rule finds its row and stops
     // before reserving a cooldown nothing will use.
-    sqlx::query("UPDATE alert_rules SET last_triggered_at = NULL WHERE id = $1")
+    sqlx::query("DELETE FROM alert_rule_issue_cooldowns WHERE alert_rule_id = $1")
         .bind(rule.id)
         .execute(&db.pool)
         .await
@@ -252,6 +255,14 @@ async fn test_event_alert_cooldown_is_a_durable_replay_barrier() {
             .await
             .expect("rule lookup must succeed");
     assert_eq!(last, None);
+    let reserved: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM alert_rule_issue_cooldowns WHERE alert_rule_id = $1",
+    )
+    .bind(rule.id)
+    .fetch_one(&db.pool)
+    .await
+    .expect("cooldown lookup must succeed");
+    assert_eq!(reserved, 0);
 }
 
 /// Retention lowers an issue's count, so a later event can bring it back to a
@@ -281,7 +292,7 @@ async fn test_new_issue_threshold_fires_once_per_issue() {
         project_id,
         CreateAlertRule {
             name: "Threshold Rule".to_string(),
-            alert_type: AlertType::NewIssue,
+            alert_types: vec![AlertType::NewIssue],
             channels: vec![AlertRuleChannelInput {
                 integration_id: channel.id,
                 routing_override: json!({}),
@@ -293,12 +304,7 @@ async fn test_new_issue_threshold_fires_once_per_issue() {
     .await
     .expect("rule creation must succeed");
     // In cooldown, so nothing is sent; the history row is written all the same.
-    sqlx::query("UPDATE alert_rules SET last_triggered_at = $1 WHERE id = $2")
-        .bind(Utc::now())
-        .bind(rule.id)
-        .execute(&db.pool)
-        .await
-        .expect("cooldown setup must succeed");
+    crate::common::db::hold_in_cooldown(&db.pool, rule.id).await;
     let mut issue = IssueService::create(
         &db.pool,
         project_id,
@@ -772,7 +778,7 @@ async fn test_rule_crud_service_level() {
 
     let create_input = CreateAlertRule {
         name: "New Issue Alert".to_string(),
-        alert_type: AlertType::NewIssue,
+        alert_types: vec![AlertType::NewIssue],
         channels: vec![AlertRuleChannelInput {
             integration_id: channel.id,
             routing_override: json!({}),
@@ -786,7 +792,7 @@ async fn test_rule_crud_service_level() {
         .expect("Failed to create rule");
 
     assert_eq!(rule.name, "New Issue Alert");
-    assert_eq!(rule.alert_type, AlertType::NewIssue);
+    assert_eq!(rule.alert_types, [AlertType::NewIssue]);
     assert_eq!(rule.cooldown_minutes, 5);
     assert!(rule.is_enabled);
 
@@ -808,7 +814,7 @@ async fn test_rule_crud_service_level() {
 
     // Update rule
     let update_input = UpdateAlertRule {
-        alert_type: None,
+        alert_types: None,
         name: Some("Updated Alert".to_string()),
         is_enabled: Some(false),
         conditions: None,
@@ -857,7 +863,7 @@ async fn test_rules_of_one_type_fire_independently() {
     .unwrap();
     let rule = |name: &str, conditions| CreateAlertRule {
         name: name.to_string(),
-        alert_type: AlertType::NewIssue,
+        alert_types: vec![AlertType::NewIssue],
         channels: vec![AlertRuleChannelInput {
             integration_id: channel.id,
             routing_override: json!({}),
@@ -938,7 +944,7 @@ async fn test_rule_with_invalid_channel_fails() {
 
     let create_input = CreateAlertRule {
         name: "Invalid Channel Rule".to_string(),
-        alert_type: AlertType::NewIssue,
+        alert_types: vec![AlertType::NewIssue],
         channels: vec![AlertRuleChannelInput {
             integration_id: 99999, // Non-existent
             routing_override: json!({}),
@@ -988,7 +994,7 @@ async fn test_update_rule_channels() {
         project_id,
         CreateAlertRule {
             name: "Multi Channel Rule".to_string(),
-            alert_type: AlertType::NewIssue,
+            alert_types: vec![AlertType::NewIssue],
             channels: vec![AlertRuleChannelInput {
                 integration_id: channel1.id,
                 routing_override: json!({}),
@@ -1010,7 +1016,7 @@ async fn test_update_rule_channels() {
         &db.pool,
         rule.id,
         UpdateAlertRule {
-            alert_type: None,
+            alert_types: None,
             name: None,
             is_enabled: None,
             conditions: None,
@@ -1042,7 +1048,7 @@ async fn test_update_rule_channels() {
         &db.pool,
         rule.id,
         UpdateAlertRule {
-            alert_type: None,
+            alert_types: None,
             name: None,
             is_enabled: None,
             conditions: None,
@@ -1086,7 +1092,7 @@ async fn test_deleting_channel_removes_from_rules() {
         project_id,
         CreateAlertRule {
             name: "Rule with deletable channel".to_string(),
-            alert_type: AlertType::NewIssue,
+            alert_types: vec![AlertType::NewIssue],
             channels: vec![AlertRuleChannelInput {
                 integration_id: channel.id,
                 routing_override: json!({}),
@@ -1211,7 +1217,7 @@ async fn test_trigger_alert_does_not_block_on_slow_webhook_delivery() {
         project_id,
         CreateAlertRule {
             name: "Slow Webhook Rule".to_string(),
-            alert_type: AlertType::NewIssue,
+            alert_types: vec![AlertType::NewIssue],
             channels: vec![AlertRuleChannelInput {
                 integration_id: channel.id,
                 routing_override: json!({}),
@@ -1291,7 +1297,7 @@ async fn test_rule_conditions_are_validated() {
     let project_id = create_test_project(&db.pool).await;
     let input = |conditions: serde_json::Value| CreateAlertRule {
         name: "Filtered".to_string(),
-        alert_type: AlertType::NewIssue,
+        alert_types: vec![AlertType::NewIssue],
         channels: vec![],
         conditions,
         cooldown_minutes: 0,
@@ -1315,7 +1321,7 @@ async fn test_alert_history_narrows_to_one_rule() {
     let project = create_test_project(&db.pool).await;
     let rule = |name: &str, alert_type| rustrak::models::CreateAlertRule {
         name: name.to_string(),
-        alert_type,
+        alert_types: vec![alert_type],
         conditions: json!({}),
         cooldown_minutes: 0,
         channels: vec![],
@@ -1390,7 +1396,7 @@ async fn test_a_failing_rule_does_not_stop_the_next() {
             project_id,
             CreateAlertRule {
                 name: name.to_string(),
-                alert_type: AlertType::NewIssue,
+                alert_types: vec![AlertType::NewIssue],
                 channels: vec![AlertRuleChannelInput {
                     integration_id: channel.id,
                     routing_override: json!({}),
@@ -1402,12 +1408,7 @@ async fn test_a_failing_rule_does_not_stop_the_next() {
         .await
         .expect("rule creation must succeed");
         // In cooldown: recorded, never delivered.
-        sqlx::query("UPDATE alert_rules SET last_triggered_at = $1 WHERE id = $2")
-            .bind(Utc::now())
-            .bind(rule.id)
-            .execute(&db.pool)
-            .await
-            .expect("cooldown setup must succeed");
+        crate::common::db::hold_in_cooldown(&db.pool, rule.id).await;
         rules.push(rule.id);
     }
     sqlx::query(sqlx::AssertSqlSafe(format!(
@@ -1475,7 +1476,7 @@ async fn test_history_by_day_counts_every_delivery_in_the_window() {
         project_id,
         CreateAlertRule {
             name: "Busy".to_string(),
-            alert_type: AlertType::NewIssue,
+            alert_types: vec![AlertType::NewIssue],
             channels: vec![],
             conditions: json!({}),
             cooldown_minutes: 0,
@@ -1551,7 +1552,7 @@ async fn test_legacy_event_keys_still_block_a_replay() {
         project_id,
         CreateAlertRule {
             name: "Regressions".to_string(),
-            alert_type: AlertType::Regression,
+            alert_types: vec![AlertType::Regression],
             channels: vec![AlertRuleChannelInput {
                 integration_id: channel.id,
                 routing_override: json!({}),
@@ -1562,12 +1563,7 @@ async fn test_legacy_event_keys_still_block_a_replay() {
     )
     .await
     .expect("rule creation must succeed");
-    sqlx::query("UPDATE alert_rules SET last_triggered_at = $1 WHERE id = $2")
-        .bind(Utc::now())
-        .bind(rule.id)
-        .execute(&db.pool)
-        .await
-        .expect("cooldown setup must succeed");
+    crate::common::db::hold_in_cooldown(&db.pool, rule.id).await;
     let event_id = Uuid::new_v4();
     sqlx::query(
         "INSERT INTO alert_history (alert_rule_id, project_id, alert_type, channel_type, channel_name, status, idempotency_key) VALUES ($1, $2, 'regression', 'webhook', 'legacy', 'sent', $3)",
@@ -1673,6 +1669,7 @@ mod rule_cache {
             project_id: s.project_id,
             ingested_at: chrono::Utc::now(),
             remote_addr: None,
+            sent_at: None,
         };
         let digested = s
             .state
@@ -1853,7 +1850,7 @@ async fn a_rule_redirecting_an_integration_needs_integrations_update() {
         project_id,
         CreateAlertRule {
             name: "existing".into(),
-            alert_type: AlertType::NewIssue,
+            alert_types: vec![AlertType::NewIssue],
             conditions: json!({}),
             cooldown_minutes: 0,
             channels: vec![],

@@ -79,6 +79,7 @@ impl Spool {
             project_id,
             ingested_at: Utc::now(),
             remote_addr: None,
+            sent_at: None,
         };
         event["event_id"] = metadata.event_id.clone().into();
         store_event_with_metadata(
@@ -111,6 +112,7 @@ impl Spool {
             project_id,
             ingested_at: Utc::now(),
             remote_addr: None,
+            sent_at: None,
         };
         rustrak::ingest::pipeline::enqueue_digest(
             &self.processors,
@@ -270,6 +272,7 @@ async fn a_spool_read_error_never_dead_letters() {
         project_id: project.id,
         ingested_at: Utc::now(),
         remote_addr: None,
+        sent_at: None,
     };
 
     for _ in 0..PASSES {
@@ -510,6 +513,7 @@ async fn the_digest_pipeline_outlives_the_runtime_that_started_it() {
         project_id: project.id,
         ingested_at: Utc::now(),
         remote_addr: None,
+        sent_at: None,
     };
     let payload = serde_json::json!({"event_id": metadata.event_id, "message": "outlives"});
     let file = spool.file(project.id, event_id);
@@ -567,6 +571,37 @@ async fn an_entry_that_cannot_be_opened_stops_counting_as_pending() {
     assert!(file.exists());
     assert!(!spool.path().join("dead").exists());
     assert_eq!(spool.pending(project.id), 0);
+}
+
+/// Recovery lists the spool, then claims each file. One whose owner stored
+/// it and removed its file in between is gone when recovery opens it: the
+/// event is digested, so it is not a failed digest.
+#[actix_web::test]
+async fn a_file_its_owner_finished_before_replay_is_not_a_failed_digest() {
+    let db = TestDb::new().await;
+    let project = create_test_project(&db.pool, "Finished Before Replay").await;
+    let spool = Spool::new(&db.pool);
+    let (event_id, file) = spool.accept(project.id).await;
+    std::fs::remove_file(&file).unwrap();
+    let r = rustrak::digest::processors::SpoolRef {
+        project_id: project.id,
+        event_id,
+        size: 0,
+        owner: spool
+            .processors
+            .errors
+            .in_flight()
+            .register(project.id, event_id),
+    };
+
+    let results =
+        rustrak::ingest::pipeline::digest_refs(&spool.processors, &db.pool, vec![r]).await;
+
+    assert!(matches!(
+        results.as_slice(),
+        [Ok(rustrak::digest::processors::Digested::Missing)]
+    ));
+    assert_eq!(spool.counters.snapshot().digest.failed, 0);
 }
 
 /// A file with an event's name that is not a pending record can never be

@@ -28,6 +28,17 @@ pub fn per_page(requested: i64) -> crate::error::AppResult<i64> {
     }
 }
 
+/// A requested 1-indexed page, refused below 1.
+pub fn page(requested: i64) -> crate::error::AppResult<i64> {
+    if requested >= 1 {
+        Ok(requested)
+    } else {
+        Err(crate::error::AppError::Validation(format!(
+            "page must be >= 1, got {requested}"
+        )))
+    }
+}
+
 /// The rows before a 1-indexed `page`. `page` comes from the query string, so
 /// a page below 1 is the first and one past any offset saturates: an empty
 /// page rather than an overflow or a negative `OFFSET`.
@@ -167,6 +178,30 @@ pub enum ProjectSort {
     Name,
 }
 
+/// What a replay list sorts by: the figures it shows
+#[derive(Debug, Clone, Copy, Default, Deserialize, PartialEq, Eq, schemars::JsonSchema)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum ReplaySort {
+    /// When it started
+    #[default]
+    StartedAt,
+    /// How long it ran
+    Duration,
+    /// Its browser's name
+    Browser,
+    /// Its operating system's name
+    Os,
+    /// Clicks nothing answered
+    CountDeadClicks,
+    /// Clicks nothing answered, clicked 5 times or more
+    CountRageClicks,
+    /// Errors sent while it recorded
+    CountErrors,
+    /// Its errors and the pages it went through, as Sentry weighs them
+    Activity,
+}
+
 /// Sort order direction
 #[derive(Debug, Clone, Copy, Default, Deserialize, PartialEq, Eq, schemars::JsonSchema)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
@@ -231,6 +266,8 @@ pub enum IssueCategory {
     Feedback,
     /// Performance issues found in transactions: N+1 queries
     Performance,
+    /// Issues found in session replays: rage clicks and hydration errors
+    Frontend,
 }
 
 impl IssueCategory {
@@ -240,6 +277,7 @@ impl IssueCategory {
             Self::Error => "error",
             Self::Feedback => "feedback",
             Self::Performance => "performance",
+            Self::Frontend => "frontend",
         }
     }
 }

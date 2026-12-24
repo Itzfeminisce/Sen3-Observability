@@ -23,12 +23,6 @@ fn create_test_config(ingest_dir: &str) -> Config {
     crate::common::config_with_ingest_dir(std::path::Path::new(ingest_dir))
 }
 
-/// Finds an available port for the test server
-fn get_available_port() -> u16 {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("Failed to bind to port");
-    listener.local_addr().unwrap().port()
-}
-
 /// Helper struct to manage test server lifecycle
 struct TestServer {
     port: u16,
@@ -39,7 +33,10 @@ struct TestServer {
 
 impl TestServer {
     async fn new(db: &TestDb) -> Self {
-        let port = get_available_port();
+        // The server takes this listener over: a port found free and bound
+        // again later can go to a parallel test in between.
+        let listener = TcpListener::bind("127.0.0.1:0").expect("Failed to bind to port");
+        let port = listener.local_addr().unwrap().port();
         let ingest_dir = TempDir::new().expect("Failed to create temp dir");
         let config = create_test_config(ingest_dir.path().to_str().unwrap());
         let shutdown = Arc::new(Notify::new());
@@ -50,8 +47,8 @@ impl TestServer {
 
         tokio::spawn(async move {
             let server = HttpServer::new(move || rustrak::app::app(&state))
-                .bind(("127.0.0.1", port))
-                .expect("Failed to bind server")
+                .listen(listener)
+                .expect("Failed to listen")
                 .run();
 
             tokio::select! {
@@ -1714,6 +1711,93 @@ async fn test_a_naive_event_timestamp_is_read_as_utc() {
     assert_eq!(stored.timestamp(), sent.timestamp());
 
     server.shutdown();
+}
+
+/// Relay's `normalize_user`: a key `user` does not define moves into
+/// `user.data`, next to what the SDK already put there (#745).
+#[actix_web::test]
+async fn test_custom_user_keys_move_into_user_data_like_relay() {
+    let db = TestDb::new().await;
+    let project = create_test_project(&db.pool, "User data").await;
+    let server = TestServer::new(&db).await;
+
+    post_envelope(
+        &server,
+        &project,
+        serde_json::json!({
+            "exception": { "values": [{ "type": "Error", "value": "x" }] },
+            "user": {
+                "id": "test-user",
+                "email": "a@example.com",
+                "data": { "plan": "pro" },
+                "tenantInfo": { "tenantId": "test-tenant", "roles": ["viewer"] }
+            }
+        }),
+    )
+    .await;
+    server.digested(project.id, 0).await;
+    let id: uuid::Uuid = sqlx::query_scalar("SELECT id FROM events WHERE project_id = $1")
+        .bind(project.id)
+        .fetch_one(&db.pool)
+        .await
+        .expect("event stored");
+    let event = rustrak::services::EventService::get_by_id(&db.pool, id)
+        .await
+        .unwrap();
+
+    assert_eq!(
+        event.data["user"],
+        serde_json::json!({
+            "id": "test-user",
+            "email": "a@example.com",
+            "data": {
+                "plan": "pro",
+                "tenantInfo": { "tenantId": "test-tenant", "roles": ["viewer"] }
+            }
+        })
+    );
+}
+
+/// Relay drops a `user.data` that is not an object (`expected an object`),
+/// so the custom keys moved into it start from an empty one.
+#[actix_web::test]
+async fn test_user_data_that_is_not_an_object_is_dropped_like_relay() {
+    let db = TestDb::new().await;
+    let server = TestServer::new(&db).await;
+
+    for (name, user, stored) in [
+        (
+            "String data",
+            serde_json::json!({ "id": "u", "data": "pro" }),
+            serde_json::json!({ "id": "u" }),
+        ),
+        (
+            "Array data",
+            serde_json::json!({ "id": "u", "data": ["pro"], "plan": "pro" }),
+            serde_json::json!({ "id": "u", "data": { "plan": "pro" } }),
+        ),
+    ] {
+        let project = create_test_project(&db.pool, name).await;
+        post_envelope(
+            &server,
+            &project,
+            serde_json::json!({
+                "exception": { "values": [{ "type": "Error", "value": "x" }] },
+                "user": user
+            }),
+        )
+        .await;
+        server.digested(project.id, 0).await;
+        let id: uuid::Uuid = sqlx::query_scalar("SELECT id FROM events WHERE project_id = $1")
+            .bind(project.id)
+            .fetch_one(&db.pool)
+            .await
+            .expect("event stored");
+        let event = rustrak::services::EventService::get_by_id(&db.pool, id)
+            .await
+            .unwrap();
+        assert_eq!(event.data["user"], stored, "{name}");
+    }
 }
 
 /// Relay's `TimestampProcessor`: an event or transaction from before 1970 is

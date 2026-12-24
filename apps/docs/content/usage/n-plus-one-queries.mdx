@@ -30,7 +30,7 @@ The main differences from Sentry:
 - Sentry's rule that a loop never starts at a Prisma `serialize` span is not applied.
 - A loop is grouped by the first of its queries in alphabetical order, where Sentry takes the first one it met: the same loop caught one record later stays the same issue.
 
-The thresholds are Sentry's defaults and can be changed with [`RUSTRAK_N_PLUS_ONE_*`](/configuration/environment#n1-queries) variables.
+The thresholds are Sentry's defaults and can be changed with [`SEN3_N_PLUS_ONE_*`](/configuration/environment#n1-queries) variables.
 
 ## Performance issues
 
@@ -38,7 +38,7 @@ Issues group as Sentry's do, by where the queries run and what they are, not by 
 
 An issue's title is **N+1 Query** and the query's shape; its culprit is the transaction of its latest occurrence.
 
-Performance issues are a category of their own: the error list, its counts and the project overview leave them out. Their occurrences are stored events all the same, and count in the project's total of stored events.
+Performance issues are a category of their own: the error list, its counts and the project overview leave them out. To see them, filter the issue list by `category:performance`. Their occurrences are stored events all the same, and count in the project's total of stored events.
 
 Each occurrence is an event of the issue. Its `occurrence.evidence` holds:
 
@@ -55,15 +55,15 @@ A new N+1 fires the project's **New issue** rules, and one that comes back after
 
 ## Volume
 
-Detection never runs while the SDK waits: ingest stores the transaction, puts a copy of its spans on a queue and answers, and a background task reads the queue. The queue holds 256 transactions, and one that arrives while it is full is stored without being looked at. At most 60 occurrences are stored per issue and hour (`RUSTRAK_N_PLUS_ONE_MAX_EVENTS_PER_HOUR`), so a slow endpoint hit every second does not fill the events table. Occurrences do not count against the project's [event quota](/configuration/environment#rate-limiting): they come from transactions already stored, which do not count either. An occurrence still in the spool when the server restarts is the exception: it counts as pending until the digest stores it, so the quota can look fuller for a moment after a restart. Each server process keeps the hourly count in memory, and it starts over when the process restarts. The transactions themselves are always stored.
+Detection never runs while the SDK waits: ingest stores the transaction, puts a copy of its spans on a queue and answers, and a background task reads the queue. The queue holds 256 transactions, and one that arrives while it is full is stored without being looked at. At most 60 occurrences are stored per issue and hour (`SEN3_N_PLUS_ONE_MAX_EVENTS_PER_HOUR`), so a slow endpoint hit every second does not fill the events table. Occurrences do not count against the project's [event quota](/configuration/environment#rate-limiting): they come from transactions already stored, which do not count either. An occurrence still in the spool when the server restarts is the exception: it counts as pending until the digest stores it, so the quota can look fuller for a moment after a restart. Each server process keeps the hourly count in memory, and it starts over when the process restarts. The transactions themselves are always stored.
 
 ## API
 
 List a project's performance issues with an [API token](/usage/tokens) and `category=performance`:
 
 ```bash
-curl -H "Authorization: Bearer $RUSTRAK_TOKEN" \
-  "$RUSTRAK_URL/api/projects/3/issues?category=performance"
+curl -H "Authorization: Bearer $SEN3_TOKEN" \
+  "$SEN3_URL/api/projects/3/issues?category=performance"
 ```
 
 `GET /api/projects/{id}/transactions/{transaction_id}/performance-issues` returns a transaction's N+1 queries, each with the spans it repeats and the issue it belongs to. `issue_id` is `null` when no issue holds that N+1 yet: the trace streamed its spans, a threshold was lowered since, or no occurrence of it was stored. A set `issue_id` says the issue exists, not that this transaction stored an occurrence in it: the hourly cap may have left it out. For a trace that streamed its spans, the endpoint reads the first 1,000 spans by start time, the ones the waterfall shows. Sen3 works them out again from the stored spans with the current settings: after a threshold changes, an older transaction can list an N+1 no issue was raised for, or miss one that was. The Sentry-compatible API reports these issues with `issueCategory: "db_query"` and `issueType: "performance_n_plus_one_db_queries"`, as Sentry does, and its issue search reads `issue.category:db_query`.

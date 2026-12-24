@@ -73,7 +73,7 @@ curl -b cookies.txt -c cookies.txt -X POST https://sen3.example.com/auth/login/t
 
 # Reset it for user 2 (needs users:update)
 curl -X DELETE https://sen3.example.com/api/team/2/two-factor \
-  -H "Authorization: Bearer $RUSTRAK_TOKEN"
+  -H "Authorization: Bearer $SEN3_TOKEN"
 ```
 
 The other endpoints are in the [API reference](/api-reference).
