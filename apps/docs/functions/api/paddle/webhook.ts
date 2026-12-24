@@ -21,6 +21,7 @@ export const onRequestPost = async (context: Context): Promise<Response> => {
       request.headers.get('paddle-signature'),
       rawBody,
       new Date(),
+      fetch,
     );
     // Mail failures never fail the delivery; the thanks page can resend.
     if (out.created && env.RESEND_API_KEY?.trim()) {
