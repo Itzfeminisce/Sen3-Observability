@@ -70,7 +70,15 @@ async function deliver(
   });
   const ts = Math.floor(NOW.getTime() / 1000);
   const header = `ts=${ts};h1=${await sign(SECRET, ts, body)}`;
-  const out = await handleWebhook(env, store, zeros, header, body, NOW);
+  const out = await handleWebhook(
+    env,
+    store,
+    zeros,
+    header,
+    body,
+    NOW,
+    noFetch,
+  );
   assert.equal(out.status, 200);
 }
 

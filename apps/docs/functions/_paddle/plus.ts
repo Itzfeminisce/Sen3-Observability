@@ -1,6 +1,7 @@
 // License calls for Paddle-sold keys, answered from D1 with the same shapes
 // and refusals the Creem path gives. Pure over an injected store and fetch.
 
+import { isRevoked } from './refund.ts';
 import {
   API_BASE,
   environmentOf,
@@ -83,6 +84,19 @@ async function portalUrl(
     : { code: 'no_url' };
 }
 
+/** `disabled`, which gets no grace in the server, for a refunded key. */
+async function revokedAnswer(
+  store: Store,
+  action: PlusAction,
+  row: Row,
+  input: PlusInput,
+): Promise<Reply | null> {
+  if (action !== 'activate' && action !== 'validate') return null;
+  if (!(await isRevoked(store, row))) return null;
+  const body = { ...answer(row, input.instance, true), status: 'disabled' };
+  return { status: 200, body };
+}
+
 /** One license call for an `S3P-` key held in D1. */
 export async function handlePlus(
   plus: Plus,
@@ -93,6 +107,9 @@ export async function handlePlus(
   const row = await plus.store.byKey(input.key);
   if (!row) return refuse(404, 'invalid_key');
   const at = plus.now().toISOString();
+
+  const revoked = await revokedAnswer(plus.store, action, row, input);
+  if (revoked) return revoked;
 
   if (action === 'activate') {
     // One install per key, as Creem's activation limit of one.

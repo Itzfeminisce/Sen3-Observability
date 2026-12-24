@@ -1,11 +1,20 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { test } from 'node:test';
 import { type Fetch, handle } from '../_license/proxy.ts';
 import { configOf, keyForTransaction } from './config.ts';
 import { resendKeyForTransaction, sendKeyEmail } from './mail.ts';
 import type { Plus } from './plus.ts';
 import { parseSignature, sign, verifySignature } from './signature.ts';
-import { memoryStore, type PaddleEnv, type Row } from './store.ts';
+import {
+  type D1,
+  d1Store,
+  memoryStore,
+  type PaddleEnv,
+  type Row,
+  type Store,
+} from './store.ts';
 import {
   handleWebhook,
   newKey,
@@ -47,12 +56,13 @@ const row = (over: Partial<Row> = {}): Row => ({
 });
 
 async function deliver(
-  store: ReturnType<typeof memoryStore>,
+  store: Store,
   event: Record<string, unknown>,
+  fetchFn: Fetch = noFetch,
 ) {
   const body = JSON.stringify(event);
   const header = `ts=${TS};h1=${await sign(SECRET, TS, body)}`;
-  return handleWebhook(env, store, zeros, header, body, NOW);
+  return handleWebhook(env, store, zeros, header, body, NOW, fetchFn);
 }
 
 const txnEvent = (over: Record<string, unknown> = {}) => ({
@@ -123,7 +133,15 @@ test('a signature over the exact body verifies, anything else does not', async (
 test('an unsigned delivery is refused and changes nothing', async () => {
   const store = memoryStore();
   const body = JSON.stringify(txnEvent());
-  const out = await handleWebhook(env, store, zeros, 'ts=1;h1=00', body, NOW);
+  const out = await handleWebhook(
+    env,
+    store,
+    zeros,
+    'ts=1;h1=00',
+    body,
+    NOW,
+    noFetch,
+  );
   assert.equal(out.status, 401);
   assert.equal(store.rows.length, 0);
 });
@@ -248,7 +266,7 @@ test('unrelated events are acknowledged without touching the store', async () =>
   assert.deepEqual(store.rows[0], row());
 });
 
-function plusOf(store: ReturnType<typeof memoryStore>): Plus {
+function plusOf(store: Store): Plus {
   return { env, store, random: zeros, now: () => NOW };
 }
 
@@ -546,4 +564,428 @@ test('resend endpoint core validates, looks up by txn and buckets the idempotenc
       body: { error: 'send_failed', code: 'rate_limit_exceeded' },
     },
   );
+});
+
+/** D1's binding over a real SQLite database with the given migrations. */
+function sqlite(...migrations: string[]) {
+  const db = new DatabaseSync(':memory:');
+  const migrate = (file: string) =>
+    db.exec(
+      readFileSync(
+        new URL(`../../migrations/${file}`, import.meta.url),
+        'utf8',
+      ),
+    );
+  migrations.forEach(migrate);
+  const statement = (sql: string, values: SQLInputValue[] = []) => ({
+    bind: (...bound: unknown[]) => statement(sql, bound as SQLInputValue[]),
+    first: async <T>() => (db.prepare(sql).get(...values) ?? null) as T | null,
+    all: async <T>() => ({ results: db.prepare(sql).all(...values) as T[] }),
+    run: async () => ({
+      meta: { changes: Number(db.prepare(sql).run(...values).changes) },
+    }),
+  });
+  const d1: D1 = { prepare: (sql) => statement(sql) };
+  return { store: d1Store(d1), migrate };
+}
+
+const FIRST = '0001_paddle.sql';
+const REFUNDS = '0002_refunds.sql';
+const RENEWAL = 'txn_01bbbbbbbbbbbbbbbbbbbbbbbb';
+
+const adjustment = (
+  eventId: string,
+  occurredAt: string,
+  over: Record<string, unknown> = {},
+) => ({
+  event_id: eventId,
+  event_type: 'adjustment.updated',
+  occurred_at: occurredAt,
+  data: {
+    id: 'adj_1',
+    action: 'refund',
+    type: 'full',
+    status: 'approved',
+    transaction_id: TXN,
+    subscription_id: 'sub_1',
+    customer_id: 'ctm_1',
+    items: [{ item_id: 'txnitm_1', type: 'full', amount: '1200' }],
+    ...over,
+  },
+});
+
+const renewal = (over: Record<string, unknown> = {}) => ({
+  ...txnEvent({
+    id: RENEWAL,
+    billing_period: {
+      starts_at: '2027-01-17T11:00:00Z',
+      ends_at: '2027-02-17T11:00:00Z',
+    },
+    ...over,
+  }),
+  event_id: 'evt_renewal',
+  occurred_at: '2027-01-17T11:05:00Z',
+});
+
+/** Paddle's API: records the calls and answers each with a fresh response. */
+function paddleApi(answer = () => Response.json({ data: {} })) {
+  const calls: Call[] = [];
+  const fetchFn: Fetch = async (url, init) => {
+    calls.push({ url, init });
+    return answer();
+  };
+  return { calls, fetchFn };
+}
+const refusal = (code: string, status: number) => () =>
+  Response.json({ error: { code, detail: 'ctm_1 detail' } }, { status });
+
+/** What the license proxy tells the install that holds the key. */
+async function license(store: Store, action = 'validate') {
+  const out = await handle(
+    {},
+    noFetch,
+    action,
+    { key: KEY, instance_id: 'ins_1', instance_name: 'a' },
+    plusOf(store),
+  );
+  return out.body?.status ?? out.body?.error;
+}
+
+const bought = async (store: Store, over: Partial<Row> = {}) => {
+  await store.insert(row({ instance_id: 'ins_1', ...over }));
+  await deliver(store, txnEvent());
+};
+
+for (const [name, open] of [
+  ['memory', () => memoryStore()],
+  ['SQLite', () => sqlite(FIRST, REFUNDS).store],
+] as const) {
+  test(`${name}: a full refund revokes the key once approved and cancels`, async () => {
+    const store = open();
+    await bought(store);
+    const { calls, fetchFn } = paddleApi();
+    const pending = {
+      ...adjustment('evt_a1', '2026-12-18T10:00:00Z', {
+        status: 'pending_approval',
+      }),
+      event_type: 'adjustment.created',
+    };
+    assert.equal((await deliver(store, pending, fetchFn)).status, 200);
+    assert.equal(await license(store), 'active');
+    assert.equal(calls.length, 0);
+
+    const approved = adjustment('evt_a2', '2026-12-18T11:00:00Z');
+    assert.equal((await deliver(store, approved, fetchFn)).status, 200);
+    assert.equal(await license(store), 'disabled');
+    assert.equal(await license(store, 'activate'), 'disabled');
+    assert.equal(
+      calls[0].url,
+      'https://sandbox-api.paddle.com/subscriptions/sub_1/cancel',
+    );
+    assert.deepEqual(JSON.parse(String(calls[0].init?.body)), {
+      effective_from: 'immediately',
+    });
+
+    await deliver(store, approved, fetchFn);
+    assert.equal(calls.length, 1);
+    // The pending state again, late: the approval stands.
+    await deliver(store, { ...pending, event_id: 'evt_a3' }, fetchFn);
+    assert.equal(await license(store), 'disabled');
+  });
+
+  test(`${name}: a revoked key without an install does not bind one`, async () => {
+    const store = open();
+    await bought(store, { instance_id: null });
+    await deliver(
+      store,
+      adjustment('evt_a1', '2026-12-18T10:00:00Z'),
+      paddleApi().fetchFn,
+    );
+    assert.equal(await license(store, 'activate'), 'disabled');
+    assert.equal(await license(store), 'disabled');
+    assert.equal((await store.byKey(KEY))?.instance_id, null);
+  });
+
+  test(`${name}: partial, credited, warned and refused adjustments change nothing`, async () => {
+    const store = open();
+    await store.insert(row({ instance_id: 'ins_1' }));
+    await deliver(
+      store,
+      txnEvent({
+        items: [{ price: { id: 'pri_m' } }, { price: { id: 'pri_other' } }],
+      }),
+    );
+    const { calls, fetchFn } = paddleApi();
+    const harmless = [
+      { type: 'partial', items: [{ item_id: 'txnitm_1', type: 'partial' }] },
+      // The other line in full: the payment for Plus still stands.
+      { type: 'partial', items: [{ item_id: 'txnitm_2', type: 'full' }] },
+      { type: 'partial', items: [] },
+      { status: 'pending_approval' },
+      { status: 'rejected' },
+      { action: 'credit' },
+      { action: 'credit_reverse' },
+      { action: 'chargeback_warning' },
+      { action: 'chargeback_warning_reverse' },
+      { action: 'chargeback', status: 'pending_approval' },
+    ];
+    for (const [i, over] of harmless.entries()) {
+      const event = adjustment(`evt_h${i}`, '2026-12-18T10:00:00Z', {
+        id: `adj_h${i}`,
+        ...over,
+      });
+      assert.equal((await deliver(store, event, fetchFn)).status, 200);
+      assert.equal(await license(store), 'active', JSON.stringify(over));
+    }
+    assert.equal(calls.length, 0);
+    // Every line in full is a full refund, whatever its type says.
+    const every = {
+      type: 'partial',
+      items: [
+        { item_id: 'txnitm_1', type: 'full' },
+        { item_id: 'txnitm_2', type: 'full' },
+      ],
+    };
+    await deliver(
+      store,
+      adjustment('evt_all', '2026-12-18T11:00:00Z', every),
+      fetchFn,
+    );
+    assert.equal(await license(store), 'disabled');
+    assert.equal(calls.length, 1);
+  });
+
+  test(`${name}: only a refund of the latest payment revokes`, async () => {
+    const store = open();
+    await bought(store);
+    await deliver(store, renewal());
+    // The first payment again, late, and a card change in the same period.
+    await deliver(store, { ...txnEvent(), event_id: 'evt_late' });
+    await deliver(store, {
+      ...renewal({
+        id: 'txn_01card',
+        origin: 'subscription_payment_method_change',
+      }),
+      event_id: 'evt_card',
+    });
+    const { calls, fetchFn } = paddleApi();
+    await deliver(store, adjustment('evt_a1', '2027-01-18T10:00:00Z'), fetchFn);
+    assert.equal(await license(store), 'active');
+    assert.equal(calls.length, 0);
+    const latest = { id: 'adj_2', transaction_id: RENEWAL };
+    await deliver(
+      store,
+      adjustment('evt_a2', '2027-01-18T11:00:00Z', latest),
+      fetchFn,
+    );
+    assert.equal(await license(store), 'disabled');
+    assert.equal(calls.length, 1);
+    // The thanks page still finds the key by its first transaction.
+    assert.equal((await keyForTransaction(store, TXN)).status, 200);
+  });
+
+  test(`${name}: only a later payment brings a refunded key back`, async () => {
+    const store = open();
+    await bought(store);
+    const { fetchFn } = paddleApi();
+    await deliver(store, adjustment('evt_a1', '2026-12-18T10:00:00Z'), fetchFn);
+    const period = {
+      starts_at: '2026-12-17T11:00:00Z',
+      ends_at: '2027-01-17T11:00:00Z',
+    };
+    for (const [i, event] of [
+      subEvent('evt_s1', '2026-12-18T10:01:00Z', {
+        status: 'canceled',
+        current_billing_period: null,
+      }),
+      subEvent('evt_s2', '2026-12-18T10:02:00Z', {
+        status: 'active',
+        current_billing_period: period,
+      }),
+      { ...txnEvent(), event_id: 'evt_t2' },
+      {
+        ...txnEvent(),
+        event_id: 'evt_t3',
+        occurred_at: '2026-12-19T00:00:00Z',
+      },
+    ].entries()) {
+      await deliver(store, event, fetchFn);
+      assert.equal(await license(store), 'disabled', `event ${i}`);
+    }
+    await deliver(store, renewal(), fetchFn);
+    assert.equal(await license(store), 'active');
+  });
+
+  test(`${name}: a chargeback revokes until Paddle wins the dispute`, async () => {
+    const store = open();
+    await bought(store);
+    const { calls, fetchFn } = paddleApi();
+    const chargeback = adjustment('evt_c1', '2026-12-18T10:00:00Z', {
+      action: 'chargeback',
+      type: 'partial',
+      items: [],
+    });
+    await deliver(store, chargeback, fetchFn);
+    assert.equal(await license(store), 'disabled');
+    assert.equal(calls.length, 1);
+    await deliver(
+      store,
+      subEvent('evt_s1', '2026-12-18T10:01:00Z', {
+        status: 'canceled',
+        current_billing_period: null,
+      }),
+    );
+    const won = { id: 'adj_2', action: 'chargeback_reverse' };
+    await deliver(
+      store,
+      adjustment('evt_c2', '2026-12-28T10:00:00Z', won),
+      fetchFn,
+    );
+    // The subscription is gone; the period that was paid for is not.
+    assert.equal(await license(store), 'active');
+    assert.equal(
+      (await store.byKey(KEY))?.expires_at,
+      '2027-12-17T00:00:00.000Z',
+    );
+    await deliver(store, { ...chargeback, event_id: 'evt_c3' }, fetchFn);
+    assert.equal(await license(store), 'active');
+    assert.equal(calls.length, 1);
+    // A second dispute over the same payment.
+    const again = { id: 'adj_3', action: 'chargeback' };
+    await deliver(
+      store,
+      adjustment('evt_c4', '2027-01-05T10:00:00Z', again),
+      fetchFn,
+    );
+    assert.equal(await license(store), 'disabled');
+    await deliver(
+      store,
+      adjustment('evt_c5', '2027-01-15T10:00:00Z', {
+        ...again,
+        status: 'reversed',
+      }),
+      fetchFn,
+    );
+    assert.equal(await license(store), 'active');
+  });
+
+  test(`${name}: winning a dispute does not undo a refund`, async () => {
+    const store = open();
+    await bought(store);
+    const { fetchFn } = paddleApi();
+    await deliver(store, adjustment('evt_a1', '2026-12-18T10:00:00Z'), fetchFn);
+    const won = { id: 'adj_2', action: 'chargeback_reverse' };
+    await deliver(
+      store,
+      adjustment('evt_a2', '2026-12-28T10:00:00Z', won),
+      fetchFn,
+    );
+    assert.equal(await license(store), 'disabled');
+  });
+
+  test(`${name}: a refund that arrives before its key is not lost`, async () => {
+    const store = open();
+    const { calls, fetchFn } = paddleApi();
+    await deliver(store, adjustment('evt_a1', '2026-12-18T10:00:00Z'), fetchFn);
+    assert.equal(calls.length, 0);
+    const out = await deliver(store, txnEvent(), fetchFn);
+    // No email for a key that is already off.
+    assert.deepEqual(out, { status: 200, body: { ok: true } });
+    assert.equal(await license(store, 'activate'), 'disabled');
+    assert.equal(calls.length, 1);
+  });
+
+  test(`${name}: a failed cancel keeps the key off and is retried`, async () => {
+    const store = open();
+    await bought(store);
+    const event = adjustment('evt_a1', '2026-12-18T10:00:00Z');
+    const denied = await deliver(
+      store,
+      event,
+      paddleApi(refusal('forbidden', 403)).fetchFn,
+    );
+    assert.deepEqual(denied, {
+      status: 502,
+      body: { error: 'unavailable', paddle: 'forbidden' },
+    });
+    assert.equal(await license(store), 'disabled');
+    assert.equal(await store.seen('evt_a1'), false);
+    assert.equal((await deliver(store, event)).status, 502);
+    for (const code of [
+      'subscription_is_canceled_action_invalid',
+      'subscription_update_when_canceled',
+    ]) {
+      const { calls, fetchFn } = paddleApi(refusal(code, 400));
+      const retry = { ...event, event_id: `evt_${code}` };
+      assert.equal((await deliver(store, retry, fetchFn)).status, 200);
+      assert.equal(calls.length, 1);
+    }
+    const { calls, fetchFn } = paddleApi();
+    assert.equal((await deliver(store, event, fetchFn)).status, 200);
+    assert.equal(calls.length, 1);
+    assert.equal(await store.seen('evt_a1'), true);
+    assert.equal(await license(store), 'disabled');
+  });
+
+  test(`${name}: another product's refund cancels nothing`, async () => {
+    const store = open();
+    await bought(store);
+    const { calls, fetchFn } = paddleApi();
+    for (const [i, subscription_id] of ['sub_other', null].entries()) {
+      const out = await deliver(
+        store,
+        adjustment(`evt_o${i}`, '2026-12-18T10:00:00Z', {
+          id: `adj_o${i}`,
+          transaction_id: 'txn_other',
+          subscription_id,
+        }),
+        fetchFn,
+      );
+      assert.equal(out.status, 200);
+    }
+    assert.equal(calls.length, 0);
+    assert.equal(await license(store), 'active');
+  });
+}
+
+test('a refund waits for migration 0002, also for a key sold before it', async () => {
+  const { store, migrate } = sqlite(FIRST);
+  await store.insert(row({ instance_id: 'ins_1' }));
+  const { calls, fetchFn } = paddleApi();
+  const refund = adjustment('evt_a1', '2026-12-18T10:00:00Z');
+  // The endpoint answers 500 to a throw, so Paddle sends the refund again.
+  await assert.rejects(deliver(store, refund, fetchFn), /no such table/);
+  migrate(REFUNDS);
+  assert.equal(await license(store), 'active');
+  // A card change in the first period is not a newer payment.
+  await deliver(store, {
+    ...txnEvent({
+      id: 'txn_01card',
+      origin: 'subscription_payment_method_change',
+    }),
+    event_id: 'evt_card',
+  });
+  assert.equal((await deliver(store, refund, fetchFn)).status, 200);
+  assert.equal(await license(store), 'disabled');
+  assert.equal(calls.length, 1);
+  await deliver(store, renewal());
+  assert.equal(await license(store), 'active');
+});
+
+test('sales, renewals and license checks work before migration 0002', async () => {
+  const { store } = sqlite(FIRST);
+  const sold = await deliver(store, txnEvent());
+  assert.equal(sold.created?.key, KEY);
+  assert.equal(await license(store, 'activate'), 'active');
+  assert.equal((await deliver(store, renewal())).status, 200);
+  const held = await store.byKey(KEY);
+  assert.equal(held?.expires_at, '2027-02-17T11:00:00.000Z');
+  const out = await handle(
+    {},
+    noFetch,
+    'validate',
+    { key: KEY, instance_id: held?.instance_id },
+    plusOf(store),
+  );
+  assert.equal(out.body?.status, 'active');
 });

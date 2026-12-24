@@ -30,6 +30,21 @@ export type Row = {
   updated_at: string;
   /** 1 while a renewal payment is failing; absent until migration 0004 runs. */
   past_due?: number;
+  // Absent until migration 0002 runs; null means the first transaction.
+  latest_transaction_id?: string | null;
+  latest_period_start?: string | null;
+  latest_items?: number | null;
+};
+
+/** The newest known state of a Paddle refund or chargeback. */
+export type Adjustment = {
+  adjustment_id: string;
+  transaction_id: string;
+  action: string;
+  status: string;
+  /** Line items adjusted in full; null is the whole transaction. */
+  full_items: number | null;
+  occurred_at: string;
 };
 
 export type Patch = Partial<
@@ -55,6 +70,16 @@ export type Store = {
   /** Binds an instance only while the key holds none; false when it does. */
   bind(key: string, instance: string, at: string): Promise<boolean>;
   unbind(key: string, instance: string, at: string): Promise<void>;
+  /** Records a payment as the latest, unless one for a later period is. */
+  paid(
+    subscriptionId: string,
+    transactionId: string,
+    periodStart: string,
+    items: number,
+  ): Promise<void>;
+  /** Keeps an adjustment, unless a newer state of it is already held. */
+  adjust(adjustment: Adjustment): Promise<void>;
+  adjustments(transactionId: string): Promise<Adjustment[]>;
   seen(eventId: string): Promise<boolean>;
   remember(eventId: string): Promise<void>;
 };
@@ -81,6 +106,7 @@ export function planOfPrice(env: PaddleEnv, priceId: unknown): string | null {
 type D1Statement = {
   bind(...values: unknown[]): D1Statement;
   first<T = Record<string, unknown>>(): Promise<T | null>;
+  all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
   run(): Promise<{ meta?: { changes?: number } }>;
 };
 
@@ -112,6 +138,17 @@ const PATCHABLE = new Set<string>([
   'updated_at',
   'past_due',
 ]);
+
+// The site can deploy before migration 0002 runs. Until then no refund is
+// known, and purchases, renewals and license checks must keep working.
+async function sinceRefunds<T>(query: () => Promise<T>, before: T): Promise<T> {
+  try {
+    return await query();
+  } catch (error) {
+    if (/no such (table|column)/i.test(String(error))) return before;
+    throw error;
+  }
+}
 
 export function d1Store(db: D1): Store {
   const one = (column: string, value: string) =>
@@ -159,6 +196,50 @@ export function d1Store(db: D1): Store {
         .bind(key, instance, at)
         .run();
     },
+    async paid(subscriptionId, transactionId, periodStart, items) {
+      await sinceRefunds<unknown>(
+        () =>
+          db
+            .prepare(
+              `UPDATE plus_keys SET latest_transaction_id = ?2, latest_period_start = ?3, latest_items = ?4
+               WHERE subscription_id = ?1 AND (latest_period_start IS NULL OR latest_period_start < ?3)`,
+            )
+            .bind(subscriptionId, transactionId, periodStart, items)
+            .run(),
+        null,
+      );
+    },
+    async adjust(a) {
+      await db
+        .prepare(
+          `INSERT INTO paddle_adjustments (adjustment_id, transaction_id, action, status, full_items, occurred_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+           ON CONFLICT (adjustment_id) DO UPDATE SET status = excluded.status, occurred_at = excluded.occurred_at
+           WHERE excluded.occurred_at > paddle_adjustments.occurred_at`,
+        )
+        .bind(
+          a.adjustment_id,
+          a.transaction_id,
+          a.action,
+          a.status,
+          a.full_items,
+          a.occurred_at,
+        )
+        .run();
+    },
+    async adjustments(transactionId) {
+      const { results } = await sinceRefunds(
+        () =>
+          db
+            .prepare(
+              'SELECT * FROM paddle_adjustments WHERE transaction_id = ?1',
+            )
+            .bind(transactionId)
+            .all<Adjustment>(),
+        { results: [] },
+      );
+      return results;
+    },
     async seen(eventId) {
       const row = await db
         .prepare('SELECT event_id FROM paddle_events WHERE event_id = ?1')
@@ -178,6 +259,7 @@ export function d1Store(db: D1): Store {
 /** An in-memory store with D1's semantics, for tests. */
 export function memoryStore(rows: Row[] = []): Store & { rows: Row[] } {
   const events = new Set<string>();
+  const adjustments = new Map<string, Adjustment>();
   const find = (pred: (row: Row) => boolean) =>
     Promise.resolve(rows.find(pred) ?? null);
   return {
@@ -216,6 +298,24 @@ export function memoryStore(rows: Row[] = []): Store & { rows: Row[] } {
         row.updated_at = at;
       }
     },
+    async paid(subscriptionId, transactionId, periodStart, items) {
+      const row = rows.find((r) => r.subscription_id === subscriptionId);
+      if (!row) return;
+      if (row.latest_period_start && row.latest_period_start >= periodStart)
+        return;
+      row.latest_transaction_id = transactionId;
+      row.latest_period_start = periodStart;
+      row.latest_items = items;
+    },
+    async adjust(adjustment) {
+      const held = adjustments.get(adjustment.adjustment_id);
+      if (held && held.occurred_at >= adjustment.occurred_at) return;
+      adjustments.set(adjustment.adjustment_id, { ...adjustment });
+    },
+    adjustments: async (transactionId) =>
+      [...adjustments.values()].filter(
+        (a) => a.transaction_id === transactionId,
+      ),
     seen: async (id) => events.has(id),
     remember: async (id) => {
       events.add(id);

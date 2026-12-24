@@ -1,6 +1,8 @@
 // Paddle Billing webhooks to Plus key rows. Pure over an injected store,
 // clock and randomness. It never logs.
 
+import type { Fetch } from '../_license/proxy.ts';
+import { cancelSubscription, isRevoked, latestPayment } from './refund.ts';
 import { verifySignature } from './signature.ts';
 import {
   type KeyStatus,
@@ -36,6 +38,15 @@ const SUBSCRIPTION_EVENTS = new Set([
   'subscription.paused',
   'subscription.canceled',
   'subscription.resumed',
+]);
+
+const ADJUSTMENT_EVENTS = new Set(['adjustment.created', 'adjustment.updated']);
+
+// The rest (credits, chargeback warnings) never touch a key.
+const ADJUSTMENT_ACTIONS = new Set([
+  'refund',
+  'chargeback',
+  'chargeback_reverse',
 ]);
 
 /** Paddle's subscription status as a key status; the expiry drives grace. */
@@ -167,6 +178,72 @@ async function onSubscription(
   });
 }
 
+/** Remembers which payment covers the current period, for a later refund. */
+async function onPayment(store: Store, data: Fields): Promise<void> {
+  const subscriptionId = id(data.subscription_id);
+  const transactionId = id(data.id);
+  const periodStart = iso(record(data.billing_period)?.starts_at);
+  // Changing the card can complete a zero-value transaction.
+  if (data.origin === 'subscription_payment_method_change') return;
+  if (!subscriptionId || !transactionId || !periodStart) return;
+  const items = Array.isArray(data.items) ? data.items.length : 1;
+  await store.paid(subscriptionId, transactionId, periodStart, items);
+}
+
+/** Line items an adjustment covers in full; null is the whole transaction. */
+function fullItems(data: Fields): number | null {
+  if (data.type === 'full') return null;
+  const items = Array.isArray(data.items) ? data.items.map(record) : [];
+  return new Set(
+    items.filter((item) => item?.type === 'full').map((item) => item?.item_id),
+  ).size;
+}
+
+async function onAdjustment(
+  store: Store,
+  data: Fields,
+  at: string,
+  now: string,
+): Promise<void> {
+  const adjustmentId = id(data.id);
+  const transactionId = id(data.transaction_id);
+  const action = id(data.action);
+  const status = id(data.status);
+  if (!adjustmentId || !transactionId || !action || !status) return;
+  if (!ADJUSTMENT_ACTIONS.has(action)) return;
+  await store.adjust({
+    adjustment_id: adjustmentId,
+    transaction_id: transactionId,
+    action,
+    status,
+    full_items: fullItems(data),
+    occurred_at: at,
+  });
+  const reversal =
+    status === 'reversed' ||
+    (action === 'chargeback_reverse' && status === 'approved');
+  const subscriptionId = id(data.subscription_id);
+  if (!reversal || !subscriptionId) return;
+  const row = await store.bySubscription(subscriptionId);
+  if (!row?.expires_at || at < row.last_event_at) return;
+  if (latestPayment(row) !== transactionId || (await isRevoked(store, row)))
+    return;
+  // The payment stands again, but its subscription was canceled: the key runs
+  // to the end of the period that was paid for.
+  await store.update(row.key, {
+    status: 'active',
+    last_event_at: at,
+    updated_at: now,
+  });
+}
+
+/** The Plus row a payment or adjustment belongs to, if its key is revoked. */
+async function revokedRow(store: Store, data: Fields): Promise<Row | null> {
+  const subscriptionId = id(data.subscription_id);
+  const row = subscriptionId && (await store.bySubscription(subscriptionId));
+  return row && (await isRevoked(store, row)) ? row : null;
+}
+
 /** Applies one verified, parsed event to the store. */
 export async function applyEvent(
   env: PaddleEnv,
@@ -174,6 +251,7 @@ export async function applyEvent(
   random: Random,
   event: unknown,
   now: Date,
+  fetchFn: Fetch,
 ): Promise<WebhookReply> {
   const fields = record(event);
   const eventId = id(fields?.event_id);
@@ -184,14 +262,35 @@ export async function applyEvent(
     return { status: 400, body: { error: 'invalid_event' } };
   }
   const relevant =
-    type === 'transaction.completed' || SUBSCRIPTION_EVENTS.has(type);
+    type === 'transaction.completed' ||
+    SUBSCRIPTION_EVENTS.has(type) ||
+    ADJUSTMENT_EVENTS.has(type);
   if (!relevant || (await store.seen(eventId))) return ok;
   const stamp = now.toISOString();
   let created: Row | null = null;
   if (type === 'transaction.completed') {
     created = await onTransaction(env, store, random, data, at, stamp);
+    await onPayment(store, data);
+  } else if (ADJUSTMENT_EVENTS.has(type)) {
+    await onAdjustment(store, data, at, stamp);
   } else {
     await onSubscription(env, store, data, at, stamp);
+  }
+  // The account also sells other products: without a Plus row nothing is
+  // canceled. A subscription's own events carry no subscription_id.
+  const revoked = await revokedRow(store, data);
+  if (revoked) {
+    created = null;
+    const failed = await cancelSubscription(
+      env,
+      fetchFn,
+      revoked.subscription_id,
+    );
+    // The key is already off. Not remembering the event makes Paddle send it
+    // again, so the cancel is retried.
+    if (failed) {
+      return { status: 502, body: { error: 'unavailable', paddle: failed } };
+    }
   }
   await store.remember(eventId);
   return created ? { ...ok, created } : ok;
@@ -205,6 +304,7 @@ export async function handleWebhook(
   header: string | null,
   rawBody: string,
   now: Date,
+  fetchFn: Fetch,
 ): Promise<WebhookReply> {
   const signed = await verifySignature(
     env.PADDLE_WEBHOOK_SECRET,
@@ -219,5 +319,5 @@ export async function handleWebhook(
   } catch {
     return { status: 400, body: { error: 'invalid_event' } };
   }
-  return applyEvent(env, store, random, event, now);
+  return applyEvent(env, store, random, event, now, fetchFn);
 }
