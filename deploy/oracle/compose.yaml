@@ -23,6 +23,15 @@ services:
           - sen3
     restart: unless-stopped
     stop_grace_period: 30s
+    # deploy.sh waits for this and goes back to the previous image without it; the image itself has none.
+    # A failure counts only after start_period, which leaves time for database migrations.
+    healthcheck:
+      test: ["CMD", "/app/rustrak", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 4m
+      start_interval: 5s
     # Not published: Caddy and Kosmos reach it as http://sen3:8080 on Kosmos's network.
 
 networks:
