@@ -1,0 +1,5 @@
+/move-key/*
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+  X-Frame-Options: DENY
+  X-Robots-Tag: noindex

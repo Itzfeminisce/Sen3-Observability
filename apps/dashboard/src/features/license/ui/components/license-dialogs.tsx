@@ -23,10 +23,12 @@ import {
   type Plan,
   planUrl,
 } from '@/features/license/model/license';
+import { isEmailed } from '@/features/license/model/move-key';
 import { ApiError } from '@/shared/api/query';
 import { PRICING_URL } from '@/shared/config/plus';
 import { useTranslations } from '@/shared/i18n/use-translations';
 import { usePortal } from '../hooks/use-portal';
+import { MovePanel, useMoveKey } from './move-key';
 
 const link = 'text-fg-brand hover:underline';
 
@@ -50,6 +52,7 @@ export function KeyDialog({
     if (!next) {
       setValue('');
       setRefusal(null);
+      move.reset();
     }
     onOpenChange(next);
   };
@@ -69,11 +72,12 @@ export function KeyDialog({
       else toast.error(t('toasts.keyFailed'));
     }
   };
+  const move = useMoveKey(() => void activate());
 
   return (
     <Dialog open={open} onOpenChange={close}>
       <DialogHeader title={t('key.title')} />
-      <DialogBody>
+      <DialogBody className="flex flex-col gap-3">
         <Field invalid={refusal !== null}>
           <FieldLabel>{t('key.label')}</FieldLabel>
           <Input
@@ -81,6 +85,7 @@ export function KeyDialog({
             onChange={(e) => {
               setValue(e.target.value);
               setRefusal(null);
+              move.reset();
             }}
             placeholder="XXXX-XXXX-XXXX-XXXX"
             invalid={refusal !== null}
@@ -94,11 +99,20 @@ export function KeyDialog({
               <span className="text-fg-subtle">
                 {refusal === 'invalid_key'
                   ? t('key.invalidHint')
-                  : t('key.inUseHint')}
+                  : isEmailed(move.step)
+                    ? t('move.unconfirmed')
+                    : t('key.inUseHint')}
               </span>
             </FieldError>
           ) : null}
         </Field>
+        {refusal === 'key_in_use' || move.step ? (
+          <MovePanel
+            step={move.step}
+            isPending={move.isPending}
+            onAsk={() => move.ask(key.trim())}
+          />
+        ) : null}
       </DialogBody>
       <DialogFooter
         hint={

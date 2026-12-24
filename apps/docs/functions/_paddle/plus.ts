@@ -26,6 +26,13 @@ const refuse = (status: number, error: 'invalid_key' | 'key_in_use') => ({
   status,
   body: { error },
 });
+// `validate` says it as `activate` does, so a server whose key was moved can
+// tell that from a bad key.
+const refuseForeign = (action: PlusAction) =>
+  action === 'validate'
+    ? refuse(409, 'key_in_use')
+    : refuse(400, 'invalid_key');
+
 function answer(row: Row, instanceId: string | null, bound: boolean) {
   return {
     status: bound ? row.status : 'inactive',
@@ -119,7 +126,7 @@ export async function handlePlus(
 
   // A key bound to another install does not answer for this one.
   if (row.instance_id !== null && row.instance_id !== input.instance) {
-    return refuse(400, 'invalid_key');
+    return refuseForeign(action);
   }
   const bound = row.instance_id !== null;
 

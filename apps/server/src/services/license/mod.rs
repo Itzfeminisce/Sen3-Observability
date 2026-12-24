@@ -5,6 +5,7 @@
 
 pub mod proxy;
 pub mod state;
+pub mod transfer;
 
 use std::future::{Ready, ready};
 use std::sync::RwLock;
@@ -97,6 +98,7 @@ impl From<DbRow> for LicenseRow {
             last_checked_at: row.last_checked_at,
             last_ok_at: row.last_ok_at,
             grace_started_at: row.grace_started_at,
+            in_use: false,
         }
     }
 }
@@ -199,7 +201,12 @@ impl License {
     /// Validates the key with the proxy (activating it first if this install
     /// holds no instance yet). Nothing to do without a key.
     pub async fn check(&self) -> AppResult<LicenseView> {
-        let _guard = self.writes.lock().await;
+        let guard = self.writes.lock().await;
+        self.check_locked(&guard).await
+    }
+
+    /// [`Self::check`] for whoever already holds `writes`.
+    async fn check_locked(&self, _: &tokio::sync::MutexGuard<'_, ()>) -> AppResult<LicenseView> {
         let row = self.row();
         let Some(key) = row.key.clone() else {
             return Ok(self.view());
@@ -241,7 +248,7 @@ impl License {
         }
         // The key this install already holds keeps its seat: validate it.
         let held = match (&row.key, &row.instance_id) {
-            (Some(old), Some(instance)) if old == key => Some(instance.clone()),
+            (Some(old), Some(instance)) if old == key && !row.seat_lost() => Some(instance.clone()),
             _ => None,
         };
         let outcome = match &held {

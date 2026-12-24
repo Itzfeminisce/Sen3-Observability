@@ -1076,6 +1076,25 @@ export const zLicenseKeyRequest = z.object({
     key: z.string()
 });
 
+export const zLicenseMoveError = z.enum(['invalid_key', 'not_movable']);
+
+/**
+ * `422`: why the key cannot be moved.
+ */
+export const zLicenseMoveRefused = z.object({
+    error: zLicenseMoveError
+});
+
+export const zLicenseMoveRequest = z.object({
+    key: z.optional(z.string())
+});
+
+export const zLicenseMoveStatus = z.enum(['sent', 'free']);
+
+export const zLicenseMove = z.object({
+    status: zLicenseMoveStatus
+});
+
 export const zLicensePlan = z.enum([
     'monthly',
     'six_monthly',
@@ -1108,6 +1127,7 @@ export const zLicenseView = z.object({
     features: z.record(z.string(), z.boolean()),
     grace_ends_at: z.nullable(z.iso.datetime({ offset: true })),
     key_hint: z.nullable(z.string()),
+    key_in_use: z.boolean(),
     last_checked_at: z.nullable(z.iso.datetime({ offset: true })),
     offline: z.boolean(),
     plan: z.nullable(zLicensePlan),
@@ -4304,6 +4324,11 @@ export const zIssuesListAllResponse = z.object({
 export const zLicenseGetResponse = zLicenseView;
 
 /**
+ * The license after the check
+ */
+export const zLicenseCheckResponse = zLicenseView;
+
+/**
  * The license without a key
  */
 export const zLicenseRemoveKeyResponse = zLicenseView;
@@ -4314,6 +4339,13 @@ export const zLicenseSetKeyBody = zLicenseKeyRequest;
  * The license with the key activated
  */
 export const zLicenseSetKeyResponse = zLicenseView;
+
+export const zLicenseMoveKeyBody = zLicenseMoveRequest;
+
+/**
+ * Whether a link was emailed or the key is free already
+ */
+export const zLicenseMoveKeyResponse = zLicenseMove;
 
 /**
  * Where to manage the subscription

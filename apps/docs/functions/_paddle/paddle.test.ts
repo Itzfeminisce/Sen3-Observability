@@ -327,7 +327,7 @@ test('activate binds one install; a second is key_in_use; deactivate frees it', 
     { key: KEY, instance_id: 'ins_other' },
     plus,
   );
-  assert.deepEqual(other, { status: 400, body: { error: 'invalid_key' } });
+  assert.deepEqual(other, { status: 409, body: { error: 'key_in_use' } });
   const valid = await handle(
     {},
     noFetch,

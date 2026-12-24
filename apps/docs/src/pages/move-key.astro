@@ -1,0 +1,68 @@
+---
+import Layout from '../layouts/plus-site.astro';
+import { CONTACT_EMAIL } from '../legal';
+
+const title = 'Move your Plus key';
+const description = 'Confirm moving a Sen3 Plus key to another server.';
+---
+
+<Layout title={title} description={description}>
+  <main class="w sec" style="display:flex;justify-content:center">
+    <section class="col" style="align-items:center;text-align:center;gap:1.25rem;width:100%;max-width:34rem">
+      <h1 class="d1" style="font-size:clamp(2.25rem,5.5vw,3.75rem);text-wrap:balance;outline:none" id="mv-title" tabindex="-1">Move your Plus key?</h1>
+      <p class="sub" id="mv-msg" style="text-wrap:balance">The server using it will lose Plus. Its data stays.</p>
+      <button class="btn pri lg" type="button" id="mv-go">Move the key</button>
+      <p role="status" id="mv-status" style="color:var(--sc);min-height:1.5em"></p>
+      <p style="color:var(--sc)">Need help? <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
+      <noscript><p class="sub">Turn on JavaScript to confirm.</p></noscript>
+    </section>
+  </main>
+  <script is:inline>
+    const $ = (id) => document.getElementById(id);
+    // The token travels in the fragment, which no request carries, and leaves
+    // the address bar at once. Nothing is sent until the button is pressed.
+    const token = location.hash.slice(1);
+    history.replaceState(null, '', location.pathname);
+    const end = (title, message) => {
+      $('mv-title').textContent = title;
+      $('mv-msg').textContent = message;
+      $('mv-status').textContent = '';
+      $('mv-go').hidden = true;
+      $('mv-title').focus();
+    };
+    const DEAD = [
+      'This link no longer works',
+      'It was used, it expired, or the key has moved since. Ask for a new one on your new server, in Settings, then License.',
+    ];
+    if (!token) {
+      end('Open the link again', 'Use the link in the email we sent you.');
+    }
+    $('mv-go').onclick = async () => {
+      $('mv-go').disabled = true;
+      $('mv-status').textContent = 'Moving…';
+      try {
+        const r = await fetch('/api/license/move/confirm', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ token }),
+        });
+        if (r.status === 200) {
+          end(
+            'Ready to activate',
+            'On your new server, open Settings, then License, and press Activate.',
+          );
+        } else if (r.status === 410) {
+          end(...DEAD);
+        } else if (r.status === 409) {
+          end(
+            'Your subscription has ended',
+            'There is nothing to move. A new subscription comes with a new key.',
+          );
+        } else throw 0;
+      } catch {
+        $('mv-status').textContent = 'That didn’t work. Try again in a minute.';
+        $('mv-go').disabled = false;
+      }
+    };
+  </script>
+</Layout>
