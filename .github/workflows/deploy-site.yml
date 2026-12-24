@@ -10,6 +10,10 @@ name: Deploy Site
 #
 # Run by hand, it deploys all of main now, for a page that cannot wait for a
 # release.
+#
+# With "sandbox" it deploys the branch it is run on, pages and functions, to
+# https://sandbox.sen3.pages.dev instead. Pages gives that its preview settings:
+# Paddle's sandbox and a separate database. See docs/plus/PADDLE.md.
 on:
   push:
     branches: [main]
@@ -22,6 +26,10 @@ on:
         description: Publish the guides and install script from main, ahead of a release
         type: boolean
         default: true
+      sandbox:
+        description: Deploy the chosen branch to the test copy (sandbox.sen3.pages.dev), not the live site
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -56,8 +64,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVERYTHING: ${{ inputs.everything }}
+          SANDBOX: ${{ inputs.sandbox }}
         run: |
           set -euo pipefail
+          if [[ "$SANDBOX" == "true" ]]; then
+            echo "Pages and functions from $GITHUB_REF_NAME, to the test copy"
+            { echo "ref=$GITHUB_SHA"; echo "branch=sandbox"; } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           REF=main
           if [[ "$EVERYTHING" != "true" ]]; then
             REF="$(gh release list -R "$GITHUB_REPOSITORY" --limit 1000 --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')"
@@ -66,7 +80,7 @@ jobs:
             REF="${REF:-29291a73dce60b847f4f8d0262f8378c292f0a2c}"
           fi
           echo "Pages from $REF, functions from main"
-          echo "ref=$REF" >> "$GITHUB_OUTPUT"
+          { echo "ref=$REF"; echo "branch=main"; } >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.gate.outputs.run == 'true'
@@ -75,7 +89,7 @@ jobs:
           persist-credentials: false
 
       - name: Take functions/ from main
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.run == 'true' && steps.site.outputs.branch == 'main'
         run: |
           git fetch --depth 1 origin main
           rm -rf apps/docs/functions
@@ -106,6 +120,13 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: apps/docs
-          command: pages deploy dist --project-name=sen3 --branch=main
+          command: pages deploy dist --project-name=sen3 --branch=${{ steps.site.outputs.branch }}
           packageManager: pnpm
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+
+      # A test copy that took the live settings would sell real subscriptions.
+      - name: Check the test copy uses Paddle's sandbox
+        if: steps.gate.outputs.run == 'true' && steps.site.outputs.branch == 'sandbox'
+        run: |
+          curl -fsS --retry 6 --retry-delay 5 --retry-all-errors \
+            https://sandbox.sen3.pages.dev/api/paddle/config | jq -e '.environment == "sandbox"'

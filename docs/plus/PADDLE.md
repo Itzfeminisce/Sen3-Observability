@@ -63,9 +63,14 @@ means `subscription.write` is missing), so Paddle sends the event again: about
 two days on live, three attempts on sandbox. After that, replay the
 notification through Paddle's API or cancel the subscription in its dashboard.
 
-Test it on a deployment of the site with sandbox values for every Paddle
-variable, its own D1 database, and a sandbox notification destination. Point a
-test server at it with `SEN3_LICENSE_URL=https://<that site>/api/license`.
+Test it on the test copy, https://sandbox.sen3.pages.dev. Actions > Deploy Site >
+Run workflow with **sandbox** ticked deploys the chosen branch there. It runs on
+the Pages preview settings: sandbox values for every Paddle variable and its own
+D1 database, `sen3-plus-sandbox`, which needs each migration too. In Paddle's
+sandbox dashboard the notification destination is
+`https://sandbox.sen3.pages.dev/api/paddle/webhook`, with the events and API key
+permissions listed above. Point a test server at it with
+`SEN3_LICENSE_URL=https://sandbox.sen3.pages.dev/api/license`.
 
 1. Buy a plan on `/pricing/` with a Paddle test card. The key shows on the
    thanks page and arrives by email.
