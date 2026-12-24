@@ -11,13 +11,14 @@ import {
   TokensIcon,
   WarningIcon,
 } from '@rustrak/ui';
-import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useFormatter } from 'use-intl';
 import { licenseMutations } from '@/features/license/api/mutations';
 import { licenseQueries } from '@/features/license/api/queries';
 import {
+  canEnterKey,
   canRemoveKey,
   canStartTrial,
   checkedSince,
@@ -26,8 +27,11 @@ import {
   FEATURE_ROWS,
   hasKey,
   isPaid,
+  isUnreachable,
+  lineState,
+  type Notice,
+  noticeFor,
 } from '@/features/license/model/license';
-import { standing } from '@/features/license/model/move-key';
 import { PRICING_URL } from '@/shared/config/plus';
 import { useNow } from '@/shared/i18n/use-now';
 import { useTranslations } from '@/shared/i18n/use-translations';
@@ -72,7 +76,7 @@ export function LicenseView({
   );
 }
 
-/** Payment failed, or the last check could not reach the license service. */
+/** What the next payment needs, or what the last check found. */
 function Banner({
   license,
   canManage,
@@ -81,40 +85,69 @@ function Banner({
   canManage: boolean;
 }) {
   const t = useTranslations('license');
+  const format = useFormatter();
   const now = useNow();
-  const refetch = useQuery(licenseQueries.current());
-  const portal = usePortal();
-  const grace = license.state === 'grace';
-  if (!grace && !license.offline) return null;
+  const notice = noticeFor(license, now);
+  if (!notice) return null;
+  const date = license.renews_at
+    ? format.dateTime(new Date(license.renews_at), 'date')
+    : '';
+  const text = {
+    renews: t('banner.renews', { date }),
+    card: t('banner.card', { date }),
+    past_due: t('banner.pastDue'),
+    grace: t('banner.grace', { days: daysUntil(license.grace_ends_at, now) }),
+    offline: t('banner.offline'),
+    unreachable: t('banner.unreachable'),
+  }[notice];
+  if (notice === 'renews') {
+    return (
+      <p
+        role="status"
+        className="mb-4 flex items-center gap-3 rounded-lg bg-surface-chip px-4 py-3 text-fg-secondary text-value"
+      >
+        <RefreshIcon size="sm" aria-hidden="true" />
+        {text}
+      </p>
+    );
+  }
   return (
     <div
       role="alert"
       className="mb-4 flex items-center gap-3 rounded-lg bg-sev-warning-surface px-4 py-3 text-value text-sev-warning-fg"
     >
       <WarningIcon size="sm" aria-hidden="true" />
-      <span className="flex-1">
-        {grace
-          ? t('banner.grace', {
-              days: daysUntil(license.grace_ends_at, now),
-            })
-          : t('banner.offline')}
-      </span>
-      {grace ? null : (
-        <Button
-          size="sm"
-          icon={RefreshIcon}
-          onClick={() => void refetch.refetch()}
-          loading={refetch.isFetching}
-        >
-          {t('banner.retry')}
-        </Button>
-      )}
-      {grace && canManage ? (
-        <Button size="sm" loading={portal.isPending} onClick={portal.open}>
-          {t('banner.update')}
-        </Button>
-      ) : null}
+      <span className="flex-1">{text}</span>
+      {canManage ? <BannerAction notice={notice} /> : null}
     </div>
+  );
+}
+
+/** What the owner can do about it: pay, take the key back, or check it again. */
+function BannerAction({ notice }: { notice: Exclude<Notice, 'renews'> }) {
+  const t = useTranslations('license');
+  const portal = usePortal();
+  const check = useMutation(licenseMutations.check());
+  if (notice === 'past_due' || notice === 'card') {
+    return (
+      <Button size="sm" loading={portal.isPending} onClick={portal.open}>
+        {t('banner.update')}
+      </Button>
+    );
+  }
+  return (
+    <Button
+      size="sm"
+      icon={RefreshIcon}
+      loading={check.isPending}
+      onClick={() =>
+        check.mutate(undefined, {
+          onError: () => toast.error(t('toasts.keyFailed')),
+        })
+      }
+    >
+      {notice === 'grace' ? t('move.action') : t('banner.retry')}
+    </Button>
   );
 }
 
@@ -151,15 +184,24 @@ function PlanCard({
   const plan = license.plan ? names[license.plan] : null;
   const planCadence = license.plan ? cadences[license.plan] : null;
 
+  const look = lineState(license, now);
+  const renewal = { date: date(license.renews_at) };
+  const active = server ? t('state.active') : (plan ?? t('state.active'));
+
   const chip = {
     free: t('state.current'),
     trial: t('state.trial'),
     trial_ended: t('state.trialEnded'),
-    active: server ? t('state.active') : (plan ?? t('state.active')),
-    grace: plan ?? t('state.active'),
-    expired: t('state.ended', { date: date(license.renews_at) }),
+    active,
+    cancels: active,
+    renewing: active,
+    past_due: active,
+    grace: active,
+    expired: t('state.ended'),
+    expired_server: t('state.ended'),
+    unreachable: t('state.notActive'),
     in_use: t('state.notActive'),
-  }[standing(license)];
+  }[look];
 
   const line = {
     free: t('line.free'),
@@ -167,15 +209,17 @@ function PlanCard({
     trial_ended: t('line.trialEnded'),
     active:
       server && planCadence
-        ? t('line.renewsPlan', {
-            plan: planCadence,
-            date: date(license.renews_at),
-          })
-        : t('line.renews', { date: date(license.renews_at) }),
+        ? t('line.renewsPlan', { plan: planCadence, ...renewal })
+        : t('line.renews', renewal),
+    cancels: t('trial.ends', renewal),
+    renewing: t('line.renewing'),
+    past_due: t('line.pastDue'),
     grace: t('line.grace'),
     expired: t('line.expired'),
+    expired_server: t('line.expiredServer'),
+    unreachable: t('line.trialEnded'),
     in_use: t('key.inUse'),
-  }[standing(license)];
+  }[look];
 
   const left = state === 'trial' ? daysUntil(license.trial_ends_at, now) : null;
 
@@ -185,7 +229,7 @@ function PlanCard({
         <div className="flex size-12 flex-none items-center justify-center rounded-xl bg-surface-chip text-fg-subtle">
           <StarIcon size="lg" aria-hidden="true" />
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 grow basis-48 flex-col gap-1">
           <div className="flex items-center gap-2">
             <span className="text-section-title text-fg">
               {plus ? t('name.plus') : t('name.free')}
@@ -238,7 +282,7 @@ function PlanActions({
       onError: () => toast.error(t('toasts.trialFailed')),
     });
 
-  if (!canManage) return null;
+  if (!canManage || isUnreachable(license)) return null;
   if (isPaid(license)) {
     return (
       <div className="flex flex-wrap gap-2">
@@ -257,11 +301,11 @@ function PlanActions({
   }
   return (
     <div className="flex flex-wrap gap-2">
-      {hasKey(license) ? null : (
+      {canEnterKey(license) ? (
         <Button icon={TokensIcon} onClick={() => onOpen('key')}>
           {t('action.enterKey')}
         </Button>
-      )}
+      ) : null}
       {canStartTrial(license) ? (
         <Button
           variant="primary"
@@ -272,9 +316,7 @@ function PlanActions({
         </Button>
       ) : (
         <Button variant="primary" onClick={() => onOpen('plan')}>
-          {license.state === 'expired'
-            ? t('action.renew')
-            : t('action.choosePlan')}
+          {t('action.choosePlan')}
         </Button>
       )}
     </div>
@@ -291,7 +333,10 @@ function KeyLine({
 }) {
   const t = useTranslations('license');
   const now = useNow();
-  const since = checkedSince(license.last_checked_at, now);
+  // A failed check is the banner's to tell; "checked just now" would deny it.
+  const since = license.offline
+    ? null
+    : checkedSince(license.last_checked_at, now);
   return (
     <div className="flex flex-wrap items-center gap-3 border-t border-border-divider pt-4 text-value text-fg-subtle">
       <span className="font-mono text-mono text-fg">{license.key_hint}</span>

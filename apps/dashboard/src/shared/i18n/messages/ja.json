@@ -4306,7 +4306,7 @@
       "trial": "トライアル",
       "trialEnded": "トライアル終了",
       "active": "有効",
-      "ended": "{date} に終了",
+      "ended": "終了",
       "notActive": "無効"
     },
     "line": {
@@ -4315,8 +4315,11 @@
       "trialEnded": "Plus の機能はオフです",
       "renews": "{date} に更新",
       "renewsPlan": "{plan}更新、{date}",
-      "grace": "更新には新しい支払い方法が必要です",
-      "expired": "サブスクリプションが終了し、Plus の機能はオフです"
+      "renewing": "更新を処理しています",
+      "pastDue": "更新には新しい支払い方法が必要です",
+      "grace": "このキーは別のサーバーに移動できます",
+      "expired": "サブスクリプションが終了しました。プランを選び、新しいキーを入力してください。",
+      "expiredServer": "サブスクリプションが終了しました。プランを選び、新しいキーをサーバーに設定してください。"
     },
     "trial": {
       "left": "{days, plural, other {残り # 日}}",
@@ -4326,7 +4329,6 @@
       "manage": "請求を管理",
       "enterKey": "キーを入力",
       "startTrial": "無料トライアルを開始",
-      "renew": "更新",
       "choosePlan": "プランを選ぶ",
       "removeKey": "キーを削除"
     },
@@ -4343,6 +4345,8 @@
       "activate": "有効化",
       "invalid": "このキーは無効です",
       "invalidHint": "入力ミスを確認するか、新しいキーを入手してください",
+      "ended": "このキーのサブスクリプションは終了しました",
+      "endedHint": "プランを選んで新しいキーを取得してください",
       "inUse": "このキーは別のサーバーで使用中です",
       "inUseHint": "そちらで削除するか、ここに移動してください",
       "server": "サーバーで設定済み"
@@ -4385,8 +4389,12 @@
       "confirm": "削除"
     },
     "banner": {
-      "grace": "{days, plural, other {支払いに失敗しました · Plus はあと # 日間有効です}}",
+      "renews": "{date} に更新されます",
+      "card": "カードを更新してください · {date} の更新前に有効期限が切れます",
+      "pastDue": "支払いに失敗しました · Plus を継続するにはカードを更新してください",
+      "grace": "{days, plural, other {このサーバーはキーを保持していません · Plus はあと # 日間有効です}}",
       "offline": "キーを確認できませんでした · Plus は7日間有効です",
+      "unreachable": "7日間キーを確認できませんでした · 確認できるまで Plus はオフです",
       "retry": "再試行",
       "update": "支払いを更新"
     },

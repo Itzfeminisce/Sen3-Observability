@@ -248,6 +248,21 @@ impl AppState {
             });
         }
 
+        // The daily check is a job; this one is for a renewal, which should not
+        // wait a day to be noticed.
+        supervise("license renewal", {
+            let license = self.license.clone().into_inner();
+            move || {
+                let license = Arc::clone(&license);
+                async move {
+                    loop {
+                        tokio::time::sleep(Duration::from_secs(60)).await;
+                        license.check_if_due().await;
+                    }
+                }
+            }
+        });
+
         // What a restart interrupted: projects deleted, their rows not yet.
         self.project_deletions.start(pool.clone());
 

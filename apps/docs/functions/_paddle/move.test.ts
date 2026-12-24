@@ -94,10 +94,12 @@ async function world(kind: string, over: Partial<Row> = {}): Promise<World> {
       '0001_paddle.sql',
       '0002_refunds.sql',
       '0003_moves.sql',
+      '0004_renewals.sql',
     );
     store = d1Store(d1);
     moves = d1Moves(d1);
     await store.insert(row(over));
+    await store.update(KEY, over);
   } else {
     const memory = memoryStore([row(over)]);
     store = memory;
@@ -312,7 +314,9 @@ for (const kind of ['memory', 'sqlite']) {
   test(`${kind}: an ended subscription is told to the buyer, not the caller`, async () => {
     for (const over of [
       { status: 'expired' as const },
-      { expires_at: new Date(START - 7 * DAY).toISOString() },
+      { expires_at: new Date(START - 3 * DAY).toISOString() },
+      { past_due_since: new Date(START - 3 * DAY).toISOString() },
+      { expires_at: new Date(START).toISOString(), cancels: 1 },
     ]) {
       const w = await world(kind, over);
       assert.deepEqual(await ask(w), SENT);
@@ -320,12 +324,13 @@ for (const kind of ['memory', 'sqlite']) {
       assert.doesNotMatch(JSON.stringify(w.mails[0]), /move-key|[0-9a-f]{64}/);
       assert.equal((await ask(w)).status, 429, 'and it counts as a mail');
     }
-    // Late on a renewal but in its grace, Plus is still on: it moves.
-    const late = await world(kind, {
-      expires_at: new Date(START - 6 * DAY).toISOString(),
-    });
-    await ask(late);
-    assert.equal((await confirm(late, mailed(late))).status, 200);
+    // Late on a renewal or its payment, Plus is still on: it moves.
+    const late = new Date(START - 2 * DAY).toISOString();
+    for (const over of [{ expires_at: late }, { past_due_since: late }]) {
+      const w = await world(kind, over);
+      await ask(w);
+      assert.equal((await confirm(w, mailed(w))).status, 200);
+    }
   });
 
   on('a key refunded before the confirm is not moved', async (w) => {

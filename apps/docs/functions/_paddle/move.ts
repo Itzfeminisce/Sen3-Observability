@@ -7,6 +7,7 @@ import { canMail, type Message, mailBuyer, REPLY_TO } from './mail.ts';
 import type { MoveStore } from './moves.ts';
 import type { Plus } from './plus.ts';
 import { isRevoked } from './refund.ts';
+import { hasEnded } from './renewal.ts';
 import type { Row } from './store.ts';
 import { PLUS_KEY, type Random, type Reply } from './webhook.ts';
 
@@ -16,8 +17,6 @@ export const LINK_LIFE_MS = 60 * MINUTE;
 /** Between two mails for one key, and how many it gets in a day. */
 export const QUIET_MS = 10 * MINUTE;
 export const DAY_LIMIT = 5;
-/** How long a Sen3 server keeps Plus on past the expiry. */
-const GRACE_MS = 7 * DAY;
 
 // Never built from the request, so a forged host cannot receive a token.
 const PAGE = 'https://sen3.penv.cloud/move-key/';
@@ -42,15 +41,6 @@ export async function hashOf(token: string): Promise<string> {
 
 const before = (now: Date, ms: number) =>
   new Date(now.getTime() - ms).toISOString();
-
-/** Whether the subscription is over, so the key turns Plus on nowhere. */
-export function hasEnded(row: Row, now: Date): boolean {
-  if (row.status !== 'active') return true;
-  return (
-    row.expires_at !== null &&
-    now.getTime() >= Date.parse(row.expires_at) + GRACE_MS
-  );
-}
 
 /** Over or refunded: a key that would turn Plus on nowhere is not moved. */
 const isDead = async (plus: Plus, row: Row, now: Date): Promise<boolean> =>

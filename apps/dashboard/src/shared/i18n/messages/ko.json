@@ -4306,7 +4306,7 @@
       "trial": "체험",
       "trialEnded": "체험 종료",
       "active": "활성",
-      "ended": "{date}에 종료",
+      "ended": "종료됨",
       "notActive": "비활성"
     },
     "line": {
@@ -4315,8 +4315,11 @@
       "trialEnded": "Plus 기능이 꺼져 있습니다",
       "renews": "{date}에 갱신",
       "renewsPlan": "{plan} 갱신, {date}",
-      "grace": "갱신하려면 새 결제 수단이 필요합니다",
-      "expired": "구독이 종료되어 Plus 기능이 꺼져 있습니다"
+      "renewing": "갱신 처리 중",
+      "pastDue": "갱신하려면 새 결제 수단이 필요합니다",
+      "grace": "이 키는 다른 서버로 옮길 수 있습니다",
+      "expired": "구독이 종료되었습니다. 플랜을 선택하고 새 키를 입력하세요.",
+      "expiredServer": "구독이 종료되었습니다. 플랜을 선택하고 서버에 새 키를 설정하세요."
     },
     "trial": {
       "left": "{days, plural, other {#일 남음}}",
@@ -4326,7 +4329,6 @@
       "manage": "결제 관리",
       "enterKey": "키 입력",
       "startTrial": "무료 체험 시작",
-      "renew": "갱신",
       "choosePlan": "플랜 선택",
       "removeKey": "키 제거"
     },
@@ -4343,6 +4345,8 @@
       "activate": "활성화",
       "invalid": "이 키는 올바르지 않습니다",
       "invalidHint": "오타를 확인하거나 새 키를 받으세요",
+      "ended": "이 키의 구독이 종료되었습니다",
+      "endedHint": "플랜을 선택해 새 키를 받으세요",
       "inUse": "이 키는 다른 서버에서 사용 중입니다",
       "inUseHint": "그곳에서 제거하거나 여기로 옮기세요",
       "server": "서버에서 설정됨"
@@ -4385,8 +4389,12 @@
       "confirm": "제거"
     },
     "banner": {
-      "grace": "{days, plural, other {결제 실패 · Plus는 #일 더 유지됩니다}}",
+      "renews": "{date}에 갱신됩니다",
+      "card": "카드를 업데이트하세요 · {date} 갱신 전에 만료됩니다",
+      "pastDue": "결제 실패 · Plus를 유지하려면 카드를 업데이트하세요",
+      "grace": "{days, plural, other {이 서버에는 더 이상 키가 없습니다 · Plus는 #일 더 유지됩니다}}",
       "offline": "키를 확인하지 못했습니다 · Plus는 7일 동안 유지됩니다",
+      "unreachable": "7일 동안 키를 확인하지 못했습니다 · 확인될 때까지 Plus가 꺼집니다",
       "retry": "다시 시도",
       "update": "결제 수단 업데이트"
     },

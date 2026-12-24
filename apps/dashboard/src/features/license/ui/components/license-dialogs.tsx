@@ -18,6 +18,7 @@ import { licenseQueries } from '@/features/license/api/queries';
 import {
   BILLING_LOGIN_URL,
   hasKey,
+  isPaid,
   type KeyRefusal,
   keyRefusal,
   type Plan,
@@ -43,7 +44,7 @@ export function KeyDialog({
   const t = useTranslations('license');
   const setKey = useMutation(licenseMutations.setKey());
   const [key, setValue] = useState('');
-  const [refusal, setRefusal] = useState<KeyRefusal | null>(null);
+  const [refusal, setRefusal] = useState<KeyRefusal | 'ended' | null>(null);
   const { data: license } = useQuery(licenseQueries.current());
   const portal = usePortal();
 
@@ -60,7 +61,10 @@ export function KeyDialog({
   const activate = async () => {
     setRefusal(null);
     try {
-      await setKey.mutateAsync(key.trim());
+      if (!isPaid(await setKey.mutateAsync(key.trim()))) {
+        setRefusal('ended');
+        return;
+      }
       toast.success(t('toasts.activated'), {
         description: t('toasts.activatedDescription'),
       });
@@ -73,6 +77,16 @@ export function KeyDialog({
     }
   };
   const move = useMoveKey(() => void activate());
+  const problem =
+    refusal &&
+    {
+      invalid_key: [t('key.invalid'), t('key.invalidHint')],
+      key_in_use: [
+        t('key.inUse'),
+        isEmailed(move.step) ? t('move.unconfirmed') : t('key.inUseHint'),
+      ],
+      ended: [t('key.ended'), t('key.endedHint')],
+    }[refusal];
 
   return (
     <Dialog open={open} onOpenChange={close}>
@@ -93,16 +107,9 @@ export function KeyDialog({
             spellCheck={false}
             className="font-mono"
           />
-          {refusal ? (
+          {problem ? (
             <FieldError match>
-              {refusal === 'invalid_key' ? t('key.invalid') : t('key.inUse')}{' '}
-              <span className="text-fg-subtle">
-                {refusal === 'invalid_key'
-                  ? t('key.invalidHint')
-                  : isEmailed(move.step)
-                    ? t('move.unconfirmed')
-                    : t('key.inUseHint')}
-              </span>
+              {problem[0]} <span className="text-fg-subtle">{problem[1]}</span>
             </FieldError>
           ) : null}
         </Field>

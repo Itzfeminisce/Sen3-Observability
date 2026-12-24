@@ -2,11 +2,13 @@
 // clock and randomness. It never logs.
 
 import type { Fetch } from '../_license/proxy.ts';
+import { endsAt, type Fields, iso, record, statusOf } from './entity.ts';
 import { cancelSubscription, isRevoked, latestPayment } from './refund.ts';
+import { paidPatch, renewalPatch, settle } from './renewal.ts';
 import { verifySignature } from './signature.ts';
 import {
-  type KeyStatus,
   type PaddleEnv,
+  type Patch,
   planOfPrice,
   type Row,
   type Store,
@@ -49,38 +51,10 @@ const ADJUSTMENT_ACTIONS = new Set([
   'chargeback_reverse',
 ]);
 
-/** Paddle's subscription status as a key status; the expiry drives grace. */
-export function statusOf(paddleStatus: unknown): KeyStatus | null {
-  if (
-    paddleStatus === 'active' ||
-    paddleStatus === 'trialing' ||
-    paddleStatus === 'past_due'
-  ) {
-    return 'active';
-  }
-  if (paddleStatus === 'paused' || paddleStatus === 'canceled') {
-    return 'expired';
-  }
-  return null;
-}
-
-type Fields = Record<string, unknown>;
-
-const record = (value: unknown): Fields | null =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Fields)
-    : null;
-
 const id = (value: unknown): string | null =>
   typeof value === 'string' && value.length > 0 && value.length <= 64
     ? value
     : null;
-
-function iso(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  const time = Date.parse(value);
-  return Number.isNaN(time) ? null : new Date(time).toISOString();
-}
 
 function firstPriceId(env: PaddleEnv, data: Fields): string | null {
   const items = Array.isArray(data.items) ? data.items : [];
@@ -88,8 +62,6 @@ function firstPriceId(env: PaddleEnv, data: Fields): string | null {
   // The Paddle account is shared, so prefer the item that is a Sen3 Plus price.
   return ids.find((priceId) => planOfPrice(env, priceId)) ?? ids[0] ?? null;
 }
-
-const endsAt = (period: unknown) => iso(record(period)?.ends_at);
 
 const ok: Reply = { status: 200, body: { ok: true } };
 
@@ -140,6 +112,10 @@ async function onTransaction(
     plan: plan ?? existing.plan,
     last_event_at: at,
     updated_at: now,
+    // Changing the card can complete a zero-value transaction: nothing is paid.
+    ...(data.origin === 'subscription_payment_method_change'
+      ? {}
+      : paidPatch(existing)),
   });
   return null;
 }
@@ -150,6 +126,7 @@ async function onSubscription(
   data: Fields,
   at: string,
   now: string,
+  fetchFn: Fetch,
 ): Promise<void> {
   const subscriptionId = id(data.id);
   const status = statusOf(data.status);
@@ -159,14 +136,17 @@ async function onSubscription(
   if (!row || at < row.last_event_at) return;
   const priceId = firstPriceId(env, data);
   const plan = planOfPrice(env, priceId);
-  await store.update(row.key, {
+  const patch: Patch = {
     status,
     expires_at: endsAt(data.current_billing_period) ?? row.expires_at,
     price_id: priceId ?? row.price_id,
     plan: plan ?? row.plan,
     last_event_at: at,
     updated_at: now,
-  });
+    ...renewalPatch(row, data, at),
+  };
+  await store.update(row.key, patch);
+  await settle(env, store, fetchFn, { ...row, ...patch }, new Date(now));
 }
 
 /** Remembers which payment covers the current period, for a later refund. */
@@ -265,7 +245,7 @@ export async function applyEvent(
   } else if (ADJUSTMENT_EVENTS.has(type)) {
     await onAdjustment(store, data, at, stamp);
   } else {
-    await onSubscription(env, store, data, at, stamp);
+    await onSubscription(env, store, data, at, stamp, fetchFn);
   }
   // The account also sells other products: without a Plus row nothing is
   // canceled. A subscription's own events carry no subscription_id.

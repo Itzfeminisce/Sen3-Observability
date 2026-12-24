@@ -4,6 +4,7 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { test } from 'node:test';
 import { type Fetch, handle } from '../_license/proxy.ts';
 import { configOf, keyForTransaction } from './config.ts';
+import { statusOf } from './entity.ts';
 import { resendKeyForTransaction, sendKeyEmail } from './mail.ts';
 import type { Plus } from './plus.ts';
 import { parseSignature, sign, verifySignature } from './signature.ts';
@@ -15,13 +16,7 @@ import {
   type Row,
   type Store,
 } from './store.ts';
-import {
-  handleWebhook,
-  newKey,
-  PLUS_KEY,
-  type Random,
-  statusOf,
-} from './webhook.ts';
+import { handleWebhook, newKey, PLUS_KEY, type Random } from './webhook.ts';
 
 const SECRET = 'pdl_ntfset_test_fake';
 const env: PaddleEnv = {
