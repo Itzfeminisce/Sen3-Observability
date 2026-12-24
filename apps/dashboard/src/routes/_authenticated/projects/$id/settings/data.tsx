@@ -9,7 +9,10 @@ import { noop, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { projectQueries } from '@/features/project/api/queries';
 import { RateLimitSettings } from '@/features/project/ui/components/general-settings-form/rate-limit-settings';
+import { PrivacySettings } from '@/features/project/ui/components/privacy-settings';
 import { ProductsSettings } from '@/features/project/ui/components/products-settings';
+import { ReplayIssuesSettings } from '@/features/project/ui/components/replay-issues-settings';
+import { ScrubbingRulesSettings } from '@/features/project/ui/components/scrubbing-rules/scrubbing-rules-settings';
 import { useTranslations } from '@/shared/i18n/use-translations';
 import { PageLoading } from '@/shared/ui/components/page-loading';
 import { usePermissions } from '@/shared/ui/hooks/use-permissions';
@@ -53,10 +56,24 @@ function DataSettingsPage() {
         readOnly={readOnly}
       />
 
+      <ReplayIssuesSettings
+        key={project.id}
+        project={project}
+        readOnly={readOnly}
+      />
+
       <RateLimitSettings
         project={project}
         // A failure here costs only the placeholder, not the page.
         serverLimits={rateLimits.data ?? null}
+        readOnly={readOnly}
+      />
+
+      <PrivacySettings key={project.id} project={project} readOnly={readOnly} />
+
+      <ScrubbingRulesSettings
+        key={`rules-${project.id}`}
+        project={project}
         readOnly={readOnly}
       />
     </>
@@ -66,6 +83,8 @@ function DataSettingsPage() {
 function DataSettingsLoading() {
   const t = useTranslations('settings');
   const tLimits = useTranslations('projects.rateLimits');
+  const tPrivacy = useTranslations('projects.privacy');
+  const tRules = useTranslations('projects.scrubbingRules');
   return (
     <PageLoading>
       <title>{`${t('data.title')} | Sen3`}</title>
@@ -76,6 +95,12 @@ function DataSettingsLoading() {
       <SettingSection
         title={t('products.title')}
         description={t('products.note')}
+      >
+        <SettingsListSkeleton />
+      </SettingSection>
+      <SettingSection
+        title={t('replayIssues.title')}
+        description={t('replayIssues.note')}
       >
         <SettingsListSkeleton />
       </SettingSection>
@@ -92,6 +117,22 @@ function DataSettingsLoading() {
             <Skeleton className="h-9 w-full rounded-lg" />
           </SettingRow>
         ))}
+      </SettingSection>
+      <SettingSection title={tPrivacy('title')}>
+        <SettingRow
+          title={tPrivacy('scrub_data.label')}
+          description={tPrivacy('scrub_data.description')}
+        >
+          <div className="flex justify-end">
+            <Skeleton className="h-4.5 w-8 rounded-full" />
+          </div>
+        </SettingRow>
+      </SettingSection>
+      <SettingSection
+        title={tRules('title')}
+        description={tRules('description')}
+      >
+        <SettingsListSkeleton rows={2} />
       </SettingSection>
     </PageLoading>
   );

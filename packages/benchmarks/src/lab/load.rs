@@ -40,14 +40,21 @@ fn offsets(haystack: &[u8], needle: &str) -> Vec<usize> {
 
 /// A Python-SDK-shaped error event: 26 frames with context, 30 breadcrumbs,
 /// tags, user, contexts and request, padded with `extra` up to `size` bytes.
+/// The last, in-app frame is named after the group: the server groups by
+/// stack trace, so the group has to change a frame, not only the message.
 fn event_json(size: usize) -> String {
     let frames: Vec<_> = (0..26)
         .map(|i| {
+            let function = if i == 25 {
+                format!("handle_{GROUP_MARK}")
+            } else {
+                format!("handle_step_{i}")
+            };
             serde_json::json!({
                 "filename": format!("app/services/module_{i}.py"),
                 "abs_path": format!("/srv/app/app/services/module_{i}.py"),
                 "module": format!("app.services.module_{i}"),
-                "function": format!("handle_step_{i}"),
+                "function": function,
                 "lineno": 40 + i,
                 "in_app": i % 3 != 0,
                 "pre_context": ["    try:", "        value = compute(item)", "        result.append(value)"],
@@ -188,6 +195,73 @@ impl Template {
         Self::marked(bytes, head, groups)
     }
 
+    /// A browser SDK's first replay segment: the `replay_event` and a
+    /// zlib `replay_recording` whose rrweb full snapshot inflates to about
+    /// `size` bytes. Each request is a replay of its own, so the server
+    /// creates a file and a row for every one.
+    pub fn replay(size: usize, groups: u32) -> Self {
+        use std::io::Write;
+        let start: u64 = 1_700_000_000_000;
+        // A page of rows as rrweb serializes the DOM: nested element nodes,
+        // attributes and masked text, the bulk of a real full snapshot.
+        let mut nodes = Vec::new();
+        let mut id = 10;
+        while serde_json::to_string(&nodes).unwrap().len() < size {
+            id += 3;
+            nodes.push(serde_json::json!({
+                "type": 2, "id": id, "tagName": "tr",
+                "attributes": {"class": format!("athing row-{}", id % 97), "id": id.to_string()},
+                "childNodes": [
+                    {"type": 2, "id": id + 1, "tagName": "td", "attributes": {"class": "title"},
+                     "childNodes": [{"type": 3, "id": id + 2,
+                        "textContent": "*".repeat(20 + id % 40)}]},
+                ],
+            }));
+        }
+        let rrweb = serde_json::json!([
+            {"type": 4, "timestamp": start,
+             "data": {"href": "https://shop.example.com/", "width": 1440, "height": 900}},
+            {"type": 2, "timestamp": start + 8, "data": {"node": {"type": 0, "id": 1, "childNodes": [
+                {"type": 2, "id": 2, "tagName": "html", "attributes": {}, "childNodes": [
+                    {"type": 2, "id": 3, "tagName": "body", "attributes": {}, "childNodes": nodes}]}]},
+                "initialOffset": {"left": 0, "top": 0}}},
+            {"type": 3, "timestamp": start + 900,
+             "data": {"source": 1, "positions": [{"x": 10, "y": 10, "id": 3, "timeOffset": 0}]}},
+        ])
+        .to_string();
+        let mut zlib = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+        zlib.write_all(rrweb.as_bytes()).unwrap();
+        let mut recording = b"{\"segment_id\":0}\n".to_vec();
+        recording.extend(zlib.finish().unwrap());
+        let event = serde_json::json!({
+            "type": "replay_event",
+            "replay_id": ID_MARK,
+            "event_id": ID_MARK,
+            "segment_id": 0,
+            "replay_type": "session",
+            "timestamp": (start + 900) as f64 / 1000.0,
+            "replay_start_timestamp": start as f64 / 1000.0,
+            "urls": ["https://shop.example.com/"],
+            "environment": ENV_MARK,
+            "release": format!("shop@1.4.{RELEASE_MARK}"),
+            "request": {"url": "https://shop.example.com/", "headers": {"User-Agent":
+                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"}},
+            "platform": "javascript",
+            "sdk": {"name": "sentry.javascript.browser", "version": "8.0.0"},
+        })
+        .to_string();
+        let mut bytes = format!(
+            "{{\"event_id\":\"{ID_MARK}\",\"sent_at\":\"2024-01-01T00:00:00Z\"}}\n{{\"type\":\"replay_event\",\"length\":{}}}\n{event}\n{{\"type\":\"replay_recording\",\"length\":{}}}\n",
+            event.len(),
+            recording.len()
+        )
+        .into_bytes();
+        let head = bytes.len();
+        bytes.extend(recording);
+        bytes.push(b'\n');
+        Self::marked(bytes, head, groups)
+    }
+
     /// The template, its marks found in the first `head` bytes.
     fn marked(bytes: Vec<u8>, head: usize, groups: u32) -> Self {
         Self {
@@ -202,6 +276,15 @@ impl Template {
 
     pub fn len(&self) -> usize {
         self.bytes.len()
+    }
+
+    /// A hash of the template, so a seeded database built from another
+    /// workload is never reused.
+    pub fn fingerprint(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        self.bytes.hash(&mut h);
+        h.finish()
     }
 
     /// The `n`th request body: a fresh event id, a group (hot or uniform),
@@ -450,6 +533,38 @@ mod tests {
     }
 
     #[test]
+    fn a_replay_segment_is_a_replay_of_its_own_with_a_zlib_recording() {
+        use std::io::Read;
+        let template = Template::replay(100_000, 2000);
+        let mut rng = 3;
+        let body = template.render(&mut rng);
+        let mut lines = body.splitn(5, |&b| b == b'\n');
+        let header: serde_json::Value = serde_json::from_slice(lines.next().unwrap()).unwrap();
+        lines.next();
+        let event: serde_json::Value = serde_json::from_slice(lines.next().unwrap()).unwrap();
+        let item: serde_json::Value = serde_json::from_slice(lines.next().unwrap()).unwrap();
+        let recording = lines.next().unwrap();
+        assert_eq!(
+            recording.len(),
+            item["length"].as_u64().unwrap() as usize + 1
+        );
+        let (head, zlib) =
+            recording.split_at(recording.iter().position(|&b| b == b'\n').unwrap() + 1);
+        assert_eq!(head, b"{\"segment_id\":0}\n");
+        let mut rrweb = String::new();
+        flate2::read::ZlibDecoder::new(zlib)
+            .read_to_string(&mut rrweb)
+            .unwrap();
+        assert!(rrweb.len() >= 100_000, "{}", rrweb.len());
+        serde_json::from_str::<serde_json::Value>(&rrweb).unwrap();
+        assert_eq!(event["replay_id"], header["event_id"]);
+        let other = template.render(&mut rng);
+        let other: serde_json::Value =
+            serde_json::from_slice(other.split(|&b| b == b'\n').next().unwrap()).unwrap();
+        assert_ne!(other["event_id"], header["event_id"]);
+    }
+
+    #[test]
     fn a_transaction_carries_its_spans_and_sql_with_fresh_values() {
         let template = Template::transaction(30, 2000);
         let mut rng = 5;
@@ -468,6 +583,31 @@ mod tests {
         // The same queries with other values, as an ORM inlines them.
         assert_ne!(sql[0], other["spans"][0]["description"].as_str().unwrap());
         assert!(sql[0].starts_with("SELECT * FROM table_0 WHERE ref = '"));
+    }
+
+    /// Events group by their stack trace, so each group raises from its own
+    /// in-app frame; the message alone would put every group in one issue.
+    #[test]
+    fn each_group_raises_from_its_own_in_app_frame() {
+        let template = Template::new(2_000, 0, 0, 2000);
+        let mut rng = 13;
+        for _ in 0..20 {
+            let (_, event) = parse(&template.render(&mut rng));
+            let exception = &event["exception"]["values"][0];
+            let group = exception["value"]
+                .as_str()
+                .unwrap()
+                .rsplit(' ')
+                .next()
+                .unwrap();
+            let last = exception["stacktrace"]["frames"]
+                .as_array()
+                .unwrap()
+                .last()
+                .unwrap();
+            assert_eq!(last["in_app"], true);
+            assert_eq!(last["function"], format!("handle_{group}"));
+        }
     }
 
     #[test]

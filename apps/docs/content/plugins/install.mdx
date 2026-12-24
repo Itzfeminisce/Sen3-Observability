@@ -17,7 +17,7 @@ Plugins live in **Settings → Plugins**. Only an owner can install, configure o
 
 Sen3 installs the newest version that supports this server, and checks the package against the registry's signed index first. A package whose hash does not match the index is refused with `the package downloaded for <id> is not the one the index signed`.
 
-When a newer version supports your server, the plugin's card shows **Update available** and its versions, `0.1.0 → 0.2.0`. **Update** installs it in place. Its database, settings and the projects it runs in stay.
+When a newer version supports your server, the plugin's card shows **Update available** and its versions, `0.1.0 → 0.2.0`. **Update** installs it in place. Its database, settings and the projects it runs in stay. A version that asks for more than the one installed, a new permission on Sen3's data, a new host to call or a new event, shows what it asks for and installs only once you approve it.
 
 If the server cannot reach the registry, the page says `The plugin registry is not available` and installing from a file still works.
 
@@ -68,7 +68,7 @@ A route or page that requires a permission checks it on every request. A project
 
 ## Its data and retention
 
-A plugin's database lives in `RUSTRAK_PLUGINS_DIR`, beside its package. **Storage** lists each plugin under **Plugins**: its size against its quota and the rows of history it keeps.
+A plugin's database lives in `SEN3_PLUGINS_DIR`, beside its package. **Storage** lists each plugin under **Plugins**: its size against its quota and the rows of history it keeps.
 
 A plugin's history is every table it has with a `created_at` column. **Configure retention** in Storage lists each plugin that has one, and the scheduled cleanup clears its old rows with the same run that clears Sen3's. The rest of a plugin's data is never touched.
 
@@ -83,18 +83,18 @@ Open the plugin and go to **Configuration**. Under **Danger zone**:
 
 | Variable | Default | What it does |
 |---|---|---|
-| `RUSTRAK_PLUGINS_DIR` | `./plugin-data` (`/data/plugins` in the Docker image) | Where installed packages, their compiled code and their databases live |
-| `RUSTRAK_PLUGIN_REGISTRY` | The official index | URL of the registry's `index.json`. `off` hides the registry and leaves only installing from a file |
-| `RUSTRAK_PLUGIN_REGISTRY_KEYS` | *(none)* | Comma-separated minisign public keys trusted besides the official one |
+| `SEN3_PLUGINS_DIR` | `./plugin-data` (`/data/plugins` in the Docker image) | Where installed packages, their compiled code and their databases live |
+| `SEN3_PLUGIN_REGISTRY` | The official index | URL of the registry's `index.json`. `off` hides the registry and leaves only installing from a file |
+| `SEN3_PLUGIN_REGISTRY_KEYS` | *(none)* | Comma-separated minisign public keys trusted besides the official one |
 
 On disk, each plugin is one folder:
 
 ```text
-<RUSTRAK_PLUGINS_DIR>/<id>/<version>/plugin.rtp       the package, as installed
-<RUSTRAK_PLUGINS_DIR>/<id>/<version>/server-*.cwasm   its compiled code, rebuilt when missing
-<RUSTRAK_PLUGINS_DIR>/<id>/data.sqlite                its database, kept across versions
+<SEN3_PLUGINS_DIR>/<id>/<version>/plugin.rtp       the package, as installed
+<SEN3_PLUGINS_DIR>/<id>/<version>/server-*.cwasm   its compiled code, rebuilt when missing
+<SEN3_PLUGINS_DIR>/<id>/data.sqlite                its database, kept across versions
 ```
 
-Back up `RUSTRAK_PLUGINS_DIR` with your database. In the Docker image it sits on the `/data` volume already.
+Back up `SEN3_PLUGINS_DIR` with your database. In the Docker image it sits on the `/data` volume already.
 
 The official registry is [rustrak/plugins](https://github.com/rustrak/plugins). To run your own, see [Build and publish](/plugins/publish#run-your-own-registry).

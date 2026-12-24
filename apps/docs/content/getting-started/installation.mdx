@@ -18,7 +18,7 @@ docker run -d \
   -e SESSION_SECRET_KEY=$(openssl rand -hex 32) \
   -e CREATE_SUPERUSER=admin@example.com:changeme123 \
   -e PUBLIC_URL=http://localhost:8080 \
-  rustrak/rustrak-server:latest
+  ghcr.io/itzfeminisce/sen3:latest
 ```
 
 Open `http://localhost:8080` and sign in with the email and password from `CREATE_SUPERUSER`.
@@ -49,7 +49,7 @@ Compose refuses to start without `SESSION_SECRET_KEY`. The file also reads these
 | Variable | Default | What it does |
 |---|---|---|
 | `SERVER_PORT` | `8080` | Host port mapped to the container's `8080` |
-| `RUSTRAK_METRICS` | `off` | Serves Prometheus metrics on `/metrics`, without authentication |
+| `SEN3_METRICS` | `off` | Serves Prometheus metrics on `/metrics`, without authentication |
 | `OIDC_*` | empty | [Single sign-on](/configuration/sso) |
 
 Behind Traefik, nginx or Caddy on the same Docker network, delete the `ports` block and let the proxy reach the container on `8080`. See [Reverse proxy](/configuration/production#reverse-proxy).
@@ -66,7 +66,7 @@ docker compose -f docker-compose.postgres.yml up -d
 
 `POSTGRES_USER` and `POSTGRES_DB` default to `rustrak`. The `rustrak_data` volume still holds uploaded source maps; the events live in PostgreSQL.
 
-To use a database you already run, take the `rustrak/rustrak-server:postgres` image on its own and set `DATABASE_URL`:
+To use a database you already run, take the `ghcr.io/itzfeminisce/sen3:postgres` image on its own and set `DATABASE_URL`:
 
 ```bash
 -e DATABASE_URL=postgres://user:password@db.example.com:5432/rustrak
@@ -78,12 +78,12 @@ See [Database backends](/configuration/database).
 
 The dashboard is compiled into the image and served from `/`, on the same origin as the API. There is nothing to configure for it. Two cases need something extra:
 
-- **No dashboard.** Set `RUSTRAK_DASHBOARD=off` and the server answers the API only.
-- **The dashboard on another host.** Run the server with `RUSTRAK_DASHBOARD=off` and put `rustrak/rustrak-ui` (about 30 MB) on the other host. See [Dashboard on its own host](/configuration/production#dashboard-on-its-own-host).
+- **No dashboard.** Set `SEN3_DASHBOARD=off` and the server answers the API only.
+- **The dashboard on another host.** Run the server with `SEN3_DASHBOARD=off` and put `ghcr.io/itzfeminisce/sen3:ui` (about 30 MB) on the other host. See [Dashboard on its own host](/configuration/production#dashboard-on-its-own-host).
 
 ## Telemetry
 
-The server sends one anonymous report every six hours: version, platform and health counters, never your data. Set `RUSTRAK_TELEMETRY=off` to turn it off. [Telemetry](/configuration/telemetry) lists every field.
+The server sends one anonymous report every six hours: version, platform and health counters, never your data. Set `SEN3_TELEMETRY=off` to turn it off. [Telemetry](/configuration/telemetry) lists every field.
 
 ## Next
 

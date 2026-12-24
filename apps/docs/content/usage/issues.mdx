@@ -16,7 +16,18 @@ The bar above the table searches the error type, message, transaction and culpri
 
 <InteractiveDemo src="/demos/issues.openshowcase" />
 
+The list shows errors. Two other kinds of issue have a filter of their own: `category:performance` lists the [N+1 queries](/usage/n-plus-one-queries), and `category:frontend` what Sen3 found in [session replays](/usage/session-replay).
+
 Select rows with the checkboxes to resolve, archive, assign or delete several issues at once. Deleting removes the issue and all its events, and cannot be undone.
+
+### Issues from session replays
+
+Sen3 opens an issue for two problems it finds in a replay, as Sentry does:
+
+- **Rage Click**: someone clicked the same link, button or input five times or more and the page did not change for seven seconds. There is one issue per CSS selector, so two elements with the same selector on different pages share one: check each event's page. It shows the element, its selector and, when the SDK sends it, its React component.
+- **Hydration Error**: React found that the HTML the server rendered does not match the page. All of a project's are one issue.
+
+Each event plays the replay from just before it happened. These issues fire your [alert rules](/usage/alerts) like an error, and their events count against the project's [rate limits](/configuration/environment#rate-limiting). To stop either kind, turn it off under **Replay issues** in the project's **Data** settings.
 
 ## Every project at once
 
@@ -44,10 +55,10 @@ You only see the projects where you can read issues. A project you have no acces
 The same lists are two endpoints. `project` takes comma-separated project IDs. Without it you get every project the token can read:
 
 ```bash
-curl -H "Authorization: Bearer $RUSTRAK_TOKEN" \
-  "$RUSTRAK_URL/api/issues?project=1,2&filter=open"
-curl -H "Authorization: Bearer $RUSTRAK_TOKEN" \
-  "$RUSTRAK_URL/api/feedback?project=3"
+curl -H "Authorization: Bearer $SEN3_TOKEN" \
+  "$SEN3_URL/api/issues?project=1,2&filter=open"
+curl -H "Authorization: Bearer $SEN3_TOKEN" \
+  "$SEN3_URL/api/feedback?project=3"
 ```
 
 Each issue in the response carries its `project_id`. The other parameters are the project list's (`filter`, `q`, `sort`, `page` and so on), listed in the [API reference](/api-reference).
@@ -68,6 +79,14 @@ The sidebar holds what belongs to the issue rather than to one event: status, pr
 
 <InteractiveDemo src="/demos/issues-triage.openshowcase" />
 
+### Copy an event for an LLM
+
+**Copy as Markdown** (`M`), next to the bookmark and subscribe buttons, puts the event on screen on your clipboard as Markdown, to paste into a chat with a language model or a coding agent. It carries the title, release, environment and SDK, the stack trace with the source lines of your own frames, the request, tags, runtime contexts and the last 10 breadcrumbs. The trace keeps the 16 newest frames, and frames the SDK marks as not yours are listed without their source. Who the user was, such as their email or IP address, is left out.
+
+The copy ends with a link to the event and the `get_event` call for the [MCP server](/sdks/mcp), so an agent connected to Sen3 can fetch the full event.
+
+For one section only, the **Copy as** menus on **Stack Trace** and **Breadcrumbs** also offer Markdown.
+
 ## Resolve, archive, reopen
 
 | Action | Shortcut | What happens |
@@ -76,9 +95,33 @@ The sidebar holds what belongs to the issue rather than to one event: status, pr
 | **Resolve in next release** | | Resolved until a newer release sends the error. Events from the release that is current now, or from an older one, leave it resolved. |
 | **Resolve in current release** | | Resolved in the newest release. Events from older releases leave it resolved; one from that release or a later one reopens it. |
 | **Resolve in another release…** | | The same, in a release you pick from the list. |
-| **Archive** | `E` | The issue moves to **Archived**. It keeps counting events but sends no alerts and never reopens on its own. **Unarchive** brings it back. |
+| **Archive** | `E` | The issue moves to **Archived** until it escalates. It keeps counting events but sends no alerts. **Unarchive** brings it back. |
 
 The release options are under the arrow next to **Resolve**. The sidebar shows which release the issue was resolved in, and the activity feed says which release reopened it.
+
+### Ways to archive
+
+**Archive** archives until escalating. The arrow next to it has the rest, the same as Sentry's:
+
+| Option | The issue reopens |
+|---|---|
+| **Until escalating** | When it gets more events in an hour than usual |
+| **Forever** | Only when you unarchive it |
+| **For…** | After 30 minutes, 2 hours, 6 hours, a day or a week |
+| **Until this occurs again…** | After that many more events, from now or within an hour, a day or a week |
+| **Until this affects an additional…** | After that many more users, from now or within an hour, a day or a week |
+
+"More than usual" is a limit of events per hour that Sen3 works out from the issue's last week of events and renews every day. An issue with no events that week may have 10 an hour, and one with less than a week of history ten times its busiest hour. An issue less than a day old does not escalate. The activity feed says what reopened the issue, and an [**Escalating** alert rule](/usage/alerts/) tells you when it happens.
+
+From the API, send the substatus or the condition with the status. Durations and windows are in minutes, and a window is a week at most:
+
+```bash
+curl -X PUT "$SEN3_URL/api/0/issues/42/" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"status": "ignored", "statusDetails": {"ignoreCount": 100, "ignoreWindow": 60}}'
+```
+
+`statusDetails` takes `ignoreDuration`, `ignoreCount` with `ignoreWindow`, or `ignoreUserCount` with `ignoreUserWindow`. `"substatus": "archived_forever"` or `"archived_until_escalating"` picks the other two.
 
 ### How releases are compared
 
@@ -93,7 +136,7 @@ This follows Sentry, so a staggered rollout, where some servers still run the ol
 The same resolutions are available from the API, as in Sentry:
 
 ```bash
-curl -X PUT "$RUSTRAK_URL/api/0/issues/42/" \
+curl -X PUT "$SEN3_URL/api/0/issues/42/" \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"status": "resolved", "statusDetails": {"inRelease": "my-app@1.4.2"}}'
 ```
@@ -102,7 +145,7 @@ curl -X PUT "$RUSTRAK_URL/api/0/issues/42/" \
 
 <InteractiveDemo src="/demos/issues-archive.openshowcase" />
 
-The issue page has more shortcuts: `B` bookmarks the issue, `I` assigns it to you, `Shift+C` copies its link.
+The issue page has more shortcuts: `B` bookmarks the issue, `I` assigns it to you, `Shift+C` copies its link, `M` copies the event as Markdown.
 
 ## Resolve automatically
 
@@ -122,7 +165,7 @@ Sen3 checks every 10 minutes. Each check resolves the project's unresolved issue
 From the API, set `resolve_age` in hours (1 to 720) on the project, or `null` to turn it off:
 
 ```bash
-curl -X PATCH "$RUSTRAK_URL/api/projects/1" \
+curl -X PATCH "$SEN3_URL/api/projects/1" \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"resolve_age": 168}'
 ```
@@ -133,11 +176,19 @@ A new issue takes its priority from the event's level: `fatal` and `error` are *
 
 ## How grouping works
 
-Two events land in the same issue when they get the same grouping key. By default the key is the exception's type and message, for every exception in a chained error, plus the transaction name. An event without an exception uses its message instead.
+Two events land in the same issue when they get the same grouping key. Sen3 builds it the way Sentry does:
+
+- **An exception with a stack trace** is grouped by its type and its frames. The message does not take part, so a database error that quotes a different value each time is still one issue. Every exception of a chained error counts.
+- **Only the in-app frames** count when there are any. Upgrading a framework that adds or moves its own frames keeps your issues.
+- **A frame** counts by its module (or file name, without the path), its function and, for JavaScript, Node, Python, PHP and Ruby, the line of source that ran. Line numbers do not count, so editing the file above it keeps the issue. Recursion counts once, and names that change from build to build (bundle hashes, generated Java classes, anonymous functions) are left out.
+- **An exception without a stack trace** is grouped by its type and message.
+- **An event without an exception** is grouped by the stack trace it carries (the crashed thread, or the one the SDK attached), and failing that by its message.
+
+The transaction does not take part: the same error under two routes is one issue.
 
 Before comparing messages, Sen3 replaces the parts that change from one occurrence to the next (numbers, dates, hex values, UUIDs and similar) with placeholders. `Order 1234 not found` and `Order 5678 not found` are one issue. The issue title keeps the real text.
 
-The stack trace does not take part. The same error thrown from two places is one issue; two different errors from the same line are two.
+Issues created before an upgrade that changed how keys are built keep receiving their events: the next event finds its issue under the old key and moves it to the new one.
 
 ## Custom fingerprints
 

@@ -11,10 +11,10 @@ known **before the server ever starts** and Compose, Helm or Aspire can hand it
 to your applications as a plain environment variable.
 
 ```bash
-RUSTRAK_CONFIG=/etc/rustrak/rustrak.toml
+SEN3_CONFIG=/etc/rustrak/rustrak.toml
 ```
 
-Without `RUSTRAK_CONFIG` (unset or blank) no file is read and nothing below
+Without `SEN3_CONFIG` (unset or blank) no file is read and nothing below
 happens. If it names a file that does not exist or cannot be read, the server
 does not start.
 
@@ -137,7 +137,7 @@ use, so they never collide with an id from the file.
 ## `[[bootstrap.tokens]]`
 
 One block per API token. A token is identified by its `name` and acts on the
-whole instance with every permission, like the one `RUSTRAK_BOOTSTRAP_TOKEN`
+whole instance with every permission, like the one `SEN3_BOOTSTRAP_TOKEN`
 creates. Use it as `Authorization: Bearer <token>`.
 
 | Field | Required | Value | On every start |
@@ -161,7 +161,7 @@ For tokens the file is the source of truth:
 - Tokens are applied all at once: if one is refused, none of the others
   change either. Two names may swap values.
 
-> **Unsetting `RUSTRAK_CONFIG` revokes nothing.** Revocation happens only
+> **Unsetting `SEN3_CONFIG` revokes nothing.** Revocation happens only
 > while a file is being applied. Turning the file off leaves every token it
 > created valid; revoke those from the dashboard, or apply a file without
 > them first.

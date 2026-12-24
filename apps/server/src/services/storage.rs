@@ -234,6 +234,8 @@ enum CleanupPlan {
         older_than_days: i64,
         project_id: Option<i32>,
         filter: CleanupFilter,
+        /// Collects the files the debug files it deletes leave unused.
+        store: Arc<dyn SourceMapStore>,
         /// Plugins whose history goes too, by id, with the window in days.
         plugins: Option<(Arc<crate::plugins::host::PluginHost>, BTreeMap<String, u32>)>,
     },
@@ -405,6 +407,7 @@ impl CleanupJob {
         project_id: Option<i32>,
         filter: CleanupFilter,
         plugins: &[String],
+        store: Arc<dyn SourceMapStore>,
     ) -> AppResult<CleanupStatus> {
         validate_retention(older_than_days)?;
         let windows = crate::models::storage::plugin_windows(older_than_days, project_id, plugins);
@@ -421,6 +424,7 @@ impl CleanupJob {
                 older_than_days,
                 project_id,
                 filter,
+                store,
                 plugins,
             },
         ));
@@ -546,6 +550,7 @@ impl CleanupJob {
                     older_than_days,
                     project_id,
                     filter,
+                    store,
                     plugins,
                 } => {
                     let mut counts = StorageService::execute_cleanup_in_batches(
@@ -557,6 +562,12 @@ impl CleanupJob {
                         on_batch,
                     )
                     .await?;
+                    if filter.include_debug_files {
+                        counts.source_maps = StorageService::gc_source_maps(&pool, store.as_ref())
+                            .await?
+                            .files_removed;
+                        lock(&progress).removed = counts.clone();
+                    }
                     if let Some((host, windows)) = plugins {
                         counts.plugin_rows = host.forget_expired(&windows).await?;
                         lock(&progress).removed = counts.clone();
@@ -743,7 +754,57 @@ impl StorageService {
     ) -> AppResult<CleanupCounts> {
         validate_retention(older_than_days)?;
         let cutoff = Utc::now() - chrono::Duration::days(older_than_days);
-        Self::count_cleanup(pool, cutoff, project_id, filter).await
+        let mut counts = Self::count_cleanup(pool, cutoff, project_id, filter).await?;
+        if filter.include_debug_files {
+            let projects = match project_id {
+                Some(id) => vec![id],
+                None => Self::project_ids(pool).await?,
+            };
+            let cutoffs: Vec<_> = projects.into_iter().map(|id| (id, cutoff)).collect();
+            counts.debug_files_bytes = Self::debug_files_bytes(pool, &cutoffs).await?;
+        }
+        Ok(counts)
+    }
+
+    /// What the files only expiring debug files hold weigh: what the
+    /// source-map GC frees after they go. A row expires when its project is
+    /// in `cutoffs` and it was last used before that project's cutoff. One
+    /// pass over the metadata: checking each file's rows apart is quadratic
+    /// on SQLite, which has no index on `file_id` (32 s for 32,000 files).
+    /// Projects are grouped by cutoff, a few windows at most: joining a list
+    /// of every project and its cutoff scans that list for each row on
+    /// SQLite (641 ms for 32,000 rows and 1,000 projects, 24 ms grouped).
+    async fn debug_files_bytes(
+        pool: &DbPool,
+        cutoffs: &[(i32, chrono::DateTime<Utc>)],
+    ) -> AppResult<i64> {
+        if cutoffs.is_empty() {
+            return Ok(0);
+        }
+        let mut by_cutoff = std::collections::BTreeMap::<_, Vec<i32>>::new();
+        for (project, cutoff) in cutoffs {
+            by_cutoff.entry(*cutoff).or_default().push(*project);
+        }
+        let mut q = sqlx::QueryBuilder::new(
+            "SELECT CAST(COALESCE(SUM(f.size), 0) AS BIGINT) FROM source_file f \
+             JOIN (SELECT file_id FROM source_file_metadata GROUP BY file_id \
+             HAVING MIN(CASE WHEN ",
+        );
+        for (i, (cutoff, projects)) in by_cutoff.iter().enumerate() {
+            if i > 0 {
+                q.push(" OR ");
+            }
+            q.push("(last_used_at < ")
+                .push_bind(*cutoff)
+                .push(" AND project_id IN (");
+            let mut ids = q.separated(", ");
+            for project in projects {
+                ids.push_bind(*project);
+            }
+            q.push("))");
+        }
+        q.push(" THEN 1 ELSE 0 END) = 1) e ON e.file_id = f.id");
+        Ok(q.build_query_scalar().fetch_one(pool).await?)
     }
 
     /// Executes a cleanup: deletes data older than `older_than_days` (optionally
@@ -818,12 +879,19 @@ impl StorageService {
         settings.validate()?;
         let now = Utc::now();
         let mut counts = CleanupCounts::default();
+        let mut debug_cutoffs = Vec::new();
         for project_id in Self::project_ids(pool).await? {
             for (days, filter) in settings.windows_for(project_id).steps() {
                 let cutoff = now - chrono::Duration::days(days);
                 counts += Self::count_cleanup(pool, cutoff, Some(project_id), filter).await?;
+                if filter.include_debug_files {
+                    debug_cutoffs.push((project_id, cutoff));
+                }
             }
         }
+        // Once over every project: a file two projects share goes when both
+        // stop using it.
+        counts.debug_files_bytes = Self::debug_files_bytes(pool, &debug_cutoffs).await?;
         // Every retention cleanup deletes the source maps no upload uses;
         // keeping everything forever runs no cleanup at all.
         if settings.deletes_anything() {
@@ -1118,6 +1186,57 @@ impl StorageService {
                 }
             }
 
+            // Their files go in the replay file sweep. The cutoff again outside:
+            // Postgres looks only there at a row it waited for, which a segment
+            // may have brought up to date.
+            if filter.include_replays {
+                loop {
+                    let replays = sqlx::query(
+                        "DELETE FROM replays WHERE project_id = $1 AND id IN ( \
+                             SELECT id FROM replays \
+                             WHERE project_id = $1 AND last_segment_at < $2 LIMIT $3) \
+                         AND last_segment_at < $2",
+                    )
+                    .bind(project_id)
+                    .bind(cutoff)
+                    .bind(batch_size)
+                    .execute(pool)
+                    .await?
+                    .rows_affected() as i64;
+                    if replays == 0 {
+                        break;
+                    }
+                    counts.replays += replays;
+                    on_batch(counts);
+                    crate::db::maintenance::yield_to_writers().await;
+                }
+            }
+
+            // Their files stay until the source-map GC that follows finds
+            // nothing else using them: one stored file can serve several.
+            if filter.include_debug_files {
+                loop {
+                    let removed = sqlx::query(
+                        "DELETE FROM source_file_metadata WHERE id IN ( \
+                             SELECT id FROM source_file_metadata \
+                             WHERE project_id = $1 AND last_used_at < $2 LIMIT $3) \
+                         AND last_used_at < $2",
+                    )
+                    .bind(project_id)
+                    .bind(cutoff)
+                    .bind(batch_size)
+                    .execute(pool)
+                    .await?
+                    .rows_affected() as i64;
+                    if removed == 0 {
+                        break;
+                    }
+                    counts.debug_files += removed;
+                    on_batch(counts);
+                    crate::db::maintenance::yield_to_writers().await;
+                }
+            }
+
             // Events (and the issue bookkeeping they drive) only when in scope:
             // a transaction- or log-only purge leaves error history, its issues
             // and the denormalized counters untouched.
@@ -1237,6 +1356,20 @@ impl StorageService {
                 WHERE issue_id IS NOT NULL GROUP BY issue_id
             ) AS b
             WHERE issues.id = b.issue_id
+            "#,
+        )
+        .execute(&mut *tx)
+        .await?;
+        // A snooze measures new events from the count it was archived at,
+        // which drops with the issue's: Sentry's `times_seen` never does.
+        sqlx::query(
+            r#"
+            UPDATE issue_snoozes SET times_seen = times_seen - b.n
+            FROM (
+                SELECT issue_id, COUNT(*) AS n FROM cleanup_batch
+                WHERE issue_id IS NOT NULL GROUP BY issue_id
+            ) AS b
+            WHERE issue_snoozes.issue_id = b.issue_id
             "#,
         )
         .execute(&mut *tx)
@@ -1394,6 +1527,32 @@ impl StorageService {
             spans += standalone;
         }
 
+        let mut replays = 0;
+        if filter.include_replays {
+            replays = sqlx::query_scalar(
+                "SELECT COUNT(*) FROM replays WHERE last_segment_at < $1 \
+                 AND project_id IN (SELECT id FROM projects WHERE $2 IS NULL OR id = $3)",
+            )
+            .bind(cutoff)
+            .bind(project_id)
+            .bind(project_id)
+            .fetch_one(pool)
+            .await?;
+        }
+
+        let mut debug_files = 0;
+        if filter.include_debug_files {
+            debug_files = sqlx::query_scalar(
+                "SELECT COUNT(*) FROM source_file_metadata WHERE last_used_at < $1 \
+                 AND project_id IN (SELECT id FROM projects WHERE $2 IS NULL OR id = $3)",
+            )
+            .bind(cutoff)
+            .bind(project_id)
+            .bind(project_id)
+            .fetch_one(pool)
+            .await?;
+        }
+
         // Mask out categories the filter excludes. An issue can only be emptied
         // when its events are in scope, so it tracks that flag.
         Ok(CleanupCounts {
@@ -1419,6 +1578,9 @@ impl StorageService {
             } else {
                 0
             },
+            replays,
+            debug_files,
+            debug_files_bytes: 0,
         })
     }
 
@@ -1490,6 +1652,13 @@ impl StorageService {
         .fetch_all(pool)
         .await?;
 
+        // Exact: each replay row carries its file's size.
+        let replay_bytes: Vec<(i32, i64)> = sqlx::query_as(
+            "SELECT project_id, CAST(SUM(size_bytes) AS BIGINT) FROM replays GROUP BY project_id",
+        )
+        .fetch_all(pool)
+        .await?;
+
         let mut breakdown = Vec::with_capacity(rows.len());
         for (project_id, project_name, source_maps_count) in rows {
             let standalone_spans = standalone
@@ -1509,6 +1678,11 @@ impl StorageService {
             let metrics_count = total(|a| &a.metrics);
             let uptime_checks_count = total(|a| &a.uptime);
             let cron_checkins_count = total(|a| &a.crons);
+            let replays_count = total(|a| &a.replays);
+            let replays_bytes = replay_bytes
+                .iter()
+                .find(|(id, _)| *id == project_id)
+                .map_or(0, |(_, n)| *n);
             let spans_count = standalone_spans
                 + Self::estimate_transaction_spans(
                     pool,
@@ -1552,13 +1726,16 @@ impl StorageService {
                     + logs_bytes
                     + metrics_bytes
                     + uptime_bytes
-                    + crons_bytes,
+                    + crons_bytes
+                    + replays_bytes,
                 events_bytes,
                 transactions_bytes,
                 logs_bytes,
                 metrics_bytes,
                 uptime_bytes,
                 crons_bytes,
+                replays_count,
+                replays_bytes,
             });
         }
         Ok(breakdown)
@@ -1635,6 +1812,7 @@ impl StorageService {
                 metrics: empty_age(),
                 uptime: empty_age(),
                 crons: empty_age(),
+                replays: empty_age(),
             })
             .collect();
         for (table, sql) in [
@@ -1647,6 +1825,7 @@ impl StorageService {
                 "monitor_checkins",
                 age_sql!("monitor_checkins", "date_added"),
             ),
+            ("replays", age_sql!("replays", "last_segment_at")),
         ] {
             // (project, newer than each cut, total, oldest)
             type AgeRow = (
@@ -1683,6 +1862,7 @@ impl StorageService {
                     "logs" => row.logs = age,
                     "trace_metrics" => row.metrics = age,
                     "uptime_checks" => row.uptime = age,
+                    "replays" => row.replays = age,
                     _ => row.crons = age,
                 }
             }

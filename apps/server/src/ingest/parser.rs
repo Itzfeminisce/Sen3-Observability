@@ -30,6 +30,9 @@ pub(crate) const TARGET_EVENT_SIZE: usize = 1024 * 1024;
 /// being over budget before anyone got a chance to shrink it.
 pub(crate) const MAX_RAW_EVENT_SIZE: usize = 4 * 1024 * 1024;
 
+/// Relay's `max_check_in_size`, for the envelope item and the HTTP endpoint.
+pub(crate) const MAX_CHECK_IN_SIZE: usize = 100 * KIB;
+
 /// An item type's size limit, as Relay's `check_envelope_size_limits`
 /// (relay-server/src/utils/sizes.rs) applies the relay-config defaults. One
 /// item over its limit rejects the envelope with a 413, as Relay does.
@@ -59,7 +62,8 @@ impl SizeLimit {
             }
             "session" | "sessions" | "replay_recording" | "replay_video" => single(10 * MIB),
             "profile" | "profile_chunk" => single(50 * MIB),
-            "check_in" | "client_report" => single(100 * KIB),
+            "check_in" => single(MAX_CHECK_IN_SIZE),
+            "client_report" => single(100 * KIB),
             "log" if is_container(headers) => (CONTAINER, crate::protocol::MAX_LOG_SIZE),
             "log" => single(crate::protocol::MAX_LOG_SIZE),
             "trace_metric" => (CONTAINER, crate::protocol::MAX_TRACE_METRIC_SIZE),
@@ -200,7 +204,6 @@ impl EnvelopeParser {
         let headers: ItemHeaders = serde_json::from_slice(&header_line)
             .map_err(|e| AppError::Validation(format!("Invalid item headers JSON: {}", e)))?;
 
-        let is_attachment = headers.item_type == "attachment";
         let limit = SizeLimit::of(&headers);
         let max_size = limit.total;
 
@@ -229,8 +232,9 @@ impl EnvelopeParser {
                 headers.item_type, limit.per_item
             )));
         }
-        // Every item type is JSON except attachments, which are raw bytes.
-        let payload = match is_attachment {
+        // Every item type is JSON except these, which are raw bytes.
+        let binary = ["attachment", "replay_video", "replay_recording"];
+        let payload = match binary.contains(&&*headers.item_type) {
             true => payload,
             false => match strip_nul_escapes(&payload) {
                 std::borrow::Cow::Borrowed(_) => payload,
@@ -535,6 +539,9 @@ mod tests {
                 | EnvelopeItemKind::UserReport(p)
                 | EnvelopeItemKind::Span(p)
                 | EnvelopeItemKind::SpanV2Batch(p)
+                | EnvelopeItemKind::ReplayEvent(p)
+                | EnvelopeItemKind::ReplayRecording(p)
+                | EnvelopeItemKind::ReplayVideo(p)
                 | EnvelopeItemKind::Other(_, p) => p.len(),
                 EnvelopeItemKind::Attachment(a) => a.payload.len(),
                 EnvelopeItemKind::Session(_) | EnvelopeItemKind::Sessions(_) => return None,

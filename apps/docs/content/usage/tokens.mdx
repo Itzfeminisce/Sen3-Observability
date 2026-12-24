@@ -45,7 +45,7 @@ A token limited to one project gets `404` on the others, as if they did not exis
 Send it in the `Authorization` header:
 
 ```bash
-curl -H "Authorization: Bearer $RUSTRAK_TOKEN" "$RUSTRAK_URL/api/projects"
+curl -H "Authorization: Bearer $SEN3_TOKEN" "$SEN3_URL/api/projects"
 ```
 
 Tools that speak Sentry's API, like `sentry-cli` and the bundler plugins, take it as `SENTRY_AUTH_TOKEN`. The [API reference](/api-reference) lists every endpoint.
@@ -55,7 +55,7 @@ To create one over the API, sign in first: this needs the session cookie, not a 
 ```bash
 curl -X POST -b cookies.txt -H "Content-Type: application/json" \
   -d '{"description": "CI deploy", "permissions": [{"resource": "source-maps", "action": "create"}], "project_ids": [1], "expires_at": "2027-01-31T23:59:59Z"}' \
-  "$RUSTRAK_URL/api/tokens"
+  "$SEN3_URL/api/tokens"
 ```
 
 Leave out `permissions` or `project_ids` for everything its owner has, and `expires_at` for a token that never expires. Only this response holds the `token` field.

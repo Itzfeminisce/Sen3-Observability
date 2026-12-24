@@ -298,12 +298,7 @@ impl IssueService {
         scope: Scope<'_>,
         filters: &IssueFilters,
     ) -> AppResult<(Vec<Issue>, i64)> {
-        if page < 1 {
-            return Err(AppError::Validation(format!(
-                "page must be >= 1, got {}",
-                page
-            )));
-        }
+        crate::pagination::page(page)?;
         crate::pagination::per_page(per_page)?;
         let offset = crate::pagination::offset(page, per_page);
 
@@ -397,6 +392,20 @@ impl IssueService {
                 .replace('_', "\\_");
             format!("%{}%", escaped)
         });
+        // A short id (`MY-API-12`, see `Issue::short_id`) also finds its
+        // issue, as Sentry's issue search does. The number is parsed, so it
+        // is inlined; the slug is bound.
+        let short_id = search
+            .and_then(parse_short_id)
+            .map(|(slug, n)| {
+                binds.push(slug);
+                format!(
+                    "OR (digest_order = {n} AND project_id IN \
+                     (SELECT id FROM projects WHERE LOWER(slug) = ${}))",
+                    binds.len()
+                )
+            })
+            .unwrap_or_default();
         let search_clause = match pattern {
             Some(pattern) => {
                 binds.push(pattern);
@@ -410,6 +419,7 @@ impl IssueService {
                 OR LOWER(last_frame_filename) LIKE ${n} ESCAPE '\'
                 OR LOWER(last_frame_module) LIKE ${n} ESCAPE '\'
                 OR LOWER(last_frame_function) LIKE ${n} ESCAPE '\'
+                {short_id}
             )"#
                 )
             }
@@ -499,6 +509,28 @@ impl IssueService {
         Ok(issue)
     }
 
+    /// The issue a short id (`MY-API-12`) names in `projects`, whatever its
+    /// category or status: Sentry's `by_qualified_short_id`.
+    pub async fn get_by_short_id(
+        pool: &DbPool,
+        projects: &ProjectScope,
+        short_id: &str,
+    ) -> AppResult<Option<Issue>> {
+        let Some((slug, n)) = parse_short_id(short_id) else {
+            return Ok(None);
+        };
+        let query = format!(
+            "SELECT * FROM issues WHERE digest_order = $1 AND project_id IN \
+             (SELECT id FROM projects WHERE LOWER(slug) = $2) AND {}",
+            project_clause("project_id", projects)
+        );
+        Ok(sqlx::query_as::<_, Issue>(sqlx::AssertSqlSafe(&*query))
+            .bind(n)
+            .bind(slug)
+            .fetch_optional(pool)
+            .await?)
+    }
+
     /// The issue, if it belongs to `project_id`. Another project's issue is
     /// the same 404 as a missing one, so ids cannot be probed across projects.
     pub async fn get_in_project(pool: &DbPool, project_id: i32, id: Uuid) -> AppResult<Issue> {
@@ -539,6 +571,7 @@ impl IssueService {
             level,
             platform,
             (category, category),
+            None,
         )
         .await
     }
@@ -546,7 +579,8 @@ impl IssueService {
     /// Creates an issue for its first event on the caller's connection, so
     /// the digest creates it in the transaction that groups the event. The
     /// caller serialises writers per project: `digest_order` is the next one.
-    /// `kind` is the issue's `(issue_category, issue_type)`.
+    /// `priority` is what its type starts at; without one, the level says.
+    #[allow(clippy::too_many_arguments)]
     pub async fn create_in(
         conn: &mut <Db as sqlx::Database>::Connection,
         project_id: i32,
@@ -555,6 +589,7 @@ impl IssueService {
         level: Option<&str>,
         platform: Option<&str>,
         (category, issue_type): (&str, &str),
+        priority: Option<&str>,
     ) -> AppResult<Issue> {
         let max_order: Option<i32> =
             sqlx::query_scalar("SELECT MAX(digest_order) FROM issues WHERE project_id = $1")
@@ -590,7 +625,7 @@ impl IssueService {
         .bind(&denormalized.last_frame_function)
         .bind(level)
         .bind(platform)
-        .bind(derive_priority(level))
+        .bind(priority.unwrap_or_else(|| derive_priority(level)))
         .bind(&denormalized.culprit)
         .bind(&denormalized.logger)
         .bind(&denormalized.release)
@@ -675,6 +710,39 @@ impl IssueService {
         if issue.is_some() && status != crate::models::STATUS_RESOLVED {
             ResolutionService::delete(conn, &[id]).await?;
         }
+        // Any change of status ends a snooze; a new one is saved after.
+        if issue.is_some() {
+            crate::services::snooze::SnoozeService::delete(conn, id).await?;
+        }
+        // Sentry's `handle_archived_until_escalating`.
+        if substatus == Some(crate::models::issue::SUBSTATUS_ARCHIVED_UNTIL_ESCALATING)
+            && issue.is_some()
+        {
+            crate::services::escalation::EscalationService::save_forecast(conn, id, Utc::now())
+                .await?;
+        }
+        Ok(issue)
+    }
+
+    /// Archives an issue until `snooze`'s condition is met (Sentry's
+    /// `handle_ignored`), in `project_id` when given.
+    async fn snooze_on(
+        conn: &mut DbConn,
+        id: Uuid,
+        project_id: Option<i32>,
+        snooze: crate::models::snooze::SnoozeRequest,
+    ) -> AppResult<Option<Issue>> {
+        let issue = Self::set_status_on(
+            conn,
+            id,
+            project_id,
+            crate::models::STATUS_IGNORED,
+            Some(crate::models::issue::SUBSTATUS_ARCHIVED_UNTIL_CONDITION_MET),
+        )
+        .await?;
+        if issue.is_some() {
+            crate::services::snooze::SnoozeService::save(conn, id, snooze, Utc::now()).await?;
+        }
         Ok(issue)
     }
 
@@ -706,7 +774,7 @@ impl IssueService {
                 "UPDATE issues SET status = 'resolved', substatus = NULL, status_details = '{{}}' \
                  WHERE status = 'unresolved' AND {} AND id IN (SELECT id FROM issues \
                      WHERE project_id = $1 AND status = 'unresolved' \
-                     AND issue_category IN ('error', 'performance') \
+                     AND issue_category IN ('error', 'performance', 'frontend') \
                      AND issue_type <> 'uptime_domain_failure' \
                      AND EXISTS (SELECT 1 FROM projects p WHERE p.id = $1 AND p.deleted_at IS NULL \
                          AND p.resolve_age = $4) \
@@ -952,6 +1020,21 @@ impl IssueService {
                 }
                 issue
             }
+            StatusChange::Snooze(snooze) => {
+                let mut tx = pool.begin().await?;
+                Self::snooze_on(&mut tx, id, None, snooze)
+                    .await?
+                    .ok_or_else(|| AppError::NotFound(format!("Issue {} not found", id)))?;
+                IssueSocialService::record_status_change_on(
+                    &mut tx,
+                    id,
+                    user_id,
+                    crate::models::STATUS_IGNORED,
+                )
+                .await?;
+                tx.commit().await?;
+                Self::get_by_id(pool, id).await?
+            }
             StatusChange::Set(status, substatus) => {
                 let before = Self::get_by_id(pool, id).await?;
                 if status == crate::models::STATUS_RESOLVED && before.is_resolved() {
@@ -1069,6 +1152,23 @@ impl IssueService {
                         .await?
                         .is_some()
                     {
+                        updated += 1;
+                    }
+                }
+            }
+            StatusChange::Snooze(snooze) => {
+                for &id in ids {
+                    if Self::snooze_on(tx, id, Some(project_id), snooze)
+                        .await?
+                        .is_some()
+                    {
+                        IssueSocialService::record_status_change_on(
+                            tx,
+                            id,
+                            user_id,
+                            crate::models::STATUS_IGNORED,
+                        )
+                        .await?;
                         updated += 1;
                     }
                 }
@@ -1749,6 +1849,20 @@ const ENV_SCOPED_COLUMNS: &str = "i.id, i.project_id, i.digest_order, i.numeric_
     i.last_frame_module, i.last_frame_function, i.level, i.platform, i.status, i.substatus, \
     i.priority, i.priority_locked_at, i.culprit, i.logger, i.status_details, i.assigned_to, \
     i.assignee_type, i.issue_type, i.issue_category, i.first_release, i.last_release";
+
+/// A short id read as Sentry's `parse_short_id` (`models/group.py`) reads
+/// one: an optional `issue:`, the slug, a space, `_` or `-`, and the number,
+/// split at the last separator. The number is decimal here, where Sentry's
+/// is base32, because `Issue::short_id` writes it in decimal.
+fn parse_short_id(search: &str) -> Option<(String, i32)> {
+    let search = search.trim();
+    let search = search.strip_prefix("issue:").unwrap_or(search);
+    let (slug, n) = search.rsplit_once(|c: char| c.is_whitespace() || c == '_' || c == '-')?;
+    if slug.is_empty() || !n.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    Some((slug.to_lowercase(), n.parse().ok()?))
+}
 
 /// The `AND ...` for the table's own filters. Text values are bound, in
 /// order after whatever `binds` already holds; numbers are inlined, which is

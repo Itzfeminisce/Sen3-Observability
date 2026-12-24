@@ -812,6 +812,90 @@ fn alerts_reach_private_networks_only_when_switched_on() {
     }
 }
 
+#[test]
+fn uptime_checks_reach_private_networks_unless_switched_off() {
+    for (value, expected) in [(None, true), (Some("true"), true), (Some("false"), false)] {
+        let mut env = EnvGuard::new();
+        env.set("DATABASE_URL", "postgres://test:test@localhost/test")
+            .set_opt("SEN3_UPTIME_ALLOW_PRIVATE_NETWORKS", value);
+
+        let config = Config::from_env().expect("Config::from_env() should succeed");
+        assert_eq!(
+            config.uptime_allow_private_networks, expected,
+            "SEN3_UPTIME_ALLOW_PRIVATE_NETWORKS={value:?}"
+        );
+    }
+}
+
+#[test]
+fn ip_addresses_are_stored_unless_switched_off() {
+    for (value, expected) in [(None, false), (Some("true"), true), (Some("false"), false)] {
+        let mut env = EnvGuard::new();
+        env.set("DATABASE_URL", "postgres://test:test@localhost/test")
+            .set_opt("SEN3_SCRUB_IP_ADDRESSES", value);
+
+        let config = Config::from_env().expect("Config::from_env() should succeed");
+        assert_eq!(
+            config.scrub_ip_addresses, expected,
+            "SEN3_SCRUB_IP_ADDRESSES={value:?}"
+        );
+    }
+}
+
+/// Off by default: each project decides, and a new one scrubs.
+#[test]
+fn the_instance_requires_no_data_scrubbing_until_told() {
+    let mut env = EnvGuard::new();
+    env.set("DATABASE_URL", "postgres://test:test@localhost/test");
+    env.remove("SEN3_SCRUB_DATA");
+    env.remove("SEN3_SCRUB_DEFAULTS");
+    env.remove("SEN3_SENSITIVE_FIELDS");
+    env.remove("SEN3_SAFE_FIELDS");
+    env.remove("SEN3_PII_CONFIG");
+    let config = Config::from_env().expect("Config::from_env() should succeed");
+    assert!(!config.scrub_data && !config.scrub_defaults);
+    assert!(config.sensitive_fields.is_empty() && config.safe_fields.is_empty());
+
+    env.set("SEN3_SCRUB_DATA", "on")
+        .set("SEN3_SCRUB_DEFAULTS", "true")
+        .set("SEN3_SENSITIVE_FIELDS", " pin, ,card_holder ")
+        .set("SEN3_SAFE_FIELDS", "order_id");
+    let config = Config::from_env().expect("Config::from_env() should succeed");
+    assert!(config.scrub_data && config.scrub_defaults);
+    assert_eq!(config.sensitive_fields, ["pin", "card_holder"]);
+    assert_eq!(config.safe_fields, ["order_id"]);
+}
+
+/// `SEN3_PII_CONFIG` holds the instance's advanced rules (an
+/// organization's `relayPiiConfig` in Sentry); one Sentry would refuse
+/// stops startup, since the rules it names would silently not run.
+#[test]
+fn rustrak_pii_config_holds_the_instance_s_advanced_rules() {
+    let mut env = EnvGuard::new();
+    env.set("DATABASE_URL", "postgres://test:test@localhost/test");
+    env.remove("SEN3_PII_CONFIG");
+    assert_eq!(Config::from_env().unwrap().pii_config, None);
+
+    let rules = r#"{"applications": {"$string": ["@ip"]}}"#;
+    env.set("SEN3_PII_CONFIG", rules);
+    assert_eq!(
+        Config::from_env().unwrap().pii_config.as_deref(),
+        Some(rules)
+    );
+    assert_eq!(
+        Config::from_env()
+            .unwrap()
+            .data_scrubbing()
+            .instance_pii_config
+            .as_deref(),
+        Some(rules)
+    );
+
+    env.set("SEN3_PII_CONFIG", r#"{"applications": {"*": ["@ip"]}}"#);
+    let error = Config::from_env().expect_err("a config Sentry refuses must not start the server");
+    assert!(error.to_string().starts_with("SEN3_PII_CONFIG"), "{error}");
+}
+
 /// `SEN3_CONFIG` names the declarative bootstrap file; unset or blank, there is none.
 #[test]
 fn rustrak_config_names_the_bootstrap_file() {

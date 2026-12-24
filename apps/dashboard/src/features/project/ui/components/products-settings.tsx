@@ -15,6 +15,7 @@ import {
   MetricsIcon,
   PerformanceIcon,
   ReleasesIcon,
+  ReplaysIcon,
   SettingSection,
   Switch,
   Text,
@@ -23,12 +24,15 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { projectMutations } from '@/features/project/api/mutations';
 import {
+  inSavedSlots,
   keepsProduct,
   LOCKED_PRODUCT,
   orderedProducts,
+  PRODUCT_GROUPS,
   PRODUCTS,
 } from '@/features/project/model/products';
 import { useTranslations } from '@/shared/i18n/use-translations';
+import { PlusChip } from '@/shared/ui/components/plus';
 import { useToastFailure } from '@/shared/ui/hooks/use-toast-failure';
 
 const ICONS: Record<Product, IconComponent> = {
@@ -39,10 +43,19 @@ const ICONS: Record<Product, IconComponent> = {
   logs: LogsIcon,
   metrics: MetricsIcon,
   crons: CronsIcon,
+  replays: ReplaysIcon,
   agents: AgentsIcon,
 };
 
 const GROUP_OF = new Map(PRODUCTS.map((p) => [p.key, p.group]));
+const groupRank = (product: Product) =>
+  PRODUCT_GROUPS.indexOf(GROUP_OF.get(product) ?? 'triage');
+const GROUP_LABELS = {
+  triage: 'groupTriage',
+  explore: 'groupExplore',
+  insights: 'groupInsights',
+  monitors: 'groupMonitors',
+} as const;
 
 interface ProductsState {
   order: Product[];
@@ -78,9 +91,7 @@ export function ProductsSettings({
     // inside each group), so an order saved interleaved through the API still
     // reorders from the keyboard.
     order: orderedProducts(project.product_order).sort(
-      (a, b) =>
-        Number(GROUP_OF.get(a) === 'monitor') -
-        Number(GROUP_OF.get(b) === 'monitor'),
+      (a, b) => groupRank(a) - groupRank(b),
     ),
     disabled: project.disabled_products,
   });
@@ -98,7 +109,13 @@ export function ProductsSettings({
   const save = (next: ProductsState, previous = state) => {
     setState(next);
     update.mutate(
-      { product_order: next.order, disabled_products: next.disabled },
+      {
+        product_order: inSavedSlots(
+          next.order,
+          orderedProducts(project.product_order),
+        ),
+        disabled_products: next.disabled,
+      },
       {
         onError: (error) => {
           setState(previous);
@@ -122,8 +139,8 @@ export function ProductsSettings({
     return order;
   };
 
-  // A product moves within its sidebar group: the sidebar lists Triage and
-  // Monitor under their own headings, so an order across them could not show.
+  // A product moves within its sidebar group: the sidebar lists groups under
+  // their own headings, so an order across them could not show.
   const sameGroup = (a: Product, b: Product | undefined) =>
     b !== undefined && GROUP_OF.get(a) === GROUP_OF.get(b);
 
@@ -145,8 +162,7 @@ export function ProductsSettings({
           const name = tNav(`nav.${product}`);
           const locked = product === LOCKED_PRODUCT;
           const on = keepsProduct(state.disabled, product);
-          const group =
-            GROUP_OF.get(product) === 'triage' ? 'groupTriage' : 'groupMonitor';
+          const group = GROUP_LABELS[GROUP_OF.get(product) ?? 'triage'];
 
           return (
             <li
@@ -204,6 +220,7 @@ export function ProductsSettings({
                   <Text variant="hint" tone="meta">
                     {tNav(`nav.${group}`)}
                   </Text>
+                  {product === 'replays' ? <PlusChip feature="replay" /> : null}
                 </span>
                 <Text variant="hint" tone="subtle" truncate>
                   {t(`products.items.${product}`)}

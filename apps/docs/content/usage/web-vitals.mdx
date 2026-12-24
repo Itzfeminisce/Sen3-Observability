@@ -87,8 +87,8 @@ Vitals age out with the project's transactions, under the same setting in [Stora
 Read web vitals with an [API token](/usage/tokens). Every endpoint takes `environment`, `browser`, `device` (`mobile` or `desktop`) and `period` (`24h`, `7d`, `14d`; 90 days when absent, and at most):
 
 ```bash
-curl -H "Authorization: Bearer $RUSTRAK_TOKEN" \
-  "$RUSTRAK_URL/api/projects/1/web-vitals/pages?vital=lcp&device=mobile&period=7d"
+curl -H "Authorization: Bearer $SEN3_TOKEN" \
+  "$SEN3_URL/api/projects/1/web-vitals/pages?vital=lcp&device=mobile&period=7d"
 ```
 
 | Endpoint | What it returns |

@@ -95,7 +95,13 @@ async fn receive(
             .counts(auth.project.id)
             .installation,
     )?;
-    let body = read_body(auth.project.id, req, payload).await?;
+    let body = read_body(
+        auth.project.id,
+        req,
+        payload,
+        decompression::MAX_DECOMPRESSED_SIZE,
+    )
+    .await?;
     let pending = processors.errors.pending().counts(auth.project.id);
     if let Some(exceeded) = RateLimitService::check_quota(
         &auth.installation_quota,
@@ -116,6 +122,7 @@ async fn receive(
 async fn ingest(
     req: &HttpRequest,
     pool: &DbPool,
+    config: &Config,
     auth: &SentryAuth,
     processors: &std::sync::Arc<Processors>,
     envelope: Bytes,
@@ -135,6 +142,7 @@ async fn ingest(
         &auth.project,
         envelope,
         remote_addr,
+        &auth.project.data_scrubbing(&config.data_scrubbing()),
         Utc::now(),
         large_body,
         shed,
@@ -169,7 +177,17 @@ pub async fn export_traces(
 
     if !batch.spans.is_empty() {
         let envelope = otlp::envelope(&batch.spans);
-        if ingest(&req, pool, &auth, &processors, envelope, large_body).await? {
+        if ingest(
+            &req,
+            pool,
+            &config,
+            &auth,
+            &processors,
+            envelope,
+            large_body,
+        )
+        .await?
+        {
             return Ok(turned_away());
         }
         let mut traces: Vec<&str> = otlp::roots(&batch.spans)
@@ -183,7 +201,7 @@ pub async fn export_traces(
         // A failed span is also an error event, so it groups into an issue.
         for event in batch.spans.iter().filter_map(OtlpSpan::error_event) {
             let envelope = otlp::error_envelope(event);
-            if ingest(&req, pool, &auth, &processors, envelope, None).await? {
+            if ingest(&req, pool, &config, &auth, &processors, envelope, None).await? {
                 return Ok(turned_away());
             }
         }
@@ -212,7 +230,17 @@ pub async fn export_logs(
     let batch = otlp::logs::convert(&body)?;
     if !batch.logs.is_empty() {
         let envelope = otlp::logs::envelope(&batch.logs);
-        if ingest(&req, &pool, &auth, &processors, envelope, large_body).await? {
+        if ingest(
+            &req,
+            &pool,
+            &config,
+            &auth,
+            &processors,
+            envelope,
+            large_body,
+        )
+        .await?
+        {
             return Ok(turned_away());
         }
     }

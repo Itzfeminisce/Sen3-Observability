@@ -38,6 +38,8 @@
     "hidePassword": "비밀번호 숨기기",
     "loading": "불러오는 중",
     "copyLabel": "{label} 복사",
+    "copyPath": "경로 복사",
+    "copyValue": "값 복사",
     "unfinished": "미완료",
     "noSpans": "스팬 없음",
     "noSpansHint": "이 트레이스에는 그릴 타이밍 정보가 없습니다.",
@@ -52,7 +54,12 @@
     "closeNavigation": "내비게이션 닫기",
     "attributes": "속성",
     "ownAttributes": "사용자 정의",
-    "filterByValue": "이 값으로 필터"
+    "filterByValue": "이 값으로 필터",
+    "scrubbed": {
+      "redacted": "숨김",
+      "project": "{method, select, removed {제거됨} replaced {대체됨} masked {마스킹됨} pseudonymized {가명 처리됨} encrypted {암호화됨} other {주석 처리됨}}: 프로젝트 설정의 데이터 스크러빙 규칙",
+      "instance": "{method, select, removed {제거됨} replaced {대체됨} masked {마스킹됨} pseudonymized {가명 처리됨} encrypted {암호화됨} other {주석 처리됨}}: 서버 구성의 데이터 스크러빙 규칙"
+    }
   },
   "theme": {
     "light": "라이트",
@@ -183,6 +190,7 @@
     "close": "닫기",
     "hidePages": "페이지 숨기기",
     "cronsDescription": "예약 작업과 실행 결과.",
+    "replaysDescription": "오류 전에 사용자가 보고 한 일.",
     "uptimeDescription": "서버가 요청하는 URL과 응답 여부.",
     "feedbackDescription": "사용자가 앱에서 보낸 피드백.",
     "rolesDescription": "역할별 권한 정의",
@@ -489,6 +497,25 @@
       "resolveInCurrentRelease": "현재 릴리스에서 해결",
       "resolveInAnotherRelease": "다른 릴리스에서 해결…"
     },
+    "archiveMenu": {
+      "label": "다른 보관 방법",
+      "untilEscalating": "에스컬레이션될 때까지",
+      "untilEscalatingHint": "평소보다 많은 이벤트가 들어오면 자동으로 돌아옵니다",
+      "forever": "영구",
+      "for": "기간…",
+      "untilOccurs": "다시 발생할 때까지…",
+      "untilAffects": "추가로 영향을 줄 때까지…",
+      "fromNow": "지금부터",
+      "perHour": "시간당",
+      "perDay": "일당",
+      "perWeek": "주당",
+      "minutes": "{count}분",
+      "hours": "{count}시간",
+      "days": "{count}일",
+      "weeks": "{count}주",
+      "times": "{count}회",
+      "users": "사용자 {count}명"
+    },
     "toasts": {
       "updateFailed": "이슈를 업데이트하지 못했습니다",
       "deleteOneFailed": "이슈를 삭제하지 못했습니다",
@@ -536,6 +563,12 @@
       "statusChanged": "상태를 {status}(으)로 변경했습니다",
       "priorityChanged": "우선순위를 {priority}(으)로 설정했습니다",
       "regression": "회귀를 감지했습니다",
+      "escalating": "이 이슈를 에스컬레이션으로 표시함: 1시간에 {forecast}개 초과 이벤트",
+      "escalatingFlagged": "이 이슈를 에스컬레이션 중으로 표시했습니다",
+      "escalatingAfterEvents": "이 이슈를 에스컬레이션 중으로 표시했습니다: 이벤트 {count, plural, other {#개}}가 더 발생한 후",
+      "escalatingAfterEventsWithin": "이 이슈를 에스컬레이션 중으로 표시했습니다: {unit, select, days {{amount, plural, other {#일}}} hours {{amount, plural, other {#시간}}} other {{amount, plural, other {#분}}}} 안에 이벤트 {count, plural, other {#개}}가 발생한 후",
+      "escalatingAfterUsers": "이 이슈를 에스컬레이션 중으로 표시했습니다: 사용자 {count, plural, other {#명}}에게 더 영향을 준 후",
+      "escalatingAfterUsersWithin": "이 이슈를 에스컬레이션 중으로 표시했습니다: {unit, select, days {{amount, plural, other {#일}}} hours {{amount, plural, other {#시간}}} other {{amount, plural, other {#분}}}} 안에 사용자 {count, plural, other {#명}}에게 영향을 준 후",
       "firstSeen": "이 이슈를 처음 발견했습니다",
       "resolvedByCommit": "커밋 {sha}에서 이 이슈를 해결했습니다",
       "closedOnGitHub": "GitHub에서 연결된 이슈를 닫았습니다",
@@ -549,7 +582,8 @@
       "regressionInRelease": "{version}에서 회귀를 감지했습니다",
       "resolvedByAge": "활동이 없어 이 이슈를 해결했습니다",
       "resolvedByAgeHours": "{count, number}시간 동안 활동이 없어 이 이슈를 해결했습니다",
-      "resolvedByAgeDays": "{count, number}일 동안 활동이 없어 이 이슈를 해결했습니다"
+      "resolvedByAgeDays": "{count, number}일 동안 활동이 없어 이 이슈를 해결했습니다",
+      "viaPlugin": "{plugin} 경유"
     },
     "issueStatus": {
       "new": "신규",
@@ -605,11 +639,18 @@
         "muted": "보관됨",
         "all": "전체"
       },
-      "project": "프로젝트"
+      "project": "프로젝트",
+      "category": "카테고리",
+      "categories": {
+        "performance": "성능",
+        "frontend": "프런트엔드"
+      }
     },
     "detail": {
       "linkCopied": "링크를 복사했습니다",
       "copyLink": "링크 복사",
+      "copyMarkdown": "Markdown으로 복사",
+      "markdownCopied": "Markdown으로 복사했습니다",
       "status": "상태",
       "firstSeen": "최초 발생 {when}",
       "lastSeen": "마지막 발생 {when}",
@@ -622,6 +663,7 @@
       "properties": "속성",
       "tags": "태그",
       "code": "코드",
+      "replays": "리플레이",
       "activity": "활동",
       "resolvedInNextRelease": "다음 릴리스에서",
       "resolvedInRelease": "{version}에서"
@@ -890,10 +932,13 @@
       "metrics": "메트릭",
       "settings": "설정",
       "crons": "크론",
+      "replays": "리플레이",
       "uptime": "업타임",
       "feedback": "사용자 피드백",
       "groupTriage": "분류",
-      "groupMonitor": "모니터링",
+      "groupExplore": "탐색",
+      "groupInsights": "인사이트",
+      "groupMonitors": "모니터",
       "alerts": "알림",
       "docs": "문서",
       "jumpTo": "바로가기",
@@ -996,6 +1041,143 @@
       "enabled": "Sentry로 전달이 켜졌습니다",
       "disabled": "Sentry로 전달이 꺼졌습니다. DSN은 유지됩니다.",
       "switchDescription": "이 프로젝트가 받는 이벤트를 처리할 수 있는 만큼 Sentry에도 보내므로, Sentry를 떠나지 않고 Sen3을 써 볼 수 있습니다. 꺼도 DSN은 유지됩니다."
+    },
+    "privacy": {
+      "title": "개인정보",
+      "scrub_data": {
+        "label": "데이터 스크러버",
+        "description": "비밀번호, 토큰, 카드 번호 같은 개인 데이터를 저장하기 전에 이벤트, 로그, 스팬, 리플레이에서 걸러냅니다. 지금부터 들어오는 데이터에 적용됩니다.",
+        "enabled": "지금부터 개인 데이터를 걸러냅니다",
+        "disabled": "이 프로젝트에서 데이터 스크러버가 꺼져 있습니다"
+      },
+      "scrub_defaults": {
+        "label": "기본 스크러버 사용",
+        "description": "기본 규칙이 인식하는 비밀번호, 시크릿, 토큰, 카드 번호, IBAN, 개인 키, URL 속 비밀번호를 걸러냅니다.",
+        "enabled": "기본 스크러버가 켜져 있습니다",
+        "disabled": "민감한 필드만 걸러냅니다"
+      },
+      "sensitive_fields": {
+        "label": "민감한 필드",
+        "description": "값을 항상 걸러낼 키를 쉼표로 구분해 입력합니다. 대소문자와 관계없이, 더 긴 키의 일부로도 일치합니다.",
+        "placeholder": "pin, card_holder",
+        "saved": "민감한 필드를 저장했습니다"
+      },
+      "safe_fields": {
+        "label": "안전한 필드",
+        "description": "걸러내지 않을 키를 쉼표로 구분해 입력합니다. extra.order.** 같은 경로는 그 아래를 모두 유지합니다.",
+        "placeholder": "order_id, extra.order.**",
+        "saved": "안전한 필드를 저장했습니다"
+      },
+      "scrub_ip_addresses": {
+        "label": "IP 주소 저장 안 함",
+        "description": "이벤트, 트랜잭션, 로그, 스팬, 메트릭을 보낸 주소와 SDK가 보내는 IP 주소 필드 없이 저장합니다. 지금부터 들어오는 데이터에 적용됩니다.",
+        "enabled": "이제 IP 주소를 저장하지 않습니다",
+        "disabled": "이 프로젝트에서 사용 중지했습니다"
+      },
+      "saveFailed": "개인정보 설정을 저장하지 못했습니다"
+    },
+    "scrubbingRules": {
+      "title": "고급 데이터 스크러빙",
+      "description": "직접 만드는 규칙: 어디에서 무엇을 제거, 마스킹, 해시, 교체할지 정합니다. 데이터 스크러버보다 먼저, 앞으로 도착하는 데이터에 적용됩니다.",
+      "add": "규칙 추가",
+      "edit": "규칙 편집",
+      "delete": "규칙 삭제",
+      "from": "대상: {source}",
+      "with": "교체: {placeholder}",
+      "kept": "규칙",
+      "keptHint": "API로 설정한 규칙입니다. 여기서는 삭제만 할 수 있습니다",
+      "added": "규칙이 추가되었습니다",
+      "updated": "규칙이 저장되었습니다",
+      "deleted": "규칙이 삭제되었습니다",
+      "saveFailed": "스크러빙 규칙을 저장하지 못했습니다",
+      "empty": {
+        "title": "아직 규칙이 없습니다",
+        "description": "위 설정이 인식하지 못하는 데이터(메시지 안의 주문 번호 등)를 스크러빙하려면 규칙을 추가하세요."
+      },
+      "deleteDialog": {
+        "title": "이 규칙을 삭제할까요?",
+        "description": "이후에 도착하는 이벤트에는 이 규칙이 적용되지 않습니다.",
+        "confirm": "삭제",
+        "cancel": "취소"
+      },
+      "methods": {
+        "mask": {
+          "label": "마스킹",
+          "description": "각 문자를 *로 바꿉니다"
+        },
+        "remove": {
+          "label": "제거",
+          "description": "값을 없앱니다"
+        },
+        "hash": {
+          "label": "해시",
+          "description": "해시 값으로 바꿉니다"
+        },
+        "replace": {
+          "label": "교체",
+          "description": "자리 표시 텍스트로 바꿉니다"
+        }
+      },
+      "types": {
+        "pattern": "정규식 일치",
+        "creditcard": "신용카드 번호",
+        "password": "비밀번호 필드",
+        "ip": "IP 주소",
+        "imei": "IMEI 번호",
+        "email": "이메일 주소",
+        "uuid": "UUID",
+        "pemkey": "PEM 키",
+        "url_auth": "URL 안의 인증 정보",
+        "us_ssn": "미국 사회보장번호",
+        "userpath": "파일 경로 안의 사용자 이름",
+        "mac": "MAC 주소",
+        "anything": "모든 값"
+      },
+      "selectors": {
+        "allFields": "개인 데이터를 담을 수 있는 모든 필드",
+        "passwordFields": "이름이 \"password\"인 필드",
+        "errorValue": "예외의 값",
+        "message": "메시지",
+        "extraKey": "extra의 키 \"MyValue\"",
+        "extraAll": "extra의 모든 값",
+        "header": "HTTP 헤더 X-Custom-Token",
+        "userIp": "사용자의 IP 주소",
+        "frameVar": "지역 변수 \"foo\"",
+        "deviceTimezone": "기기 컨텍스트의 시간대",
+        "tag": "태그 \"server_name\"",
+        "codeFile": "네이티브 크래시의 코드 모듈 경로",
+        "debugFile": "네이티브 크래시의 디버그 모듈 경로"
+      },
+      "form": {
+        "addTitle": "스크러빙 규칙 추가",
+        "editTitle": "스크러빙 규칙 편집",
+        "description": "어떤 데이터에, 이벤트의 어디에서, 무엇을 할지 정합니다.",
+        "method": "방법",
+        "type": "데이터 유형",
+        "placeholder": "자리 표시 텍스트",
+        "placeholderHint": "선택 사항. 비우면 [Filtered]입니다.",
+        "pattern": "정규식",
+        "patternHint": "Rust regex 크레이트 문법의 정규식입니다.",
+        "replaceCaptured": "첫 번째 캡처 그룹만 교체",
+        "noCaptureGroups": "이 정규식에는 캡처 그룹이 없습니다",
+        "source": "소스",
+        "sourceHint": "$string, extra.order, $frame.vars.token 같은 선택자입니다. &&, ||, !로 조합할 수 있습니다.",
+        "sourcePlaceholder": "$string",
+        "eventId": "이벤트 ID",
+        "eventHint": "선택 사항. 이 프로젝트의 이벤트 필드로 소스를 자동 완성합니다.",
+        "eventInvalid": "이벤트 ID가 아닙니다. 16진수 32자리입니다.",
+        "eventNotFound": "이 프로젝트에 이 ID의 이벤트가 없습니다.",
+        "eventFailed": "이벤트의 필드를 불러오지 못했습니다.",
+        "eventLoaded": "이 이벤트의 제안",
+        "required": "필수 항목입니다",
+        "cancel": "취소",
+        "save": "규칙 저장"
+      },
+      "errors": {
+        "source": "소스가 선택자가 아닙니다: {reason}",
+        "pattern": "정규식을 해석할 수 없습니다: {reason}",
+        "patternTooLarge": "컴파일된 정규식이 너무 큽니다. 더 단순하게 바꾸세요."
+      }
     }
   },
   "alerts": {
@@ -1123,6 +1305,10 @@
           "last_seen": "마지막으로 발생한 시각"
         },
         "issue_url": "Sen3의 이슈 링크",
+        "event": {
+          "id": "알림을 발생시킨 이벤트 ID",
+          "url": "Sen3의 해당 이벤트 링크"
+        },
         "project": {
           "name": "프로젝트 이름",
           "slug": "프로젝트 슬러그",
@@ -1302,6 +1488,18 @@
         "name": "새 피드백",
         "description": "사용자가 앱에서 피드백을 보냈을 때."
       },
+      "new_event": {
+        "name": "새 이벤트",
+        "description": "새 이슈든 기존 이슈든 이벤트가 도착할 때."
+      },
+      "escalating": {
+        "name": "에스컬레이션",
+        "description": "에스컬레이션될 때까지 보관한 이슈에 평소보다 많은 이벤트가 들어옵니다."
+      },
+      "resolved": {
+        "name": "해결됨",
+        "description": "누군가 해결했거나 모니터가 복구되어 이슈가 해결되었을 때."
+      },
       "metric_monitor": {
         "name": "메트릭 기준값",
         "description": "메트릭이 일정 기간 동안 기준값을 넘습니다. 이슈를 엽니다."
@@ -1312,11 +1510,16 @@
       "when": {
         "new_issue": "<strong>새 이슈</strong>가 나타나면 ",
         "regression": "<strong>해결한 이슈가 다시 발생</strong>하면 ",
-        "new_feedback": "<strong>사용자가 피드백을 보내면</strong> "
+        "new_feedback": "<strong>사용자가 피드백을 보내면</strong> ",
+        "new_event": "<strong>이벤트</strong>가 도착하면",
+        "escalating": "<strong>보관한 이슈가 에스컬레이션</strong>될 때",
+        "resolved": "<strong>이슈가 해결</strong>되면 "
       },
+      "whenAny": "<strong>{triggers}</strong> 발생 시 ",
       "inEnvironments": "<strong>{envs}</strong> 환경에서 ",
       "atLevel": "<strong>{level}</strong> 이상의 ",
       "afterEvents": "이벤트가 <strong>{count, number}개</strong> 쌓인 뒤 ",
+      "newIssuesAfterEvents": "새 이슈는 이벤트가 <strong>{count, number}개</strong> 쌓인 뒤에만 ",
       "notify": "<strong>{channels}</strong>에 알립니다.",
       "notifyNobody": "알리지만, <strong>아직 알릴 채널이 없습니다</strong>.",
       "atMostOnce": {
@@ -1473,6 +1676,9 @@
       "new_issue": "새 이슈 알림 받기",
       "regression": "회귀 알림 받기",
       "new_feedback": "사용자 피드백 알림 받기",
+      "new_event": "모든 이벤트 알림 받기",
+      "escalating": "에스컬레이션된 이슈 알림 받기",
+      "resolved": "해결 알림 받기",
       "metric_monitor": "메트릭이 기준값을 넘을 때"
     },
     "table": {
@@ -1483,12 +1689,16 @@
       "frequency": "최대 빈도",
       "lastSent": "마지막 발동",
       "active": "활성",
-      "afterEvents": "이벤트 {count}개 이후"
+      "afterEvents": "새 이슈는 이벤트 {count}개 이후"
     },
     "detail": {
       "created": "생성일",
       "setup": "설정",
       "channelFailing": "실패 중"
+    },
+    "integrationSetting": {
+      "unset": "설정 안 됨",
+      "inherited": "인스턴스와 동일: {name}"
     }
   },
   "events": {
@@ -1576,6 +1786,7 @@
       "variables": "변수"
     },
     "copy": {
+      "markdown": "Markdown",
       "plainText": "일반 텍스트",
       "json": "JSON"
     },
@@ -1646,6 +1857,168 @@
     },
     "search": "버전 검색…",
     "environment": "환경"
+  },
+  "replays": {
+    "title": "리플레이",
+    "count": "{count, plural, other {리플레이 #개}}",
+    "errorCount": "{count, plural, =0 {오류 없음} other {오류 #개}}",
+    "emptyPage": "이 페이지에 리플레이가 없습니다",
+    "empty": {
+      "title": "아직 리플레이가 없습니다",
+      "description": "브라우저 SDK에 <code>replayIntegration()</code>을(를) 추가하고 <code>replaysSessionSampleRate</code> 또는 <code>replaysOnErrorSampleRate</code>를 0보다 크게 설정하면 세션이 여기에 도착합니다. 모바일 앱은 Android 또는 iOS SDK에서 Session Replay를 켜면 전송됩니다."
+    },
+    "columns": {
+      "replay": "리플레이",
+      "duration": "길이",
+      "errors": "오류",
+      "os": "OS",
+      "browser": "브라우저",
+      "deadClicks": "데드 클릭",
+      "rageClicks": "레이지 클릭",
+      "element": "요소",
+      "activity": "활동"
+    },
+    "meta": {
+      "listTitle": "리플레이 · {project}",
+      "detailTitle": "리플레이 {replay} · {project}"
+    },
+    "player": {
+      "play": "재생",
+      "pause": "일시 정지",
+      "position": "위치",
+      "speed": "속도",
+      "empty": "이 리플레이에는 아직 재생할 내용이 없습니다.",
+      "skipInactive": "비활성 구간 건너뛰기",
+      "fullscreen": "전체 화면",
+      "back10": "10초 뒤로",
+      "forward10": "10초 앞으로",
+      "pages": "방문한 페이지",
+      "exitFullscreen": "전체 화면 종료",
+      "copyLink": "이 시점의 링크 복사",
+      "linkCopied": "링크를 복사했습니다"
+    },
+    "openReplay": "리플레이 열기",
+    "clipFailed": "리플레이를 불러오지 못했습니다",
+    "allReplays": "모든 리플레이",
+    "countOfIssue": "{count, plural, other {이 이슈의 리플레이 #개}}",
+    "seeAll": "{count, plural, =1 {리플레이 보기} other {리플레이 #개 모두 보기}}",
+    "panels": {
+      "console": "콘솔",
+      "network": "네트워크",
+      "errors": "오류",
+      "error": "오류",
+      "crumb": {
+        "click": "클릭",
+        "input": "입력",
+        "deadClick": "데드 클릭",
+        "rageClick": "레이지 클릭",
+        "tap": "탭",
+        "swipe": "스와이프",
+        "scroll": "스크롤",
+        "foreground": "앱 포그라운드",
+        "background": "앱 백그라운드",
+        "connectivity": "연결 상태",
+        "battery": "배터리",
+        "orientation": "화면 방향"
+      },
+      "empty": {
+        "console": "콘솔에 기록된 내용이 없습니다.",
+        "network": "기록된 요청이 없습니다.",
+        "errors": "이 리플레이 동안 오류가 없었습니다."
+      },
+      "trace": "트레이스",
+      "tags": "태그"
+    },
+    "anonymous": "익명",
+    "search": "URL, 사용자 또는 태그로 검색...",
+    "environment": "환경",
+    "tabs": {
+      "replays": "리플레이",
+      "selectors": "셀렉터"
+    },
+    "selectors": {
+      "count": "요소 {count}개",
+      "empty": {
+        "title": "데드 클릭 없음",
+        "description": "7초 동안 반응이 없었던 링크와 버튼 클릭이 요소별로 여기에 표시됩니다."
+      }
+    },
+    "countOfSelector": "{selector}에서 데드 클릭이 있었던 리플레이 {count}개",
+    "has": {
+      "label": "포함",
+      "errors": "오류",
+      "deadClicks": "데드 클릭",
+      "rageClicks": "레이지 클릭"
+    },
+    "actions": {
+      "more": "추가 작업",
+      "delete": "삭제",
+      "deleteTitle": "이 리플레이를 삭제할까요?",
+      "deleteDescription": "녹화도 함께 삭제됩니다. 포착된 오류는 남습니다.",
+      "confirmDelete": "삭제",
+      "cancel": "취소",
+      "deleted": "리플레이를 삭제했습니다",
+      "deleteFailed": "리플레이를 삭제할 수 없습니다"
+    },
+    "memory": {
+      "used": "사용 중인 힙 메모리"
+    },
+    "network": {
+      "url": "URL",
+      "type": "유형",
+      "method": "메서드",
+      "status": "상태 코드",
+      "unknown": "알 수 없음",
+      "requestSize": "요청 본문 크기",
+      "responseSize": "응답 본문 크기",
+      "duration": "소요 시간",
+      "requestHeaders": "요청 헤더",
+      "responseHeaders": "응답 헤더",
+      "query": "쿼리 문자열 매개변수",
+      "requestBody": "요청 본문",
+      "responseBody": "응답 본문",
+      "urlSkipped": "헤더와 본문을 기록하려면 replayIntegration()의 networkDetailAllowUrls에 이 URL을 추가하세요.",
+      "warning": {
+        "MAYBE_JSON_TRUNCATED": "본문이 너무 커서 잘렸습니다.",
+        "TEXT_TRUNCATED": "본문이 너무 커서 잘렸습니다.",
+        "BODY_PARSE_ERROR": "SDK가 본문을 해석하지 못했습니다.",
+        "BODY_PARSE_TIMEOUT": "SDK의 본문 해석 시간이 초과되었습니다.",
+        "UNPARSEABLE_BODY_TYPE": "SDK가 이 유형의 본문은 기록할 수 없습니다."
+      }
+    },
+    "trace": {
+      "failed": "트레이스를 불러올 수 없습니다"
+    },
+    "tags": {
+      "failed": "태그를 불러올 수 없습니다"
+    },
+    "release": "릴리스",
+    "durationSeconds": "길이(초)",
+    "oldest": "오래된 순",
+    "newest": "최신 순",
+    "rageClickCount": "레이지 클릭 {count}개",
+    "deadClickCount": "데드 클릭 {count}개",
+    "activity": {
+      "tab": "활동",
+      "all": "전체",
+      "actions": "동작",
+      "search": "활동 검색...",
+      "filter": "표시",
+      "empty": "기록된 클릭이나 입력이 없습니다.",
+      "noMatch": "검색과 일치하는 항목이 없습니다.",
+      "events": "이벤트 {count}개",
+      "more": "{count}개 더",
+      "requests": "요청 {count}개",
+      "openIssue": "이슈 열기"
+    },
+    "details": {
+      "tab": "세부 정보",
+      "session": "세션",
+      "user": "사용자",
+      "started": "시작",
+      "id": "리플레이 ID",
+      "sdkOptions": "SDK 옵션"
+    }
   },
   "transactions": {
     "measurements": {
@@ -1903,7 +2276,9 @@
       "metrics": "메트릭",
       "uptime": "업타임 검사",
       "crons": "크론 체크인",
-      "sourceMaps": "소스맵"
+      "sourceMaps": "소스맵",
+      "debugFiles": "소스 맵과 디버그 파일",
+      "replays": "세션 리플레이"
     },
     "overview": {
       "title": "사용 중인 저장 공간",
@@ -2006,7 +2381,9 @@
       "cronCheckIns": "크론 체크인 {count, number}건",
       "emptyIssues": "빈 이슈 {count, number}개",
       "sourceMaps": "사용하지 않는 소스맵 {count, number}개",
-      "pluginRows": "플러그인 행 {count, number}개"
+      "pluginRows": "플러그인 행 {count, number}개",
+      "debugFiles": "{count, plural, other {사용하지 않는 디버그 파일 #개}}",
+      "replays": "세션 리플레이 {count}개"
     },
     "deleteAction": "지금 데이터 삭제",
     "kindHint": {
@@ -2015,7 +2392,9 @@
       "logs": "구조화된 로그 줄",
       "metrics": "카운터, 게이지, 분포",
       "uptime": "모니터링하는 URL로 보낸 요청",
-      "crons": "예약 작업이 보고한 실행"
+      "crons": "예약 작업이 보고한 실행",
+      "debugFiles": "마지막 업로드 또는 사용 시점부터 계산합니다. 아직 오류를 심볼화하는 파일은 유지됩니다",
+      "replays": "브라우저가 기록한 사용자가 보고 한 일"
     },
     "delete": {
       "title": "지금 데이터 삭제",
@@ -2373,6 +2752,7 @@
       "sectionDetails": "이벤트 세부 정보",
       "sectionRawJson": "원시 JSON",
       "sectionTags": "태그",
+      "formatMarkdown": "Markdown",
       "formatPlainText": "일반 텍스트",
       "formatJson": "JSON",
       "noEventsYet": "아직 이벤트가 없습니다",
@@ -2392,7 +2772,14 @@
       "sectionAttachments": "첨부 파일",
       "attachmentDownload": "다운로드",
       "attachmentsFailed": "첨부 파일을 불러오지 못했습니다",
-      "userFeedbackFailed": "사용자 피드백을 불러오지 못했습니다"
+      "userFeedbackFailed": "사용자 피드백을 불러오지 못했습니다",
+      "sectionReplay": "세션 리플레이",
+      "sectionEvidence": "증거",
+      "evidence": {
+        "clicked_element": "클릭한 요소",
+        "selector": "선택자 경로",
+        "component_name": "React 컴포넌트"
+      }
     },
     "feedback": {
       "title": "사용자 피드백",
@@ -2418,7 +2805,8 @@
       "page": "페이지",
       "received": "받은 시각",
       "openIssue": "이슈로 열기",
-      "back": "목록으로 돌아가기"
+      "back": "목록으로 돌아가기",
+      "replay": "세션 리플레이"
     },
     "spanCount": "스팬 {count, number}개",
     "metricDetail": {
@@ -2723,6 +3111,7 @@
         "logs": "SDK에서 보낸 구조화된 로그.",
         "metrics": "SDK에서 보내는 카운터, 게이지, 분포.",
         "crons": "예약 작업의 체크인.",
+        "replays": "세션 리플레이: 사용자가 브라우저에서 보고 한 일.",
         "agents": "AI 에이전트 트레이스: 성능 데이터 안의 gen_ai 스팬."
       }
     },
@@ -2787,6 +3176,8 @@
         "network": "외부 호출",
         "networkSetting": "{setting}에 지정된 호스트",
         "events": "받는 이벤트",
+        "core": "Sen3 데이터에 대한 작업",
+        "integrations": "연동을 통해 전송",
         "none": "없음",
         "yes": "예",
         "about": "정보",
@@ -2819,7 +3210,8 @@
         "pages": "페이지",
         "widgets": "위젯",
         "repository": "저장소",
-        "openSetup": "설정 및 구성"
+        "openSetup": "설정 및 구성",
+        "direct": "직접 보내는 통합"
       },
       "form": {
         "save": "저장",
@@ -2867,7 +3259,44 @@
         "title": "파일로 플러그인을 설치할까요?",
         "description": "파일로 설치한 플러그인은 검증되지 않습니다. Sen3은 누가 만들었는지, 변경되었는지 확인할 수 없습니다. 서버 코드는 샌드박스에서 실행되지만, 신뢰하는 플러그인만 설치하세요.",
         "confirm": "파일 선택"
+      },
+      "approve": {
+        "title": "이 버전의 요청을 승인할까요?",
+        "description": "이 버전은 설치된 버전보다 더 많은 것을 요청합니다:",
+        "confirm": "승인하고 설치",
+        "host": "{host} 호출",
+        "mcpTool": "MCP 도구 {tool} 공개",
+        "hostSetting": "설정 {setting}의 호스트 호출",
+        "event": "{event} 이벤트 수신",
+        "integration": "{integration}(으)로 전송",
+        "direct": "공유한 {integration} 통합으로, 플러그인이 고른 곳에 보내기"
+      },
+      "core": {
+        "issuesRead": "이슈 읽기",
+        "issuesUpdate": "이슈 변경"
+      },
+      "integrations": {
+        "slack": "Slack",
+        "email": "이메일",
+        "webhook": "웹훅",
+        "customWebhook": "사용자 정의 웹훅",
+        "github": "GitHub"
+      },
+      "direct": {
+        "title": "직접 보내는 데 쓰는 통합",
+        "hint": "이 플러그인은 각 메시지를 어디로 보낼지 직접 고릅니다. 여기서 켠 통합으로만 보내며 자격 증명은 볼 수 없습니다.",
+        "none": "사용하는 종류의 통합이 아직 없습니다",
+        "failed": "통합을 변경하지 못했습니다"
       }
+    },
+    "replayIssues": {
+      "title": "리플레이 이슈",
+      "note": "세션 리플레이에서 발견되어 별도의 이슈가 되는 문제입니다.",
+      "rageClicks": "레이지 클릭",
+      "rageClicksNote": "같은 링크나 버튼을 다섯 번 이상 클릭했지만 아무 일도 일어나지 않았습니다.",
+      "hydrationErrors": "하이드레이션 오류",
+      "hydrationErrorsNote": "서버에서 렌더링한 HTML이 페이지와 일치하지 않는 것을 React가 발견했습니다.",
+      "saveFailed": "리플레이 이슈 설정을 저장하지 못했습니다"
     }
   },
   "github": {
@@ -3339,7 +3768,8 @@
       "start": "시작",
       "status": "상태",
       "spanId": "스팬 ID",
-      "missingInstrumentation": "계측 누락"
+      "missingInstrumentation": "계측 누락",
+      "replay": "세션 리플레이"
     },
     "overview": {
       "title": "개요",
@@ -3445,6 +3875,7 @@
       "alert-rules": "알림 규칙",
       "monitors": "크론 모니터",
       "uptime": "업타임 모니터",
+      "replays": "세션 리플레이",
       "project": "프로젝트 설정",
       "client-keys": "SDK 키 (DSN)",
       "project-members": "프로젝트 멤버",
@@ -3526,6 +3957,7 @@
       "logs": "프로젝트 로그 스트림.",
       "metrics": "애플리케이션 메트릭: 카운터, 게이지, 분포.",
       "sessions": "릴리스 상태: 크래시 없는 세션과 사용자.",
+      "replays": "세션 리플레이: 사용자가 브라우저에서 보고 한 것.",
       "releases": "릴리스와 그 커밋 및 배포.",
       "source-maps": "읽기 쉬운 스택 트레이스를 보여 주는 데 쓰는 소스맵과 디버그 파일.",
       "alert-rules": "조건을 만족하면 Slack, 웹훅, 이메일로 알림을 보내는 규칙.",
@@ -3732,6 +4164,7 @@
   "uptime": {
     "title": "업타임",
     "newMonitor": "새 모니터",
+    "newAlert": "새 알림",
     "count": "모니터 {count, number}개",
     "downCount": "{count, number}개 다운",
     "never": "없음",
@@ -3960,7 +4393,8 @@
       "gitlab": "GitLab",
       "retention": "30일 이상 보관",
       "quotas": "프로젝트별 할당량",
-      "monitors": "더 많은 크론 및 가동 시간 모니터"
+      "monitors": "더 많은 크론 및 가동 시간 모니터",
+      "replay": "세션 리플레이"
     },
     "footer": {
       "free": "나머지는 영원히 무료입니다.",
@@ -3998,7 +4432,8 @@
     "hint": {
       "alerts": "Slack과 웹훅은 Plus에서 사용할 수 있습니다",
       "sso": "싱글 사인온은 Plus에서 사용할 수 있습니다",
-      "quotas": "프로젝트별 할당량은 Plus에서 사용할 수 있습니다"
+      "quotas": "프로젝트별 할당량은 Plus에서 사용할 수 있습니다",
+      "replay": "세션 리플레이는 Plus에서 사용할 수 있습니다"
     },
     "features": {
       "team": {
@@ -4036,6 +4471,10 @@
       "monitors": {
         "name": "더 많은 크론 및 업타임 모니터",
         "benefit": "모든 작업과 사이트를 감시"
+      },
+      "replay": {
+        "name": "세션 리플레이",
+        "benefit": "오류가 나기 전에 사용자가 한 일을 확인"
       }
     },
     "chipLabel": "{feature} · Plus",

@@ -69,6 +69,18 @@ async fn serve(
     rustrak::services::notification::allow_private_destinations(
         config.alerts_allow_private_networks,
     );
+    if !config.auth_trusted_networks.is_empty() {
+        log::warn!(
+            "SEN3_AUTH_TRUSTED_NETWORKS is set: requests from {} act as the owner without signing in. \
+             Only for deployments whose access is controlled outside Sen3",
+            config
+                .auth_trusted_networks
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+    }
     if !config.security.session_secret_set {
         log::warn!(
             "SESSION_SECRET_KEY not set, using random key (sessions won't persist across restarts)"

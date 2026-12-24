@@ -57,7 +57,7 @@ This is the repository's `docker-compose.yml`:
 ```yaml
 services:
   server:
-    image: rustrak/rustrak-server:latest
+    image: ghcr.io/itzfeminisce/sen3:latest
     ports: ["8080:8080"]
     volumes: [rustrak_data:/data]
     environment:
@@ -78,8 +78,16 @@ docker compose up -d
 Open <http://localhost:8080> and sign in with those credentials. One container
 answers both the dashboard and the API, so there is no second port and no
 address to tell one half about the other. Want the dashboard on a different
-host from your data? `rustrak/rustrak-ui` is the same dashboard behind nginx;
+host from your data? `ghcr.io/itzfeminisce/sen3:ui` is the same dashboard behind nginx;
 see the [production guide](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/configuration/production.mdx#dashboard-on-its-own-host).
+
+To update, back up the volume, then run `docker compose pull` and
+`docker compose up -d`. On your own server with a domain,
+`curl -fsSL https://sen3.penv.cloud/install.sh | sh` sets up HTTPS too, and
+running it again backs up and updates. Coming from a `rustrak/rustrak-server`
+image? Read
+[moving from Rustrak](https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/upgrading/index.mdx#moving-from-rustrak-to-sen3)
+first.
 
 Running at scale? `docker-compose.postgres.yml` runs the `:postgres` image next
 to a PostgreSQL service. The
@@ -128,6 +136,40 @@ From the list you can triage in bulk, filter by status, and read each issue's
 resolves back to the line you actually wrote.
 
 <img width="2000" height="880" alt="Sen3 issues list" src="https://github.com/user-attachments/assets/b25d7022-e9e9-4e92-bfea-e271c3044f53" />
+
+### Session Replay
+
+An error tells you what broke. A replay shows what the user did before it
+broke. The browser SDK records the page's HTML and every change to it, and
+Sen3 rebuilds the page from that: it is not a video. Android and iOS send a
+video of the screen.
+
+Every error caught during a recording carries its replay, open five seconds
+before it happened. Beside the player, the session is written down in order:
+clicks, typing, pages, console lines and requests with their status, size and
+timing.
+
+Clicks that did nothing are counted too. A click after which the page did not
+change for seven seconds is a **dead click**, five of them on the same element
+are a **rage click**, and a rage click opens an issue. The Selectors tab ranks
+your elements by both, so you see which button fails most rather than one
+session at a time.
+
+The SDK masks all text and blocks media before anything leaves the browser, so
+Sen3 never receives what it hid. Recordings are compressed files on your
+server's disk, not rows in the database, kept as long as you choose:
+
+```javascript
+Sentry.init({
+  dsn: 'http://<key>@localhost:8080/<project_id>',
+  integrations: [Sentry.replayIntegration()],
+  replaysSessionSampleRate: 0,
+  replaysOnErrorSampleRate: 1.0,
+});
+```
+
+That records every session with an error and none of the others, which is the
+cheapest way to start.
 
 ### AI agent traces
 
