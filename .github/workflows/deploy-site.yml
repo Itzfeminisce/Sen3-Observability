@@ -9,7 +9,7 @@ name: Deploy Site
 # changes it deploys it at once, over the released pages.
 #
 # Run by hand, it deploys all of main now, for a page that cannot wait for a
-# release. So does a functions/ change while there is no release yet.
+# release.
 on:
   push:
     branches: [main]
@@ -61,7 +61,9 @@ jobs:
           REF=main
           if [[ "$EVERYTHING" != "true" ]]; then
             REF="$(gh release list -R "$GITHUB_REPOSITORY" --limit 1000 --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')"
-            REF="${REF:-main}"
+            # No release yet: the last commit whose images reached customers,
+            # from when every merge published.
+            REF="${REF:-29291a73dce60b847f4f8d0262f8378c292f0a2c}"
           fi
           echo "Pages from $REF, functions from main"
           echo "ref=$REF" >> "$GITHUB_OUTPUT"
