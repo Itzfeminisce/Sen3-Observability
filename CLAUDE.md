@@ -64,20 +64,33 @@ CREATE_SUPERUSER="admin@example.com:password" cargo run
 - Tests come with the change, not after it.
 - Leave changes uncommitted until the maintainer has reviewed them, unless they
   asked for the commit: they review the whole change at once.
-- Add a changeset only when asked. One that reaches `main` opens a version PR,
-  and when to release is the maintainer's call.
+- Add a changeset only when asked. It goes into the next release's version and
+  notes. Merging it, or anything else, releases nothing: see Releasing.
 - `scripts/bundle-dashboard.sh` is the seam between the two build systems: the
   dashboard owns `dist/`, the server owns `static/`, and the script copies one
   to the other. A missing build is not an error anywhere in that chain.
+
+## Releasing
+
+Merging to `main` publishes nothing to customers. The maintainer releases what
+is on `main` with **Actions > Release > Run workflow** (`release.yml`): it sets
+the version, publishes the images, moves the `latest`, `postgres` and `ui` tags
+installs follow, writes the GitHub release and updates the site.
+
+- When to release is the maintainer's call. Never start that workflow, push a
+  `v*` tag or create a GitHub release unless they asked for it.
+- The site's guides and `install.sh` come from the latest release, so a guide
+  may describe what is on `main`. `apps/docs/functions` (licenses, payments)
+  deploys on merge, so it must keep working with the released version.
+- `docker-publish.yml` publishes under Rustrak's names and runs by hand only.
+- The maintainer's own server is separate: `deploy.yml` follows `main`.
 
 ## Versioning
 
 `@rustrak/server`, `@rustrak/dashboard`, `@rustrak/client`, `@rustrak/ui` and
 `@rustrak/plugin` are a `fixed` group in `.changeset/config.json`, and the
-`rustrak-plugin` crates follow it through `scripts/sync-version.sh`. Every
-release publishes client, ui and plugin to npm and the crates to crates.io
-(`docker-publish.yml`). They always share one number, even
-when a package has no changes, because that number identifies the **Sen3
+`rustrak-plugin` crates follow it through `scripts/sync-version.sh`. They
+always share one number, even when a package has no changes, because that number identifies the **Sen3
 release** rather than the semver of any single artifact. It is what lets someone
 answer "which version am I running?" and makes `@rustrak/client@X.Y.Z`
 known-compatible with server `X.Y.Z` without a compatibility matrix.
