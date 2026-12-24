@@ -66,6 +66,7 @@ function sqlite(...migrations: string[]): { db: DatabaseSync; d1: D1 } {
   const statement = (sql: string, values: Value[] = []) => ({
     bind: (...next: unknown[]) => statement(sql, next as Value[]),
     first: async <T>() => (db.prepare(sql).get(...values) ?? null) as T | null,
+    all: async <T>() => ({ results: db.prepare(sql).all(...values) as T[] }),
     run: async () => ({
       meta: { changes: Number(db.prepare(sql).run(...values).changes) },
     }),
@@ -89,7 +90,11 @@ async function world(kind: string, over: Partial<Row> = {}): Promise<World> {
   let store: Store;
   let moves: MoveStore;
   if (kind === 'sqlite') {
-    const { d1 } = sqlite('0001_paddle.sql', '0003_moves.sql');
+    const { d1 } = sqlite(
+      '0001_paddle.sql',
+      '0002_refunds.sql',
+      '0003_moves.sql',
+    );
     store = d1Store(d1);
     moves = d1Moves(d1);
     await store.insert(row(over));
@@ -321,6 +326,20 @@ for (const kind of ['memory', 'sqlite']) {
     });
     await ask(late);
     assert.equal((await confirm(late, mailed(late))).status, 200);
+  });
+
+  on('a key refunded before the confirm is not moved', async (w) => {
+    await ask(w);
+    await w.store.adjust({
+      adjustment_id: 'adj_1',
+      transaction_id: row().transaction_id,
+      action: 'refund',
+      status: 'approved',
+      full_items: null,
+      occurred_at: '2026-12-24T12:01:00.000Z',
+    });
+    assert.equal((await confirm(w, mailed(w))).status, 409);
+    assert.equal((await w.key()).instance_id, OLD);
   });
 
   on('a subscription that ends before the confirm is not moved', async (w) => {

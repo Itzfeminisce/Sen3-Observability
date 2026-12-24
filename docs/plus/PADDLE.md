@@ -8,7 +8,7 @@ base32 characters live in D1; every other key still goes to Creem.
 | Name | Value |
 |---|---|
 | `PADDLE_ENV` | `sandbox` or `production` (API `sandbox-api.paddle.com` / `api.paddle.com`) |
-| `PADDLE_API_KEY` | secret; needs `customer_portal_session.write` and `customer.read` (Customers: Read, for the key email) |
+| `PADDLE_API_KEY` | secret; needs `customer_portal_session.write`, `customer.read` (Customers: Read, for the key email) and `subscription.write` (Subscriptions: Write, to cancel after a refund) |
 | `RESEND_API_KEY` | secret; emails the key after checkout and the link that moves one. Unset skips the first and refuses the second |
 | `RESEND_FROM` | optional sender, default `Sen3 <accounts@penv.cloud>` |
 | `PADDLE_WEBHOOK_SECRET` | secret of the notification destination |
@@ -21,8 +21,14 @@ base32 characters live in D1; every other key still goes to Creem.
 cd apps/docs
 npx wrangler d1 create sen3-plus
 npx wrangler d1 execute sen3-plus --remote --file migrations/0001_paddle.sql
+npx wrangler d1 execute sen3-plus --remote --file migrations/0002_refunds.sql
 npx wrangler d1 execute sen3-plus --remote --file migrations/0003_moves.sql
 ```
+
+Run each file once. 0002 only adds columns and a table, so run it before the
+code that uses it is deployed. Without it sales, renewals and license checks
+still work, but refund events answer 500 and Paddle retries them, and a renewal
+is not recorded as the latest payment.
 
 `0003_moves.sql` only adds the `plus_moves` table and does not need `0002`.
 Until it is run, moving a key answers `503`; nothing else reads the table.
@@ -33,11 +39,40 @@ Add > D1 database, variable name `PLUS_DB`, then redeploy.
 ## Paddle dashboard
 
 Notification destination URL `https://sen3.penv.cloud/api/paddle/webhook`,
-events `transaction.completed` and `subscription.*`.
+events `transaction.completed`, `subscription.*`, `adjustment.created` and
+`adjustment.updated`. Add the adjustment events after migration 0002.
+
+## Refunds
+
+A key is revoked while an approved full refund or chargeback covers its latest
+payment. The license check then answers `disabled` and the server turns Plus off
+at its next check (at startup, then daily) with no grace. Partial refunds,
+credits, chargeback warnings, and refunds of an older payment change nothing.
+A chargeback that Paddle wins gives the key back until the end of the paid
+period, and so does a later payment. Nothing else does.
+
+The webhook also cancels the subscription at once. If Paddle refuses, the key
+stays off and the webhook answers 502 with Paddle's error code (`forbidden`
+means `subscription.write` is missing), so Paddle sends the event again: about
+two days on live, three attempts on sandbox. After that, replay the
+notification through Paddle's API or cancel the subscription in its dashboard.
+
+Test it on a deployment of the site with sandbox values for every Paddle
+variable, its own D1 database, and a sandbox notification destination. Point a
+test server at it with `SEN3_LICENSE_URL=https://<that site>/api/license`.
+
+1. Buy a plan on `/pricing/` with a Paddle test card. The key shows on the
+   thanks page and arrives by email.
+2. Paste it in Sen3 under Settings > System > License. Plus turns on.
+3. In the sandbox dashboard refund the transaction in full. Sandbox approves
+   refunds every ten minutes.
+4. The `adjustment.updated` notification shows 200 and the subscription is
+   canceled.
+5. Restart the Sen3 server to check the license now. Plus is off, with no grace.
 
 ## Endpoints
 
-- `POST /api/paddle/webhook`: signed events; mints or extends keys. Events for other products' prices on the shared account are ignored.
+- `POST /api/paddle/webhook`: signed events; mints, extends or revokes keys. Events for other products' prices on the shared account are ignored.
 - `GET /api/paddle/key?txn=txn_...`: `{key, plan}` for a first transaction, else 404.
 - `GET /api/paddle/config`: environment, client token and price ids.
 - `POST /api/license/move` `{key}`: called by a Sen3 server for a key another install holds. Emails the checkout address a link and answers `{status: "sent"}`, or `{status: "free"}` when no install holds the key. `429 wait` with `retry_after` within 10 minutes of the last email or after 5 in a day, `422 not_movable` for a Creem key, `503`/`502 unavailable` when the email cannot be sent.
