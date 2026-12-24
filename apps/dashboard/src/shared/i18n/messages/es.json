@@ -4306,7 +4306,8 @@
       "trial": "Prueba",
       "trialEnded": "Prueba terminada",
       "active": "Activa",
-      "ended": "Terminó el {date}"
+      "ended": "Terminada",
+      "notActive": "Inactiva"
     },
     "line": {
       "free": "Prueba todas las funciones Plus gratis durante 30 días. Sin tarjeta.",
@@ -4314,8 +4315,11 @@
       "trialEnded": "Las funciones Plus están desactivadas",
       "renews": "Se renueva el {date}",
       "renewsPlan": "Se renueva {plan}, el {date}",
-      "grace": "La renovación necesita un nuevo método de pago",
-      "expired": "La suscripción terminó; las funciones Plus están desactivadas"
+      "renewing": "Renovación en curso",
+      "pastDue": "La renovación necesita un nuevo método de pago",
+      "grace": "Esta clave puede moverse a otro servidor",
+      "expired": "La suscripción terminó. Elige un plan e introduce la nueva clave.",
+      "expiredServer": "La suscripción terminó. Elige un plan y configura la nueva clave en el servidor."
     },
     "trial": {
       "left": "{days, plural, one {Queda # día} other {Quedan # días}}",
@@ -4325,7 +4329,6 @@
       "manage": "Gestionar facturación",
       "enterKey": "Introducir clave",
       "startTrial": "Empezar prueba gratis",
-      "renew": "Renovar",
       "choosePlan": "Elegir plan",
       "removeKey": "Quitar clave"
     },
@@ -4342,9 +4345,22 @@
       "activate": "Activar",
       "invalid": "Esta clave no es válida",
       "invalidHint": "Revisa errores o consigue una clave nueva",
+      "ended": "La suscripción de esta clave terminó",
+      "endedHint": "Elige un plan para obtener una clave nueva",
       "inUse": "Esta clave está en uso en otro servidor",
-      "inUseHint": "Quítala allí y vuelve a intentarlo",
+      "inUseHint": "Quítala allí o muévela aquí",
       "server": "Definida en el servidor"
+    },
+    "move": {
+      "title": "Mover la clave aquí",
+      "action": "Moverla aquí",
+      "again": "Reenviar",
+      "offer": "¿No puedes acceder a ese servidor? Enviaremos un enlace de confirmación a la dirección usada en la compra.",
+      "sent": "Enviamos un enlace a la dirección usada en la compra. Funciona durante 1 hora.",
+      "unconfirmed": "Primero abre el enlace del correo y confirma",
+      "wait": "Ya se envió un correo. Revisa la carpeta de spam o vuelve a pedirlo {when}.",
+      "support": "Solo el equipo de soporte puede mover esta clave. Escribe a <mail></mail>.",
+      "failed": "No se pudo enviar el correo. Inténtalo más tarde o escribe a <mail></mail>."
     },
     "plan": {
       "title": "Elegir plan",
@@ -4373,8 +4389,12 @@
       "confirm": "Quitar"
     },
     "banner": {
-      "grace": "{days, plural, one {Pago fallido · Plus sigue activo # día más} other {Pago fallido · Plus sigue activo # días más}}",
+      "renews": "Se renueva el {date}",
+      "card": "Actualiza tu tarjeta · Caduca antes de la renovación del {date}",
+      "pastDue": "Pago fallido · Actualiza tu tarjeta para conservar Plus",
+      "grace": "{days, plural, one {Este servidor ya no tiene su clave · Plus sigue activo # día más} other {Este servidor ya no tiene su clave · Plus sigue activo # días más}}",
       "offline": "No se pudo comprobar tu clave · Plus sigue activo durante 7 días",
+      "unreachable": "No se pudo comprobar tu clave durante 7 días · Plus está desactivado hasta que se pueda comprobar",
       "retry": "Reintentar",
       "update": "Actualizar pago"
     },

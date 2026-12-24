@@ -4198,6 +4198,52 @@
         ]
       }
     },
+    "/api/license/check": {
+      "post": {
+        "tags": [
+          "License"
+        ],
+        "summary": "Checks the install's license key now, activating it if it is free.",
+        "operationId": "license.check",
+        "responses": {
+          "200": {
+            "description": "The license after the check",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
     "/api/license/key": {
       "post": {
         "tags": [
@@ -4322,6 +4368,102 @@
           },
           "409": {
             "description": "The key is set on the server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/license/key/move": {
+      "post": {
+        "tags": [
+          "License"
+        ],
+        "summary": "Emails the buyer a link that frees a license key another install holds.",
+        "operationId": "license.moveKey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LicenseMoveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Whether a link was emailed or the key is free already",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseMove"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The install's own key is set on the server, missing or not in use elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The key cannot be moved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseMoveRefused"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "An email for this key went out not long ago; `Retry-After` says when to try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The email could not be sent",
             "content": {
               "application/json": {
                 "schema": {
@@ -28005,6 +28147,52 @@
           }
         }
       },
+      "LicenseMove": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/LicenseMoveStatus"
+          }
+        }
+      },
+      "LicenseMoveError": {
+        "type": "string",
+        "enum": [
+          "invalid_key",
+          "not_movable"
+        ]
+      },
+      "LicenseMoveRefused": {
+        "type": "object",
+        "description": "`422`: why the key cannot be moved.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/LicenseMoveError"
+          }
+        }
+      },
+      "LicenseMoveRequest": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The key to move. Left out, it is the key this install already has."
+          }
+        }
+      },
+      "LicenseMoveStatus": {
+        "type": "string",
+        "enum": [
+          "sent",
+          "free"
+        ]
+      },
       "LicensePlan": {
         "type": "string",
         "enum": [
@@ -28056,9 +28244,21 @@
           "grace_ends_at",
           "last_checked_at",
           "offline",
+          "past_due",
+          "cancels",
+          "card_expiring",
+          "key_in_use",
           "features"
         ],
         "properties": {
+          "cancels": {
+            "type": "boolean",
+            "description": "The subscription was canceled: Plus ends at `renews_at`."
+          },
+          "card_expiring": {
+            "type": "boolean",
+            "description": "The card will have expired by `renews_at`. Known three days before it."
+          },
           "features": {
             "type": "object",
             "additionalProperties": {
@@ -28082,6 +28282,10 @@
             ],
             "description": "The key's first 3 and last 4 characters, never the key."
           },
+          "key_in_use": {
+            "type": "boolean",
+            "description": "Another install holds the key."
+          },
           "last_checked_at": {
             "type": [
               "string",
@@ -28091,7 +28295,11 @@
           },
           "offline": {
             "type": "boolean",
-            "description": "The last check could not reach the license service."
+            "description": "The last check could not reach the license service. `expired` with this\nmeans it has been out of reach for too long. Not said of a key that is\nknown to be over."
+          },
+          "past_due": {
+            "type": "boolean",
+            "description": "The last renewal payment failed. Plus stays on for three days for it to\nbe paid, and `renews_at` is the end of the period not yet paid for."
           },
           "plan": {
             "oneOf": [
@@ -28108,7 +28316,8 @@
               "string",
               "null"
             ],
-            "format": "date-time"
+            "format": "date-time",
+            "description": "When the paid period ends: the key renews then, or ends if `cancels`.\nIn the past while the renewal is not confirmed yet."
           },
           "source": {
             "$ref": "#/components/schemas/LicenseSource"

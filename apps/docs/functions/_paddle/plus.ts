@@ -2,6 +2,7 @@
 // and refusals the Creem path gives. Pure over an injected store and fetch.
 
 import { isRevoked } from './refund.ts';
+import { cardNotice, hasEnded, settle } from './renewal.ts';
 import {
   API_BASE,
   environmentOf,
@@ -26,12 +27,29 @@ const refuse = (status: number, error: 'invalid_key' | 'key_in_use') => ({
   status,
   body: { error },
 });
-function answer(row: Row, instanceId: string | null, bound: boolean) {
+// `validate` says it as `activate` does, so a server whose key was moved can
+// tell that from a bad key.
+const refuseForeign = (action: PlusAction) =>
+  action === 'validate'
+    ? refuse(409, 'key_in_use')
+    : refuse(400, 'invalid_key');
+
+function answer(
+  row: Row,
+  instanceId: string | null,
+  bound: boolean,
+  now: Date,
+) {
+  const ended = hasEnded(row, now);
+  const live = bound && !ended;
   return {
-    status: bound ? row.status : 'inactive',
+    status: ended ? 'expired' : bound ? 'active' : 'inactive',
     instance_id: instanceId,
     expires_at: row.expires_at,
     plan: row.plan,
+    // Sent only while they hold; a server reads their absence as no.
+    ...(live && row.past_due_since ? { past_due: true } : {}),
+    ...(live && row.cancels ? { cancels: true } : {}),
   };
 }
 
@@ -82,15 +100,32 @@ async function portalUrl(
 
 /** `disabled`, which gets no grace in the server, for a refunded key. */
 async function revokedAnswer(
-  store: Store,
+  plus: Plus,
   action: PlusAction,
   row: Row,
   input: PlusInput,
 ): Promise<Reply | null> {
   if (action !== 'activate' && action !== 'validate') return null;
-  if (!(await isRevoked(store, row))) return null;
-  const body = { ...answer(row, input.instance, true), status: 'disabled' };
-  return { status: 200, body };
+  if (!(await isRevoked(plus.store, row))) return null;
+  const body = answer(row, input.instance, true, plus.now());
+  return { status: 200, body: { ...body, status: 'disabled' } };
+}
+
+/** What a server hears about its key: settled first, with its card's notice. */
+async function checked(
+  plus: Plus,
+  fetchFn: Fetch,
+  row: Row,
+  instance: string | null,
+  bound: boolean,
+): Promise<Reply> {
+  const now = plus.now();
+  const settled = await settle(plus.env, plus.store, fetchFn, row, now);
+  const notice = bound ? await cardNotice(plus.env, fetchFn, settled, now) : {};
+  return {
+    status: 200,
+    body: { ...answer(settled, instance, bound, now), ...notice },
+  };
 }
 
 /** One license call for an `S3P-` key held in D1. */
@@ -102,9 +137,10 @@ export async function handlePlus(
 ): Promise<Reply> {
   const row = await plus.store.byKey(input.key);
   if (!row) return refuse(404, 'invalid_key');
-  const at = plus.now().toISOString();
+  const now = plus.now();
+  const at = now.toISOString();
 
-  const revoked = await revokedAnswer(plus.store, action, row, input);
+  const revoked = await revokedAnswer(plus, action, row, input);
   if (revoked) return revoked;
 
   if (action === 'activate') {
@@ -114,21 +150,21 @@ export async function handlePlus(
     if (!(await plus.store.bind(row.key, instance, at))) {
       return refuse(409, 'key_in_use');
     }
-    return { status: 200, body: answer(row, instance, true) };
+    return checked(plus, fetchFn, row, instance, true);
   }
 
   // A key bound to another install does not answer for this one.
   if (row.instance_id !== null && row.instance_id !== input.instance) {
-    return refuse(400, 'invalid_key');
+    return refuseForeign(action);
   }
   const bound = row.instance_id !== null;
 
   if (action === 'validate') {
-    return { status: 200, body: answer(row, input.instance, bound) };
+    return checked(plus, fetchFn, row, input.instance, bound);
   }
   if (action === 'deactivate') {
     if (bound) await plus.store.unbind(row.key, input.instance as string, at);
-    return { status: 200, body: answer(row, input.instance, false) };
+    return { status: 200, body: answer(row, input.instance, false, now) };
   }
   if (!bound) return refuse(400, 'invalid_key');
   const portal = await portalUrl(plus.env, fetchFn, row);
@@ -137,6 +173,6 @@ export async function handlePlus(
   }
   return {
     status: 200,
-    body: { ...answer(row, input.instance, true), url: portal.url },
+    body: { ...answer(row, input.instance, true, now), url: portal.url },
   };
 }

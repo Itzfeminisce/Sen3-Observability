@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::auth::ApiActor;
 use crate::error::{AppError, AppResult};
+use crate::routes::license_move;
 #[cfg(feature = "openapi")]
 use crate::services::license::LicenseView;
 use crate::services::license::{KeyRejection, License};
@@ -36,7 +37,7 @@ pub struct LicensePortal {
     pub url: String,
 }
 
-fn require_owner(actor: &ApiActor) -> AppResult<()> {
+pub(super) fn require_owner(actor: &ApiActor) -> AppResult<()> {
     if actor.is_owner() {
         Ok(())
     } else {
@@ -59,7 +60,7 @@ fn require_owner(actor: &ApiActor) -> AppResult<()> {
 ))]
 /// The install's Sen3 Plus license and which features it turns on.
 pub async fn get_license(license: web::Data<License>, _actor: ApiActor) -> AppResult<HttpResponse> {
-    Ok(HttpResponse::Ok().json(license.view()))
+    Ok(HttpResponse::Ok().json(license.current().await))
 }
 
 #[cfg_attr(feature = "openapi", utoipa::path(
@@ -163,6 +164,8 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .route("/trial", web::post().to(start_trial))
             .route("/key", web::post().to(set_key))
             .route("/key", web::delete().to(remove_key))
+            .route("/key/move", web::post().to(license_move::move_key))
+            .route("/check", web::post().to(license_move::check))
             .route("/portal", web::post().to(portal)),
     );
 }

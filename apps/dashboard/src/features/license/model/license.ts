@@ -41,6 +41,85 @@ export const canRemoveKey = (license: Pick<LicenseView, 'state' | 'source'>) =>
 export const isPaid = (license: Pick<LicenseView, 'state'>) =>
   license.state === 'active' || license.state === 'grace';
 
+/** What the License page says above the plan. */
+export type Notice =
+  'grace' | 'offline' | 'unreachable' | 'past_due' | 'card' | 'renews';
+
+/** How long before a renewal the page starts to announce it. */
+const RENEWS_SOON_MS = 3 * DAY_MS;
+
+type Standing = Pick<
+  LicenseView,
+  | 'state'
+  | 'source'
+  | 'offline'
+  | 'key_in_use'
+  | 'past_due'
+  | 'cancels'
+  | 'card_expiring'
+  | 'renews_at'
+>;
+
+/** Off only because the key could not be checked for too long: not over. */
+export const isUnreachable = (
+  license: Pick<LicenseView, 'state' | 'offline' | 'key_in_use'>,
+) => license.state === 'expired' && license.offline && !license.key_in_use;
+
+/** Milliseconds until the paid period ends; none without a date. */
+const untilRenewal = (license: Pick<LicenseView, 'renews_at'>, now: Date) =>
+  license.renews_at
+    ? new Date(license.renews_at).getTime() - now.getTime()
+    : null;
+
+/**
+ * The one notice the License page shows. While the last check could not reach
+ * the license service, whether a payment is still due is unknown and billing
+ * cannot open either.
+ */
+export function noticeFor(license: Standing, now: Date): Notice | null {
+  if (license.key_in_use) return null;
+  if (license.state === 'grace') return 'grace';
+  if (isUnreachable(license)) return 'unreachable';
+  if (license.offline) return 'offline';
+  if (license.past_due) return 'past_due';
+  if (license.state !== 'active' || license.cancels) return null;
+  if (license.card_expiring) return 'card';
+  const left = untilRenewal(license, now);
+  return left !== null && left > 0 && left <= RENEWS_SOON_MS ? 'renews' : null;
+}
+
+/** How the plan card words the license: its state, told apart where it helps. */
+export function lineState(
+  license: Standing,
+  now: Date,
+):
+  | LicenseView['state']
+  | 'in_use'
+  | 'past_due'
+  | 'cancels'
+  | 'renewing'
+  | 'unreachable'
+  | 'expired_server' {
+  if (license.key_in_use) return 'in_use';
+  // `renews_at` is then the end of a period nobody has paid for.
+  if (license.past_due) return 'past_due';
+  if (license.state === 'active') {
+    if (license.cancels) return 'cancels';
+    const left = untilRenewal(license, now);
+    // The date has passed and the news of the payment is still to come.
+    return left !== null && left <= 0 ? 'renewing' : 'active';
+  }
+  if (isUnreachable(license)) return 'unreachable';
+  return license.state === 'expired' && license.source === 'server'
+    ? 'expired_server'
+    : license.state;
+}
+
+/** A key can be typed where there is none, or in place of one that is over. */
+export const canEnterKey = (license: Pick<LicenseView, 'state' | 'source'>) =>
+  license.source === 'none' ||
+  (license.source === 'app' && license.state === 'expired');
+
 export const hasKey = (license: Pick<LicenseView, 'source'>) =>
   license.source !== 'none';
 
@@ -77,12 +156,12 @@ export function keyRefusal(message: string): KeyRefusal | null {
 /** Where a key that is not held here is managed: no portal session exists yet. */
 export const BILLING_LOGIN_URL = 'https://creem.io/portal/login';
 
-/** Days left of a trial that is about to end, or of the grace period. */
+/** Days left of a trial that is about to end, or of a key released from here. */
 export type Countdown = { kind: 'trial' | 'grace'; days: number };
 
 const WARN_DAYS = 7;
 
-/** The slim bar: a trial ending within a week, or a lapse still in grace. */
+/** The slim bar: a trial ending within a week, or a key about to stop here. */
 export function bannerFor(
   license: Pick<LicenseView, 'state' | 'trial_ends_at' | 'grace_ends_at'>,
   now: Date,
@@ -95,7 +174,7 @@ export function bannerFor(
   return days <= WARN_DAYS ? { kind: 'trial', days } : null;
 }
 
-/** One dismissal per kind and per deadline: a new trial or lapse shows the bar again. */
+/** One dismissal per kind and per deadline: a new trial or release shows the bar again. */
 export function bannerDismissKey(
   license: Pick<LicenseView, 'trial_ends_at' | 'grace_ends_at'>,
   kind: Countdown['kind'],

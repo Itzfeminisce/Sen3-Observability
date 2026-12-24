@@ -1742,6 +1742,28 @@ export type LicenseKeyRequest = {
     key: string;
 };
 
+export type LicenseMove = {
+    status: LicenseMoveStatus;
+};
+
+export type LicenseMoveError = 'invalid_key' | 'not_movable';
+
+/**
+ * `422`: why the key cannot be moved.
+ */
+export type LicenseMoveRefused = {
+    error: LicenseMoveError;
+};
+
+export type LicenseMoveRequest = {
+    /**
+     * The key to move. Left out, it is the key this install already has.
+     */
+    key?: string;
+};
+
+export type LicenseMoveStatus = 'sent' | 'free';
+
 export type LicensePlan = 'monthly' | 'six_monthly' | 'yearly';
 
 export type LicensePortal = {
@@ -1756,6 +1778,14 @@ export type LicenseState = 'free' | 'trial' | 'trial_ended' | 'active' | 'grace'
  * `GET /api/license`.
  */
 export type LicenseView = {
+    /**
+     * The subscription was canceled: Plus ends at `renews_at`.
+     */
+    cancels: boolean;
+    /**
+     * The card will have expired by `renews_at`. Known three days before it.
+     */
+    card_expiring: boolean;
     features: {
         [key: string]: boolean;
     };
@@ -1764,12 +1794,27 @@ export type LicenseView = {
      * The key's first 3 and last 4 characters, never the key.
      */
     key_hint: string | null;
+    /**
+     * Another install holds the key.
+     */
+    key_in_use: boolean;
     last_checked_at: string | null;
     /**
-     * The last check could not reach the license service.
+     * The last check could not reach the license service. `expired` with this
+     * means it has been out of reach for too long. Not said of a key that is
+     * known to be over.
      */
     offline: boolean;
+    /**
+     * The last renewal payment failed. Plus stays on for three days for it to
+     * be paid, and `renews_at` is the end of the period not yet paid for.
+     */
+    past_due: boolean;
     plan: LicensePlan | null;
+    /**
+     * When the paid period ends: the key renews then, or ends if `cancels`.
+     * In the past while the renewal is not confirmed yet.
+     */
     renews_at: string | null;
     source: LicenseSource;
     state: LicenseState;
@@ -7281,6 +7326,35 @@ export type LicenseGetResponses = {
 
 export type LicenseGetResponse = LicenseGetResponses[keyof LicenseGetResponses];
 
+export type LicenseCheckData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/license/check';
+};
+
+export type LicenseCheckErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not an owner
+     */
+    403: ErrorResponse;
+};
+
+export type LicenseCheckError = LicenseCheckErrors[keyof LicenseCheckErrors];
+
+export type LicenseCheckResponses = {
+    /**
+     * The license after the check
+     */
+    200: LicenseView;
+};
+
+export type LicenseCheckResponse = LicenseCheckResponses[keyof LicenseCheckResponses];
+
 export type LicenseRemoveKeyData = {
     body?: never;
     path?: never;
@@ -7354,6 +7428,51 @@ export type LicenseSetKeyResponses = {
 };
 
 export type LicenseSetKeyResponse = LicenseSetKeyResponses[keyof LicenseSetKeyResponses];
+
+export type LicenseMoveKeyData = {
+    body: LicenseMoveRequest;
+    path?: never;
+    query?: never;
+    url: '/api/license/key/move';
+};
+
+export type LicenseMoveKeyErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not an owner
+     */
+    403: ErrorResponse;
+    /**
+     * The install's own key is set on the server, missing or not in use elsewhere
+     */
+    409: ErrorResponse;
+    /**
+     * The key cannot be moved
+     */
+    422: LicenseMoveRefused;
+    /**
+     * An email for this key went out not long ago; `Retry-After` says when to try again
+     */
+    429: ErrorResponse;
+    /**
+     * The email could not be sent
+     */
+    503: ErrorResponse;
+};
+
+export type LicenseMoveKeyError = LicenseMoveKeyErrors[keyof LicenseMoveKeyErrors];
+
+export type LicenseMoveKeyResponses = {
+    /**
+     * Whether a link was emailed or the key is free already
+     */
+    200: LicenseMove;
+};
+
+export type LicenseMoveKeyResponse = LicenseMoveKeyResponses[keyof LicenseMoveKeyResponses];
 
 export type LicensePortalData = {
     body?: never;

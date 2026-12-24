@@ -5,6 +5,7 @@
 
 pub mod proxy;
 pub mod state;
+pub mod transfer;
 
 use std::future::{Ready, ready};
 use std::sync::RwLock;
@@ -24,7 +25,7 @@ use crate::error::{AppError, AppResult};
 use proxy::Proxy;
 pub use state::{
     Feature, KeyRejection, LicenseRow, LicenseState, LicenseView, Plan, ProxyOutcome, ProxyStatus,
-    Source, evaluate, plus_enabled,
+    Renewal, Source, evaluate, plus_enabled,
 };
 
 /// `402 { error: "plus_required", feature }`: the feature needs Sen3 Plus.
@@ -82,6 +83,9 @@ struct DbRow {
     last_checked_at: Option<DateTime<Utc>>,
     last_ok_at: Option<DateTime<Utc>>,
     grace_started_at: Option<DateTime<Utc>>,
+    past_due: bool,
+    cancels: bool,
+    card_expiring: bool,
 }
 
 impl From<DbRow> for LicenseRow {
@@ -97,6 +101,12 @@ impl From<DbRow> for LicenseRow {
             last_checked_at: row.last_checked_at,
             last_ok_at: row.last_ok_at,
             grace_started_at: row.grace_started_at,
+            renewal: Renewal {
+                past_due: row.past_due,
+                cancels: row.cancels,
+                card_expiring: row.card_expiring,
+            },
+            in_use: false,
         }
     }
 }
@@ -165,6 +175,29 @@ impl License {
         evaluate(&self.row(), Utc::now())
     }
 
+    /// The view for a reader, who may have just paid: an unsettled key is
+    /// checked first when its last check is over a minute old.
+    pub async fn current(&self) -> LicenseView {
+        self.check_if(state::reader_recheck_due).await;
+        self.view()
+    }
+
+    /// Runs once a minute between the daily checks, and asks only when a
+    /// renewal is due or unsettled, or the last check got no answer.
+    pub async fn check_if_due(&self) {
+        self.check_if(state::recheck_due).await;
+    }
+
+    async fn check_if(&self, due: fn(&LicenseRow, DateTime<Utc>) -> bool) {
+        if due(&self.row(), Utc::now())
+            // Whoever holds the lock is changing or checking the key already.
+            && let Ok(guard) = self.writes.try_lock()
+            && let Err(e) = self.check_locked(&guard).await
+        {
+            log::warn!("License check failed: {e}");
+        }
+    }
+
     /// `license.require(Feature::Team)?` in a handler returning
     /// `Result<_, actix_web::Error>`, or [`gate`] on a scope.
     pub fn require(&self, feature: Feature) -> Result<(), PlusRequired> {
@@ -199,7 +232,12 @@ impl License {
     /// Validates the key with the proxy (activating it first if this install
     /// holds no instance yet). Nothing to do without a key.
     pub async fn check(&self) -> AppResult<LicenseView> {
-        let _guard = self.writes.lock().await;
+        let guard = self.writes.lock().await;
+        self.check_locked(&guard).await
+    }
+
+    /// [`Self::check`] for whoever already holds `writes`.
+    async fn check_locked(&self, _: &tokio::sync::MutexGuard<'_, ()>) -> AppResult<LicenseView> {
         let row = self.row();
         let Some(key) = row.key.clone() else {
             return Ok(self.view());
@@ -241,7 +279,7 @@ impl License {
         }
         // The key this install already holds keeps its seat: validate it.
         let held = match (&row.key, &row.instance_id) {
-            (Some(old), Some(instance)) if old == key => Some(instance.clone()),
+            (Some(old), Some(instance)) if old == key && !row.seat_lost() => Some(instance.clone()),
             _ => None,
         };
         let outcome = match &held {
@@ -302,7 +340,8 @@ impl License {
             r#"
             UPDATE license SET key = $1, source = $2, instance_id = $3, status = $4,
                 plan = $5, expires_at = $6, trial_started_at = $7, last_checked_at = $8,
-                last_ok_at = $9, grace_started_at = $10
+                last_ok_at = $9, grace_started_at = $10, past_due = $11, cancels = $12,
+                card_expiring = $13
             WHERE id = 1
             "#,
         )
@@ -316,6 +355,9 @@ impl License {
         .bind(row.last_checked_at)
         .bind(row.last_ok_at)
         .bind(row.grace_started_at)
+        .bind(row.renewal.past_due)
+        .bind(row.renewal.cancels)
+        .bind(row.renewal.card_expiring)
         .execute(&self.pool)
         .await?;
         self.refresh_plus(&row, Utc::now());
@@ -337,7 +379,7 @@ async fn read(pool: &DbPool) -> AppResult<LicenseRow> {
     let row: DbRow = sqlx::query_as(
         r#"
         SELECT key, source, instance_id, status, plan, expires_at, trial_started_at,
-            last_checked_at, last_ok_at, grace_started_at
+            last_checked_at, last_ok_at, grace_started_at, past_due, cancels, card_expiring
         FROM license WHERE id = 1
         "#,
     )

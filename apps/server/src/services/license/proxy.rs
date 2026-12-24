@@ -7,7 +7,8 @@ use chrono::{DateTime, Utc};
 use serde::Deserialize;
 use serde_json::json;
 
-use super::state::{KeyRejection, Plan, ProxyOutcome, ProxyStatus};
+use super::state::{KeyRejection, Plan, ProxyOutcome, ProxyStatus, Renewal};
+use super::transfer::{MoveOutcome, MoveRefusal, MoveStatus};
 
 pub struct Proxy {
     base: String,
@@ -20,12 +21,25 @@ struct Answer {
     instance_id: Option<String>,
     expires_at: Option<DateTime<Utc>>,
     plan: Option<String>,
+    #[serde(flatten)]
+    renewal: Renewal,
     url: Option<String>,
 }
 
 #[derive(Deserialize)]
 struct Refusal {
     error: String,
+}
+
+#[derive(Deserialize)]
+struct MoveAnswer {
+    status: MoveStatus,
+}
+
+#[derive(Deserialize)]
+struct MoveRefused {
+    error: String,
+    retry_after: Option<u64>,
 }
 
 impl Proxy {
@@ -74,6 +88,39 @@ impl Proxy {
             .1
     }
 
+    /// Asks for the email that frees a key another install holds.
+    pub async fn request_move(&self, key: &str) -> MoveOutcome {
+        let url = format!("{}/move", self.base);
+        let response = match self
+            .http
+            .post(&url)
+            .json(&json!({ "key": key }))
+            .send()
+            .await
+        {
+            Ok(response) => response,
+            Err(e) => {
+                log::warn!("license service unreachable (move): {}", e.without_url());
+                return MoveOutcome::Unreachable;
+            }
+        };
+        let status = response.status();
+        if status.is_success() {
+            if let Ok(answer) = response.json::<MoveAnswer>().await {
+                return MoveOutcome::Done(answer.status);
+            }
+        } else if let Ok(refused) = response.json::<MoveRefused>().await {
+            match refused.error.as_str() {
+                "invalid_key" => return MoveOutcome::Refused(MoveRefusal::InvalidKey),
+                "not_movable" => return MoveOutcome::Refused(MoveRefusal::NotMovable),
+                "wait" => return MoveOutcome::Wait(refused.retry_after.unwrap_or(60)),
+                _ => {}
+            }
+        }
+        log::warn!("license service answered {status} (move)");
+        MoveOutcome::Unreachable
+    }
+
     async fn call(&self, action: &str, body: serde_json::Value) -> (ProxyOutcome, Option<String>) {
         let url = format!("{}/{action}", self.base);
         let response = match self.http.post(&url).json(&body).send().await {
@@ -116,6 +163,7 @@ impl Proxy {
                     instance_id: answer.instance_id,
                     expires_at: answer.expires_at,
                     plan: answer.plan.as_deref().and_then(Plan::parse),
+                    renewal: answer.renewal,
                 },
                 answer.url,
             ),

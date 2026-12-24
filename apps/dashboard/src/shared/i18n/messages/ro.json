@@ -4306,7 +4306,8 @@
       "trial": "Probă",
       "trialEnded": "Probă încheiată",
       "active": "Activă",
-      "ended": "Încheiată pe {date}"
+      "ended": "Încheiată",
+      "notActive": "Inactivă"
     },
     "line": {
       "free": "Încearcă toate funcțiile Plus gratuit timp de 30 de zile. Fără card.",
@@ -4314,8 +4315,11 @@
       "trialEnded": "Funcțiile Plus sunt oprite",
       "renews": "Se reînnoiește pe {date}",
       "renewsPlan": "Se reînnoiește {plan}, pe {date}",
-      "grace": "Reînnoirea necesită o nouă metodă de plată",
-      "expired": "Abonamentul s-a încheiat, funcțiile Plus sunt oprite"
+      "renewing": "Reînnoire în curs",
+      "pastDue": "Reînnoirea necesită o nouă metodă de plată",
+      "grace": "Această cheie poate fi mutată pe alt server",
+      "expired": "Abonamentul s-a încheiat. Alege un plan și introdu cheia nouă.",
+      "expiredServer": "Abonamentul s-a încheiat. Alege un plan și setează cheia nouă pe server."
     },
     "trial": {
       "left": "{days, plural, one {# zi rămasă} few {# zile rămase} other {# de zile rămase}}",
@@ -4325,7 +4329,6 @@
       "manage": "Gestionează facturarea",
       "enterKey": "Introdu cheia",
       "startTrial": "Începe proba gratuită",
-      "renew": "Reînnoiește",
       "choosePlan": "Alege planul",
       "removeKey": "Elimină cheia"
     },
@@ -4342,9 +4345,22 @@
       "activate": "Activează",
       "invalid": "Această cheie nu este validă",
       "invalidHint": "Verifică greșelile de tastare sau obține o cheie nouă",
+      "ended": "Abonamentul acestei chei s-a încheiat",
+      "endedHint": "Alege un plan ca să primești o cheie nouă",
       "inUse": "Această cheie este folosită pe alt server",
-      "inUseHint": "Elimin-o acolo, apoi încearcă din nou",
+      "inUseHint": "Elimin-o acolo sau mut-o aici",
       "server": "Setată pe server"
+    },
+    "move": {
+      "title": "Mută cheia aici",
+      "action": "Mut-o aici",
+      "again": "Retrimite",
+      "offer": "Nu mai ai acces la acel server? Trimitem un link de confirmare la adresa folosită la plată.",
+      "sent": "Am trimis un link la adresa folosită la plată. Este valabil 1 oră.",
+      "unconfirmed": "Deschide mai întâi linkul din e-mail și confirmă",
+      "wait": "Un e-mail a fost deja trimis. Verifică dosarul de spam sau cere-l din nou {when}.",
+      "support": "Doar echipa de asistență poate muta această cheie. Scrie la <mail></mail>.",
+      "failed": "Nu am putut trimite e-mailul. Încearcă mai târziu sau scrie la <mail></mail>."
     },
     "plan": {
       "title": "Alege planul",
@@ -4373,8 +4389,12 @@
       "confirm": "Elimină"
     },
     "banner": {
-      "grace": "{days, plural, one {Plata a eșuat · Plus rămâne activ încă # zi} few {Plata a eșuat · Plus rămâne activ încă # zile} other {Plata a eșuat · Plus rămâne activ încă # de zile}}",
+      "renews": "Se reînnoiește pe {date}",
+      "card": "Actualizează-ți cardul · Expiră înainte de reînnoirea din {date}",
+      "pastDue": "Plata a eșuat · Actualizează-ți cardul ca să păstrezi Plus",
+      "grace": "{days, plural, one {Acest server nu mai deține cheia · Plus rămâne activ încă # zi} few {Acest server nu mai deține cheia · Plus rămâne activ încă # zile} other {Acest server nu mai deține cheia · Plus rămâne activ încă # de zile}}",
       "offline": "Nu am putut verifica cheia · Plus rămâne activ 7 zile",
+      "unreachable": "Cheia nu a putut fi verificată timp de 7 zile · Plus este oprit până la verificare",
       "retry": "Reîncearcă",
       "update": "Actualizează plata"
     },
