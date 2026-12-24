@@ -8,7 +8,7 @@ base32 characters live in D1; every other key still goes to Creem.
 | Name | Value |
 |---|---|
 | `PADDLE_ENV` | `sandbox` or `production` (API `sandbox-api.paddle.com` / `api.paddle.com`) |
-| `PADDLE_API_KEY` | secret; needs `customer_portal_session.write`, `customer.read` (Customers: Read, for the key email) and `subscription.write` (Subscriptions: Write, to cancel after a refund) |
+| `PADDLE_API_KEY` | secret; needs `customer_portal_session.write`, `customer.read` (Customers: Read, for the key email), `subscription.write` (Subscriptions: Write, to cancel after a refund or an unpaid renewal; it includes reading them) and `transaction.read` (Transactions: Read, to see that the card expires before the renewal) |
 | `RESEND_API_KEY` | secret; emails the key after checkout and the link that moves one. Unset skips the first and refuses the second |
 | `RESEND_FROM` | optional sender, default `Sen3 <accounts@penv.cloud>` |
 | `PADDLE_WEBHOOK_SECRET` | secret of the notification destination |
@@ -34,11 +34,13 @@ is not recorded as the latest payment.
 `0003_moves.sql` only adds the `plus_moves` table and does not need `0002`.
 Until it is run, moving a key answers `503`; nothing else reads the table.
 
+`0004_renewals.sql` only adds columns, so run it before the site deploys too.
+Without it sales, renewals and license checks still work, but no failed payment
+or cancellation is known: nobody is told, and an unpaid key stays on until
+Paddle ends the subscription.
+
 Bind it in the dashboard: Workers & Pages > `sen3` > Settings > Bindings >
 Add > D1 database, variable name `PLUS_DB`, then redeploy.
-
-`0004` adds `plus_keys.past_due`, the failed payment notice. Run it before or
-after the site deploys: without it everything works except the notice.
 
 ## Paddle dashboard
 
@@ -74,12 +76,38 @@ test server at it with `SEN3_LICENSE_URL=https://<that site>/api/license`.
    canceled.
 5. Restart the Sen3 server to check the license now. Plus is off, with no grace.
 
-## Failed payments
+## Renewals
 
-A failed renewal arrives as `past_due` with the billing period already moved to
-the unpaid one. The key stays `active` while Paddle retries the card, and the
-license answers carry `past_due: true` until the subscription is paid, recovers
-or ends. Sen3 shows it on the License page; Plus stays on.
+| When | Plus | License page |
+|---|---|---|
+| 3 days before the renewal | on | Renews on [date], or Update your card if it will have expired by then |
+| The payment fails | on | Payment failed |
+| 3 days after it failed, unpaid | off | Subscription ended |
+| The customer canceled | on until the paid period ends, then off | Ends [date], then Subscription ended |
+| The server cannot reach this site | on for 7 days after its last answer | Couldn't check your key |
+
+- **The site counts the 3 days**, from the `occurred_at` of the first `past_due`
+  event (`plus_keys.past_due_since`). It does not use Paddle's payment recovery
+  setting, which runs for up to 30 days and is shared with the account's other
+  product. Do not shorten it for Sen3.
+- **It acts when it is asked.** There is no cron: once the 3 days are over, the
+  next license check or subscription event reads the subscription from Paddle.
+  If that says it was paid, the key stays on. If it is still `past_due`, the
+  subscription is canceled. The key is off either way when Paddle cannot be read
+  or refuses to cancel, and both are tried again at the next check or event.
+- **If no server ever checks** and no event comes, nothing here cancels. Paddle
+  retries the card for up to 30 days, then does what the account's recovery
+  setting says: cancel, unless somebody changed it.
+- **A late event costs nothing.** A renewal without news keeps the key on for 3
+  days past its date. Then Paddle is asked before the key ends.
+- **The card** is the one of the subscription's latest completed payment, read
+  within 3 days of the renewal and not stored. Without `transaction.read`, or for
+  a payment that was not by card, the page just says when it renews.
+- **A canceled subscription cannot be restarted** (Paddle has no way to). Paying
+  again is a new checkout, which gives a new key to enter in the server.
+
+Sen3 servers from before these rules keep Plus for 7 days after `expired`, and
+show none of the notices. They follow the rules once updated.
 
 ## Endpoints
 
@@ -98,7 +126,8 @@ the owner presses Activate.
 - The link's token sits in the URL fragment and only its SHA-256 is stored, with
   the instance that held the key. Opening the page sends nothing: the button does.
 - The old server, if it still runs, gets `inactive` while nobody holds the key
-  and keeps Plus for its 7 days of grace, so a mistaken confirm costs nothing.
+  and keeps Plus for 3 days (7 before the rules above), so a mistaken confirm
+  costs nothing: the owner presses **Move it here** on it again.
   Once the new server activates, it gets `key_in_use` and loses Plus at its next
   daily check. It never takes the key back by itself.
 - Asking about a key whose subscription ended also answers `sent`; the email says
