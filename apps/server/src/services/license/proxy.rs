@@ -7,7 +7,7 @@ use chrono::{DateTime, Utc};
 use serde::Deserialize;
 use serde_json::json;
 
-use super::state::{KeyRejection, Plan, ProxyOutcome, ProxyStatus};
+use super::state::{KeyRejection, Plan, ProxyOutcome, ProxyStatus, Renewal};
 use super::transfer::{MoveOutcome, MoveRefusal, MoveStatus};
 
 pub struct Proxy {
@@ -21,8 +21,8 @@ struct Answer {
     instance_id: Option<String>,
     expires_at: Option<DateTime<Utc>>,
     plan: Option<String>,
-    /// Absent from a service that does not track it.
-    past_due: Option<bool>,
+    #[serde(flatten)]
+    renewal: Renewal,
     url: Option<String>,
 }
 
@@ -163,7 +163,7 @@ impl Proxy {
                     instance_id: answer.instance_id,
                     expires_at: answer.expires_at,
                     plan: answer.plan.as_deref().and_then(Plan::parse),
-                    past_due: answer.past_due.unwrap_or(false),
+                    renewal: answer.renewal,
                 },
                 answer.url,
             ),

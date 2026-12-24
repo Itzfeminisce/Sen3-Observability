@@ -1113,6 +1113,8 @@ export const zLicenseState = z.enum([
  * `GET /api/license`.
  */
 export const zLicenseView = z.object({
+    cancels: z.boolean(),
+    card_expiring: z.boolean(),
     features: z.record(z.string(), z.boolean()),
     grace_ends_at: z.nullable(z.iso.datetime({ offset: true })),
     key_hint: z.nullable(z.string()),

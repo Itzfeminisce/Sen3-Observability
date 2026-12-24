@@ -3,9 +3,10 @@
 use crate::common::{TestDb, create_test_token};
 use actix_web::{App, HttpRequest, HttpResponse, HttpServer, test, web};
 use rustrak::config::{Config, Secret};
-use rustrak::services::license::{Feature, gate};
+use rustrak::services::license::{Feature, LicenseState, gate};
 use serde_json::{Value, json};
 use std::net::TcpListener;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 const GOOD: &str = "S3P-TEST-0000";
@@ -62,6 +63,77 @@ async fn answer(
         (_, Some(BUSY)) => HttpResponse::TooManyRequests().finish(),
         _ => HttpResponse::NotFound().json(json!({ "error": "invalid_key" })),
     }
+}
+
+/// A proxy that gives every call the answer the test last set; null is an
+/// outage.
+struct Saying {
+    url: String,
+    said: Arc<Mutex<Value>>,
+    asked: Arc<AtomicUsize>,
+}
+
+impl Saying {
+    async fn new(said: Value) -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let said = Arc::new(Mutex::new(said));
+        let asked: Arc<AtomicUsize> = Arc::default();
+        let data = (said.clone(), asked.clone());
+        let server = HttpServer::new(move || {
+            let (said, asked) = data.clone();
+            App::new().default_service(web::to(move || {
+                asked.fetch_add(1, Ordering::SeqCst);
+                let said = said.lock().unwrap().clone();
+                async move {
+                    match said {
+                        Value::Null => HttpResponse::BadGateway().finish(),
+                        said => HttpResponse::Ok().json(said),
+                    }
+                }
+            }))
+        })
+        .workers(1)
+        .listen(listener)
+        .unwrap()
+        .run();
+        actix_web::rt::spawn(server);
+        Self { url, said, asked }
+    }
+
+    fn say(&self, said: Value) {
+        *self.said.lock().unwrap() = said;
+    }
+
+    fn asked(&self) -> usize {
+        self.asked.swap(0, Ordering::SeqCst)
+    }
+}
+
+/// An answer for a key whose paid period ends `days` from now.
+fn renewing(status: &str, days: i64, more: Value) -> Value {
+    let mut said = json!({
+        "status": status, "instance_id": "inst-1", "plan": "monthly",
+        "expires_at": chrono::Utc::now() + chrono::Duration::days(days),
+    });
+    said.as_object_mut()
+        .unwrap()
+        .extend(more.as_object().unwrap().clone());
+    said
+}
+
+/// The install after a restart, its last check `minutes` ago.
+async fn restarted(db: &TestDb, url: &str, minutes: i64) -> rustrak::app::AppState {
+    let ago = |m: i64| chrono::Utc::now() - chrono::Duration::minutes(m);
+    // An answered check stays one: only an outage left the two apart.
+    sqlx::query(
+        "UPDATE license SET last_ok_at = CASE WHEN last_ok_at = last_checked_at THEN $1 ELSE last_ok_at END, last_checked_at = $1",
+    )
+    .bind(ago(minutes))
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    crate::common::free_state(&db.pool, config(url)).await
 }
 
 fn config(url: &str) -> Config {
@@ -266,6 +338,99 @@ async fn a_failed_payment_goes_with_its_key() {
 }
 
 #[actix_web::test]
+async fn a_renewal_that_is_never_paid_ends_plus_and_a_new_key_brings_it_back() {
+    let db = TestDb::new().await;
+    let expiring = json!({ "card_expiring": true });
+    let proxy = Saying::new(renewing("active", 2, expiring)).await;
+    let token = create_test_token(&db.pool).await;
+    let get = || test::TestRequest::get().uri("/api/license");
+
+    let state = crate::common::free_state(&db.pool, config(&proxy.url)).await;
+    state.license.set_key(GOOD).await.unwrap().unwrap();
+    let state = restarted(&db, &proxy.url, 0).await;
+    let view = state.license.view();
+    assert_eq!(view.state, LicenseState::Active);
+    assert!(view.card_expiring && !view.past_due && !view.cancels);
+
+    proxy.say(renewing("active", 30, json!({ "past_due": true })));
+    let app = crate::common::app_with(&restarted(&db, &proxy.url, 2).await).await;
+    let (_, body) = send(&app, get(), &token).await;
+    assert_eq!(body["state"], "active");
+    assert_eq!(body["past_due"], true);
+    assert_eq!(body["card_expiring"], false);
+    assert_eq!(body["features"]["team"], true);
+
+    proxy.say(renewing("expired", 30, json!({})));
+    let app = crate::common::app_with(&restarted(&db, &proxy.url, 2).await).await;
+    let (_, body) = send(&app, get(), &token).await;
+    assert_eq!(body["state"], "expired");
+    assert_eq!(body["past_due"], false);
+    assert_eq!(body["grace_ends_at"], Value::Null);
+    assert_eq!(body["features"]["team"], false);
+
+    proxy.say(renewing("active", 30, json!({})));
+    let new_key = test::TestRequest::post()
+        .uri("/api/license/key")
+        .set_json(json!({ "key": "S3P-TEST-4444" }));
+    let (status, body) = send(&app, new_key, &token).await;
+    assert_eq!((status, &body["state"]), (200, &json!("active")));
+    assert_eq!(body["key_hint"], "S3P-••••-4444");
+}
+
+#[actix_web::test]
+async fn a_canceled_subscription_is_shown_ending() {
+    let db = TestDb::new().await;
+    let proxy = Saying::new(renewing("active", 9, json!({ "cancels": true }))).await;
+    let state = crate::common::free_state(&db.pool, config(&proxy.url)).await;
+    state.license.set_key(GOOD).await.unwrap().unwrap();
+    let state = restarted(&db, &proxy.url, 0).await;
+    assert!(state.license.view().cancels);
+    // Taken back.
+    proxy.say(renewing("active", 9, json!({})));
+    assert!(!state.license.check().await.unwrap().cancels);
+}
+
+#[actix_web::test]
+async fn a_renewal_is_followed_up_without_hammering_the_service() {
+    let db = TestDb::new().await;
+    let proxy = Saying::new(renewing("active", 9, json!({}))).await;
+    let state = crate::common::free_state(&db.pool, config(&proxy.url)).await;
+    state.license.set_key(GOOD).await.unwrap().unwrap();
+    proxy.asked();
+
+    // Nothing is due: neither the minute tick nor a reader asks.
+    let state = restarted(&db, &proxy.url, 23 * 60).await;
+    state.license.check_if_due().await;
+    state.license.current().await;
+    assert_eq!(proxy.asked(), 0);
+
+    // The renewal date passed since the last check, and there is no news yet.
+    sqlx::query("UPDATE license SET expires_at = $1")
+        .bind(chrono::Utc::now() - chrono::Duration::seconds(1))
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    proxy.say(renewing("active", 0, json!({})));
+    let state = restarted(&db, &proxy.url, 5).await;
+    for _ in 0..3 {
+        state.license.check_if_due().await;
+        assert_eq!(state.license.current().await.state, LicenseState::Active);
+    }
+    assert_eq!(proxy.asked(), 1);
+
+    // Out of reach, it is tried again within the hour, and Plus stays on.
+    proxy.say(Value::Null);
+    let state = restarted(&db, &proxy.url, 61).await;
+    for _ in 0..3 {
+        state.license.check_if_due().await;
+        let view = state.license.current().await;
+        assert!(view.offline);
+        assert_eq!(view.state, LicenseState::Active);
+    }
+    assert_eq!(proxy.asked(), 1);
+}
+
+#[actix_web::test]
 async fn a_server_key_wins_and_cannot_be_changed_in_the_app() {
     let db = TestDb::new().await;
     let (url, calls) = fake_proxy().await;
@@ -279,7 +444,7 @@ async fn a_server_key_wins_and_cannot_be_changed_in_the_app() {
     )
     .await;
     let view = state.license.check().await.unwrap();
-    assert_eq!(view.state, rustrak::services::license::LicenseState::Active);
+    assert_eq!(view.state, LicenseState::Active);
     let app = crate::common::app_with(&state).await;
 
     let (status, body) = send(&app, test::TestRequest::get().uri("/api/license"), &token).await;

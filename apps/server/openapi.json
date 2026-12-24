@@ -26587,10 +26587,20 @@
           "last_checked_at",
           "offline",
           "past_due",
+          "cancels",
+          "card_expiring",
           "key_in_use",
           "features"
         ],
         "properties": {
+          "cancels": {
+            "type": "boolean",
+            "description": "The subscription was canceled: Plus ends at `renews_at`."
+          },
+          "card_expiring": {
+            "type": "boolean",
+            "description": "The card will have expired by `renews_at`. Known three days before it."
+          },
           "features": {
             "type": "object",
             "additionalProperties": {
@@ -26627,11 +26637,11 @@
           },
           "offline": {
             "type": "boolean",
-            "description": "The last check could not reach the license service."
+            "description": "The last check could not reach the license service. `expired` with this\nmeans it has been out of reach for too long. Not said of a key that is\nknown to be over."
           },
           "past_due": {
             "type": "boolean",
-            "description": "The last renewal payment failed and is being retried. Plus stays on\nmeanwhile, and `renews_at` is the end of the period not yet paid for."
+            "description": "The last renewal payment failed. Plus stays on for three days for it to\nbe paid, and `renews_at` is the end of the period not yet paid for."
           },
           "plan": {
             "oneOf": [
@@ -26648,7 +26658,8 @@
               "string",
               "null"
             ],
-            "format": "date-time"
+            "format": "date-time",
+            "description": "When the paid period ends: the key renews then, or ends if `cancels`.\nIn the past while the renewal is not confirmed yet."
           },
           "source": {
             "$ref": "#/components/schemas/LicenseSource"

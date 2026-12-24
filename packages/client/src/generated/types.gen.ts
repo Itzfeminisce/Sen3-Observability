@@ -1740,6 +1740,14 @@ export type LicenseState = 'free' | 'trial' | 'trial_ended' | 'active' | 'grace'
  * `GET /api/license`.
  */
 export type LicenseView = {
+    /**
+     * The subscription was canceled: Plus ends at `renews_at`.
+     */
+    cancels: boolean;
+    /**
+     * The card will have expired by `renews_at`. Known three days before it.
+     */
+    card_expiring: boolean;
     features: {
         [key: string]: boolean;
     };
@@ -1754,15 +1762,21 @@ export type LicenseView = {
     key_in_use: boolean;
     last_checked_at: string | null;
     /**
-     * The last check could not reach the license service.
+     * The last check could not reach the license service. `expired` with this
+     * means it has been out of reach for too long. Not said of a key that is
+     * known to be over.
      */
     offline: boolean;
     /**
-     * The last renewal payment failed and is being retried. Plus stays on
-     * meanwhile, and `renews_at` is the end of the period not yet paid for.
+     * The last renewal payment failed. Plus stays on for three days for it to
+     * be paid, and `renews_at` is the end of the period not yet paid for.
      */
     past_due: boolean;
     plan: LicensePlan | null;
+    /**
+     * When the paid period ends: the key renews then, or ends if `cancels`.
+     * In the past while the renewal is not confirmed yet.
+     */
     renews_at: string | null;
     source: LicenseSource;
     state: LicenseState;
