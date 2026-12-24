@@ -86,6 +86,28 @@ impl Env {
             .unwrap();
     }
 
+    /// Resolves `issue` and returns its alert's status, once it was handled.
+    async fn delivery(&self, issue: Uuid, plus: &rustrak::services::alert::Plus) -> String {
+        self.change(issue, RESOLVE).await;
+        AlertService::fire_resolved(&self.db.pool, "http://dashboard", &Default::default(), plus)
+            .await
+            .unwrap();
+        for _ in 0..200 {
+            let (status, attempts): (String, i32) = sqlx::query_as(
+                "SELECT status, attempt_count FROM alert_history WHERE issue_id = $1",
+            )
+            .bind(issue)
+            .fetch_one(&self.db.pool)
+            .await
+            .unwrap();
+            if status != "pending" || attempts > 0 {
+                return status;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        panic!("the delivery of {issue} was never handled");
+    }
+
     /// The issues alerted about so far, once the queue is worked off.
     async fn alerted(&self) -> Vec<Uuid> {
         AlertService::fire_resolved(
@@ -166,4 +188,22 @@ async fn an_environment_filter_needs_the_issue_to_be_in_that_one_only() {
         env.change(issue, RESOLVE).await;
     }
     assert_eq!(env.alerted().await, [production]);
+}
+
+/// Slack and webhooks are a Plus feature, for a resolution as for an event:
+/// without it the delivery is recorded as skipped.
+#[actix_web::test]
+async fn without_plus_a_resolution_sends_nothing_to_a_webhook() {
+    let env = Env::new(json!({})).await;
+    let state = crate::common::free_state(&env.db.pool, crate::common::config()).await;
+    let plus = Some(std::sync::Arc::clone(&state.license));
+
+    let free = env.issue("free", "production").await;
+    assert_eq!(env.delivery(free, &plus).await, "skipped");
+
+    // On a trial it is attempted; nothing listens at the URL.
+    state.license.start_trial().await.unwrap();
+    let trial = env.issue("trial", "production").await;
+    let status = env.delivery(trial, &plus).await;
+    assert!(["pending", "failed"].contains(&status.as_str()), "{status}");
 }

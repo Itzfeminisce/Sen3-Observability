@@ -497,12 +497,12 @@ async fn otlp_spans_go_through_the_projects_data_scrubbing() {
         .to_request();
     assert_eq!(test::call_service(&app, req).await.status(), 200);
 
-    let id: uuid::Uuid = sqlx::query_scalar("SELECT id FROM transactions WHERE project_id = $1")
+    let id: uuid::Uuid = sqlx::query_scalar("SELECT id FROM spans WHERE project_id = $1")
         .bind(project_id)
         .fetch_one(&db.pool)
         .await
         .unwrap();
-    let stored = crate::common::stored_json(&db.pool, "transactions", id)
+    let stored = crate::common::stored_json(&db.pool, "spans", id)
         .await
         .to_string();
     assert!(stored.contains("yearly-plan"), "{stored}");
