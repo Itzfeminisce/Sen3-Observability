@@ -59,6 +59,8 @@ import { Route as AuthenticatedProjectsIdPerformanceTxnIdRouteImport } from './r
 import { Route as AuthenticatedProjectsIdPerformanceSummaryRouteImport } from './routes/_authenticated/projects/$id/performance/summary';
 import { Route as AuthenticatedProjectsIdReleasesIndexRouteImport } from './routes/_authenticated/projects/$id/releases/index';
 import { Route as AuthenticatedProjectsIdReleasesReleaseRouteImport } from './routes/_authenticated/projects/$id/releases/$release';
+import { Route as AuthenticatedProjectsIdReplaysIndexRouteImport } from './routes/_authenticated/projects/$id/replays/index';
+import { Route as AuthenticatedProjectsIdReplaysReplayIdRouteImport } from './routes/_authenticated/projects/$id/replays/$replayId';
 import { Route as AuthenticatedProjectsIdSettingsIndexRouteImport } from './routes/_authenticated/projects/$id/settings/index';
 import { Route as AuthenticatedProjectsIdSettingsAlertsRouteImport } from './routes/_authenticated/projects/$id/settings/alerts';
 import { Route as AuthenticatedProjectsIdSettingsClientKeysRouteImport } from './routes/_authenticated/projects/$id/settings/client-keys';
@@ -379,6 +381,18 @@ const AuthenticatedProjectsIdReleasesReleaseRoute =
     path: '/releases/$release',
     getParentRoute: () => AuthenticatedProjectsIdRoute,
   } as any);
+const AuthenticatedProjectsIdReplaysIndexRoute =
+  AuthenticatedProjectsIdReplaysIndexRouteImport.update({
+    id: '/replays/',
+    path: '/replays/',
+    getParentRoute: () => AuthenticatedProjectsIdRoute,
+  } as any);
+const AuthenticatedProjectsIdReplaysReplayIdRoute =
+  AuthenticatedProjectsIdReplaysReplayIdRouteImport.update({
+    id: '/replays/$replayId',
+    path: '/replays/$replayId',
+    getParentRoute: () => AuthenticatedProjectsIdRoute,
+  } as any);
 const AuthenticatedProjectsIdSettingsIndexRoute =
   AuthenticatedProjectsIdSettingsIndexRouteImport.update({
     id: '/',
@@ -590,6 +604,7 @@ export interface FileRoutesByFullPath {
   '/projects/$id/performance/$txnId': typeof AuthenticatedProjectsIdPerformanceTxnIdRoute;
   '/projects/$id/performance/summary': typeof AuthenticatedProjectsIdPerformanceSummaryRoute;
   '/projects/$id/releases/$release': typeof AuthenticatedProjectsIdReleasesReleaseRoute;
+  '/projects/$id/replays/$replayId': typeof AuthenticatedProjectsIdReplaysReplayIdRoute;
   '/projects/$id/settings/alerts': typeof AuthenticatedProjectsIdSettingsAlertsRoute;
   '/projects/$id/settings/client-keys': typeof AuthenticatedProjectsIdSettingsClientKeysRoute;
   '/projects/$id/settings/data': typeof AuthenticatedProjectsIdSettingsDataRoute;
@@ -608,6 +623,7 @@ export interface FileRoutesByFullPath {
   '/projects/$id/metrics/': typeof AuthenticatedProjectsIdMetricsIndexRoute;
   '/projects/$id/performance/': typeof AuthenticatedProjectsIdPerformanceIndexRoute;
   '/projects/$id/releases/': typeof AuthenticatedProjectsIdReleasesIndexRoute;
+  '/projects/$id/replays/': typeof AuthenticatedProjectsIdReplaysIndexRoute;
   '/projects/$id/settings/': typeof AuthenticatedProjectsIdSettingsIndexRoute;
   '/projects/$id/uptime/': typeof AuthenticatedProjectsIdUptimeIndexRoute;
   '/projects/$id/web-vitals/': typeof AuthenticatedProjectsIdWebVitalsIndexRoute;
@@ -666,6 +682,7 @@ export interface FileRoutesByTo {
   '/projects/$id/performance/$txnId': typeof AuthenticatedProjectsIdPerformanceTxnIdRoute;
   '/projects/$id/performance/summary': typeof AuthenticatedProjectsIdPerformanceSummaryRoute;
   '/projects/$id/releases/$release': typeof AuthenticatedProjectsIdReleasesReleaseRoute;
+  '/projects/$id/replays/$replayId': typeof AuthenticatedProjectsIdReplaysReplayIdRoute;
   '/projects/$id/settings/alerts': typeof AuthenticatedProjectsIdSettingsAlertsRoute;
   '/projects/$id/settings/client-keys': typeof AuthenticatedProjectsIdSettingsClientKeysRoute;
   '/projects/$id/settings/data': typeof AuthenticatedProjectsIdSettingsDataRoute;
@@ -684,6 +701,7 @@ export interface FileRoutesByTo {
   '/projects/$id/metrics': typeof AuthenticatedProjectsIdMetricsIndexRoute;
   '/projects/$id/performance': typeof AuthenticatedProjectsIdPerformanceIndexRoute;
   '/projects/$id/releases': typeof AuthenticatedProjectsIdReleasesIndexRoute;
+  '/projects/$id/replays': typeof AuthenticatedProjectsIdReplaysIndexRoute;
   '/projects/$id/settings': typeof AuthenticatedProjectsIdSettingsIndexRoute;
   '/projects/$id/uptime': typeof AuthenticatedProjectsIdUptimeIndexRoute;
   '/projects/$id/web-vitals': typeof AuthenticatedProjectsIdWebVitalsIndexRoute;
@@ -747,6 +765,7 @@ export interface FileRoutesById {
   '/_authenticated/projects/$id/performance/$txnId': typeof AuthenticatedProjectsIdPerformanceTxnIdRoute;
   '/_authenticated/projects/$id/performance/summary': typeof AuthenticatedProjectsIdPerformanceSummaryRoute;
   '/_authenticated/projects/$id/releases/$release': typeof AuthenticatedProjectsIdReleasesReleaseRoute;
+  '/_authenticated/projects/$id/replays/$replayId': typeof AuthenticatedProjectsIdReplaysReplayIdRoute;
   '/_authenticated/projects/$id/settings/alerts': typeof AuthenticatedProjectsIdSettingsAlertsRoute;
   '/_authenticated/projects/$id/settings/client-keys': typeof AuthenticatedProjectsIdSettingsClientKeysRoute;
   '/_authenticated/projects/$id/settings/data': typeof AuthenticatedProjectsIdSettingsDataRoute;
@@ -765,6 +784,7 @@ export interface FileRoutesById {
   '/_authenticated/projects/$id/metrics/': typeof AuthenticatedProjectsIdMetricsIndexRoute;
   '/_authenticated/projects/$id/performance/': typeof AuthenticatedProjectsIdPerformanceIndexRoute;
   '/_authenticated/projects/$id/releases/': typeof AuthenticatedProjectsIdReleasesIndexRoute;
+  '/_authenticated/projects/$id/replays/': typeof AuthenticatedProjectsIdReplaysIndexRoute;
   '/_authenticated/projects/$id/settings/': typeof AuthenticatedProjectsIdSettingsIndexRoute;
   '/_authenticated/projects/$id/uptime/': typeof AuthenticatedProjectsIdUptimeIndexRoute;
   '/_authenticated/projects/$id/web-vitals/': typeof AuthenticatedProjectsIdWebVitalsIndexRoute;
@@ -828,6 +848,7 @@ export interface FileRouteTypes {
     | '/projects/$id/performance/$txnId'
     | '/projects/$id/performance/summary'
     | '/projects/$id/releases/$release'
+    | '/projects/$id/replays/$replayId'
     | '/projects/$id/settings/alerts'
     | '/projects/$id/settings/client-keys'
     | '/projects/$id/settings/data'
@@ -846,6 +867,7 @@ export interface FileRouteTypes {
     | '/projects/$id/metrics/'
     | '/projects/$id/performance/'
     | '/projects/$id/releases/'
+    | '/projects/$id/replays/'
     | '/projects/$id/settings/'
     | '/projects/$id/uptime/'
     | '/projects/$id/web-vitals/'
@@ -904,6 +926,7 @@ export interface FileRouteTypes {
     | '/projects/$id/performance/$txnId'
     | '/projects/$id/performance/summary'
     | '/projects/$id/releases/$release'
+    | '/projects/$id/replays/$replayId'
     | '/projects/$id/settings/alerts'
     | '/projects/$id/settings/client-keys'
     | '/projects/$id/settings/data'
@@ -922,6 +945,7 @@ export interface FileRouteTypes {
     | '/projects/$id/metrics'
     | '/projects/$id/performance'
     | '/projects/$id/releases'
+    | '/projects/$id/replays'
     | '/projects/$id/settings'
     | '/projects/$id/uptime'
     | '/projects/$id/web-vitals'
@@ -984,6 +1008,7 @@ export interface FileRouteTypes {
     | '/_authenticated/projects/$id/performance/$txnId'
     | '/_authenticated/projects/$id/performance/summary'
     | '/_authenticated/projects/$id/releases/$release'
+    | '/_authenticated/projects/$id/replays/$replayId'
     | '/_authenticated/projects/$id/settings/alerts'
     | '/_authenticated/projects/$id/settings/client-keys'
     | '/_authenticated/projects/$id/settings/data'
@@ -1002,6 +1027,7 @@ export interface FileRouteTypes {
     | '/_authenticated/projects/$id/metrics/'
     | '/_authenticated/projects/$id/performance/'
     | '/_authenticated/projects/$id/releases/'
+    | '/_authenticated/projects/$id/replays/'
     | '/_authenticated/projects/$id/settings/'
     | '/_authenticated/projects/$id/uptime/'
     | '/_authenticated/projects/$id/web-vitals/'
@@ -1383,6 +1409,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProjectsIdReleasesReleaseRouteImport;
       parentRoute: typeof AuthenticatedProjectsIdRoute;
     };
+    '/_authenticated/projects/$id/replays/': {
+      id: '/_authenticated/projects/$id/replays/';
+      path: '/replays';
+      fullPath: '/projects/$id/replays/';
+      preLoaderRoute: typeof AuthenticatedProjectsIdReplaysIndexRouteImport;
+      parentRoute: typeof AuthenticatedProjectsIdRoute;
+    };
+    '/_authenticated/projects/$id/replays/$replayId': {
+      id: '/_authenticated/projects/$id/replays/$replayId';
+      path: '/replays/$replayId';
+      fullPath: '/projects/$id/replays/$replayId';
+      preLoaderRoute: typeof AuthenticatedProjectsIdReplaysReplayIdRouteImport;
+      parentRoute: typeof AuthenticatedProjectsIdRoute;
+    };
     '/_authenticated/projects/$id/settings/': {
       id: '/_authenticated/projects/$id/settings/';
       path: '/';
@@ -1688,6 +1728,7 @@ interface AuthenticatedProjectsIdRouteChildren {
   AuthenticatedProjectsIdPerformanceTxnIdRoute: typeof AuthenticatedProjectsIdPerformanceTxnIdRoute;
   AuthenticatedProjectsIdPerformanceSummaryRoute: typeof AuthenticatedProjectsIdPerformanceSummaryRoute;
   AuthenticatedProjectsIdReleasesReleaseRoute: typeof AuthenticatedProjectsIdReleasesReleaseRoute;
+  AuthenticatedProjectsIdReplaysReplayIdRoute: typeof AuthenticatedProjectsIdReplaysReplayIdRoute;
   AuthenticatedProjectsIdUptimeNewRoute: typeof AuthenticatedProjectsIdUptimeNewRoute;
   AuthenticatedProjectsIdWebVitalsVitalRoute: typeof AuthenticatedProjectsIdWebVitalsVitalRoute;
   AuthenticatedProjectsIdWebVitalsSummaryRoute: typeof AuthenticatedProjectsIdWebVitalsSummaryRoute;
@@ -1699,6 +1740,7 @@ interface AuthenticatedProjectsIdRouteChildren {
   AuthenticatedProjectsIdMetricsIndexRoute: typeof AuthenticatedProjectsIdMetricsIndexRoute;
   AuthenticatedProjectsIdPerformanceIndexRoute: typeof AuthenticatedProjectsIdPerformanceIndexRoute;
   AuthenticatedProjectsIdReleasesIndexRoute: typeof AuthenticatedProjectsIdReleasesIndexRoute;
+  AuthenticatedProjectsIdReplaysIndexRoute: typeof AuthenticatedProjectsIdReplaysIndexRoute;
   AuthenticatedProjectsIdUptimeIndexRoute: typeof AuthenticatedProjectsIdUptimeIndexRoute;
   AuthenticatedProjectsIdWebVitalsIndexRoute: typeof AuthenticatedProjectsIdWebVitalsIndexRoute;
   AuthenticatedProjectsIdAgentsConversationsConversationIdRoute: typeof AuthenticatedProjectsIdAgentsConversationsConversationIdRoute;
@@ -1736,6 +1778,8 @@ const AuthenticatedProjectsIdRouteChildren: AuthenticatedProjectsIdRouteChildren
       AuthenticatedProjectsIdPerformanceSummaryRoute,
     AuthenticatedProjectsIdReleasesReleaseRoute:
       AuthenticatedProjectsIdReleasesReleaseRoute,
+    AuthenticatedProjectsIdReplaysReplayIdRoute:
+      AuthenticatedProjectsIdReplaysReplayIdRoute,
     AuthenticatedProjectsIdUptimeNewRoute:
       AuthenticatedProjectsIdUptimeNewRoute,
     AuthenticatedProjectsIdWebVitalsVitalRoute:
@@ -1758,6 +1802,8 @@ const AuthenticatedProjectsIdRouteChildren: AuthenticatedProjectsIdRouteChildren
       AuthenticatedProjectsIdPerformanceIndexRoute,
     AuthenticatedProjectsIdReleasesIndexRoute:
       AuthenticatedProjectsIdReleasesIndexRoute,
+    AuthenticatedProjectsIdReplaysIndexRoute:
+      AuthenticatedProjectsIdReplaysIndexRoute,
     AuthenticatedProjectsIdUptimeIndexRoute:
       AuthenticatedProjectsIdUptimeIndexRoute,
     AuthenticatedProjectsIdWebVitalsIndexRoute:

@@ -102,6 +102,7 @@ pub(crate) fn container_entries<T: serde::de::DeserializeOwned>(
 
 pub mod alert;
 pub mod auth_token;
+pub mod escalation;
 pub mod event;
 pub mod gen_ai;
 pub mod github;
@@ -115,12 +116,14 @@ pub mod monitor;
 pub mod project;
 pub mod rbac;
 pub mod release;
+pub mod replay;
 pub mod resolution;
 pub mod role;
 pub mod saved_view;
 pub mod schedule;
 pub mod session;
 pub mod sidebar;
+pub mod snooze;
 pub mod source_file;
 pub mod span_v2;
 pub mod stats;
@@ -136,7 +139,7 @@ pub mod web_vital;
 pub use alert::{
     AlertHistory, AlertHistoryDay, AlertIntegration, AlertPayload, AlertRule, AlertRuleChannel,
     AlertRuleChannelInput, AlertRuleResponse, AlertStatus, AlertType, CreateAlertIntegration,
-    CreateAlertRule, CustomWebhookConfig, EmailConfig, EmailRoutingOverride, IssueInfo,
+    CreateAlertRule, CustomWebhookConfig, EmailConfig, EmailRoutingOverride, EventInfo, IssueInfo,
     ProjectInfo, ProviderType, SlackBotTokenConfig, SlackConfig, SlackRoutingOverride,
     SlackWebhookConfig, UpdateAlertIntegration, UpdateAlertRule, WebhookConfig,
     WebhookRoutingOverride,
@@ -168,6 +171,7 @@ pub use release::{
     ReleaseProject, ReleaseResponse, ReleaseSummary, UpdateOrgRelease, UpdateRelease,
     is_valid_environment, is_valid_version,
 };
+pub use replay::{Replay, ReplayError, ReplayFacets, ReplaySelector, ReplayTag, ReplayTransaction};
 pub use role::{Permission, PersonalAccess, PluginGrant, Role, RoleAssignment, grants_of};
 pub use span_v2::{SpanV2Entry, parse_span_v2_container};
 pub use stats::{EventTimeseriesPoint, MetricDelta, ProjectStatsSummary};

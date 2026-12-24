@@ -4,7 +4,7 @@ description: "A Sen3 plugin's own SQLite database: migrations, queries from Rust
 
 # Database
 
-Each plugin gets one SQLite file of its own, `data.sqlite` in its folder under `RUSTRAK_PLUGINS_DIR`. It is the plugin's only state: nothing else survives from one request to the next. Sen3 runs PostgreSQL or SQLite for its own data, and plugins get SQLite either way.
+Each plugin gets one SQLite file of its own, `data.sqlite` in its folder under `SEN3_PLUGINS_DIR`. It is the plugin's only state: nothing else survives from one request to the next. Sen3 runs PostgreSQL or SQLite for its own data, and plugins get SQLite either way.
 
 The file is created when a plugin whose code uses `ctx.db()` is installed, and it stays across versions. A plugin that never calls `ctx.db()` gets none.
 

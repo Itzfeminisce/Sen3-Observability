@@ -473,3 +473,38 @@ async fn otlp_error_span_becomes_one_issue_linked_to_its_trace() {
     assert_eq!(event["environment"], "test");
     assert_eq!(event["tags"]["gen_ai.request.model"], "fake-model-1");
 }
+
+#[actix_web::test]
+async fn otlp_spans_go_through_the_projects_data_scrubbing() {
+    let db = TestDb::new().await;
+    let (project_id, key) = create_ingest_project(&db.pool, "OTLP").await;
+    let config = rustrak::config::Config {
+        scrub_data: true,
+        scrub_defaults: true,
+        ..crate::common::config()
+    };
+    let app = crate::common::app_with_config(&db.pool, config).await;
+    let mut call = span(ROOT, None, "POST /login", 2, 0, 500);
+    call["attributes"] = json!([
+        kv("password", json!({ "stringValue": "hunter2-secret" })),
+        kv("plan", json!({ "stringValue": "yearly-plan" }))
+    ]);
+    let req = test::TestRequest::post()
+        .uri(&format!("/api/{project_id}/otlp/v1/traces"))
+        .insert_header(("X-Sentry-Auth", format!("Sentry sentry_key={key}")))
+        .insert_header(("Content-Type", "application/json"))
+        .set_payload(export(vec![call]))
+        .to_request();
+    assert_eq!(test::call_service(&app, req).await.status(), 200);
+
+    let id: uuid::Uuid = sqlx::query_scalar("SELECT id FROM spans WHERE project_id = $1")
+        .bind(project_id)
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+    let stored = crate::common::stored_json(&db.pool, "spans", id)
+        .await
+        .to_string();
+    assert!(stored.contains("yearly-plan"), "{stored}");
+    assert!(!stored.contains("hunter2-secret"), "{stored}");
+}

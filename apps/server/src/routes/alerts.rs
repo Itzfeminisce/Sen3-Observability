@@ -156,7 +156,7 @@ fn channel_for(actor: &ApiActor, channel: &AlertIntegration) -> AlertIntegration
     responses(
         (status = 200, description = "List of notification channels", body = Vec<AlertIntegration>),
         (status = 401, description = "Unauthorized", body = crate::error::ErrorResponse),
-        (status = 403, description = "Missing integrations:read and every alert-rules permission", body = crate::error::ErrorResponse),
+        (status = 403, description = "Missing integrations:read, every alert-rules permission and project:update", body = crate::error::ErrorResponse),
     ),
     security(("bearer_auth" = [])),
 ))]
@@ -164,14 +164,20 @@ fn channel_for(actor: &ApiActor, channel: &AlertIntegration) -> AlertIntegration
 ///
 /// `integrations:read` sees their credentials masked, `integrations:update`
 /// everything but the secrets (passwords, tokens, signing secrets, header
-/// values), which no response returns. Holding an alert-rules permission on any project is enough for the
-/// rest, without them: choosing where a rule notifies takes a channel's name,
-/// not its secrets.
+/// values), which no response returns. Holding an alert-rules permission on
+/// any project, or changing one, is enough for the rest, without them:
+/// choosing where a rule or a plugin's setting sends takes a channel's name,
+/// not its secrets. A Slack channel's `method` is no secret, and says
+/// whether a channel can be named, so everyone sees it; nor is whether a
+/// webhook has a URL of its own, which says whether a rule must name one.
 pub async fn list_channels(pool: web::Data<DbPool>, actor: ApiActor) -> AppResult<HttpResponse> {
     let readable = actor.access.can(Resource::Integrations, Action::Read, None);
     let names_only = [Action::Read, Action::Create, Action::Update]
         .iter()
-        .any(|&a| actor.access.can_somewhere(Resource::AlertRules, a));
+        .any(|&a| actor.access.can_somewhere(Resource::AlertRules, a))
+        || actor
+            .access
+            .can_somewhere(Resource::Project, Action::Update);
     if !readable && !names_only {
         actor.require(Resource::Integrations, Action::Read, None)?;
     }
@@ -182,6 +188,17 @@ pub async fn list_channels(pool: web::Data<DbPool>, actor: ApiActor) -> AppResul
             let mut safe = channel_for(&actor, channel);
             if !readable {
                 safe.credentials = serde_json::json!({});
+                // Whether it has a URL of its own, so the URL is optional.
+                if channel.credentials.get("url").is_some_and(|u| !u.is_null()) {
+                    safe.credentials["url"] = crate::models::alert::SECRET_MASK.into();
+                }
+            }
+            if let Some(method) = channel
+                .credentials
+                .get("method")
+                .filter(|_| channel.provider_type == ProviderType::Slack)
+            {
+                safe.credentials["method"] = method.clone();
             }
             safe
         })
@@ -424,6 +441,10 @@ pub async fn test_channel(
             event_count: 1,
         },
         issue_url: "https://example.com/test".to_string(),
+        event: crate::models::EventInfo {
+            id: "00000000000000000000000000000000".to_string(),
+            url: "https://example.com/events/test".to_string(),
+        },
         actor: "Sen3 Test".to_string(),
     };
 
@@ -528,7 +549,8 @@ pub async fn create_rule(
     let rule = AlertService::create_rule(pool.get_ref(), project_id, body).await?;
     processors.errors.alert_rules().invalidate(project_id);
 
-    Ok(HttpResponse::Created().json(AlertService::rule_response(pool.get_ref(), rule).await?))
+    let response = AlertService::rule_response(pool.get_ref(), rule).await?;
+    Ok(HttpResponse::Created().json(response))
 }
 
 /// The integration's credential headers and signing secret travel with every
@@ -583,7 +605,8 @@ pub async fn get_rule(
     let rule = AlertService::get_rule_in_project(pool.get_ref(), params.project_id, params.rule_id)
         .await?;
 
-    Ok(HttpResponse::Ok().json(AlertService::rule_response(pool.get_ref(), rule).await?))
+    let response = AlertService::rule_response(pool.get_ref(), rule).await?;
+    Ok(HttpResponse::Ok().json(response))
 }
 
 /// Updates an alert rule.
@@ -644,7 +667,8 @@ pub async fn update_rule(
         .alert_rules()
         .invalidate(params.project_id);
 
-    Ok(HttpResponse::Ok().json(AlertService::rule_response(pool.get_ref(), rule).await?))
+    let response = AlertService::rule_response(pool.get_ref(), rule).await?;
+    Ok(HttpResponse::Ok().json(response))
 }
 
 /// Deletes an alert rule.
@@ -691,9 +715,10 @@ pub async fn delete_rule(
     Ok(HttpResponse::NoContent().finish())
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, schemars::JsonSchema)]
 pub struct HistoryQuery {
     #[serde(default = "default_limit")]
+    #[schemars(description = "Most deliveries to return, 1 to 100 (default 50)")]
     pub limit: i64,
     /// Only this rule's deliveries.
     pub rule_id: Option<i32>,

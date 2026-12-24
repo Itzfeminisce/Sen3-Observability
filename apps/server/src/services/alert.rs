@@ -15,13 +15,30 @@ use crate::models::alert::RuleConditions;
 use crate::models::{
     AlertHistory, AlertHistoryDay, AlertIntegration, AlertPayload, AlertRule, AlertRuleChannel,
     AlertRuleChannelInput, AlertRuleResponse, AlertType, CreateAlertIntegration, CreateAlertRule,
-    Issue, IssueInfo, Project, ProjectInfo, UpdateAlertIntegration, UpdateAlertRule,
+    EventInfo, Issue, IssueInfo, Project, ProjectInfo, UpdateAlertIntegration, UpdateAlertRule,
 };
+use crate::services::ProjectService;
 use crate::services::license::{Feature, License};
 use crate::services::notification::create_dispatcher;
 
 fn event_alert_id(project_id: i32, event_id: Uuid, alert_type: &AlertType) -> String {
     format!("event-{project_id}-{event_id}-{alert_type}")
+}
+
+/// A rule's triggers, each once. At least one: a rule with none never fires.
+fn distinct_triggers(types: &[AlertType]) -> AppResult<Vec<AlertType>> {
+    let mut distinct = Vec::with_capacity(types.len());
+    for &alert_type in types {
+        if !distinct.contains(&alert_type) {
+            distinct.push(alert_type);
+        }
+    }
+    if distinct.is_empty() {
+        return Err(AppError::Validation(
+            "alert_types must name at least one trigger".into(),
+        ));
+    }
+    Ok(distinct)
 }
 
 /// What a rule's filters read from the event that triggered it.
@@ -38,7 +55,7 @@ pub type Plus = Option<std::sync::Arc<License>>;
 
 /// Whether a channel of `provider` may be delivered to: Slack and webhooks
 /// need Plus, email is free.
-fn plus_allows(plus: &Plus, provider: crate::models::ProviderType) -> bool {
+pub(crate) fn plus_allows(plus: &Plus, provider: crate::models::ProviderType) -> bool {
     matches!(provider, crate::models::ProviderType::Email)
         || plus
             .as_ref()
@@ -54,13 +71,13 @@ fn plus_allows(plus: &Plus, provider: crate::models::ProviderType) -> bool {
 pub struct AlertRuleCache {
     /// (generation, project id → enabled types). The generation keeps a read
     /// that raced an invalidation from storing what it read.
-    inner: std::sync::Mutex<(u64, std::collections::HashMap<i32, Vec<String>>)>,
+    inner: std::sync::Mutex<(u64, std::collections::HashMap<i32, Vec<AlertType>>)>,
 }
 
 impl AlertRuleCache {
     fn lock(
         &self,
-    ) -> std::sync::MutexGuard<'_, (u64, std::collections::HashMap<i32, Vec<String>>)> {
+    ) -> std::sync::MutexGuard<'_, (u64, std::collections::HashMap<i32, Vec<AlertType>>)> {
         self.inner.lock().unwrap_or_else(|e| e.into_inner())
     }
 
@@ -71,7 +88,6 @@ impl AlertRuleCache {
         project_id: i32,
         alert_type: AlertType,
     ) -> AppResult<bool> {
-        let alert_type = alert_type.to_string();
         let generation = {
             let inner = self.lock();
             if let Some(types) = inner.1.get(&project_id) {
@@ -79,12 +95,13 @@ impl AlertRuleCache {
             }
             inner.0
         };
-        let types: Vec<String> = sqlx::query_scalar(
-            "SELECT DISTINCT alert_type FROM alert_rules WHERE project_id = $1 AND is_enabled = TRUE",
+        let rules: Vec<sqlx::types::Json<Vec<AlertType>>> = sqlx::query_scalar(
+            "SELECT alert_types FROM alert_rules WHERE project_id = $1 AND is_enabled = TRUE",
         )
         .bind(project_id)
         .fetch_all(pool)
         .await?;
+        let types: Vec<AlertType> = rules.into_iter().flat_map(|types| types.0).collect();
         let found = types.contains(&alert_type);
         let mut inner = self.lock();
         if inner.0 == generation {
@@ -254,7 +271,7 @@ impl AlertService {
     pub async fn list_rules(pool: &DbPool, project_id: i32) -> AppResult<Vec<AlertRule>> {
         let rules = sqlx::query_as::<_, AlertRule>(
             r#"
-            SELECT id, project_id, name, alert_type, is_enabled, conditions,
+            SELECT id, project_id, name, alert_types, is_enabled, conditions,
                    cooldown_minutes, last_triggered_at, created_at, updated_at
             FROM alert_rules
             WHERE project_id = $1
@@ -271,7 +288,7 @@ impl AlertService {
     pub async fn get_rule(pool: &DbPool, id: i32) -> AppResult<AlertRule> {
         sqlx::query_as::<_, AlertRule>(
             r#"
-            SELECT id, project_id, name, alert_type, is_enabled, conditions,
+            SELECT id, project_id, name, alert_types, is_enabled, conditions,
                    cooldown_minutes, last_triggered_at, created_at, updated_at
             FROM alert_rules
             WHERE id = $1
@@ -340,20 +357,21 @@ impl AlertService {
         input: CreateAlertRule,
     ) -> AppResult<AlertRule> {
         RuleConditions::parse(&input.conditions)?;
+        let alert_types = distinct_triggers(&input.alert_types)?;
         // Write-first (INSERT opens the tx) — deferred BEGIN deliberate, see db::begin_write.
         let mut tx = pool.begin().await?;
 
         let rule = sqlx::query_as::<_, AlertRule>(
             r#"
-            INSERT INTO alert_rules (project_id, name, alert_type, conditions, cooldown_minutes)
+            INSERT INTO alert_rules (project_id, name, alert_types, conditions, cooldown_minutes)
             VALUES ($1, $2, $3, $4, $5)
-            RETURNING id, project_id, name, alert_type, is_enabled, conditions,
+            RETURNING id, project_id, name, alert_types, is_enabled, conditions,
                       cooldown_minutes, last_triggered_at, created_at, updated_at
             "#,
         )
         .bind(project_id)
         .bind(&input.name)
-        .bind(input.alert_type.to_string())
+        .bind(sqlx::types::Json(alert_types))
         .bind(&input.conditions)
         .bind(input.cooldown_minutes)
         .fetch_one(&mut *tx)
@@ -408,6 +426,11 @@ impl AlertService {
         if let Some(conditions) = &input.conditions {
             RuleConditions::parse(conditions)?;
         }
+        let alert_types = input
+            .alert_types
+            .as_deref()
+            .map(distinct_triggers)
+            .transpose()?;
         // Write-first (UPDATE opens the tx) — deferred BEGIN deliberate, see db::begin_write.
         let mut tx = pool.begin().await?;
 
@@ -418,10 +441,10 @@ impl AlertService {
                 is_enabled = COALESCE($3, is_enabled),
                 conditions = COALESCE($4, conditions),
                 cooldown_minutes = COALESCE($5, cooldown_minutes),
-                alert_type = COALESCE($6, alert_type),
+                alert_types = COALESCE($6, alert_types),
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = $1
-            RETURNING id, project_id, name, alert_type, is_enabled, conditions,
+            RETURNING id, project_id, name, alert_types, is_enabled, conditions,
                       cooldown_minutes, last_triggered_at, created_at, updated_at
             "#,
         )
@@ -430,7 +453,7 @@ impl AlertService {
         .bind(input.is_enabled)
         .bind(&input.conditions)
         .bind(input.cooldown_minutes)
-        .bind(input.alert_type.map(|t| t.to_string()))
+        .bind(alert_types.map(sqlx::types::Json))
         .fetch_optional(&mut *tx)
         .await?
         .ok_or_else(|| AppError::NotFound(format!("Alert rule {} not found", id)))?;
@@ -506,25 +529,33 @@ impl AlertService {
         )
     }
 
-    // Shared by the production transaction and deterministic database tests.
+    /// Reserves `rule`'s cooldown for `issue_id`, Sentry's action interval:
+    /// per issue, so one noisy issue never silences another's alert. `false`
+    /// while that issue is in cooldown, or when the rule is gone. Shared by
+    /// the production transaction and deterministic database tests.
     async fn reserve_cooldown(
         tx: &mut sqlx::Transaction<'_, crate::db::Db>,
         rule: &AlertRule,
+        issue_id: Uuid,
         now: chrono::DateTime<Utc>,
     ) -> AppResult<bool> {
-        // The row owns both the zero bypass and expiry: an administrator may
-        // have changed the cooldown since trigger_alert loaded the rule.
+        // The rule row owns both the zero bypass and expiry: an administrator
+        // may have changed the cooldown since trigger_alert loaded the rule.
         #[cfg(feature = "postgres")]
         let updated = sqlx::query(
             r#"
-            UPDATE alert_rules
-            SET last_triggered_at = CURRENT_TIMESTAMP
-            WHERE id = $1
-              AND (cooldown_minutes <= 0 OR last_triggered_at IS NULL
-                   OR last_triggered_at < $2::timestamptz - make_interval(mins => cooldown_minutes))
+            INSERT INTO alert_rule_issue_cooldowns (alert_rule_id, issue_id, last_triggered_at)
+            SELECT id, $2, CURRENT_TIMESTAMP FROM alert_rules WHERE id = $1
+            ON CONFLICT (alert_rule_id, issue_id) DO UPDATE
+            SET last_triggered_at = EXCLUDED.last_triggered_at
+            WHERE (SELECT cooldown_minutes <= 0
+                          OR alert_rule_issue_cooldowns.last_triggered_at
+                             < $3::timestamptz - make_interval(mins => cooldown_minutes)
+                   FROM alert_rules WHERE id = $1)
             "#,
         )
         .bind(rule.id)
+        .bind(issue_id)
         .bind(now)
         .execute(&mut **tx)
         .await?;
@@ -532,19 +563,33 @@ impl AlertService {
         #[cfg(feature = "sqlite")]
         let updated = sqlx::query(
             r#"
-            UPDATE alert_rules
-            SET last_triggered_at = datetime('now')
-            WHERE id = $1
-              AND (cooldown_minutes <= 0 OR last_triggered_at IS NULL
-                   OR datetime(last_triggered_at) < datetime($2, '-' || cooldown_minutes || ' minutes'))
+            INSERT INTO alert_rule_issue_cooldowns (alert_rule_id, issue_id, last_triggered_at)
+            SELECT id, $2, datetime('now') FROM alert_rules WHERE id = $1
+            ON CONFLICT (alert_rule_id, issue_id) DO UPDATE
+            SET last_triggered_at = excluded.last_triggered_at
+            WHERE (SELECT cooldown_minutes <= 0
+                          OR datetime(alert_rule_issue_cooldowns.last_triggered_at)
+                             < datetime($3, '-' || cooldown_minutes || ' minutes')
+                   FROM alert_rules WHERE id = $1)
             "#,
         )
         .bind(rule.id)
+        .bind(issue_id)
         .bind(now.naive_utc())
         .execute(&mut **tx)
         .await?;
 
-        Ok(updated.rows_affected() != 0)
+        let reserved = updated.rows_affected() != 0;
+        if reserved {
+            // What the rule list shows as its last alert.
+            sqlx::query(
+                "UPDATE alert_rules SET last_triggered_at = CURRENT_TIMESTAMP WHERE id = $1",
+            )
+            .bind(rule.id)
+            .execute(&mut **tx)
+            .await?;
+        }
+        Ok(reserved)
     }
 
     /// Runs the production reservation with a controlled clock and rule snapshot.
@@ -553,10 +598,11 @@ impl AlertService {
     pub async fn reserve_cooldown_at_for_test(
         pool: &DbPool,
         rule: &AlertRule,
+        issue_id: Uuid,
         now: chrono::DateTime<Utc>,
     ) -> AppResult<bool> {
         let mut tx = pool.begin().await?;
-        let reserved = Self::reserve_cooldown(&mut tx, rule, now).await?;
+        let reserved = Self::reserve_cooldown(&mut tx, rule, issue_id, now).await?;
         tx.commit().await?;
         Ok(reserved)
     }
@@ -602,22 +648,51 @@ impl AlertService {
         smtp: &SmtpSettings,
         plus: &Plus,
     ) -> AppResult<()> {
-        let alert_id = event_alert_id(project.id, event_id, &alert_type);
+        Self::fire_rules(
+            pool,
+            project,
+            issue,
+            alert_type,
+            &event_alert_id(project.id, event_id, &alert_type),
+            Some(event_id),
+            facts,
+            dashboard_url,
+            smtp,
+            plus,
+        )
+        .await
+    }
+
+    /// Fires every enabled rule of `alert_type`. `alert_id` names what
+    /// triggered them: run again with the same one, a rule fires once.
+    #[allow(clippy::too_many_arguments)]
+    async fn fire_rules(
+        pool: &DbPool,
+        project: &Project,
+        issue: &Issue,
+        alert_type: AlertType,
+        alert_id: &str,
+        event_id: Option<Uuid>,
+        facts: EventFacts<'_>,
+        dashboard_url: &str,
+        smtp: &SmtpSettings,
+        plus: &Plus,
+    ) -> AppResult<()> {
         // Every enabled rule for this trigger. Rules are independent: each
         // has its own filters, cooldown and channels, and fires on its own.
-        let rules: Vec<AlertRule> = sqlx::query_as(
+        let mut rules: Vec<AlertRule> = sqlx::query_as(
             r#"
-            SELECT id, project_id, name, alert_type, is_enabled, conditions,
+            SELECT id, project_id, name, alert_types, is_enabled, conditions,
                    cooldown_minutes, last_triggered_at, created_at, updated_at
             FROM alert_rules
-            WHERE project_id = $1 AND alert_type = $2 AND is_enabled = TRUE
+            WHERE project_id = $1 AND is_enabled = TRUE
             ORDER BY id
             "#,
         )
         .bind(project.id)
-        .bind(alert_type.to_string())
         .fetch_all(pool)
         .await?;
+        rules.retain(|rule| rule.alert_types.contains(&alert_type));
 
         if rules.is_empty() {
             log::debug!(
@@ -638,7 +713,8 @@ impl AlertService {
                 alert_type,
                 rule,
                 dashboard_url,
-                &alert_id,
+                alert_id,
+                event_id,
                 facts,
                 smtp,
                 plus,
@@ -652,6 +728,107 @@ impl AlertService {
         first_error.map_or(Ok(()), Err)
     }
 
+    /// Fires the `resolved` rules for the issues resolved since the last run,
+    /// which the database queues whoever resolved them. An issue reopened
+    /// meanwhile fires nothing, as Sentry checks the status when it evaluates
+    /// the trigger.
+    pub async fn fire_resolved(
+        pool: &DbPool,
+        dashboard_url: &str,
+        smtp: &SmtpSettings,
+        plus: &Plus,
+    ) -> AppResult<()> {
+        let mut after = 0;
+        loop {
+            let queued: Vec<(i64, Uuid)> = sqlx::query_as(
+                "SELECT id, issue_id FROM issue_resolutions_to_alert WHERE id > $1 \
+                 ORDER BY id LIMIT 100",
+            )
+            .bind(after)
+            .fetch_all(pool)
+            .await?;
+            let Some(&(last, _)) = queued.last() else {
+                return Ok(());
+            };
+            after = last;
+            for (id, issue_id) in queued {
+                // Left queued: the next run tries it again, and a rule that
+                // did fire skips what it recorded.
+                if let Err(error) =
+                    Self::fire_resolution(pool, id, issue_id, dashboard_url, smtp, plus).await
+                {
+                    log::error!("Resolved alert of issue {issue_id} failed to fire: {error}");
+                    continue;
+                }
+                crate::failpoint!("alerts.after_resolved_before_delete");
+                sqlx::query("DELETE FROM issue_resolutions_to_alert WHERE id = $1")
+                    .bind(id)
+                    .execute(pool)
+                    .await?;
+            }
+        }
+    }
+
+    async fn fire_resolution(
+        pool: &DbPool,
+        id: i64,
+        issue_id: Uuid,
+        dashboard_url: &str,
+        smtp: &SmtpSettings,
+        plus: &Plus,
+    ) -> AppResult<()> {
+        let issue: Option<Issue> = sqlx::query_as(
+            "SELECT * FROM issues WHERE id = $1 AND status = 'resolved' AND EXISTS \
+             (SELECT 1 FROM alert_rules r JOIN projects p ON p.id = r.project_id \
+              WHERE r.project_id = issues.project_id AND \
+              CAST(r.alert_types AS TEXT) LIKE '%resolved%' \
+              AND r.is_enabled = TRUE AND p.deleted_at IS NULL)",
+        )
+        .bind(issue_id)
+        .fetch_optional(pool)
+        .await?;
+        let Some(issue) = issue else {
+            return Ok(());
+        };
+        let project = ProjectService::get_by_id(pool, issue.project_id).await?;
+        // A resolution has no event of its own: the alert carries the issue's
+        // last one, if retention left any.
+        let event_id: Option<Uuid> = sqlx::query_scalar(
+            "SELECT event_id FROM events WHERE issue_id = $1 ORDER BY digested_at DESC LIMIT 1",
+        )
+        .bind(issue_id)
+        .fetch_optional(pool)
+        .await?;
+        // Nor an environment: it takes the issue's when there is exactly one,
+        // Sentry's `_get_environment_by_group`.
+        let environments: Vec<String> = sqlx::query_scalar(
+            "SELECT environment FROM issue_environments WHERE issue_id = $1 LIMIT 2",
+        )
+        .bind(issue_id)
+        .fetch_all(pool)
+        .await?;
+        let environment = match environments.as_slice() {
+            [only] => Some(only.as_str()),
+            _ => None,
+        };
+        Self::fire_rules(
+            pool,
+            &project,
+            &issue,
+            AlertType::Resolved,
+            &format!("resolved-{}-{id}", project.id),
+            event_id,
+            EventFacts {
+                level: None,
+                environment,
+            },
+            dashboard_url,
+            smtp,
+            plus,
+        )
+        .await
+    }
+
     /// One rule's share of a trigger: its filters, its cooldown, its
     /// channels, its history rows.
     #[allow(clippy::too_many_arguments)]
@@ -663,6 +840,7 @@ impl AlertService {
         rule: AlertRule,
         dashboard_url: &str,
         alert_id: &str,
+        event_id: Option<Uuid>,
         facts: EventFacts<'_>,
         smtp: &SmtpSettings,
         plus: &Plus,
@@ -677,6 +855,11 @@ impl AlertService {
         ) {
             return Ok(());
         }
+        // One alert per event, whichever of the rule's triggers it met first:
+        // the ids of an event's alerts differ only in the trigger they end in.
+        let occurrence = alert_id
+            .strip_suffix(&alert_type.to_string())
+            .map_or_else(|| format!("{alert_id}-%"), |event| format!("{event}%"));
         // A replayed event fires only the rules that have not recorded it:
         // rules commit one by one, so a crash can leave some done and some not.
         // Keys written before alert ids carried the project
@@ -690,7 +873,7 @@ impl AlertService {
              OR (project_id = $3 AND idempotency_key LIKE $4))",
         )
         .bind(rule.id)
-        .bind(format!("{alert_id}-%"))
+        .bind(occurrence)
         .bind(project.id)
         .bind(legacy)
         .fetch_one(pool)
@@ -758,6 +941,14 @@ impl AlertService {
                 event_count: issue.digested_event_count,
             },
             issue_url: Self::build_issue_url(dashboard_url, project.id, issue.id),
+            event: event_id.map_or_else(EventInfo::default, |id| EventInfo {
+                id: id.simple().to_string(),
+                url: format!(
+                    "{dashboard_url}/projects/{}/events/sentry/{}",
+                    project.id,
+                    id.simple()
+                ),
+            }),
             actor: "Sen3".to_string(),
         };
 
@@ -772,7 +963,8 @@ impl AlertService {
         // Zero disables suppression, including same-second SQLite timestamps or
         // a backward clock adjustment. Event idempotency still prevents replays.
         let mut tx = pool.begin().await?;
-        let cooldown_suppressed = !Self::reserve_cooldown(&mut tx, &rule, Utc::now()).await?;
+        let cooldown_suppressed =
+            !Self::reserve_cooldown(&mut tx, &rule, issue.id, Utc::now()).await?;
         if cooldown_suppressed {
             log::debug!("Alert rule {} not found or in cooldown period", rule.id);
         }
@@ -1261,6 +1453,12 @@ mod tests {
                 "last_seen": "2026-08-21T10:00:00Z", "event_count": 1},
             "issue_url": "http://localhost/issues/1", "actor": "Sen3"
         });
+        // A retry queued before alerts named their event still sends.
+        let legacy: AlertPayload = serde_json::from_value(stored.clone()).unwrap();
+        assert_eq!(legacy.event.id, "");
+
+        let mut stored = stored;
+        stored["event"] = json!({"id": "a".repeat(32), "url": "http://localhost/events/a"});
         let payload: AlertPayload = serde_json::from_value(stored.clone()).unwrap();
         assert_eq!(serde_json::to_value(payload).unwrap(), stored);
     }

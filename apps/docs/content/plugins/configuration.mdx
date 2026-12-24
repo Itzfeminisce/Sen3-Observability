@@ -36,6 +36,9 @@ export default defineConfig({
 | `icon` | No | A `@rustrak/ui` icon name, shown when the package has no `logo.svg` |
 | `storageMb` | No | The quota of the plugin's database in MB. Defaults to 512 |
 | `network` | No | `{ allowedHosts: [...] }`: the hosts `ctx.fetch` may call. Without it the plugin has no network. See [Outbound HTTP](/plugins/network) |
+| `core` | No | `{ issues: ['read', 'update'] }`: what it may do on Sen3's issues. See [Sen3's data](/plugins/core) |
+| `integrations` | No | `{ direct: ['email'] }`: for a plugin whose own users choose where each message goes, the kinds of integration it sends through directly. See [Integrations](/plugins/integrations) |
+| `github` | No | `true`: it opens and comments on GitHub issues through the GitHub App. See [Integrations](/plugins/integrations) |
 | `settings` | No | What the admin can set. See [Settings](#settings) |
 | `permissions` | No | What people can be granted. See [Permissions](#permissions) |
 
@@ -53,6 +56,7 @@ Each key of `settings` is a setting, named in camelCase. Sen3 draws the form, va
 | `number` | A number | `default`, `min`, `max`, `integer` |
 | `boolean` | `true` or `false` | `default` |
 | `select` | One of `options` | `options` (lowercase words and dashes, such as `per-project`), `default` |
+| `integration` | One of Sen3's integrations and where it sends, picked by the admin. See [Integrations](/plugins/integrations) | `kind`: `slack`, `email`, `webhook` or `custom_webhook`. No `default` |
 
 Every type also takes:
 

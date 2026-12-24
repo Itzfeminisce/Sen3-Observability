@@ -3,6 +3,8 @@ pub mod attachment;
 pub mod auth_session;
 pub mod auth_token;
 pub mod debug_file;
+pub mod egress;
+pub mod escalation;
 pub mod event;
 pub mod event_trim;
 pub mod gen_ai;
@@ -33,6 +35,7 @@ pub mod queries;
 pub mod query_shape;
 pub mod rate_limit;
 pub mod release;
+pub mod replay;
 pub mod resolution;
 pub mod role;
 pub mod saved_view;
@@ -40,11 +43,13 @@ pub mod scope;
 pub mod security_email;
 pub mod session;
 pub mod sidebar;
+pub mod snooze;
 pub mod source_bundle;
 pub mod sourcemap;
 pub mod sourcemap_store;
 pub mod span;
 pub mod span_description;
+pub(crate) mod stacktrace_grouping;
 pub mod stats;
 pub mod storage;
 pub mod trace_metric;
@@ -65,7 +70,8 @@ pub use gen_ai::{
     normalize_gen_ai_attributes,
 };
 pub use grouping::{
-    DenormalizedFields, calculate_grouping_key, get_denormalized_fields, hash_grouping_key,
+    DenormalizedFields, calculate_grouping_key, calculate_grouping_key_v2,
+    calculate_grouping_key_v3, get_denormalized_fields, hash_grouping_key,
 };
 pub use invitation::InvitationService;
 pub use issue::IssueService;

@@ -41,6 +41,8 @@ export type { SkeletonProps } from './components/skeleton/skeleton';
 export { Skeleton } from './components/skeleton/skeleton';
 export type { SpinnerProps } from './components/spinner/spinner';
 export { Spinner } from './components/spinner/spinner';
+export type { StructuredDataProps } from './components/structured-data/structured-data';
+export { StructuredData } from './components/structured-data/structured-data';
 export type { TagProps, TagTone } from './components/tag/tag';
 export { Tag } from './components/tag/tag';
 export type { TextProps, TextTone, TextVariant } from './components/text/text';
@@ -180,6 +182,19 @@ export type {
   WaterfallSpan,
 } from './components/waterfall/waterfall';
 export { Waterfall } from './components/waterfall/waterfall';
+
+/* --- Replay player -------------------------------------------------------- */
+
+export type { ReplayPlayerLabels } from './components/replay-player/labels';
+export type { ReplayPlayerProps } from './components/replay-player/replay-player';
+export { ReplayPlayer } from './components/replay-player/replay-player';
+export type {
+  ReplayMark,
+  ReplayMarkTone,
+  ReplayPage,
+  ReplaySpan,
+} from './components/replay-player/timeline';
+export { formatClock, urlPath } from './components/replay-player/timeline';
 
 /* --- Overlays ------------------------------------------------------------ */
 

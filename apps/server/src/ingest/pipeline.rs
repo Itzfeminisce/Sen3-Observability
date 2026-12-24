@@ -9,6 +9,7 @@ use chrono::Utc;
 use sha2::{Digest as _, Sha256};
 
 use crate::db::DbPool;
+use crate::digest::occurrence::HYDRATION_ERROR;
 use crate::digest::processors::ATTACHMENTS_KEY;
 use crate::digest::processors::event::PreparedEvent;
 use crate::digest::processors::{
@@ -22,8 +23,10 @@ use crate::ingest::{
     store_event_with_metadata,
 };
 use crate::models::monitor::{CheckIn, MonitorFailure};
+use crate::models::trace_metric::Arrival;
 use crate::models::{Product, Project};
 use crate::services::monitor::MonitorService;
+use crate::services::replay::{ReplaySegment, ReplayService};
 
 /// Validates an event payload is well-formed JSON without building a
 /// [`serde_json::Value`] tree: [`IgnoredAny`](serde::de::IgnoredAny) walks and
@@ -35,10 +38,36 @@ fn validate_event_json(payload: &[u8]) -> AppResult<()> {
     Ok(())
 }
 
+/// `payload` with `contexts.replay.replay_id` set from the envelope's trace
+/// header, as Relay's normalization does (relay-event-normalization
+/// event.rs, `normalize_replay_context`); a context the event already has,
+/// or an id that is not one, leaves it as it is.
+fn with_replay_context(payload: Bytes, replay_id: &str) -> Bytes {
+    let Ok(replay_id) = uuid::Uuid::parse_str(replay_id) else {
+        return payload;
+    };
+    let Ok(serde_json::Value::Object(mut event)) = serde_json::from_slice(&payload) else {
+        return payload;
+    };
+    let contexts = event
+        .entry("contexts")
+        .or_insert_with(|| serde_json::json!({}));
+    let Some(contexts) = contexts.as_object_mut() else {
+        return payload;
+    };
+    if contexts.contains_key("replay") {
+        return payload;
+    }
+    contexts.insert(
+        "replay".to_string(),
+        serde_json::json!({ "replay_id": replay_id.simple().to_string() }),
+    );
+    serde_json::to_vec(&event).map_or(payload, Bytes::from)
+}
+
 /// The valid event `payload`, without the `occurrence` an SDK put in it:
-/// only the server's own N+1 detection writes one
-/// ([`crate::digest::performance`]), so an event sent to the DSN never
-/// becomes a performance issue. An event without one is read once.
+/// only the server writes one ([`crate::digest::occurrence`]), so an event
+/// sent to the DSN never becomes an issue it raised. An event without one is read once.
 fn checked_event(payload: Bytes) -> AppResult<Bytes> {
     #[derive(serde::Deserialize)]
     struct Probe {
@@ -90,6 +119,10 @@ fn drop_malformed_item(result: AppResult<()>, item_type: &str) -> AppResult<()> 
 /// `shed` names the categories a compaction turns away (see [`shed_by`]);
 /// the second value says whether any item was.
 ///
+/// `scrubbing` says what is filtered out of the items before they are
+/// stored (see [`scrub`](super::scrub)); with `scrub_ip_addresses` no IP
+/// address of the client is: neither `remote_addr` nor the items' own.
+///
 /// [`LARGE_BODY_SLOTS`]: crate::ingest::decompression::LARGE_BODY_SLOTS
 #[allow(clippy::too_many_arguments)]
 pub async fn process_envelope(
@@ -98,10 +131,14 @@ pub async fn process_envelope(
     project: &Project,
     body: Bytes,
     remote_addr: Option<String>,
+    scrubbing: &crate::pii::DataScrubbing,
     ingested_at: chrono::DateTime<Utc>,
     _large_body: impl Send,
     shed: &[&str],
 ) -> AppResult<(Option<String>, bool)> {
+    let scrub_ip = scrubbing.scrub_ip_addresses;
+    let remote_addr = remote_addr.filter(|_| !scrub_ip);
+    let scrub = super::scrub::Scrub::new(scrubbing);
     let mut parser = EnvelopeParser::new(body);
     let mut turned_away = false;
     let envelope = parser.parse()?;
@@ -119,6 +156,9 @@ pub async fn process_envelope(
     let mut requires_event_id = false;
     let mut check_in_seen = false;
     let mut trace_metric_items: Vec<Bytes> = Vec::new();
+    let mut replay_event: Vec<Bytes> = Vec::new();
+    let mut replay_recording: Vec<Bytes> = Vec::new();
+    let mut replay_video: Vec<Bytes> = Vec::new();
     let envelope_len = parser.data().len();
     let delivery_id = stable_delivery_id(envelope.headers.event_id.as_deref(), parser.data());
     let sent_at = envelope
@@ -131,6 +171,7 @@ pub async fn process_envelope(
         envelope.headers.sent_at.as_deref(),
     );
     for item_kind in envelope.items {
+        let item_kind = scrub.item(item_kind);
         if item_kind.requires_event() {
             requires_event_id = true;
         }
@@ -143,6 +184,11 @@ pub async fn process_envelope(
                 "dropping {product:?} item: turned off for project {}",
                 project.id
             );
+            continue;
+        }
+        // Without Plus a replay is dropped the same way.
+        if category_of(&item_kind) == Some("replay") && !processors.errors.records_replays() {
+            log::debug!("dropping replay item: Session Replay needs Sen3 Plus");
             continue;
         }
         // Its table is being compacted: Relay's rate limit, siblings kept.
@@ -186,7 +232,14 @@ pub async fn process_envelope(
             EnvelopeItemKind::Log(payload) => {
                 // Logs are processed inline (parse container + store): the work is
                 // bounded and storing before responding keeps the batch durable.
-                let ctx = item_ctx(pool, project, delivery_id, ingested_at, &remote_addr);
+                let ctx = item_ctx(
+                    pool,
+                    project,
+                    delivery_id,
+                    ingested_at,
+                    &remote_addr,
+                    &scrub,
+                );
                 // Every inline write takes its turn with the digests: see
                 // `ErrorProcessor::write_turn`.
                 #[cfg(feature = "sqlite")]
@@ -236,6 +289,9 @@ pub async fn process_envelope(
             }
             EnvelopeItemKind::UserReport(p) => user_reports.push(p),
             EnvelopeItemKind::Attachment(a) => attachments.push(a),
+            EnvelopeItemKind::ReplayEvent(p) => replay_event.push(p),
+            EnvelopeItemKind::ReplayRecording(p) => replay_recording.push(p),
+            EnvelopeItemKind::ReplayVideo(p) => replay_video.push(p),
             EnvelopeItemKind::Other(t, _) => {
                 log::debug!("envelope item '{}' ignored", t);
             }
@@ -245,7 +301,14 @@ pub async fn process_envelope(
     // the whole set is dropped with it.
     match <[Bytes; 1]>::try_from(trace_metric_items) {
         Ok([payload]) => {
-            let ctx = item_ctx(pool, project, delivery_id, ingested_at, &remote_addr);
+            let ctx = item_ctx(
+                pool,
+                project,
+                delivery_id,
+                ingested_at,
+                &remote_addr,
+                &scrub,
+            );
             #[cfg(feature = "sqlite")]
             let _turn = processors.errors.write_turn().await;
             drop_malformed_item(
@@ -258,6 +321,67 @@ pub async fn process_envelope(
         }
         Err(items) if items.is_empty() => {}
         Err(items) => log::debug!("dropping {} duplicate trace_metric items", items.len()),
+    }
+    // Relay's replay combinations: one recording per envelope, with its
+    // event or alone, or one video holding both; anything else is invalid
+    // and dropped.
+    let replay = match (&replay_event[..], &replay_recording[..], &replay_video[..]) {
+        ([], [], []) => None,
+        (event @ ([] | [_]), [recording], []) => Some(Ok(ReplaySegment {
+            event: event.first().cloned(),
+            recording: recording.clone(),
+            video: None,
+        })),
+        ([], [], [video]) => Some(ReplaySegment::from_video(video)),
+        _ => {
+            log::debug!(
+                "dropping {} replay_event, {} replay_recording and {} replay_video items",
+                replay_event.len(),
+                replay_recording.len(),
+                replay_video.len()
+            );
+            None
+        }
+    };
+    if let Some(segment) = replay {
+        let stored = match segment {
+            Err(e) => Err(e),
+            Ok(mut segment) => {
+                segment.event = segment.event.map(|event| scrub.replay_event(event));
+                ReplayService::ingest(
+                    pool,
+                    &processors.replays,
+                    project.id,
+                    envelope.headers.event_id.as_deref(),
+                    segment,
+                    &Arrival {
+                        received_at: ingested_at,
+                        sent_at,
+                        client_ip: remote_addr.clone(),
+                    },
+                    |raised| {
+                        raise_replay_issues(
+                            processors,
+                            pool,
+                            project,
+                            raised,
+                            ingested_at,
+                            sent_at,
+                            &remote_addr,
+                        )
+                    },
+                    async {
+                        #[cfg(feature = "sqlite")]
+                        processors.errors.write_turn().await
+                    },
+                )
+                .await
+            }
+        };
+        match stored {
+            Ok(()) => {}
+            Err(e) => drop_malformed_item(Err(e), "replay")?,
+        }
     }
     drop(parser);
 
@@ -295,8 +419,18 @@ pub async fn process_envelope(
     // Persist direct items before the early return; otherwise 200 could suppress
     // an SDK retry for data that was never stored.
     if let Some(txn_payload) = transaction_item {
+        // Read once more only in a session with a replay.
+        let txn_payload = match envelope
+            .headers
+            .trace
+            .as_ref()
+            .and_then(|t| t.replay_id.as_deref())
+        {
+            Some(replay_id) => with_replay_context(txn_payload, replay_id),
+            None => txn_payload,
+        };
         let event_id = event_uuid.unwrap_or(delivery_id);
-        let ctx = item_ctx(pool, project, event_id, ingested_at, &remote_addr);
+        let ctx = item_ctx(pool, project, event_id, ingested_at, &remote_addr, &scrub);
         let detect = processors.performance.enabled();
         let stored = {
             #[cfg(feature = "sqlite")]
@@ -318,7 +452,14 @@ pub async fn process_envelope(
 
     // Persist standalone spans inline; they have no grouping or issue path.
     if !span_items.is_empty() {
-        let ctx = item_ctx(pool, project, uuid::Uuid::nil(), ingested_at, &remote_addr);
+        let ctx = item_ctx(
+            pool,
+            project,
+            uuid::Uuid::nil(),
+            ingested_at,
+            &remote_addr,
+            &scrub,
+        );
         // One transaction for the whole span batch: per-item autocommit
         // INSERTs would each be their own SQLite transaction.
         #[cfg(feature = "sqlite")]
@@ -331,7 +472,14 @@ pub async fn process_envelope(
 
     // Persist v2 span batches inline for the same reason.
     if !span_v2_items.is_empty() {
-        let ctx = item_ctx(pool, project, uuid::Uuid::nil(), ingested_at, &remote_addr);
+        let ctx = item_ctx(
+            pool,
+            project,
+            uuid::Uuid::nil(),
+            ingested_at,
+            &remote_addr,
+            &scrub,
+        );
         for batch_payload in span_v2_items {
             #[cfg(feature = "sqlite")]
             let _turn = processors.errors.write_turn().await;
@@ -356,6 +504,8 @@ pub async fn process_envelope(
                         project_id: project.id,
                         ingested_at,
                         remote_addr: remote_addr.clone(),
+                        // The shim stamps server time, not the device's clock.
+                        sent_at: None,
                     },
                     shim.payload.into(),
                 )
@@ -374,6 +524,10 @@ pub async fn process_envelope(
     };
 
     let event_item = checked_event(event_item)?;
+    let event_item = match envelope.headers.trace.and_then(|t| t.replay_id) {
+        Some(replay_id) => with_replay_context(event_item, &replay_id),
+        None => event_item,
+    };
 
     // Store metadata beside the raw event so a failed digest can be recovered.
     let metadata = EventMetadata {
@@ -381,10 +535,49 @@ pub async fn process_envelope(
         project_id: project.id,
         ingested_at,
         remote_addr,
+        sent_at,
     };
     enqueue_digest(processors, pool, event_uuid, metadata, event_item).await?;
 
     Ok((Some(event_id), turned_away))
+}
+
+/// Queues the events of the issues a replay segment raised, of the kinds the
+/// project keeps. A full spool leaves them out rather than refusing the
+/// replay.
+async fn raise_replay_issues(
+    processors: &Arc<Processors>,
+    pool: &DbPool,
+    project: &Project,
+    raised: Vec<(uuid::Uuid, serde_json::Value)>,
+    ingested_at: chrono::DateTime<chrono::Utc>,
+    sent_at: Option<chrono::DateTime<chrono::Utc>>,
+    remote_addr: &Option<String>,
+) -> AppResult<()> {
+    for (event_id, event) in raised {
+        let kept = if event["occurrence"]["type"] == HYDRATION_ERROR.issue_type {
+            project.replay_hydration_error_issues
+        } else {
+            project.replay_rage_click_issues
+        };
+        if !kept {
+            continue;
+        }
+        let pending = processors.errors.pending().counts(project.id).installation;
+        if processors.admit(pending).is_err() {
+            return Ok(());
+        }
+        let metadata = EventMetadata {
+            event_id: event_id.simple().to_string(),
+            project_id: project.id,
+            ingested_at,
+            remote_addr: remote_addr.clone(),
+            sent_at,
+        };
+        let payload = Bytes::from(event.to_string());
+        enqueue_digest(processors, pool, event_id, metadata, payload).await?;
+    }
+    Ok(())
 }
 
 /// Stores an event durably and queues it for the live digest.
@@ -934,6 +1127,10 @@ async fn commit_prepared(
                 None
             }
             Some(Prepared::Skipped(r, skip)) => Some(errors.settle_skipped(r, skip).await),
+            // Listed, then finished by its owner: nothing to replay.
+            Some(Prepared::Done(r, Digested::Missing)) => {
+                Some(errors.settle_finished_by_owner(r).await)
+            }
             Some(other) => Some(errors.run_prepared(pool, other).await),
         };
     }
@@ -1106,6 +1303,9 @@ async fn release(processors: &Arc<Processors>, pool: &DbPool, prepared: Vec<Opti
             Prepared::Skipped(r, skip) => {
                 let _ = errors.settle_skipped(r, skip).await;
             }
+            Prepared::Done(r, Digested::Missing) => {
+                let _ = errors.settle_finished_by_owner(r).await;
+            }
             other => {
                 let _ = errors.run_prepared(pool, other).await;
             }
@@ -1137,8 +1337,10 @@ fn item_ctx(
     event_id: uuid::Uuid,
     ingested_at: chrono::DateTime<Utc>,
     remote_addr: &Option<String>,
+    scrub: &super::scrub::Scrub,
 ) -> ProcessorCtx {
     ProcessorCtx {
+        scrub: scrub.clone(),
         pool: pool.clone(),
         project_id: project.id,
         event_id,
@@ -1256,15 +1458,21 @@ pub async fn run_uptime_checks_only(
     now: chrono::DateTime<Utc>,
     only: Option<uuid::Uuid>,
 ) -> AppResult<(usize, usize)> {
-    crate::services::uptime::UptimeService::run_due_only(pool, now, only, |f| {
-        report_failure_events(
-            processors,
-            pool,
-            std::iter::once((f.project_id, f.monitor_id.to_string(), move |id| {
-                f.to_event(id)
-            })),
-        )
-    })
+    crate::services::uptime::UptimeService::run_due_only(
+        pool,
+        now,
+        only,
+        processors.uptime_allow_private_networks,
+        |f| {
+            report_failure_events(
+                processors,
+                pool,
+                std::iter::once((f.project_id, f.monitor_id.to_string(), move |id| {
+                    f.to_event(id)
+                })),
+            )
+        },
+    )
     .await
 }
 
@@ -1330,6 +1538,7 @@ async fn report_failure_events<F>(
             project_id,
             ingested_at: Utc::now(),
             remote_addr: None,
+            sent_at: None,
         };
         let payload = event(event_id).to_string();
         let _in_flight = processors.errors.in_flight().register(project_id, event_id);
@@ -1359,6 +1568,9 @@ fn product_of(item: &EnvelopeItemKind) -> Option<Product> {
         EnvelopeItemKind::Log(_) => Some(Product::Logs),
         EnvelopeItemKind::TraceMetric(_) => Some(Product::Metrics),
         EnvelopeItemKind::CheckIn(_) => Some(Product::Crons),
+        EnvelopeItemKind::ReplayEvent(_)
+        | EnvelopeItemKind::ReplayRecording(_)
+        | EnvelopeItemKind::ReplayVideo(_) => Some(Product::Replays),
         EnvelopeItemKind::Feedback(_) | EnvelopeItemKind::UserReport(_) => Some(Product::Feedback),
         EnvelopeItemKind::Event(_)
         | EnvelopeItemKind::Attachment(_)
@@ -1373,6 +1585,9 @@ fn category_of(item: &EnvelopeItemKind) -> Option<&'static str> {
         EnvelopeItemKind::Span(_) | EnvelopeItemKind::SpanV2Batch(_) => Some("span"),
         EnvelopeItemKind::Log(_) => Some("log_item"),
         EnvelopeItemKind::TraceMetric(_) => Some("trace_metric"),
+        EnvelopeItemKind::ReplayEvent(_)
+        | EnvelopeItemKind::ReplayRecording(_)
+        | EnvelopeItemKind::ReplayVideo(_) => Some("replay"),
         _ => None,
     }
 }
@@ -1386,6 +1601,7 @@ pub fn shed_by(table: &str) -> &'static [&'static str] {
         "transactions" | "spans" => &["transaction", "span"],
         "logs" => &["log_item"],
         "trace_metrics" => &["trace_metric"],
+        table if crate::db::maintenance::REPLAY_TABLES.contains(&table) => &["replay"],
         _ => &[],
     }
 }
@@ -1408,6 +1624,9 @@ mod tests {
         }
         assert_eq!(super::shed_by("logs"), ["log_item"]);
         assert_eq!(super::shed_by("trace_metrics"), ["trace_metric"]);
+        for table in crate::db::maintenance::REPLAY_TABLES {
+            assert_eq!(super::shed_by(table), ["replay"], "{table}");
+        }
     }
 
     /// Admission stops at `INGEST_MAX_PENDING_EVENTS`, so a queue that holds

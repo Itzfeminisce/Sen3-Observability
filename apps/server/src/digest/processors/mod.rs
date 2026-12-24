@@ -105,12 +105,16 @@ pub struct Processors {
     pub spans: SpanProcessor,
     pub spans_v2: SpanV2Processor,
     pub trace_metrics: TraceMetricsProcessor,
+    /// Where session replay recordings are written.
+    pub replays: crate::services::replay::ReplayStore,
     /// N+1 detection on stored transactions, off the request path.
     pub performance: crate::digest::performance::PerformanceIssues,
     /// The commit gate: one permit, which every digest transaction takes
     /// for its batch. Taking it pauses the digest. Lives here, not in a
     /// static, so every app instance (each test server) gets its own.
     pub processing_slot: Arc<tokio::sync::Semaphore>,
+    /// `Config::uptime_allow_private_networks`, for the uptime checks.
+    pub uptime_allow_private_networks: bool,
     /// Where digest outcomes are counted for the anonymous telemetry. The
     /// process-wide set unless a test hands in its own.
     counters: &'static crate::telemetry::Counters,
@@ -132,7 +136,9 @@ impl Processors {
             spans: SpanProcessor,
             spans_v2: SpanV2Processor,
             trace_metrics: TraceMetricsProcessor,
+            replays: crate::services::replay::ReplayStore::new(&config.replay_storage_path),
             performance: crate::digest::performance::PerformanceIssues::new(&config.n_plus_one),
+            uptime_allow_private_networks: config.uptime_allow_private_networks,
             counters: crate::telemetry::Counters::global(),
         }
     }
@@ -143,7 +149,8 @@ impl Processors {
         self
     }
 
-    /// Slack and webhook alerts are delivered only while `license` has Plus.
+    /// Slack and webhook alerts are delivered, and session replays stored,
+    /// only while `license` has Plus.
     pub fn with_license(mut self, license: Arc<crate::services::license::License>) -> Self {
         self.errors.plus = Some(license);
         self
@@ -175,6 +182,8 @@ pub struct ProcessorCtx {
     /// False when the project has turned agents off: AI spans are then left
     /// out wherever spans are stored, and the rest of the trace is kept.
     pub keep_ai_spans: bool,
+    /// What to take out of a transaction or span where it is parsed.
+    pub scrub: crate::ingest::scrub::Scrub,
 }
 
 #[cfg(test)]
