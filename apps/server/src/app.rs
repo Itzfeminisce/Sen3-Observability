@@ -297,6 +297,8 @@ impl AppState {
             ),
             Arc::new(PluginTasksJob::new(self.plugins.clone().into_inner())),
             Arc::new(SessionPurgeJob),
+            #[cfg(feature = "sqlite")]
+            Arc::new(crate::scheduler::jobs::UpdateBackupPurgeJob),
             Arc::new(ReplayCompactionJob::new(self.processors.replays.clone())),
             Arc::new(ReplayFileSweepJob::new(self.processors.replays.clone())),
             Arc::new(PayloadDictionaryJob),

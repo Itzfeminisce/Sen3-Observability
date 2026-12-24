@@ -107,7 +107,9 @@ update() {
   # Stopped by hand during the backup, or the connection drops: start it again.
   trap '[ -z "$OLD" ] || docker start "$CID" >/dev/null; exit 1' HUP INT TERM
   dc stop -t 30 sen3 || die "could not stop Sen3. Nothing was changed."
-  if ! in_data "$CID" "tar czf /backup/$FILE.part -C /data . && mv /backup/$FILE.part /backup/$FILE"; then
+  # Without the copies Sen3 makes of its own database. The note tells it that
+  # this backup was made, so that it does not make one more.
+  if ! in_data "$CID" "tar czf /backup/$FILE.part --exclude ./backups -C /data . && mv /backup/$FILE.part /backup/$FILE && touch /data/.sen3-backed-up"; then
     rm -f "$BACKUPS/$FILE.part"
     [ -z "$OLD" ] || docker start "$CID" >/dev/null
     die "the backup failed, so Sen3 was not updated. Is the disk full?"
@@ -129,9 +131,10 @@ update() {
   fi
   [ "$_state" = 0 ] || roll_back
 
-  # Keep the three newest backups.
+  # Keep the three newest backups, for 30 days, as Sen3 does with its own.
   # shellcheck disable=SC2012 # names are ours: sen3-<date>.tgz
   ls -1t "$BACKUPS"/sen3-*.tgz | tail -n +4 | while IFS= read -r _f; do rm -f "$_f"; done
+  find "$BACKUPS" -name 'sen3-*.tgz' -mtime +29 -exec rm -f {} +
 
   say ""
   say "Sen3 is updated. Your data from before the update is in $BACKUPS/$FILE."
@@ -148,7 +151,7 @@ roll_back() {
   say "Going back to the version you had ..."
   dc stop -t 30 sen3 || true
   CID="$(container)"
-  if in_data "$CID" "tar tzf /backup/$FILE >/dev/null && find /data -mindepth 1 -maxdepth 1 -exec rm -rf {} + && tar xzf /backup/$FILE -C /data" \
+  if in_data "$CID" "tar tzf /backup/$FILE >/dev/null && find /data -mindepth 1 -maxdepth 1 ! -name backups -exec rm -rf {} + && tar xzf /backup/$FILE -C /data" \
     && docker tag "$OLD" "$IMAGE" && dc up -d && wait_ready; then
     die "the update failed. Sen3 is running the version you had, with your data as it was."
   fi

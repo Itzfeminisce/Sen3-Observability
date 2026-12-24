@@ -12,6 +12,9 @@ pub struct Config {
     pub host: String,
     pub port: u16,
     pub database: DatabaseConfig,
+    /// `SEN3_UPDATE_BACKUP`: save a copy of the SQLite database before an
+    /// update changes it. See `db::backup`.
+    pub update_backup: bool,
     pub rate_limit: RateLimitConfig,
     pub security: SecurityConfig,
     /// Where events wait for the digest.
@@ -378,6 +381,7 @@ impl Default for Config {
             host: "0.0.0.0".to_string(),
             port: 8080,
             database: DatabaseConfig::default(),
+            update_backup: true,
             rate_limit: RateLimitConfig::default(),
             security: SecurityConfig::default(),
             ingest_dir: PathBuf::from("/tmp/rustrak/ingest"),
@@ -438,6 +442,7 @@ impl Config {
                 None => defaults.port,
             },
             database: DatabaseConfig::from_env()?,
+            update_backup: env_bool("SEN3_UPDATE_BACKUP", defaults.update_backup)?,
             rate_limit: RateLimitConfig::from_env()?,
             security: SecurityConfig::from_env()?,
             ingest_dir: non_empty("INGEST_DIR")

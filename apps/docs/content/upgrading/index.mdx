@@ -27,8 +27,9 @@ it says so and changes nothing. Otherwise it:
 2. starts the new version, which updates the database;
 3. puts back the data and the version you had if the new one does not start.
 
-It keeps the three newest backups. They hold everything Sen3 stores, so keep
-them private.
+Each update that works also deletes old backups: it keeps the three newest, and
+none older than 30 days. They hold everything Sen3 stores, so keep them
+private.
 
 ## Update with Docker Compose
 
@@ -41,6 +42,62 @@ docker compose up -d
 ```
 
 `docker compose up -d` alone restarts the version you already have.
+
+## The copy Sen3 makes before an update
+
+However you update, Sen3 on SQLite saves a copy of its database before a new
+version changes it, in `/data/backups`, such as
+`rustrak-20261224-060354.db`. The date is in UTC. An update that does not
+change the database makes no copy.
+
+- **What is in it:** the database, so issues, events, users, projects and
+  settings. Source maps, replay recordings and plugins are separate files that
+  the copy leaves out, and it sits on the same disk as the original. It is for
+  going back after an update, not a replacement for
+  [backups](/configuration/production#backups).
+- **How long it stays:** the three newest copies, for up to 30 days. Older ones
+  are deleted once an update has worked, or by a daily cleanup. A failed update
+  never deletes one.
+- **When the disk is too full:** Sen3 stops before it changes anything, and its
+  log says how much space the copy needs: the size of the database plus 64 MB.
+  Free some space and start it again, or go back to the version you had. To keep
+  the copies on another disk, mount it at `/data/backups`, writable by user
+  `65532`.
+- **To update without a copy:** set
+  [`SEN3_UPDATE_BACKUP=off`](/configuration/environment#sen3_update_backup).
+
+The one-line installer backs up all of `/data` itself, so Sen3 makes no second
+copy then.
+
+**With PostgreSQL, Sen3 makes no copy.** Run
+[`pg_dump`](/configuration/production#backups) before you update.
+
+### Go back to the version before
+
+Anything Sen3 received after the update is lost, because the copy is from
+before it. With the repository's `docker-compose.yml`:
+
+1. Stop Sen3 and list the copies. `docker volume ls` shows the volume's full
+   name, usually `<directory>_rustrak_data`:
+
+   ```bash
+   docker compose stop server
+   docker run --rm -v <directory>_rustrak_data:/data alpine ls -l /data/backups
+   ```
+
+2. Put the copy back in place of the database:
+
+   ```bash
+   docker run --rm -v <directory>_rustrak_data:/data alpine sh -c \
+     'cp /data/backups/rustrak-<date>.db /data/restored.db &&
+      chown 65532:65532 /data/restored.db &&
+      rm -f /data/rustrak.db-wal /data/rustrak.db-shm &&
+      mv /data/restored.db /data/rustrak.db'
+   ```
+
+3. In `docker-compose.yml`, change the image to the version you had, such as
+   `ghcr.io/itzfeminisce/sen3:v0.41.0`, and run `docker compose up -d`.
+   With the newer image, Sen3 would update the database again.
 
 ## Moving from Rustrak to Sen3
 
@@ -123,6 +180,7 @@ Migration error: migration 20260916000000 was previously applied but is missing 
 ```
 
 This protects your data from a server that does not understand its schema.
-To go back, restore the backup you took before upgrading and start the older
+To go back, restore the backup you took before upgrading, or
+[the copy Sen3 made](#go-back-to-the-version-before), and start the older
 image. Each guide says whether its release adds migrations and, where it is
 safe, how to undo them by hand.

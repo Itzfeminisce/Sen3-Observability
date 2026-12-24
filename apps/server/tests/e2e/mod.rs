@@ -14,3 +14,5 @@ mod replay_purge_test;
 #[cfg(all(feature = "sqlite", unix))]
 mod sentry_cli_test;
 mod sentry_sdk_test;
+#[cfg(all(feature = "sqlite", unix))]
+mod update_backup_test;
