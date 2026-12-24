@@ -166,6 +166,16 @@ pub struct LicenseRow {
     pub last_checked_at: Option<DateTime<Utc>>,
     pub last_ok_at: Option<DateTime<Utc>>,
     pub grace_started_at: Option<DateTime<Utc>>,
+    /// The last answer said another install holds the key. Not stored: every
+    /// start checks the key again.
+    pub in_use: bool,
+}
+
+impl LicenseRow {
+    /// This install's seat went to another install, or to nobody.
+    pub fn seat_lost(&self) -> bool {
+        self.in_use || self.status == Some(ProxyStatus::Inactive)
+    }
 }
 
 // The key never reaches a log line: Debug shows its hint only.
@@ -182,6 +192,7 @@ impl std::fmt::Debug for LicenseRow {
             .field("last_checked_at", &self.last_checked_at)
             .field("last_ok_at", &self.last_ok_at)
             .field("grace_started_at", &self.grace_started_at)
+            .field("in_use", &self.in_use)
             .finish()
     }
 }
@@ -207,6 +218,8 @@ pub struct LicenseView {
     pub last_checked_at: Option<DateTime<Utc>>,
     /// The last check could not reach the license service.
     pub offline: bool,
+    /// Another install holds the key.
+    pub key_in_use: bool,
     pub features: BTreeMap<String, bool>,
 }
 
@@ -312,6 +325,7 @@ pub fn evaluate(row: &LicenseRow, now: DateTime<Utc>) -> LicenseView {
         grace_ends_at,
         last_checked_at: row.last_checked_at,
         offline,
+        key_in_use: row.in_use,
         features: Feature::ALL
             .iter()
             .map(|f| (f.code().to_string(), enabled))
@@ -353,6 +367,7 @@ pub fn apply(row: &LicenseRow, outcome: &ProxyOutcome, now: DateTime<Utc>) -> Li
             plan,
         } => {
             next.last_ok_at = Some(now);
+            next.in_use = false;
             next.status = Some(*status);
             next.expires_at = *expires_at;
             next.plan = plan.or(row.plan);
@@ -371,8 +386,9 @@ pub fn apply(row: &LicenseRow, outcome: &ProxyOutcome, now: DateTime<Utc>) -> Li
                 },
             };
         }
-        ProxyOutcome::Rejected(_) => {
+        ProxyOutcome::Rejected(rejection) => {
             next.last_ok_at = Some(now);
+            next.in_use = *rejection == KeyRejection::KeyInUse;
             next.status = Some(ProxyStatus::Disabled);
             next.grace_started_at = None;
         }
@@ -678,6 +694,22 @@ mod tests {
             days(1),
         );
         assert_eq!(evaluate(&next, days(1)).state, LicenseState::Expired);
+    }
+
+    #[test]
+    fn a_key_held_elsewhere_is_said_until_an_answer_says_otherwise() {
+        let row = paid(ProxyStatus::Active);
+        let elsewhere = ProxyOutcome::Rejected(KeyRejection::KeyInUse);
+        let next = apply(&row, &elsewhere, days(1));
+        let view = evaluate(&next, days(1));
+        assert!(view.key_in_use);
+        assert_eq!(view.state, LicenseState::Expired);
+        assert!(next.seat_lost());
+
+        assert!(apply(&next, &ProxyOutcome::Unreachable, days(2)).in_use);
+        let invalid = ProxyOutcome::Rejected(KeyRejection::InvalidKey);
+        assert!(!apply(&next, &invalid, days(2)).seat_lost());
+        assert!(!without_key(&next).in_use);
     }
 
     #[test]

@@ -9,6 +9,7 @@ pub mod ingest;
 pub mod invitations;
 pub mod issues;
 pub mod license;
+pub mod license_move;
 pub mod logs;
 pub mod mcp;
 pub mod members;
