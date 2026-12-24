@@ -438,7 +438,7 @@ mod tests {
         assert_eq!(view.source, Source::None);
         assert_eq!(view.key_hint, None);
         assert!(!view.offline);
-        assert_eq!(view.features.len(), 9);
+        assert_eq!(view.features.len(), 10);
         assert!(view.features.values().all(|on| !on));
     }
 

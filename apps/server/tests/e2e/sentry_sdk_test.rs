@@ -23,12 +23,6 @@ fn create_test_config(ingest_dir: &str) -> Config {
     crate::common::config_with_ingest_dir(std::path::Path::new(ingest_dir))
 }
 
-/// Finds an available port for the test server
-fn get_available_port() -> u16 {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("Failed to bind to port");
-    listener.local_addr().unwrap().port()
-}
-
 /// Helper struct to manage test server lifecycle
 struct TestServer {
     port: u16,
@@ -39,7 +33,10 @@ struct TestServer {
 
 impl TestServer {
     async fn new(db: &TestDb) -> Self {
-        let port = get_available_port();
+        // The server takes this listener over: a port found free and bound
+        // again later can go to a parallel test in between.
+        let listener = TcpListener::bind("127.0.0.1:0").expect("Failed to bind to port");
+        let port = listener.local_addr().unwrap().port();
         let ingest_dir = TempDir::new().expect("Failed to create temp dir");
         let config = create_test_config(ingest_dir.path().to_str().unwrap());
         let shutdown = Arc::new(Notify::new());
@@ -50,8 +47,8 @@ impl TestServer {
 
         tokio::spawn(async move {
             let server = HttpServer::new(move || rustrak::app::app(&state))
-                .bind(("127.0.0.1", port))
-                .expect("Failed to bind server")
+                .listen(listener)
+                .expect("Failed to listen")
                 .run();
 
             tokio::select! {
