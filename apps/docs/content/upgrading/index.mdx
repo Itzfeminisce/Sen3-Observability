@@ -102,10 +102,12 @@ work together.
 
 1. **Back up.** Database migrations only run forward, so the backup is what
    lets you go back. See [Backups](/configuration/production#backups).
-2. **Pin the version** if you update by hand. Every build has a tag of its own,
-   such as `ghcr.io/itzfeminisce/sen3:sha-92e7718`, listed on the
-   [package page](https://github.com/Itzfeminisce/sen3-observability/pkgs/container/sen3).
-   With `latest`, the next `docker compose pull` upgrades you.
+2. **Pin the version** if you update by hand. From 0.41.0 every release has tags
+   of its own, such as `ghcr.io/itzfeminisce/sen3:v0.41.0`, with `-postgres` or
+   `-ui` at the end for the other two images. They are listed with
+   [the releases](https://github.com/Itzfeminisce/sen3-observability/releases).
+   With `latest`, `postgres` or `ui`, the next `docker compose pull` moves you to
+   the newest release.
 3. **Read the guides** between your version and the target.
 4. **Upgrade, then check** that the server started, that you can sign in, and
    that events still arrive. **Settings → About** shows the running version.

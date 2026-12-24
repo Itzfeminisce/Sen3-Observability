@@ -16,13 +16,11 @@ name: Docker Publish
 # nothing: the dependency layer took about two minutes less once cargo-chef
 # stopped being compiled from source first (apps/server/Dockerfile).
 
+# By hand only: these are Rustrak's names on Docker Hub, npm and crates.io, so a
+# Sen3 release must not publish to them. Sen3's images are publish-image.yml's.
+# Every job checks out the tag, and the npm step skips a version the registry
+# already has, so a re-run only fills in what is missing.
 on:
-  release:
-    types: [published]
-  # For a release whose publish failed halfway: re-run it for the same tag
-  # without cutting a new version. Every job checks out the tag, and the npm
-  # step skips a version the registry already has, so a re-run only fills in
-  # what is missing.
   workflow_dispatch:
     inputs:
       tag:

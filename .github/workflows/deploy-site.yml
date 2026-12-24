@@ -2,11 +2,26 @@ name: Deploy Site
 
 # Cloudflare Pages direct upload of apps/docs (static dist + functions/).
 # Skips cleanly while CLOUDFLARE_API_TOKEN is not set.
+#
+# The guides and install.sh describe the version customers get, so they come
+# from the latest release, not from main. functions/ is the license and payment
+# backend, which every version uses: it always comes from main, and a merge that
+# changes it deploys it at once, over the released pages.
+#
+# Run by hand, it deploys all of main now, for a page that cannot wait for a
+# release. So does a functions/ change while there is no release yet.
 on:
   push:
     branches: [main]
-    paths: ["apps/docs/**", "scripts/**", ".github/workflows/deploy-site.yml"]
+    paths: ["apps/docs/functions/**"]
+  # From release.yml, once the release exists.
+  workflow_call:
   workflow_dispatch:
+    inputs:
+      everything:
+        description: Publish the guides and install script from main, ahead of a release
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -35,10 +50,34 @@ jobs:
             echo "run=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Find the released version
+        id: site
+        if: steps.gate.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVERYTHING: ${{ inputs.everything }}
+        run: |
+          set -euo pipefail
+          REF=main
+          if [[ "$EVERYTHING" != "true" ]]; then
+            REF="$(gh release list -R "$GITHUB_REPOSITORY" --limit 1000 --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')"
+            REF="${REF:-main}"
+          fi
+          echo "Pages from $REF, functions from main"
+          echo "ref=$REF" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.gate.outputs.run == 'true'
         with:
+          ref: ${{ steps.site.outputs.ref }}
           persist-credentials: false
+
+      - name: Take functions/ from main
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          git fetch --depth 1 origin main
+          rm -rf apps/docs/functions
+          git checkout FETCH_HEAD -- apps/docs/functions
 
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         if: steps.gate.outputs.run == 'true'
@@ -65,6 +104,6 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: apps/docs
-          command: pages deploy dist --project-name=sen3 --branch=${{ github.ref_name }}
+          command: pages deploy dist --project-name=sen3 --branch=main
           packageManager: pnpm
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}

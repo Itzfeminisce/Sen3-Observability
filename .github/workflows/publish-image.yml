@@ -9,18 +9,25 @@ name: Publish Image
 #   latest    the server on SQLite, with the dashboard
 #   postgres  the same server on PostgreSQL
 #   ui        the dashboard alone behind nginx, for a host of its own
+#
+# release.yml calls this with a version. Run by hand it is a test: it builds and
+# starts the images of the chosen branch and gives them no tag, so no install
+# can receive them.
 on:
-  push:
-    branches: [main]
-    tags: ["v*"]
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to build
+        required: true
+        type: string
+      version:
+        description: Version to publish it as, without the v
+        required: true
+        type: string
   workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: publish-image-${{ github.ref }}
-  cancel-in-progress: false
 
 env:
   IMAGE: ghcr.io/itzfeminisce/sen3
@@ -58,6 +65,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
 
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -110,21 +118,16 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  manifest:
+  # One job for the three images, after every build: a version is published
+  # whole or not at all.
+  publish:
     needs: build
-    # An image that built is published even if another did not: a PostgreSQL
-    # failure must not hold back `latest`, which install.sh updates from. An
-    # image with a missing architecture fails below instead.
-    if: ${{ !cancelled() }}
-    strategy:
-      fail-fast: false
-      matrix:
-        image: [latest, postgres, ui]
-    name: manifest (${{ matrix.image }})
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
+    env:
+      VERSION: ${{ inputs.version }}
     steps:
       - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
@@ -134,34 +137,53 @@ jobs:
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
+      # Leaves digests/digests-<image>-<platform>/<digest>.
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          path: ${{ runner.temp }}/digests
-          pattern: digests-${{ matrix.image }}-*
-          merge-multiple: true
+          path: digests
+          pattern: digests-*
 
-      # The moving tag on main, the git tag on a tag push, the short sha on
-      # both. The other two images carry their name as a suffix (sha-abc1234-ui)
-      # and must never move `latest`, which a git tag does by default.
-      - id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-        with:
-          images: ${{ env.IMAGE }}
-          flavor: latest=${{ matrix.image == 'latest' && 'auto' || 'false' }}
-          tags: |
-            type=raw,value=${{ matrix.image }},enable={{is_default_branch}}
-            type=ref,event=tag,suffix=${{ matrix.image != 'latest' && format('-{0}', matrix.image) || '' }}
-            type=sha,suffix=${{ matrix.image != 'latest' && format('-{0}', matrix.image) || '' }}
-
-      - name: Create manifest list and push
-        working-directory: ${{ runner.temp }}/digests
+      # A crash at startup would reach every install that updates.
+      - name: Start each image once
         run: |
           set -euo pipefail
-          [ "$(find . -type f | wc -l)" -eq 2 ] || { echo "::error::expected a digest per architecture"; exit 1; }
-          docker buildx imagetools create \
-            $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
-            $(printf "${IMAGE}@sha256:%s " *)
+          image() { echo "$IMAGE@sha256:$(ls "digests/digests-$1-linux-amd64")"; }
+          healthy() { # healthy <container> <command...>
+            local name="$1"; shift
+            for _ in $(seq 60); do
+              if docker exec "$name" "$@" >/dev/null 2>&1; then echo "$name is up"; return 0; fi
+              sleep 1
+            done
+            docker logs "$name"
+            echo "::error::$name did not start"
+            return 1
+          }
+          key="$(openssl rand -hex 32)"
+          docker network create smoke
+          docker run -d --name db --network smoke -e POSTGRES_PASSWORD=smoke postgres:16-alpine
+          # Over TCP: the socket also answers while the image is still setting up.
+          healthy db pg_isready -h 127.0.0.1 -U postgres
+          docker run -d --name server --network smoke -e SESSION_SECRET_KEY="$key" "$(image latest)"
+          docker run -d --name server-postgres --network smoke -e SESSION_SECRET_KEY="$key" \
+            -e DATABASE_URL=postgres://postgres:smoke@db:5432/postgres "$(image postgres)"
+          docker run -d --name ui --network smoke "$(image ui)"
+          healthy server /app/rustrak healthcheck
+          healthy server-postgres /app/rustrak healthcheck
+          healthy ui wget -qO /dev/null http://127.0.0.1:3000/
 
-      - run: docker buildx imagetools inspect "${IMAGE}:${VERSION}"
-        env:
-          VERSION: ${{ steps.meta.outputs.version }}
+      # The version tags first, then the moving ones installs follow, so a
+      # failure halfway leaves `latest` where it was.
+      - name: Tag the version
+        if: inputs.version != ''
+        run: |
+          set -euo pipefail
+          for image in latest postgres ui; do
+            mapfile -t digests < <(find digests -path "digests/digests-$image-*" -type f -printf "$IMAGE@sha256:%f\n")
+            [ "${#digests[@]}" -eq 2 ] || { echo "::error::expected a digest per architecture for $image"; exit 1; }
+            suffix="-$image"; [ "$image" != latest ] || suffix=""
+            docker buildx imagetools create -t "$IMAGE:v$VERSION$suffix" "${digests[@]}"
+          done
+          docker buildx imagetools create -t "$IMAGE:postgres" "$IMAGE:v$VERSION-postgres"
+          docker buildx imagetools create -t "$IMAGE:ui" "$IMAGE:v$VERSION-ui"
+          docker buildx imagetools create -t "$IMAGE:latest" "$IMAGE:v$VERSION"
+          docker buildx imagetools inspect "$IMAGE:latest"
