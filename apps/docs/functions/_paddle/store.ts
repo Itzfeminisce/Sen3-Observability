@@ -28,12 +28,15 @@ export type Row = {
   last_event_at: string;
   created_at: string;
   updated_at: string;
-  /** 1 while a renewal payment is failing; absent until migration 0004 runs. */
-  past_due?: number;
   // Absent until migration 0002 runs; null means the first transaction.
   latest_transaction_id?: string | null;
   latest_period_start?: string | null;
   latest_items?: number | null;
+  // Absent until migration 0004 runs.
+  /** When the renewal payment that is still unpaid first failed. */
+  past_due_since?: string | null;
+  /** 1 when the subscription ends with the paid period instead of renewing. */
+  cancels?: number;
 };
 
 /** The newest known state of a Paddle refund or chargeback. */
@@ -57,7 +60,8 @@ export type Patch = Partial<
     | 'expires_at'
     | 'last_event_at'
     | 'updated_at'
-    | 'past_due'
+    | 'past_due_since'
+    | 'cancels'
   >
 >;
 
@@ -136,7 +140,8 @@ const PATCHABLE = new Set<string>([
   'expires_at',
   'last_event_at',
   'updated_at',
-  'past_due',
+  'past_due_since',
+  'cancels',
 ]);
 
 // The site can deploy before migration 0002 runs. Until then no refund is
@@ -278,7 +283,7 @@ export function memoryStore(rows: Row[] = []): Store & { rows: Row[] } {
       ) {
         throw new Error('UNIQUE constraint failed');
       }
-      rows.push({ past_due: 0, ...row });
+      rows.push({ past_due_since: null, cancels: 0, ...row });
     },
     async update(key, patch) {
       const row = rows.find((r) => r.key === key);
