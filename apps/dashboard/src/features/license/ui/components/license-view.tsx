@@ -29,14 +29,16 @@ import {
   lineState,
   noticeFor,
 } from '@/features/license/model/license';
+import { standing } from '@/features/license/model/move-key';
 import { PRICING_URL } from '@/shared/config/plus';
 import { useNow } from '@/shared/i18n/use-now';
 import { useTranslations } from '@/shared/i18n/use-translations';
 import { RelativeTime } from '@/shared/ui/components/relative-time';
 import { usePortal } from '../hooks/use-portal';
 import { KeyDialog, PlanDialog, RemoveKeyDialog } from './license-dialogs';
+import { MoveKeyDialog } from './move-key';
 
-type Dialogs = 'key' | 'plan' | 'remove' | null;
+type Dialogs = 'key' | 'move' | 'plan' | 'remove' | null;
 
 /** The plan, its key and billing, and what Plus turns on. */
 export function LicenseView({
@@ -63,6 +65,7 @@ export function LicenseView({
       {canManage ? (
         <>
           <KeyDialog open={dialog === 'key'} onOpenChange={close} />
+          <MoveKeyDialog open={dialog === 'move'} onOpenChange={close} />
           <PlanDialog open={dialog === 'plan'} onOpenChange={close} />
           <RemoveKeyDialog open={dialog === 'remove'} onOpenChange={close} />
         </>
@@ -155,7 +158,8 @@ function PlanCard({
     active: server ? t('state.active') : (plan ?? t('state.active')),
     grace: plan ?? t('state.active'),
     expired: t('state.ended', { date: date(license.renews_at) }),
-  }[state];
+    in_use: t('state.notActive'),
+  }[standing(license)];
 
   const line = {
     free: t('line.free'),
@@ -170,6 +174,7 @@ function PlanCard({
         : t('line.renews', { date: date(license.renews_at) }),
     grace: t('line.grace'),
     expired: t('line.expired'),
+    in_use: t('key.inUse'),
   }[lineState(license)];
 
   const left = state === 'trial' ? daysUntil(license.trial_ends_at, now) : null;
@@ -241,6 +246,13 @@ function PlanActions({
           {t('action.manage')}
         </Button>
       </div>
+    );
+  }
+  if (license.key_in_use) {
+    return (
+      <Button variant="primary" onClick={() => onOpen('move')}>
+        {t('move.action')}
+      </Button>
     );
   }
   return (

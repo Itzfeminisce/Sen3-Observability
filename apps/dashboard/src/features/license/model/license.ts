@@ -61,8 +61,12 @@ export function noticeFor(
  * The state whose line the plan card shows. Past due, `renews_at` is the end of
  * a period nobody has paid for, so the card says what grace does instead.
  */
-export const lineState = (license: Pick<LicenseView, 'state' | 'past_due'>) =>
-  license.past_due ? 'grace' : license.state;
+export const lineState = (
+  license: Pick<LicenseView, 'state' | 'past_due' | 'key_in_use'>,
+) => {
+  if (license.key_in_use) return 'in_use';
+  return license.past_due ? 'grace' : license.state;
+};
 
 export const hasKey = (license: Pick<LicenseView, 'source'>) =>
   license.source !== 'none';

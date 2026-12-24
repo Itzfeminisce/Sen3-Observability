@@ -3873,7 +3873,8 @@
       "trial": "Probă",
       "trialEnded": "Probă încheiată",
       "active": "Activă",
-      "ended": "Încheiată pe {date}"
+      "ended": "Încheiată pe {date}",
+      "notActive": "Inactivă"
     },
     "line": {
       "free": "Încearcă toate funcțiile Plus gratuit timp de 30 de zile. Fără card.",
@@ -3910,8 +3911,19 @@
       "invalid": "Această cheie nu este validă",
       "invalidHint": "Verifică greșelile de tastare sau obține o cheie nouă",
       "inUse": "Această cheie este folosită pe alt server",
-      "inUseHint": "Elimin-o acolo, apoi încearcă din nou",
+      "inUseHint": "Elimin-o acolo sau mut-o aici",
       "server": "Setată pe server"
+    },
+    "move": {
+      "title": "Mută cheia aici",
+      "action": "Mut-o aici",
+      "again": "Retrimite",
+      "offer": "Nu mai ai acces la acel server? Trimitem un link de confirmare la adresa folosită la plată.",
+      "sent": "Am trimis un link la adresa folosită la plată. Este valabil 1 oră.",
+      "unconfirmed": "Deschide mai întâi linkul din e-mail și confirmă",
+      "wait": "Un e-mail a fost deja trimis. Verifică dosarul de spam sau cere-l din nou {when}.",
+      "support": "Doar echipa de asistență poate muta această cheie. Scrie la <mail></mail>.",
+      "failed": "Nu am putut trimite e-mailul. Încearcă mai târziu sau scrie la <mail></mail>."
     },
     "plan": {
       "title": "Alege planul",

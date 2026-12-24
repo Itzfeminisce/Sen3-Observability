@@ -89,8 +89,9 @@ describe('noticeFor', () => {
 
 describe('lineState', () => {
   it('names no renewal date while the payment is due', () => {
-    expect(lineState({ state: 'active', past_due: true })).toBe('grace');
-    expect(lineState({ state: 'active', past_due: false })).toBe('active');
+    const here = { state: 'active', key_in_use: false } as const;
+    expect(lineState({ ...here, past_due: true })).toBe('grace');
+    expect(lineState({ ...here, past_due: false })).toBe('active');
   });
 });
 

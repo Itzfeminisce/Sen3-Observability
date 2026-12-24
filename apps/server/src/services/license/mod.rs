@@ -5,6 +5,7 @@
 
 pub mod proxy;
 pub mod state;
+pub mod transfer;
 
 use std::future::{Ready, ready};
 use std::sync::RwLock;
@@ -99,6 +100,7 @@ impl From<DbRow> for LicenseRow {
             last_ok_at: row.last_ok_at,
             grace_started_at: row.grace_started_at,
             past_due: row.past_due,
+            in_use: false,
         }
     }
 }
@@ -261,7 +263,7 @@ impl License {
         }
         // The key this install already holds keeps its seat: validate it.
         let held = match (&row.key, &row.instance_id) {
-            (Some(old), Some(instance)) if old == key => Some(instance.clone()),
+            (Some(old), Some(instance)) if old == key && !row.seat_lost() => Some(instance.clone()),
             _ => None,
         };
         let outcome = match &held {

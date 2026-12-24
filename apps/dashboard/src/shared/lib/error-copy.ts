@@ -120,7 +120,10 @@ export function errorHeadline(error: RustrakError, t: Translate): string {
  * was previously dropped on the floor, so a proxy answering `Retry-After: 3600`
  * rendered as "in a moment" and the user reloaded for an hour.
  */
-function retryWindow(retryAfter: number | undefined, t: Translate): string {
+export function retryWindow(
+  retryAfter: number | undefined,
+  t: Translate,
+): string {
   if (retryAfter === undefined || retryAfter <= 0) {
     return t('error.retry.moments');
   }

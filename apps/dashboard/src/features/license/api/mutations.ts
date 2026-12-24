@@ -21,6 +21,17 @@ export const licenseMutations = {
       mutationFn: () => orThrow(api().license.removeKey()),
       meta: { invalidates: [licenseQueries.all()] },
     }),
+  /** Asks for a key another server holds; none is the key this one has. */
+  moveKey: () =>
+    mutationOptions({
+      mutationFn: (key: string | undefined) =>
+        orThrow(api().license.moveKey({ body: { key } })),
+    }),
+  check: () =>
+    mutationOptions({
+      mutationFn: () => orThrow(api().license.check()),
+      meta: { invalidates: [licenseQueries.all()] },
+    }),
   portal: () =>
     mutationOptions({ mutationFn: () => orThrow(api().license.portal()) }),
 };
