@@ -80,6 +80,10 @@ function firstPriceId(env: PaddleEnv, data: Fields): string | null {
 
 const endsAt = (period: unknown) => iso(record(period)?.ends_at);
 
+/** The past due flag to write; nothing while the table lacks the column. */
+const pastDue = (row: Row, on: boolean) =>
+  row.past_due === undefined ? {} : { past_due: on ? 1 : 0 };
+
 const ok: Reply = { status: 200, body: { ok: true } };
 
 async function onTransaction(
@@ -129,6 +133,10 @@ async function onTransaction(
     plan: plan ?? existing.plan,
     last_event_at: at,
     updated_at: now,
+    // Changing the card can complete a zero-value transaction: nothing is paid.
+    ...(data.origin === 'subscription_payment_method_change'
+      ? {}
+      : pastDue(existing, false)),
   });
   return null;
 }
@@ -155,6 +163,7 @@ async function onSubscription(
     plan: plan ?? row.plan,
     last_event_at: at,
     updated_at: now,
+    ...pastDue(row, data.status === 'past_due'),
   });
 }
 

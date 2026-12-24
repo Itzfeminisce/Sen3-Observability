@@ -21,15 +21,26 @@ base32 characters live in D1; every other key still goes to Creem.
 cd apps/docs
 npx wrangler d1 create sen3-plus
 npx wrangler d1 execute sen3-plus --remote --file migrations/0001_paddle.sql
+npx wrangler d1 execute sen3-plus --remote --file migrations/0004_past_due.sql
 ```
 
 Bind it in the dashboard: Workers & Pages > `sen3` > Settings > Bindings >
 Add > D1 database, variable name `PLUS_DB`, then redeploy.
 
+`0004` adds `plus_keys.past_due`, the failed payment notice. Run it before or
+after the site deploys: without it everything works except the notice.
+
 ## Paddle dashboard
 
 Notification destination URL `https://sen3.penv.cloud/api/paddle/webhook`,
 events `transaction.completed` and `subscription.*`.
+
+## Failed payments
+
+A failed renewal arrives as `past_due` with the billing period already moved to
+the unpaid one. The key stays `active` while Paddle retries the card, and the
+license answers carry `past_due: true` until the subscription is paid, recovers
+or ends. Sen3 shows it on the License page; Plus stays on.
 
 ## Endpoints
 

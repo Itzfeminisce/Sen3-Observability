@@ -28,6 +28,8 @@ export type Row = {
   last_event_at: string;
   created_at: string;
   updated_at: string;
+  /** 1 while a renewal payment is failing; absent until migration 0004 runs. */
+  past_due?: number;
 };
 
 export type Patch = Partial<
@@ -40,6 +42,7 @@ export type Patch = Partial<
     | 'expires_at'
     | 'last_event_at'
     | 'updated_at'
+    | 'past_due'
   >
 >;
 
@@ -107,6 +110,7 @@ const PATCHABLE = new Set<string>([
   'expires_at',
   'last_event_at',
   'updated_at',
+  'past_due',
 ]);
 
 export function d1Store(db: D1): Store {
@@ -192,7 +196,7 @@ export function memoryStore(rows: Row[] = []): Store & { rows: Row[] } {
       ) {
         throw new Error('UNIQUE constraint failed');
       }
-      rows.push({ ...row });
+      rows.push({ past_due: 0, ...row });
     },
     async update(key, patch) {
       const row = rows.find((r) => r.key === key);

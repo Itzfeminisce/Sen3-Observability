@@ -31,6 +31,10 @@ function answer(row: Row, instanceId: string | null, bound: boolean) {
     instance_id: instanceId,
     expires_at: row.expires_at,
     plan: row.plan,
+    // Only sent while a payment is failing; a server reads its absence as paid.
+    ...(bound && row.status === 'active' && row.past_due
+      ? { past_due: true }
+      : {}),
   };
 }
 
