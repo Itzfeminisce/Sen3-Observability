@@ -4393,7 +4393,8 @@
       "gitlab": "GitLab",
       "retention": "30일 이상 보관",
       "quotas": "프로젝트별 할당량",
-      "monitors": "더 많은 크론 및 가동 시간 모니터"
+      "monitors": "더 많은 크론 및 가동 시간 모니터",
+      "replay": "세션 리플레이"
     },
     "footer": {
       "free": "나머지는 영원히 무료입니다.",
@@ -4431,7 +4432,8 @@
     "hint": {
       "alerts": "Slack과 웹훅은 Plus에서 사용할 수 있습니다",
       "sso": "싱글 사인온은 Plus에서 사용할 수 있습니다",
-      "quotas": "프로젝트별 할당량은 Plus에서 사용할 수 있습니다"
+      "quotas": "프로젝트별 할당량은 Plus에서 사용할 수 있습니다",
+      "replay": "세션 리플레이는 Plus에서 사용할 수 있습니다"
     },
     "features": {
       "team": {
@@ -4469,6 +4471,10 @@
       "monitors": {
         "name": "더 많은 크론 및 업타임 모니터",
         "benefit": "모든 작업과 사이트를 감시"
+      },
+      "replay": {
+        "name": "세션 리플레이",
+        "benefit": "오류가 나기 전에 사용자가 한 일을 확인"
       }
     },
     "chipLabel": "{feature} · Plus",

@@ -4393,7 +4393,8 @@
       "gitlab": "GitLab",
       "retention": "Retenție peste 30 de zile",
       "quotas": "Cote pe proiect",
-      "monitors": "Mai multe monitoare cron și de disponibilitate"
+      "monitors": "Mai multe monitoare cron și de disponibilitate",
+      "replay": "Session Replay"
     },
     "footer": {
       "free": "Tot restul rămâne gratuit, pentru totdeauna.",
@@ -4431,7 +4432,8 @@
     "hint": {
       "alerts": "Slack și webhook-urile vin cu Plus",
       "sso": "Autentificarea unică vine cu Plus",
-      "quotas": "Cotele pe proiect vin cu Plus"
+      "quotas": "Cotele pe proiect vin cu Plus",
+      "replay": "Session Replay vine cu Plus"
     },
     "features": {
       "team": {
@@ -4469,6 +4471,10 @@
       "monitors": {
         "name": "Mai multe monitoare cron și uptime",
         "benefit": "Urmărește fiecare job și site"
+      },
+      "replay": {
+        "name": "Session Replay",
+        "benefit": "Vezi ce au făcut utilizatorii înainte de o eroare"
       }
     },
     "chipLabel": "{feature} · Plus",

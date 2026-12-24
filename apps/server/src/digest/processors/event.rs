@@ -314,6 +314,16 @@ impl ErrorProcessor {
         self.plus.as_ref().is_none_or(|license| license.plus())
     }
 
+    /// Whether new session replays are stored (Plus). The ones already stored
+    /// stay readable without it, until retention deletes them.
+    pub(crate) fn records_replays(&self) -> bool {
+        self.plus.as_ref().is_none_or(|license| {
+            license
+                .require(crate::services::license::Feature::Replay)
+                .is_ok()
+        })
+    }
+
     pub(crate) fn commit_gate(&self) -> &Arc<tokio::sync::Semaphore> {
         &self.commit_gate
     }

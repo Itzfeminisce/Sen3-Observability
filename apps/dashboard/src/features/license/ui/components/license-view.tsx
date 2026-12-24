@@ -320,6 +320,7 @@ function Features({ license }: { license: License }) {
     retention: t('features.retention'),
     quotas: t('features.quotas'),
     monitors: t('features.monitors'),
+    replay: t('features.replay'),
   };
   return (
     <SettingSection

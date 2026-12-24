@@ -4393,7 +4393,8 @@
       "gitlab": "GitLab",
       "retention": "Retención de más de 30 días",
       "quotas": "Cuotas por proyecto",
-      "monitors": "Más monitores de cron y disponibilidad"
+      "monitors": "Más monitores de cron y disponibilidad",
+      "replay": "Session Replay"
     },
     "footer": {
       "free": "Todo lo demás sigue siendo gratis, para siempre.",
@@ -4431,7 +4432,8 @@
     "hint": {
       "alerts": "Slack y webhooks vienen con Plus",
       "sso": "El inicio de sesión único viene con Plus",
-      "quotas": "Las cuotas por proyecto vienen con Plus"
+      "quotas": "Las cuotas por proyecto vienen con Plus",
+      "replay": "Session Replay viene con Plus"
     },
     "features": {
       "team": {
@@ -4469,6 +4471,10 @@
       "monitors": {
         "name": "Más monitores cron y de disponibilidad",
         "benefit": "Vigila cada tarea y sitio que ejecutas"
+      },
+      "replay": {
+        "name": "Session Replay",
+        "benefit": "Mira qué hicieron los usuarios antes de un error"
       }
     },
     "chipLabel": "{feature} · Plus",

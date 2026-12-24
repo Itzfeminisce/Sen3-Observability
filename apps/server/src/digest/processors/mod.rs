@@ -149,7 +149,8 @@ impl Processors {
         self
     }
 
-    /// Slack and webhook alerts are delivered only while `license` has Plus.
+    /// Slack and webhook alerts are delivered, and session replays stored,
+    /// only while `license` has Plus.
     pub fn with_license(mut self, license: Arc<crate::services::license::License>) -> Self {
         self.errors.plus = Some(license);
         self

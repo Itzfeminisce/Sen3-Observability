@@ -79,7 +79,7 @@ See [Database backends](/configuration/database).
 The dashboard is compiled into the image and served from `/`, on the same origin as the API. There is nothing to configure for it. Two cases need something extra:
 
 - **No dashboard.** Set `SEN3_DASHBOARD=off` and the server answers the API only.
-- **The dashboard on another host.** Run the server with `SEN3_DASHBOARD=off` and put `rustrak/rustrak-ui` (about 30 MB) on the other host. See [Dashboard on its own host](/configuration/production#dashboard-on-its-own-host).
+- **The dashboard on another host.** Run the server with `SEN3_DASHBOARD=off` and put `ghcr.io/itzfeminisce/sen3:ui` (about 30 MB) on the other host. See [Dashboard on its own host](/configuration/production#dashboard-on-its-own-host).
 
 ## Telemetry
 

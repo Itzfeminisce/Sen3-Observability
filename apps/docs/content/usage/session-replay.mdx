@@ -8,6 +8,8 @@ A session replay is a recording of one person's visit: the pages they saw, what 
 
 In the browser it is not a video. The SDK records the page's HTML and every change to it, and Sen3 rebuilds the page from that. The Android and iOS SDKs send a video of the screen.
 
+Recording sessions needs Sen3 Plus, and the 30-day trial includes it. Without it Sen3 accepts what the SDK sends but stores no replay. Replays recorded before the trial or the license ended stay in the list until [retention](/usage/storage/) deletes them.
+
 ## Send them
 
 Add `replayIntegration()` to the browser SDK and set how many sessions to record:

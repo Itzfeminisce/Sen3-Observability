@@ -123,10 +123,11 @@ pub enum Feature {
     Retention,
     Quotas,
     Monitors,
+    Replay,
 }
 
 impl Feature {
-    pub const ALL: [Feature; 9] = [
+    pub const ALL: [Feature; 10] = [
         Feature::Team,
         Feature::Roles,
         Feature::Sso,
@@ -136,6 +137,7 @@ impl Feature {
         Feature::Retention,
         Feature::Quotas,
         Feature::Monitors,
+        Feature::Replay,
     ];
 
     pub fn code(self) -> &'static str {
@@ -149,6 +151,7 @@ impl Feature {
             Feature::Retention => "retention",
             Feature::Quotas => "quotas",
             Feature::Monitors => "monitors",
+            Feature::Replay => "replay",
         }
     }
 }

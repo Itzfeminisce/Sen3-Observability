@@ -186,6 +186,11 @@ pub async fn process_envelope(
             );
             continue;
         }
+        // Without Plus a replay is dropped the same way.
+        if category_of(&item_kind) == Some("replay") && !processors.errors.records_replays() {
+            log::debug!("dropping replay item: Session Replay needs Sen3 Plus");
+            continue;
+        }
         // Its table is being compacted: Relay's rate limit, siblings kept.
         if category_of(&item_kind).is_some_and(|c| shed.contains(&c)) {
             turned_away = true;

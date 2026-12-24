@@ -32,6 +32,7 @@ import {
   PRODUCTS,
 } from '@/features/project/model/products';
 import { useTranslations } from '@/shared/i18n/use-translations';
+import { PlusChip } from '@/shared/ui/components/plus';
 import { useToastFailure } from '@/shared/ui/hooks/use-toast-failure';
 
 const ICONS: Record<Product, IconComponent> = {
@@ -219,6 +220,7 @@ export function ProductsSettings({
                   <Text variant="hint" tone="meta">
                     {tNav(`nav.${group}`)}
                   </Text>
+                  {product === 'replays' ? <PlusChip feature="replay" /> : null}
                 </span>
                 <Text variant="hint" tone="subtle" truncate>
                   {t(`products.items.${product}`)}

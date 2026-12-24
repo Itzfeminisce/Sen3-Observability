@@ -33,6 +33,8 @@ import {
 } from '@/shared/lib/table-search';
 import { Link } from '@/shared/ui/components/link';
 import { PageLoading } from '@/shared/ui/components/page-loading';
+import { PlusChip, PlusHint } from '@/shared/ui/components/plus';
+import { usePlusLocked } from '@/shared/ui/components/plus-access';
 
 const table = tableSearch({
   variants: REPLAY_FILTER_VARIANTS,
@@ -193,6 +195,8 @@ function ReplaysScreen({
     !!search.issue ||
     !!search.selector;
   const view = search.view ?? 'replays';
+  // Free records none, but keeps showing what an earlier trial recorded.
+  const locked = usePlusLocked('replay');
   const onQueryChange = (updater: (q: typeof query) => typeof query) =>
     navigate({
       search: (prev) => ({ ...prev, ...table.apply(updater, prev) }),
@@ -206,6 +210,7 @@ function ReplaysScreen({
       <PageHeader
         title={t('title')}
         summary={summary(t, projectId, search, project, page, selectors)}
+        actions={project ? <PlusChip feature="replay" /> : undefined}
         tabs={
           <Tabs
             value={view}
@@ -235,9 +240,15 @@ function ReplaysScreen({
       ) : page && page.total_count === 0 && !loading && !filtered ? (
         <EmptyState
           title={t('empty.title')}
-          description={t.rich('empty.description', {
-            code: (chunks) => <code className="font-mono">{chunks}</code>,
-          })}
+          description={
+            locked ? (
+              <PlusHint feature="replay" />
+            ) : (
+              t.rich('empty.description', {
+                code: (chunks) => <code className="font-mono">{chunks}</code>,
+              })
+            )
+          }
         />
       ) : (
         <Page scroll={false}>

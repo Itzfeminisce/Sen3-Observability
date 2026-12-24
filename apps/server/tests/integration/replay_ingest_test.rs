@@ -221,6 +221,49 @@ async fn replays_off_drops_the_segment() {
     assert!(store.segments(s.project_id, replay_id).await.is_err());
 }
 
+/// Session Replay is a Plus feature: Free stores none, the trial does, and
+/// what the trial stored stays readable after it.
+#[actix_web::test]
+async fn replays_need_plus() {
+    let s = setup().await;
+    let state = crate::common::free_state(&s.db.pool, s.config.clone()).await;
+    let app = crate::common::app_with(&state).await;
+    let store = ReplayStore::new(&s.config.replay_storage_path);
+
+    let free = Uuid::new_v4();
+    let resp = test::call_service(&app, post_envelope(&s, segment(free, 0, SNAPSHOT))).await;
+    assert_eq!(resp.status(), 200);
+    assert!(
+        ReplayService::get(&s.db.pool, s.project_id, free)
+            .await
+            .is_err()
+    );
+    assert!(store.segments(s.project_id, free).await.is_err());
+
+    state.license.start_trial().await.unwrap();
+    let trial = Uuid::new_v4();
+    let resp = test::call_service(&app, post_envelope(&s, segment(trial, 0, SNAPSHOT))).await;
+    assert_eq!(resp.status(), 200);
+    let replay = ReplayService::get(&s.db.pool, s.project_id, trial)
+        .await
+        .unwrap();
+    assert_eq!(replay.segment_count, 1);
+
+    // The trial ends: the same replay gets no further segment, and is kept.
+    sqlx::query("UPDATE license SET trial_started_at = $1")
+        .bind(chrono::Utc::now() - chrono::Duration::days(31))
+        .execute(&s.db.pool)
+        .await
+        .unwrap();
+    let state = crate::common::free_state(&s.db.pool, s.config.clone()).await;
+    let app = crate::common::app_with(&state).await;
+    let next = r#"[{"type":3,"data":{"source":2,"type":2,"id":7},"timestamp":1797016021000}]"#;
+    let resp = test::call_service(&app, post_envelope(&s, segment(trial, 1, next))).await;
+    assert_eq!(resp.status(), 200);
+    let segments = store.segments(s.project_id, trial).await.unwrap();
+    assert_eq!(segments, vec![SNAPSHOT.as_bytes().to_vec()]);
+}
+
 /// The SDK ends a session after 15 idle minutes: a replay that long without
 /// a segment is over, and is compacted once.
 #[actix_web::test]

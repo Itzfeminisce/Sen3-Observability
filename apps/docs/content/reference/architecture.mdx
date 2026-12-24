@@ -148,7 +148,7 @@ Browser → rustrak-ui (nginx + dashboard) on another host
 ```
 
 For keeping the machine that holds your data free of any frontend.
-`rustrak/rustrak-ui` serves the same dashboard and proxies the API paths to
+`ghcr.io/itzfeminisce/sen3:ui` serves the same dashboard and proxies the API paths to
 `SEN3_API_URL`, so the browser still sees one origin. Set `DASHBOARD_URL`
 on the server to the `ui` address so alert links open it. See
 [Dashboard on its own host](/configuration/production#dashboard-on-its-own-host).

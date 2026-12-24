@@ -4393,7 +4393,8 @@
       "gitlab": "GitLab",
       "retention": "30日を超える保持",
       "quotas": "プロジェクトごとのクォータ",
-      "monitors": "さらに多くの cron・稼働監視"
+      "monitors": "さらに多くの cron・稼働監視",
+      "replay": "セッションリプレイ"
     },
     "footer": {
       "free": "それ以外はずっと無料です。",
@@ -4431,7 +4432,8 @@
     "hint": {
       "alerts": "Slack と Webhook は Plus で使えます",
       "sso": "シングルサインオンは Plus で使えます",
-      "quotas": "プロジェクトごとのクォータは Plus で使えます"
+      "quotas": "プロジェクトごとのクォータは Plus で使えます",
+      "replay": "セッションリプレイは Plus で使えます"
     },
     "features": {
       "team": {
@@ -4469,6 +4471,10 @@
       "monitors": {
         "name": "さらに多くの cron・稼働監視",
         "benefit": "すべてのジョブとサイトを監視"
+      },
+      "replay": {
+        "name": "セッションリプレイ",
+        "benefit": "エラーの前にユーザーが何をしたかを確認"
       }
     },
     "chipLabel": "{feature} · Plus",

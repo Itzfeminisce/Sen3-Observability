@@ -4393,7 +4393,8 @@
       "gitlab": "GitLab",
       "retention": "超过 30 天的保留",
       "quotas": "按项目配额",
-      "monitors": "更多 Cron 与可用性监控"
+      "monitors": "更多 Cron 与可用性监控",
+      "replay": "会话回放"
     },
     "footer": {
       "free": "其余功能永久免费。",
@@ -4431,7 +4432,8 @@
     "hint": {
       "alerts": "Slack 和 Webhook 包含在 Plus 中",
       "sso": "单点登录包含在 Plus 中",
-      "quotas": "按项目配额包含在 Plus 中"
+      "quotas": "按项目配额包含在 Plus 中",
+      "replay": "会话回放包含在 Plus 中"
     },
     "features": {
       "team": {
@@ -4469,6 +4471,10 @@
       "monitors": {
         "name": "更多 Cron 与可用性监控",
         "benefit": "监控每个任务和站点"
+      },
+      "replay": {
+        "name": "会话回放",
+        "benefit": "查看用户在出错前做了什么"
       }
     },
     "chipLabel": "{feature} · Plus",
