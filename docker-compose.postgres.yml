@@ -5,6 +5,8 @@
 #   export CREATE_SUPERUSER=admin@example.com:changeme123
 #   export POSTGRES_PASSWORD=$(openssl rand -hex 16)
 #   docker compose -f docker-compose.postgres.yml up -d
+#
+# To update, back up the database, then run `pull` and `up -d` with the same -f.
 services:
   postgres:
     image: postgres:16-alpine
@@ -22,7 +24,9 @@ services:
     restart: unless-stopped
 
   server:
-    image: rustrak/rustrak-server:postgres
+    # If this said rustrak/rustrak-server, read "Moving from Rustrak to Sen3" in
+    # apps/docs/content/upgrading/index.mdx before you start it on your data.
+    image: ghcr.io/itzfeminisce/sen3:postgres
     # Behind a reverse proxy on the same Docker network, delete this `ports`
     # block: the proxy reaches the container on 8080 and nothing needs a host
     # port. Full setup: https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/configuration/production.mdx#reverse-proxy

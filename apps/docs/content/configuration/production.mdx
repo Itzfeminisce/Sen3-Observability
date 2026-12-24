@@ -78,7 +78,7 @@ The usual case. Everything lives behind one name:
 # docker-compose.yml
 services:
   server:
-    image: rustrak/rustrak-server:latest
+    image: ghcr.io/itzfeminisce/sen3:latest
     environment:
       - SESSION_SECRET_KEY=${SESSION_SECRET_KEY:?generate one with openssl rand -hex 32}
       - SSL_PROXY=true
@@ -162,7 +162,7 @@ paths have to be reachable from wherever the assistant runs.
 
 Most installations never need this. It is for keeping the machine that holds
 your data from serving any frontend, with the dashboard on another host.
-`rustrak/rustrak-ui` is the same dashboard bundle behind nginx, which proxies
+`ghcr.io/itzfeminisce/sen3:ui` is the same dashboard bundle behind nginx, which proxies
 `/api`, `/auth`, `/health`, `/docs`, `/api-docs`, `/mcp`, `/.well-known` and
 `/public` to the server named by `SEN3_API_URL`.
 
@@ -180,7 +180,7 @@ On the dashboard host:
 ```yaml
 services:
   ui:
-    image: rustrak/rustrak-ui:latest
+    image: ghcr.io/itzfeminisce/sen3:ui
     ports: ["3000:3000"]
     environment:
       - SEN3_API_URL=https://ingest.example.com
@@ -309,6 +309,18 @@ docker compose stop server
 docker run --rm -v <directory>_rustrak_data:/data -v "$PWD":/backup alpine \
   tar czf /backup/rustrak-$(date +%Y%m%d).tgz -C /data .
 docker compose start server
+```
+
+The one-line installer names the service `sen3` and the volume
+`sen3_sen3-data`, and running it again [backs up before it
+updates](/upgrading#update-an-install-made-with-the-one-line-installer). To
+restore one of its backups, from `~/sen3`:
+
+```bash
+docker compose stop sen3
+docker run --rm -v sen3_sen3-data:/data -v "$PWD/backups":/backup alpine sh -c \
+  'find /data -mindepth 1 -maxdepth 1 -exec rm -rf {} + && tar xzf /backup/sen3-<date>.tgz -C /data'
+docker compose start sen3
 ```
 
 To back up only the database while the server runs, use SQLite's online
