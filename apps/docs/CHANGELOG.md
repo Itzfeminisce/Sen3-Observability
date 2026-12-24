@@ -1,5 +1,25 @@
 # docs
 
+## 0.20.0
+
+### Minor Changes
+
+- [#27](https://github.com/Itzfeminisce/Sen3-Observability/pull/27) [`681a5de`](https://github.com/Itzfeminisce/Sen3-Observability/commit/681a5de089d3b9b9386e75362a5d3c0c0c6e1636) Thanks [@Itzfeminisce](https://github.com/Itzfeminisce)! - Sen3 Plus renewals follow new rules, and Settings > License says where a renewal stands. Three days before it, the page shows the date, or asks for a new card if this one will have expired. When the payment fails it says so at once and Plus stays on for 3 days; still unpaid after that, the subscription is canceled and Plus turns off. A canceled subscription ends with its paid period, without the 7 days Plus used to stay on. A server that cannot reach the license service still keeps Plus for 7 days after its last check, also when the renewal date passes meanwhile. A subscription that ended cannot be restarted, so the page now offers to choose a plan and enter the new key. `GET /api/license` adds `past_due`, `cancels` and `card_expiring`.
+
+- [#26](https://github.com/Itzfeminisce/Sen3-Observability/pull/26) [`a2ebfc6`](https://github.com/Itzfeminisce/Sen3-Observability/commit/a2ebfc6ad2a256090f532dfb2b4ebfd7b47507a4) Thanks [@Itzfeminisce](https://github.com/Itzfeminisce)! - A Plus key held by a server that is gone can be moved: Settings > License offers "Move it here", which emails a link to the address used at checkout. Confirming it frees the key, and the old server loses Plus at its next check. A key set with `SEN3_LICENSE_KEY` can be moved the same way, and the page now says when a key is in use on another server instead of calling the subscription ended. New endpoints: `POST /api/license/key/move` and `POST /api/license/check`; `GET /api/license` adds `key_in_use`.
+
+### Patch Changes
+
+- [#21](https://github.com/Itzfeminisce/Sen3-Observability/pull/21) [`92e7718`](https://github.com/Itzfeminisce/Sen3-Observability/commit/92e7718cd2d89a0484d09a8c59e98dacab0a992d) Thanks [@Itzfeminisce](https://github.com/Itzfeminisce)! - The Paddle webhook ignores purchases of prices that are not Sen3 Plus, so other products on the shared account no longer get a key.
+
+- [#25](https://github.com/Itzfeminisce/Sen3-Observability/pull/25) [`2876fd9`](https://github.com/Itzfeminisce/Sen3-Observability/commit/2876fd9f877fad0de3fe0453b36ede58f830dacb) Thanks [@Itzfeminisce](https://github.com/Itzfeminisce)! - A full refund or a chargeback of a Paddle payment now revokes its Sen3 Plus key and cancels the subscription, as the refund policy says.
+
+- Brings in Rustrak 0.39.0 to 0.40.2 and its unreleased data scrubbing: Session Replay, stack trace grouping, archive conditions, new alert triggers, plugin integrations, data scrubbing rules, and security fixes for uptime checks, cron check-ins and SSO linking. Session Replay needs Sen3 Plus and is part of the trial. Slack, webhook and GitHub sends made by plugins need Sen3 Plus too, like alert rules, and the 30-day limit on Free covers replays and debug files. OTLP traces go through each project's data scrubbing.
+
+- [#27](https://github.com/Itzfeminisce/Sen3-Observability/pull/27) [`cd2c0e9`](https://github.com/Itzfeminisce/Sen3-Observability/commit/cd2c0e9d4106c059dfc0cf17567ee27d9ae62dda) Thanks [@Itzfeminisce](https://github.com/Itzfeminisce)! - The terms say what happens when a renewal payment fails, that Plus ends with the paid period after a cancellation, and how long Plus stays on when the license service cannot be reached.
+- Updated dependencies []:
+  - @rustrak/ui@0.41.0
+
 ## 0.19.14
 
 ### Patch Changes

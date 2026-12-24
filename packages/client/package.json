@@ -1,6 +1,6 @@
 {
   "name": "@rustrak/client",
-  "version": "0.40.2",
+  "version": "0.41.0",
   "description": "Type-safe TypeScript client for the Sen3 self-hosted error tracking API",
   "homepage": "https://github.com/Itzfeminisce/sen3-observability/blob/main/apps/docs/content/sdks/client.mdx",
   "repository": {

@@ -1,6 +1,6 @@
 {
   "name": "@rustrak/plugin",
-  "version": "0.40.2",
+  "version": "0.41.0",
   "description": "The framework and compiler for Sen3 plugins: configuration, build and packing",
   "homepage": "https://github.com/Itzfeminisce/sen3-observability#readme",
   "repository": {
