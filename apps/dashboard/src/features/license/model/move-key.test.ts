@@ -1,6 +1,6 @@
 import { RustrakClient } from '@rustrak/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isEmailed, moveFailure, standing, takeover } from './move-key';
+import { isEmailed, moveFailure, takeover } from './move-key';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -69,11 +69,6 @@ it('knows when an email waits to be confirmed', () => {
   expect(isEmailed({ kind: 'wait', seconds: 60 })).toBe(true);
   expect(isEmailed({ kind: 'failed' })).toBe(false);
   expect(isEmailed(null)).toBe(false);
-});
-
-it('does not call a key held elsewhere an ended subscription', () => {
-  expect(standing({ state: 'expired', key_in_use: true })).toBe('in_use');
-  expect(standing({ state: 'expired', key_in_use: false })).toBe('expired');
 });
 
 describe('takeover', () => {

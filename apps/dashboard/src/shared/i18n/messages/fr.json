@@ -3873,7 +3873,7 @@
       "trial": "Essai",
       "trialEnded": "Essai terminé",
       "active": "Actif",
-      "ended": "Terminé le {date}",
+      "ended": "Terminé",
       "notActive": "Inactive"
     },
     "line": {
@@ -3882,8 +3882,11 @@
       "trialEnded": "Les fonctions Plus sont désactivées",
       "renews": "Renouvellement le {date}",
       "renewsPlan": "Renouvellement {plan}, le {date}",
-      "grace": "Le renouvellement nécessite un nouveau moyen de paiement",
-      "expired": "Abonnement terminé, les fonctions Plus sont désactivées"
+      "renewing": "Renouvellement en cours",
+      "pastDue": "Le renouvellement nécessite un nouveau moyen de paiement",
+      "grace": "Cette clé peut être déplacée vers un autre serveur",
+      "expired": "Abonnement terminé. Choisissez une offre et saisissez la nouvelle clé.",
+      "expiredServer": "Abonnement terminé. Choisissez une offre et définissez la nouvelle clé sur le serveur."
     },
     "trial": {
       "left": "{days, plural, one {# jour restant} other {# jours restants}}",
@@ -3893,7 +3896,6 @@
       "manage": "Gérer la facturation",
       "enterKey": "Saisir une clé",
       "startTrial": "Démarrer l’essai gratuit",
-      "renew": "Renouveler",
       "choosePlan": "Choisir une offre",
       "removeKey": "Retirer la clé"
     },
@@ -3910,6 +3912,8 @@
       "activate": "Activer",
       "invalid": "Cette clé n’est pas valide",
       "invalidHint": "Vérifiez la saisie ou obtenez une nouvelle clé",
+      "ended": "L’abonnement de cette clé est terminé",
+      "endedHint": "Choisissez une offre pour obtenir une nouvelle clé",
       "inUse": "Cette clé est utilisée sur un autre serveur",
       "inUseHint": "Retirez-la là-bas, ou déplacez-la ici",
       "server": "Définie sur le serveur"
@@ -3952,9 +3956,12 @@
       "confirm": "Retirer"
     },
     "banner": {
-      "grace": "{days, plural, one {Paiement refusé · Plus reste actif encore # jour} other {Paiement refusé · Plus reste actif encore # jours}}",
+      "renews": "Renouvellement le {date}",
+      "card": "Mettez à jour votre carte · Elle expire avant le renouvellement du {date}",
+      "pastDue": "Paiement refusé · Mettez à jour votre carte pour garder Plus",
+      "grace": "{days, plural, one {Ce serveur ne détient plus sa clé · Plus reste actif encore # jour} other {Ce serveur ne détient plus sa clé · Plus reste actif encore # jours}}",
       "offline": "Vérification de la clé impossible · Plus reste actif pendant 7 jours",
-      "pastDue": "Le dernier paiement a échoué · Mettez à jour votre carte pour garder Plus",
+      "unreachable": "Clé non vérifiée depuis 7 jours · Plus est désactivé jusqu’à sa vérification",
       "retry": "Réessayer",
       "update": "Mettre à jour le paiement"
     },

@@ -3873,7 +3873,7 @@
       "trial": "Trial",
       "trialEnded": "Trial ended",
       "active": "Active",
-      "ended": "Ended {date}",
+      "ended": "Ended",
       "notActive": "Not active"
     },
     "line": {
@@ -3882,8 +3882,11 @@
       "trialEnded": "Plus features are off",
       "renews": "Renews {date}",
       "renewsPlan": "Renews {plan}, {date}",
-      "grace": "Renewal needs a new payment method",
-      "expired": "Subscription ended, Plus features are off"
+      "renewing": "Renewal in progress",
+      "pastDue": "Renewal needs a new payment method",
+      "grace": "This key is free to move to another server",
+      "expired": "Subscription ended. Choose a plan and enter the new key.",
+      "expiredServer": "Subscription ended. Choose a plan and set the new key on the server."
     },
     "trial": {
       "left": "{days, plural, one {# day left} other {# days left}}",
@@ -3893,7 +3896,6 @@
       "manage": "Manage billing",
       "enterKey": "Enter key",
       "startTrial": "Start free trial",
-      "renew": "Renew",
       "choosePlan": "Choose plan",
       "removeKey": "Remove key"
     },
@@ -3910,6 +3912,8 @@
       "activate": "Activate",
       "invalid": "This key isn't valid",
       "invalidHint": "Check for typos or get a new key",
+      "ended": "This key's subscription has ended",
+      "endedHint": "Choose a plan to get a new key",
       "inUse": "This key is in use on another server",
       "inUseHint": "Remove it there, or move it here",
       "server": "Set on the server"
@@ -3952,9 +3956,12 @@
       "confirm": "Remove"
     },
     "banner": {
-      "grace": "{days, plural, one {Payment failed · Plus stays on for # more day} other {Payment failed · Plus stays on for # more days}}",
+      "renews": "Renews on {date}",
+      "card": "Update your card · It expires before the renewal on {date}",
+      "pastDue": "Payment failed · Update your card to keep Plus",
+      "grace": "{days, plural, one {This server no longer holds its key · Plus stays on for # more day} other {This server no longer holds its key · Plus stays on for # more days}}",
       "offline": "Couldn't check your key · Plus stays on for 7 days",
-      "pastDue": "Last payment failed · Update your card to keep Plus",
+      "unreachable": "Couldn't check your key for 7 days · Plus is off until it can be checked",
       "retry": "Retry",
       "update": "Update payment"
     },

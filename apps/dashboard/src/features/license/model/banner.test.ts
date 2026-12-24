@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   bannerFor,
+  canEnterKey,
   isLocked,
   lineState,
   noticeFor,
@@ -48,50 +49,113 @@ describe('bannerFor', () => {
   });
 });
 
-describe('noticeFor', () => {
-  const active = {
-    state: 'active',
-    offline: false,
-    past_due: false,
-    trial_ends_at: null,
-    grace_ends_at: null,
-  } as const;
+const active = {
+  state: 'active',
+  source: 'app',
+  offline: false,
+  key_in_use: false,
+  past_due: false,
+  cancels: false,
+  card_expiring: false,
+  renews_at: inDays(20),
+  trial_ends_at: null,
+  grace_ends_at: null,
+} as const;
 
+describe('noticeFor', () => {
   it('says nothing about a paid plan', () => {
-    expect(noticeFor(active)).toBeNull();
+    expect(noticeFor(active, now)).toBeNull();
+    expect(noticeFor({ ...active, renews_at: null }, now)).toBeNull();
+  });
+
+  it('announces a renewal from three days before it', () => {
+    const second = 1 / 86_400;
+    const at = (n: number) =>
+      noticeFor({ ...active, renews_at: inDays(n) }, now);
+    expect(at(3 + second)).toBeNull();
+    expect(at(3)).toBe('renews');
+    expect(at(second)).toBe('renews');
+    // Passed, with no word yet of the payment: neither due nor failed.
+    expect(at(0)).toBeNull();
+    expect(at(-2)).toBeNull();
+  });
+
+  it('asks for a new card instead when this one will have expired', () => {
+    const license = { ...active, renews_at: inDays(2), card_expiring: true };
+    expect(noticeFor(license, now)).toBe('card');
+  });
+
+  it('announces no renewal of a canceled plan', () => {
+    const license = { ...active, renews_at: inDays(2), cancels: true };
+    expect(noticeFor(license, now)).toBeNull();
   });
 
   it('warns of a failed payment on the License page only', () => {
     const license = { ...active, past_due: true };
-    expect(noticeFor(license)).toBe('past_due');
+    expect(noticeFor(license, now)).toBe('past_due');
     expect(bannerFor(license, now)).toBeNull();
   });
 
-  it('gives way to grace, which says the same with a deadline', () => {
+  it('counts down a key released from here, on every page', () => {
     const license = {
       ...active,
       state: 'grace',
-      past_due: true,
       offline: true,
-      grace_ends_at: inDays(6),
+      grace_ends_at: inDays(2),
     } as const;
-    expect(noticeFor(license)).toBe('grace');
+    expect(noticeFor(license, now)).toBe('grace');
     expect(bannerFor(license, now)?.kind).toBe('grace');
   });
 
-  it('gives way to offline, when the payment cannot be checked', () => {
-    expect(noticeFor({ ...active, offline: true })).toBe('offline');
-    expect(noticeFor({ ...active, offline: true, past_due: true })).toBe(
-      'offline',
+  it('says only that the key cannot be checked while it cannot', () => {
+    const offline = { ...active, offline: true, renews_at: inDays(2) };
+    expect(noticeFor(offline, now)).toBe('offline');
+    expect(noticeFor({ ...offline, past_due: true }, now)).toBe('offline');
+    expect(noticeFor({ ...offline, state: 'expired' }, now)).toBe(
+      'unreachable',
     );
+  });
+
+  it('leaves an ended key and one held elsewhere to the plan card', () => {
+    expect(noticeFor({ ...active, state: 'expired' }, now)).toBeNull();
+    expect(
+      noticeFor(
+        { ...active, state: 'expired', offline: true, key_in_use: true },
+        now,
+      ),
+    ).toBeNull();
   });
 });
 
 describe('lineState', () => {
-  it('names no renewal date while the payment is due', () => {
-    const here = { state: 'active', key_in_use: false } as const;
-    expect(lineState({ ...here, past_due: true })).toBe('grace');
-    expect(lineState({ ...here, past_due: false })).toBe('active');
+  const line = (over: object) => lineState({ ...active, ...over }, now);
+
+  it('names a renewal date only when there is one to come', () => {
+    expect(line({})).toBe('active');
+    expect(line({ past_due: true })).toBe('past_due');
+    expect(line({ cancels: true })).toBe('cancels');
+    expect(line({ renews_at: inDays(0) })).toBe('renewing');
+    expect(line({ renews_at: inDays(-2), offline: true })).toBe('renewing');
+  });
+
+  it('tells a key that is over from one that is elsewhere or unchecked', () => {
+    const expired = { state: 'expired' };
+    expect(line(expired)).toBe('expired');
+    expect(line({ ...expired, source: 'server' })).toBe('expired_server');
+    expect(line({ ...expired, key_in_use: true })).toBe('in_use');
+    expect(line({ ...expired, offline: true })).toBe('unreachable');
+    expect(line({ ...expired, offline: true, key_in_use: true })).toBe(
+      'in_use',
+    );
+  });
+});
+
+describe('canEnterKey', () => {
+  it('takes a key where there is none or in place of an ended one', () => {
+    expect(canEnterKey({ state: 'free', source: 'none' })).toBe(true);
+    expect(canEnterKey({ state: 'expired', source: 'app' })).toBe(true);
+    expect(canEnterKey({ state: 'active', source: 'app' })).toBe(false);
+    expect(canEnterKey({ state: 'expired', source: 'server' })).toBe(false);
   });
 });
 

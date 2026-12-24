@@ -22,12 +22,6 @@ export function moveFailure(error: RustrakError): MoveStep {
 export const isEmailed = (step: MoveStep | null) =>
   step?.kind === 'sent' || step?.kind === 'wait';
 
-/** What the plan card says: a key held elsewhere reads as that, not as over. */
-export const standing = (
-  license: Pick<LicenseView, 'state' | 'key_in_use'>,
-): LicenseView['state'] | 'in_use' =>
-  license.key_in_use ? 'in_use' : license.state;
-
 /** Whether checking a key that was held elsewhere turned Plus on here. */
 export function takeover(
   license: Pick<LicenseView, 'state' | 'offline' | 'key_in_use'>,

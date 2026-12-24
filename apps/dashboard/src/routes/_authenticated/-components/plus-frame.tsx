@@ -83,7 +83,7 @@ function storedDismissal(key: string): boolean {
   }
 }
 
-/** The slim bar: a trial ending within a week, or a lapse still in grace. */
+/** The slim bar: a trial ending within a week, or a key about to stop here. */
 export function TrialBanner() {
   const t = useTranslations('plus');
   const tLicense = useTranslations('license');
@@ -112,7 +112,7 @@ export function TrialBanner() {
           size="sm"
           render={<Link href="/settings/license" />}
         >
-          {bar.kind === 'grace' ? tLicense('banner.update') : t('choosePlan')}
+          {bar.kind === 'grace' ? tLicense('move.action') : t('choosePlan')}
         </Button>
       ) : null}
       <Button
